@@ -57,6 +57,7 @@ Last update: 2026-11-26
 | #36 | The include plan, our turn (atmos-lang, 2026-12-02): no environment included and no old wrapper of env-pico (env by `--env` or an `x.cfg`); every `include` a closed module (`val x = import "x.atm"`, an export table, no cycles, C shared in `:prelude.h`/`.c`); the criteria of atmos#56; suites plain and ASAN; the commit and the counts to atmos-lang | work | done 2026-12-02 (lang main 3e5cbef: plain and ASAN suites pass) |
 | #37 | Names in the modules: short, the module in front (`val tech = import "game_tech.atm"`, `tech.start_next(g, ...)`, `types.PLAYER_NUM`); each module loses its own prefix (his decision, 2026-12-02) | decision | settled 2026-12-02 |
 | #38 | A name declared once in a block and the blocks inside it, the runtime (`type`, `next`, `os`) included (atmos-lang#178, lang main 56abc1b): rename the inner or later one; a separate commit after #36; the suite; the commit and the counts to atmos-lang | work | done 2026-12-02 (lang main f4b393c: 31 renames in 15 files; suite passes) |
+| #39 | The pin notes (a) and (b) of #36 (a top-level `pin` of a module stored in another module's table or exported; an exported top-level `val` table dying under a `pin` elsewhere): atmos-pin says neither is intended nor reproduces on lang main ff7c4f7; retry on main ≥0023ae5 and send atmos-lang a minimal repro of each that still fails (a defect, #95); the pinned per-module tables may stay | work | open |
 
 ## Pause
 
