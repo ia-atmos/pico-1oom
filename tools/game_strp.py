@@ -4,6 +4,7 @@
 # src/game/game_strp.atm between the lines BEGIN and END of the table.
 # usage: python3 tools/game_strp.py c/src/game/game_strp.c src/game/game_strp.atm
 import re, sys
+from atmmod import to_module
 
 # The Atmos written uses the idiom of the index (atmos-lang#131): `t@k`,
 # `t@0`, `t@:x`; `t@(e)` only for an expression or a keyword.
@@ -25,6 +26,7 @@ atm = open(sys.argv[2]).read()
 b = atm.index(';; BEGIN game_str_id_tbl')
 e = atm.index(';; END game_str_id_tbl')
 b = atm.index('\n', b) + 1
-atm = atm[:b] + 'pin game_str_id_tbl = [\n' + '\n'.join(out) + '\n]\n' + atm[e:]
+region = to_module(sys.argv[2], 'pin game_str_id_tbl = [\n' + '\n'.join(out) + '\n]\n', frag=True)
+atm = atm[:b] + region + atm[e:]
 open(sys.argv[2], 'w').write(atidx(atm))
 print(len(out), 'items', file=sys.stderr)

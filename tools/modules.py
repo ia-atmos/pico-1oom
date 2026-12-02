@@ -9,8 +9,15 @@
 # prints the plan (aliases, renames, ambiguities, cycles).
 import re, os, sys, collections
 
+import json
 ROOT = sys.argv[1]
 CHECK = '--check' in sys.argv
+def argval(k):
+    return sys.argv[sys.argv.index(k) + 1] if k in sys.argv else None
+DUMP = argval('--dump-map')     # write the map of the conversion
+ONE = argval('--one')           # convert one file (stdin, the old form) with the map
+FRAG = '--frag' in sys.argv     # with --one: a part of the file, only its names
+MAPPATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'modules-map.json')
 
 KEYWORDS = set('''true false nil task tasks pub func val var pin set loop if ifs match
 else return break skip until while throw catch spawn await emit mute par
@@ -128,7 +135,11 @@ for d in ('src', 'tst'):
             if f.endswith('.atm'):
                 files.append(rel(os.path.join(dp, f)))
 files.sort()
-text = {f: open(os.path.join(ROOT, f)).read() for f in files}
+if ONE:
+    files = [ONE]
+    text = {ONE: sys.stdin.read()}
+else:
+    text = {f: open(os.path.join(ROOT, f)).read() for f in files}
 
 # names changed first, as they collide with an alias (only their uses as
 # names, not fields, keys or tags)
@@ -141,6 +152,8 @@ PRE = {
     'src/lbx.atm': [('lbx', 'lb')],
 }
 for f, pairs in PRE.items():
+    if f not in text:
+        continue
     for a, b in pairs:
         ss = text[f]
         for it in reversed([it for it in idents(ss) if it.kind == 'ref' and it.name == a]):
@@ -347,6 +360,8 @@ for f in files:
 # interface) is imported for that, even with no name used
 SIDE = re.compile(r'^(set |[A-Za-z_]\w*(?:\.\w+)*\()', re.M)
 def has_side_effects(m):
+    if m not in text:       # one file: the imports come from the map
+        return False
     c = ''.join(text[m][a:b] for a, b in code_spans(text[m]))
     return bool(SIDE.search(c))
 
@@ -385,6 +400,30 @@ if CHECK:
         print('  ', x)
     print('alias collisions:', sorted(set(coll)))
     print('cycle:', find_cycle())
+    sys.exit(0)
+
+if ONE:
+    M = json.load(open(MAPPATH))
+    owner = M['owner']
+    alias = M['alias']
+    modules = M['modules']
+    short = {tuple(k.split('|')): v for k, v in M['short'].items()}
+    shared = collections.defaultdict(set, {k: set(v) for k, v in M['shared'].items()})
+    exported = collections.defaultdict(set, {k: set(v) for k, v in M['exported'].items()})
+    imports = {ONE: set(M['imports'][ONE])}
+    uses = collections.defaultdict(set, {ONE: set(M['uses'][ONE])})
+    ambig = [tuple(x) for x in M['ambig']]
+    tops[ONE] = dict((n, k) for k, n in TOP.findall(text[ONE]))
+elif DUMP:
+    json.dump({
+        'owner': owner, 'alias': alias, 'modules': modules,
+        'short': {'%s|%s' % k: v for k, v in short.items()},
+        'shared': {k: sorted(v) for k, v in shared.items()},
+        'exported': {k: sorted(v) for k, v in exported.items()},
+        'imports': {k: sorted(v) for k, v in imports.items()},
+        'uses': {k: sorted(v) for k, v in uses.items()},
+        'ambig': sorted(set(ambig)),
+    }, open(DUMP, 'w'), indent=0, sort_keys=True)
     sys.exit(0)
 
 # ---------------------------------------------------------------------------
@@ -436,6 +475,8 @@ def rewrite(f):
         last = b
     out.append(s[last:])
     s = ''.join(out)
+    if FRAG:
+        return s
     # the includes go; the imports come after the comments of the head
     first = INC.search(s)
     MARK = '\x00IMPORTS\x00'
@@ -482,6 +523,10 @@ def rewrite(f):
             s += '\nset %s ++= [\n%s,\n]\n' % (alias[f], ent)
         s += alias[f] + '\n'
     return s
+
+if ONE:
+    sys.stdout.write(rewrite(ONE))
+    sys.exit(0)
 
 cyc = find_cycle()
 if cyc:

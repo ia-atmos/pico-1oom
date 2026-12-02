@@ -5,6 +5,7 @@
 #        python3 tools/game_shiptech.py c/src/game src/game/game_shiptech.atm \
 #            tst/c/game_shiptech.c tst/game_shiptech.atm ENUMS.atm
 import re, sys
+from atmmod import to_module
 
 # The Atmos written uses the idiom of the index (atmos-lang#131): `t@k`,
 # `t@0`, `t@:x`; `t@(e)` only for an expression or a keyword.
@@ -114,6 +115,6 @@ for sname, tname, size, init in re.findall(r'struct (shiptech_\w+_s) (\w+)\[(\w+
     ad.append('}')
 cd += ['    return 0;', '}']
 ad += ['io.write(string.join(out, ""))']
-open(sys.argv[2], 'w').write(atidx('\n'.join(atm) + '\n'))
+open(sys.argv[2], 'w').write(to_module(sys.argv[2], atidx('\n'.join(atm) + '\n')))
 open(sys.argv[3], 'w').write('\n'.join(cd) + '\n')
-open(sys.argv[4], 'w').write(atidx('\n'.join(ad) + '\n'))
+open(sys.argv[4], 'w').write(to_module(sys.argv[4], atidx('\n'.join(ad) + '\n')))

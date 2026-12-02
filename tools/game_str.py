@@ -3,6 +3,7 @@
 # usage: python3 tools/game_str.py c/src/game/game_str.c src/game/game_str.atm tst/c/game_str.c tst/game_str.atm
 # (also for game_str_shipnames.c, with its own four names)
 import re, sys
+from atmmod import to_module
 
 # The Atmos written uses the idiom of the index (atmos-lang#131): `t@k`,
 # `t@0`, `t@:x`; `t@(e)` only for an expression or a keyword.
@@ -48,7 +49,7 @@ for name, arr, init in decls:
         adump.append('p("%s", 0, %s)' % (name, name))
 cdump += ['    return 0;', '}']
 adump += ['io.write(string.join(out, ""))']
-open(sys.argv[2], 'w').write(atidx('\n'.join(atm) + '\n'))
+open(sys.argv[2], 'w').write(to_module(sys.argv[2], atidx('\n'.join(atm) + '\n')))
 open(sys.argv[3], 'w').write('\n'.join(cdump) + '\n')
-open(sys.argv[4], 'w').write(atidx('\n'.join(adump) + '\n'))
+open(sys.argv[4], 'w').write(to_module(sys.argv[4], atidx('\n'.join(adump) + '\n')))
 print(len(decls), 'declarations')
