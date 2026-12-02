@@ -1,3 +1,6 @@
 # The data of Master of Orion v1.3 is never committed
 *.lbx
 *.LBX
+
+# The C and the objects of the modules (atmos, in the current directory)
+build/
