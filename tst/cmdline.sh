@@ -26,6 +26,8 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 if [ -n "$ATM" ]; then cp "$ATM" "$TMP/atm"; else "$ATMOS" $ATMFLAGS --emit=exe:"$TMP/atm" "$DIR/../src/main.atm"; fi
 # a fixed time: the random seeds (the time in microseconds) equal in both
+# (with ATMFLAGS=--debug=asan, the runtime of ASAN is not the first library
+# then: it is told not to mind)
 cc -shared -fPIC -o "$TMP/fixtime.so" "$DIR/c/fixtime.c"
 n=0; bad=0
 for f in "$@"; do
@@ -44,7 +46,7 @@ for f in "$@"; do
     fi
     rc=0; ra=0
     tail -n +2 "$f" | (cd "$TMP/uc" && LD_PRELOAD="$TMP/fixtime.so" $C -data "$DATA" -user . $opts > "$TMP/c.out" 2> "$TMP/c.err") || rc=$?
-    tail -n +2 "$f" | (cd "$TMP/ua" && LD_PRELOAD="$TMP/fixtime.so" "$TMP/atm" -data "$DATA" -user . $opts > "$TMP/a.raw") || ra=$?
+    tail -n +2 "$f" | (cd "$TMP/ua" && ASAN_OPTIONS=verify_asan_link_order=0 LD_PRELOAD="$TMP/fixtime.so" "$TMP/atm" -data "$DATA" -user . $opts > "$TMP/a.raw") || ra=$?
     sed -i 's/1oom_config_game_cmdline_nop\.txt/1oom_config_game_cmdline_nop.atm/' "$TMP/c.err"
     python3 -I - "$TMP/c.err" "$TMP/a.raw" "$TMP/a.out" <<'PY'
 import sys
