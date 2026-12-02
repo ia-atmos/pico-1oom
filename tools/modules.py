@@ -137,6 +137,8 @@ PRE = {
     'tst/state.atm': [('types', 'stypes')],
     'src/game/game_audience.atm': [('techs', 'tbl_tech')],
     'src/game/game_save.atm': [('planets', 'num_planets')],
+    'src/game/game_spy.atm': [('spies', 'num_spies')],
+    'src/lbx.atm': [('lbx', 'lb')],
 }
 for f, pairs in PRE.items():
     for a, b in pairs:
@@ -204,6 +206,7 @@ ALIAS = {
     'src/comp.atm': 'cmp',
     'src/game/game_opt.atm': 'game_opt',
     'src/game/game_new.atm': 'newgame',  # `new` is reserved
+    'tst/gamedump.atm': 'dump',          # its function is gamedump
 }
 
 # modules whose value is one table of theirs (with their other exports in it)
@@ -370,7 +373,7 @@ for f in modules:
 
 for f in modules:
     a = alias[f]
-    if shared[f] and (a in locals_[f] or a in tops[f]):
+    if f not in TABLEMOD and (a in locals_[f] or a in tops[f]):
         coll.append((f, a, 'self'))
 
 if CHECK:
