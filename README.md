@@ -9,27 +9,36 @@ pico-1oom
 =========
 
 A port of [1oom](https://github.com/1oom-fork/1oom), a reproduction of the
-DOS game Master of Orion (1993), to Atmos. First one to one, with
-fidelity: the port follows the C as it is, with the same results.
+DOS game Master of Orion (1993), to Atmos. Faithful to the behaviour that
+can be observed while the program runs: the same game, turn by turn, as
+the C; not to the shape of the C, nor to its file formats.
 
-- [`c/`](c/): the original C of 1oom, untouched, at the commit the port
-  starts from (`42e9c0b`). It is the oracle of the port. Its readme is
+- [`c/`](c/): the original C of 1oom, at the commit the port starts from
+  (`42e9c0b`). It is the oracle of the port. Its bugs of safety and of the
+  language (reads out of bounds, undefined behaviour, ...) are fixed here,
+  for the checks only, each marked `PICO-1OOM FIX` (`git grep`); the port
+  does the correct thing. Nothing goes to the 1oom project. Its readme is
   [`c/README.md`](c/README.md).
-- [`src/`](src/): the port, with the same files as `c/src/` (`game_save.c`
-  becomes `game_save.atm`), and a few of its own: `ctypes.atm` (the
-  conversions that C does when it stores a value) and `cfile.atm` (whole
-  files of bytes).
+- [`src/`](src/): the port. Each file is a module of Atmos
+  (`val techs = import "game_tech.atm"`, then `techs.start_next(...)`),
+  which ends with the table of what it exports; most come from a file of
+  `c/src/` (`game_tech.c` is `game_tech.atm`).
 - [`tst/`](tst/): the checks against the C.
+- [`tools/`](tools/): the converters of the tables of the C, and the
+  conversion of the port to modules (`modules.py`).
 
 How the C becomes Atmos:
 
 - The state of the game (`struct game_s`) is a tree of Atmos tables, made by
   `game_s()` in `src/game/game.atm`, with every field of C. A field keeps
-  the value that C would have: `set p.pop = i16(v)` where `p->pop` is an
-  `int16_t`. A `bool` is an Atmos boolean; an array of C is a vector from
-  index 0; a `char[]` is a vector of bytes, as saved.
+  the value that the game needs; a `bool` is an Atmos boolean; an array of
+  C is a vector from index 0.
+- The numbers and the options of the game are tables (`numbers`,
+  `game_opt`), and so are the hooks of the interface (`ui`), which
+  `src/ui/cmdline/` fills.
 - A C test of an integer is written out: `if (x)` becomes `if x != 0`, since
   `0` is true in Atmos.
+- The config file is a table of Atmos, read with `X.load`.
 
 The game needs the LBX files of Master of Orion v1.3, from an original copy
 that one must own (checksums in [`c/doc/lbxmd5.txt`](c/doc/lbxmd5.txt)).
@@ -44,6 +53,10 @@ Building the oracle (the textual interface, with no screen):
         --disable-hwalleg4 --without-readline --without-samplerate
     make
     ./src/1oom_cmdline -data PATH_TO_LBX -new 300:0:0:12345
+
+Running the port (needs the compiler of Atmos, `ia-atmos/lang`):
+
+    atmos src/main -data PATH_TO_LBX -new 300:0:0:12345
 
 Checking the port against the C (needs the compiler of Atmos,
 `ia-atmos/lang`, the C built as above, and saves written by the C):
