@@ -280,9 +280,9 @@ func get_speed (g, r, pfrom, pto) {
 
 func redirect (g, r, pfrom, pto) {
     if (pfrom != planets.PLANET_NONE) && (pfrom == pto) {
-        val os = g.eto@(r.owner).orbit@pto.ships
+        val orbit_ships = g.eto@(r.owner).orbit@pto.ships
         loop i in types.NUM_SHIPDESIGNS {
-            set os@i = ctypes.u16(os@i + r.ships@i)
+            set orbit_ships@i = ctypes.u16(orbit_ships@i + r.ships@i)
         }
         ;; `r - g->enroute`: the index of `r` in the table
         var ri = 0

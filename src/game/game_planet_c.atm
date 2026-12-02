@@ -175,9 +175,9 @@ func tenths_2str (str, num) {
     }
 }
 
-func get_finished_text (g, p, type, buf, bufsize) {
+func get_finished_text (g, p, ftype, buf, bufsize) {
     val name = lib.cstr(p.name)
-    match type {
+    match ftype {
         planets.FINISHED_FACT => {
             val num = p.max_pop3 * g.eto@(p.owner).colonist_oper_factories
             lib.sprintf(buf, bufsize, "%s %s %s %i %s. %s", name, strings.sm_hasreached, strings.sm_indmaxof, num, strings.sm_factories, strings.sm_extrares)
@@ -196,7 +196,7 @@ func get_finished_text (g, p, type, buf, bufsize) {
             lib.sprintf(buf, bufsize, "%s %s %s %s.", name, strings.sm_hasfshield, strings.tbl_roman@(p.shield), strings.sm_planshield)
         }
         else => {
-            lib.sprintf(buf, bufsize, "BUG: invalid finished tyoe %i at '%s'", type, name)
+            lib.sprintf(buf, bufsize, "BUG: invalid finished tyoe %i at '%s'", ftype, name)
         }
     }
     buf

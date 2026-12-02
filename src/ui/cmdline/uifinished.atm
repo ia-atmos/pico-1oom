@@ -15,10 +15,10 @@ func print_all (g, api) {
         loop pli in g.galaxy_stars {
             val p = g.planet@pli
             if (p.owner == api) && ((p.finished@0 & (~(1 << planets.FINISHED_SHIP))) != 0) {
-                loop type in planets.FINISHED_NUM {
-                    if (type != planets.FINISHED_SHIP) && boolvec.IS1(p.finished, type) {
-                        boolvec.SET0(p.finished, type)
-                        io.write(string.format("- %s\n", lib.cstr(planet_c.get_finished_text(g, p, type, uidefs.data.strbuf, ui.STRBUF_SIZE))))
+                loop ftype in planets.FINISHED_NUM {
+                    if (ftype != planets.FINISHED_SHIP) && boolvec.IS1(p.finished, ftype) {
+                        boolvec.SET0(p.finished, ftype)
+                        io.write(string.format("- %s\n", lib.cstr(planet_c.get_finished_text(g, p, ftype, uidefs.data.strbuf, ui.STRBUF_SIZE))))
                     }
                 }
             }

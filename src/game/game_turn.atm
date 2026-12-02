@@ -804,10 +804,10 @@ func move_ships (g) {
         set g.active_player = g.active_player + 1
     }
     ui.gmap_basic_shutdown(ctx)
-    var i = 0
+    var ri = 0
     loop {
-        while i < g.enroute_num
-        val r = g.enroute@i
+        while ri < g.enroute_num
+        val r = g.enroute@ri
         val p = g.planet@(r.dest)
         if (r.x == p.x) && (r.y == p.y) {
             val o = g.eto@(r.owner).orbit@(r.dest)
@@ -816,11 +816,11 @@ func move_ships (g) {
                 set s = cmp.SETMIN(s, numbers.limit_ships)
                 set o.ships@j = ctypes.u16(s)
             }
-            util.table_remove_item_any_order(i, g.enroute, g.enroute_num)
+            util.table_remove_item_any_order(ri, g.enroute, g.enroute_num)
             set g.enroute_num = g.enroute_num - 1
-            set i = i - 1
+            set ri = ri - 1
         }
-        set i = i + 1
+        set ri = ri + 1
     }
     misc.update_visibility(g)
 }
@@ -1032,10 +1032,10 @@ func transport (g) {
             set p.total_inbound@i = 0
         }
     }
-    var i = 0
+    var ti = 0
     loop {
-        while i < g.transport_num
-        val r = g.transport@i
+        while ti < g.transport_num
+        val r = g.transport@ti
         val dest = r.dest   ;; uint8_t
         val p = g.planet@dest
         if (r.x == p.x) && (r.y == p.y) {
@@ -1149,11 +1149,11 @@ func transport (g) {
                 }
             }
             ;; e639
-            util.table_remove_item_any_order(i, g.transport, g.transport_num)
+            util.table_remove_item_any_order(ti, g.transport, g.transport_num)
             set g.transport_num = g.transport_num - 1
-            set i = i - 1
+            set ti = ti - 1
         }
-        set i = i + 1
+        set ti = ti + 1
     }
 }
 
@@ -1246,9 +1246,9 @@ func update_seen (g) {
         loop pi in g.players {
             var can_see = boolvec.IS1(p.within_srange, pi) || (p.owner == pi)
             if !can_see {   ;; WASBUG handled only on game load (game_update_seen_by_orbit)
-                val os = g.eto@pi.orbit@i.ships
+                val orbit_ships = g.eto@pi.orbit@i.ships
                 loop j in types.NUM_SHIPDESIGNS {
-                    if os@j != 0 {
+                    if orbit_ships@j != 0 {
                         set can_see = true
                         break
                     }

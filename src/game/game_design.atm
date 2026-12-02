@@ -91,8 +91,8 @@ func get_random_shipnames (g, player, shipnames) {
         }
     }
     ;; game_get_random_unused_shipnames
-    loop i in shiptech.SHIP_HULL_NUM {
-        set shipnames@i@0 = 0
+    loop h in shiptech.SHIP_HULL_NUM {
+        set shipnames@h@0 = 0
     }
     var i = shiptech.SHIP_HULL_NUM - 1
     loop {

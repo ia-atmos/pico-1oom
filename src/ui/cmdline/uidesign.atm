@@ -118,20 +118,20 @@ func sel_build_il (il, flag_enable, havebuf, havelast, offs) {
     loop i in (0, havelast) {
         set flag_enable@i = havebuf@i > 0
     }
-    var i = offs
+    var hi = offs
     loop {
-        while (i <= havelast) && (n < SEL_LIST_MAX)
-        if havebuf@i >= 0 {
-            set il@n = [ value = i, key = selstrs@n, str = nil, display = nil ]
+        while (hi <= havelast) && (n < SEL_LIST_MAX)
+        if havebuf@hi >= 0 {
+            set il@n = [ value = hi, key = selstrs@n, str = nil, display = nil ]
             set n = n + 1
         }
-        set i = i + 1
+        set hi = hi + 1
     }
     if offs > 0 {
         set il@n = [ value = -2, key = "Y", str = nil, display = "(prev)" ]
         set n = n + 1
     }
-    if i <= havelast {
+    if hi <= havelast {
         set il@n = [ value = -3, key = "Z", str = nil, display = "(next)" ]
         set n = n + 1
     }

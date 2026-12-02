@@ -390,9 +390,9 @@ func update_tech_util (g) {
             }
         }
         set e.have_colony_for = planets.PLANET_TYPE_MINIMAL
-        loop i in 6 {
-            if IS1(types.TECH_FIELD_PLANETOLOGY, (i * 3) + 3) {
-                set e.have_colony_for = planets.PLANET_TYPE_BARREN - i
+        loop pt in 6 {
+            if IS1(types.TECH_FIELD_PLANETOLOGY, (pt * 3) + 3) {
+                set e.have_colony_for = planets.PLANET_TYPE_BARREN - pt
             }
         }
         if e.race == types.RACE_SILICOID {

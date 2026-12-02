@@ -514,8 +514,8 @@ func do_op (op) {
                         val r = planet_c.get_slider_text(g, p, si, buf, #buf)
                         out(" [%s]%d", lib.cstr(buf), r)
                     }
-                    val r = planet_c.get_slider_text_eco(g, p, true, buf, #buf)
-                    out(" [%s]%d\n", lib.cstr(buf), r)
+                    val reco = planet_c.get_slider_text_eco(g, p, true, buf, #buf)
+                    out(" [%s]%d\n", lib.cstr(buf), reco)
                     loop t in planets.FINISHED_NUM {
                         if (t != planets.FINISHED_SHIP) && ((t != planets.FINISHED_SOILATMOS) || (p.growth != 0)) {
                             out("  %s\n", lib.cstr(planet_c.get_finished_text(g, p, t, buf, #buf)))
@@ -627,7 +627,7 @@ func do_op (op) {
     }
 }
 
-var k
+var argi
 if args@2 == "new" {
     pin opt = newgame.options_s()
     val o = tonumber(args@3)
@@ -650,7 +650,7 @@ if args@2 == "new" {
         set m = m * 10
     }
     newgame.game_new(g, gaux, opt)
-    set k = 10
+    set argi = 10
 } else {
     if args@2 == "moo13" {
         if save_moo13.de_moo13(g, args@3) < 0 {
@@ -661,14 +661,14 @@ if args@2 == "new" {
             os.exit(1)
         }
     }
-    set k = 4
+    set argi = 4
 }
 loop {
-    while k < #args
-    do_op(args@k)
-    set k = k + 1
+    while argi < #args
+    do_op(args@argi)
+    set argi = argi + 1
 }
 io.write(string.join(outs, ""))
-pin f = io.open(args@1, "w")
-io.write(f, dump.gamedump(g))
-io.close(f)
+pin fo = io.open(args@1, "w")
+io.write(fo, dump.gamedump(g))
+io.close(fo)

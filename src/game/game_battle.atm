@@ -428,11 +428,11 @@ func finish (bt) {
         if bt.s@side.party < types.PLAYER_NUM {
             val e = g.eto@(bt.s@side.party)
             val sd = g.srd@(bt.s@side.party).design
-            val os = e.orbit@(bt.planet_i).ships
+            val orbit_ships = e.orbit@(bt.planet_i).ships
             loop i in bt.s@side.num_types {
                 val st = bt.s@side.tbl_shiptype@i
                 val n = bt.s@side.tbl_ships@i
-                set os@st = n
+                set orbit_ships@st = n
                 set bt.s@side.apparent_force = ctypes.u32(bt.s@side.apparent_force - ((sd@st.hull + 1) * n))
             }
         }
@@ -1055,9 +1055,9 @@ func missile_turn_done (bt) {
 func reset_specials (bt) {
     val itemi = bt.cur_item
     loop i in (0, bt.items_num) {
-        val b = bt.item@i
-        if b.repulsor > 0 {
-            set b.repulsor = 1
+        val bi = bt.item@i
+        if bi.repulsor > 0 {
+            set bi.repulsor = 1
         }
     }
     var b = bt.item@itemi
@@ -1608,19 +1608,19 @@ func move_retaliate (bt, itemi) {
             set b2.repulsor = 1
         }
     }
-    var i = 1
+    var ri = 1
     loop {
-        while i <= bt.items_num
-        val b2 = bt.item@i
+        while ri <= bt.items_num
+        val b2 = bt.item@ri
         if (b.side + b2.side) == 1 {
             if (b2.stasisby == 0) && (b2.cloak != 1) {
                 if b2.can_retaliate {
-                    set destroyed = attack(bt, i, itemi, true)
+                    set destroyed = attack(bt, ri, itemi, true)
                 } else {
                     if (b2.repulsor == 1) && (util_math.dist_maxabs(b.sx, b.sy, b2.sx, b2.sy) == 1) {
-                        repulse(bt, i, itemi)
+                        repulse(bt, ri, itemi)
                         if bt.num_repulsed > num_repulsed {
-                            set i = 0
+                            set ri = 0
                         }
                     }
                 }
@@ -1630,7 +1630,7 @@ func move_retaliate (bt, itemi) {
         if destroyed {
             break
         }
-        set i = i + 1
+        set ri = ri + 1
     }
 }
 

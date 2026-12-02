@@ -662,12 +662,12 @@ func generate_galaxy (g, opts) {
     }
 
     loop i in g.nebula_num {
-        val type = g.nebula_type@i
+        val ntype = g.nebula_type@i
         loop j in 4 {
-            set g.nebula_x0@i@j = ctypes.u16(nebula.tbl_nebula_data@type@0@j + g.nebula_x@i)
-            set g.nebula_x1@i@j = ctypes.u16(nebula.tbl_nebula_data@type@2@j + g.nebula_x@i)
-            set g.nebula_y0@i@j = ctypes.u16(nebula.tbl_nebula_data@type@1@j + g.nebula_y@i)
-            set g.nebula_y1@i@j = ctypes.u16(nebula.tbl_nebula_data@type@3@j + g.nebula_y@i)
+            set g.nebula_x0@i@j = ctypes.u16(nebula.tbl_nebula_data@ntype@0@j + g.nebula_x@i)
+            set g.nebula_x1@i@j = ctypes.u16(nebula.tbl_nebula_data@ntype@2@j + g.nebula_x@i)
+            set g.nebula_y0@i@j = ctypes.u16(nebula.tbl_nebula_data@ntype@1@j + g.nebula_y@i)
+            set g.nebula_y1@i@j = ctypes.u16(nebula.tbl_nebula_data@ntype@3@j + g.nebula_y@i)
         }
     }
 
@@ -767,35 +767,35 @@ func generate_home_improved_do_i (g, opts, tblhome, i) {
         val x = g.planet@pi.x
         val y = g.planet@pi.y
         do {
-            var next = false
+            var next_try = false
             val num_checks = opts.homeworlds.num_dist_checks
             loop j in i {
                 val p = g.planet@(tblhome@j)
                 if tblhome@j == pi {
-                    set next = true
+                    set next_try = true
                     break
                 }
                 if (j < num_checks) && (util_math.dist_fast(x, y, p.x, p.y) < safe_mindist) {
-                    set next = true
+                    set next_try = true
                     break
                 }
             }
-            if next {
+            if next_try {
                 skip
             }
         }
         if (i < opts.homeworlds.num_ok_planet_checks) && ((i < 5) || (g.galaxy_size > types.GALAXY_SIZE_SMALL)) {
-            var next = true
+            var too_close = true
             loop j in g.galaxy_stars {
                 val p = g.planet@j
                 if (p.type >= planets.PLANET_TYPE_MINIMAL) && (j != g.evn.planet_orion_i) && (j != pi) {
                     if util_math.dist_fast(x, y, p.x, p.y) <= 29 {
-                        set next = false
+                        set too_close = false
                         break
                     }
                 }
             }
-            if next {
+            if too_close {
                 skip
             }
         }

@@ -600,9 +600,9 @@ func turn_p1_planet_w (g, ait, pi) {
         }
     }
     var work_left = true
-    var i = 0
+    var ei = 0
     loop {
-        while (i < ait.planet_en_num) && work_left
+        while (ei < ait.planet_en_num) && work_left
         loop j in ait.planet_en_num - 1 {
             set work_left = false
             if ait.tbl_planet_en_w@j < ait.tbl_planet_en_w@(j + 1) {
@@ -619,7 +619,7 @@ func turn_p1_planet_w (g, ait, pi) {
                 set work_left = true
             }
         }
-        set i = i + 1
+        set ei = ei + 1
     }
 }
 
@@ -1152,9 +1152,9 @@ func design_ship_get_look (g, pi, hull) {
     val lookbase = ctypes.u8((shipdesign.SHIP_LOOK_PER_HULL * hull) + (e.banner * shipdesign.SHIP_LOOK_PER_BANNER))
     val lookmax = ctypes.u8(lookbase + (shipdesign.SHIP_LOOK_PER_HULL - 1))
     loop i in e.shipdesigns_num {
-        val look = srd.design@i.look
-        if (look >= lookbase) && (look <= lookmax) {
-            set tbl_in_use@(look - lookbase) = true
+        val dlook = srd.design@i.look
+        if (dlook >= lookbase) && (dlook <= lookmax) {
+            set tbl_in_use@(dlook - lookbase) = true
         }
     }
     var look = 0
@@ -1275,9 +1275,9 @@ func design_ship_base (g, ait, pi) {
         } else {
             if v > 2 {
                 val best = find_havebuf_item(tbl_have, v)
-                val next = find_havebuf_item(tbl_have, v - 1)
-                if (next > 1) && ((best - next) < 3) {
-                    set v = design_ship_get_item(g, v, 45 + ((best - next) * 15))
+                val second = find_havebuf_item(tbl_have, v - 1)
+                if (second > 1) && ((best - second) < 3) {
+                    set v = design_ship_get_item(g, v, 45 + ((best - second) * 15))
                 }
             }   ;; else v = v;
         }
@@ -1585,16 +1585,16 @@ func turn_p2_do (g, pi) {
         }
     }
     turn_p2_shipi(g, pi)
-    var i = 0
+    var di = 0
     loop {
-        while (i < e.shipdesigns_num) && (num_non0 > 1)
+        while (di < e.shipdesigns_num) && (num_non0 > 1)
         if false
-          || ((g.year < 100) && ((g.year - srd.year@i) > 50))
-          || ((g.year >= 100) && ((g.year - srd.year@i) > 100)) {
-            design_scrap(g, pi, i)
+          || ((g.year < 100) && ((g.year - srd.year@di) > 50))
+          || ((g.year >= 100) && ((g.year - srd.year@di) > 100)) {
+            design_scrap(g, pi, di)
             set num_non0 = num_non0 - 1     ;; BUG this could be a non-non0 ship design
         }
-        set i = i + 1
+        set di = di + 1
     }
     set num_non0 = 0
     loop i in e.shipdesigns_num {

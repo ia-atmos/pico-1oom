@@ -163,12 +163,12 @@ func add_file (filename, cbs_in, ctx) {
             return -1
         }
         var len = bits.GET_LE_32(hb, OFFS_ITEM_LEN)
-        val type = bits.GET_LE_16(hb, OFFS_ITEM_TYPE)
+        val itype = bits.GET_LE_16(hb, OFFS_ITEM_TYPE)
         val itemi = bits.GET_LE_16(hb, OFFS_ITEM_INDEX)
         val id = str_from_buf(hb, OFFS_ITEM_ID, ITEM_ID_LEN)
         var pos = offs + ITEM_HEADER_LEN
         var itemoffs = 0
-        if type == ITEM_TYPE_LBXO {
+        if itype == ITEM_TYPE_LBXO {
             val bo = fread(fd, pos, 4)
             if bo == nil {
                 log.log_error("reading item %i offset (len %i) of file '%s'!\n", i, len, filename)
@@ -184,32 +184,32 @@ func add_file (filename, cbs_in, ctx) {
             return -1
         }
         ifs {
-            type == ITEM_TYPE_NAME => {
+            itype == ITEM_TYPE_NAME => {
                 if cbs.name(ctx, filename, i, data, len) < 0 {
                     return -1
                 }
             }
-            type == ITEM_TYPE_DESC => {
+            itype == ITEM_TYPE_DESC => {
                 if cbs.desc(ctx, filename, i, data, len) < 0 {
                     return -1
                 }
             }
-            type == ITEM_TYPE_LBXP => {
+            itype == ITEM_TYPE_LBXP => {
                 if cbs.lbxp(ctx, filename, i, id, itemi, data, len) < 0 {
                     return -1
                 }
             }
-            type == ITEM_TYPE_LBXO => {
+            itype == ITEM_TYPE_LBXO => {
                 if cbs.lbxo(ctx, filename, i, id, itemi, data, len, itemoffs) < 0 {
                     return -1
                 }
             }
-            type == ITEM_TYPE_STRP => {
+            itype == ITEM_TYPE_STRP => {
                 if !cbs.strp(ctx, filename, i, id, data, itemi, len) {
                     return -1
                 }
             }
-            type == ITEM_TYPE_NUMP => {
+            itype == ITEM_TYPE_NUMP => {
                 val numnum = len // 4
                 val nums = []
                 loop j in numnum {
@@ -220,7 +220,7 @@ func add_file (filename, cbs_in, ctx) {
                 }
             }
             else => {
-                log.log_error("patch file '%s' item %i type %i not recognized!\n", filename, i, type)
+                log.log_error("patch file '%s' item %i type %i not recognized!\n", filename, i, itype)
                 return -1
             }
         }

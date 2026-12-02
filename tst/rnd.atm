@@ -7,9 +7,9 @@ pin out = []
 loop _,s in [0, 1, 0x3039, 0xfda3f, 118835000, 0x80000000, 0xffffffff, 0x38018553] {
     pin seedp = [seed=s]
     set out@+ = string.format("seed %d:", s)
-    loop i in 200 {
-        val n = 1 + ((i * 37) % 1000)
-        set out@+ = string.format(" %d", if (i & 1) != 0 => rnd.rnd_1_n(n, seedp) => rnd.rnd_0_nm1(n, seedp))
+    loop k in 200 {
+        val n = 1 + ((k * 37) % 1000)
+        set out@+ = string.format(" %d", if (k & 1) != 0 => rnd.rnd_1_n(n, seedp) => rnd.rnd_0_nm1(n, seedp))
     }
     set out@+ = string.format(" -> %d\n", seedp.seed)
 }
