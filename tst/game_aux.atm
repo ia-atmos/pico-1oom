@@ -2,8 +2,12 @@
 ;; SAVE...` must print the same lines as tst/c/game_aux.c (see
 ;; tst/game_aux.sh).
 
-include "../src/game/game_aux.atm"
-include "../src/game/game_save.atm"
+val aux = import "../src/game/game_aux.atm"
+val ctypes = import "../src/ctypes.atm"
+val game = import "../src/game/game.atm"
+val lbx = import "../src/lbx.atm"
+val save = import "../src/game/game_save.atm"
+val unix = import "../src/os/unix/os.atm"
 
 val args = [...]
 pin out = []
@@ -20,18 +24,18 @@ func dump (name, p, len) {
     set out@+ = "\n"
 }
 
-os_set_path_data(args@0)
-lbxfile_init()
-pin gaux = game_aux_s()
-pin g = game_s()
-game_aux_init(gaux, g)
+unix.set_path_data(args@0)
+lbx.init()
+pin gaux = aux.game_aux_s()
+pin g = game.s()
+aux.init(gaux, g)
 dump("research.d0", gaux.research.d0, #gaux.research.d0)
 dump("research.names", gaux.research.names, #gaux.research.names)
 dump("research.descr", gaux.research.descr, #gaux.research.descr)
 dump("diplomat.msg", gaux.diplomat.msg, #gaux.diplomat.msg)
-dump("diplomat.d0", gaux.diplomat.d0, DIPLOMAT_D0_NUM)
+dump("diplomat.d0", gaux.diplomat.d0, aux.DIPLOMAT_D0_NUM)
 dump("eventmsg", gaux.eventmsg, #gaux.eventmsg)
-loop j in NUM_SHIPLOOKS {
+loop j in aux.NUM_SHIPLOOKS {
     set out@+ = string.format("firing[%i]", j)
     loop i in 12 {
         set out@+ = string.format(" %i", gaux.firing@j.d0@i)
@@ -39,18 +43,18 @@ loop j in NUM_SHIPLOOKS {
     set out@+ = string.format(" target %i %i param", gaux.firing@j.target_x, gaux.firing@j.target_y)
     loop a2 in (1, 3) {
         loop dir in 2 {
-            set out@+ = string.format(" %i,%i", game_aux_get_firing_param_x(gaux, j, a2, dir != 0), game_aux_get_firing_param_y(gaux, j, a2, dir != 0))
+            set out@+ = string.format(" %i,%i", aux.get_firing_param_x(gaux, j, a2, dir != 0), aux.get_firing_param_y(gaux, j, a2, dir != 0))
         }
     }
     set out@+ = "\n"
 }
 loop k in (1, #args - 1) {
-    if game_save_do_load_fname(args@k, nil, g) != 0 {
+    if save.do_load_fname(args@k, nil, g) != 0 {
         set out@+ = "load failed\n"
         skip
     }
-    game_aux_start(gaux, g)
-    set out@+ = string.format("save %i local_players %i move_temp %i\n", k - 1, gaux.local_players, cint(gaux.move_temp != nil))
+    aux.start(gaux, g)
+    set out@+ = string.format("save %i local_players %i move_temp %i\n", k - 1, gaux.local_players, ctypes.cint(gaux.move_temp != nil))
     loop i in g.galaxy_stars {
         set out@+ = string.format("star_dist[%i]", i)
         loop j in g.galaxy_stars {

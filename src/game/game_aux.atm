@@ -6,15 +6,17 @@
 ;; `eventmsg`): here each is a vector with the bytes from that pointer to
 ;; the end of its item, so that `p[i]` is `p@i`.
 
-include "../bits.atm"
-include "../boolvec.atm"
-include "../ctypes.atm"
-include "../lbx.atm"
-include "../log.atm"
-include "../os/unix/osdefs.atm"
-include "../util_math.atm"
-include "game.atm"
-include "game_planet.atm"
+val bits = import "../bits.atm"
+val boolvec = import "../boolvec.atm"
+val ctypes = import "../ctypes.atm"
+val game = import "game.atm"
+val lbx = import "../lbx.atm"
+val log = import "../log.atm"
+val osdefs = import "../os/unix/osdefs.atm"
+val types = import "game_types.atm"
+val util_math = import "../util_math.atm"
+
+pin aux = []
 
 val NUM_SHIPLOOKS = 0x93
 
@@ -49,18 +51,18 @@ func EVENTMSG_PTR (ga, t, s) {
 }
 
 ;; Storage for repeated movement in local multiplayer
-func game_move_aux_s () {
+func move_aux_s () {
     [
-        enroute   = carrayf(FLEET_ENROUTE_MAX, fleet_enroute_t),
-        transport = carrayf(TRANSPORT_MAX, transport_t),
-        crystal   = monster_t(),
-        amoeba    = monster_t(),
+        enroute   = ctypes.carrayf(types.FLEET_ENROUTE_MAX, game.fleet_enroute_t),
+        transport = ctypes.carrayf(types.TRANSPORT_MAX, game.transport_t),
+        crystal   = game.monster_t(),
+        amoeba    = game.monster_t(),
     ]
 }
 
 func firing_s () {
     [
-        d0       = carray(12),  ;; uint8_t[] (uint16_t in lbx)
+        d0       = ctypes.carray(12),  ;; uint8_t[] (uint16_t in lbx)
         target_x = 0,           ;; uint8_t
         target_y = 0,           ;; uint8_t
     ]
@@ -75,12 +77,12 @@ func game_aux_s () {
             descr = nil,    ;; const char * [TECH_FIELD_NUM * 50 * RESEARCH_DESCR_LEN]
         ],
         diplomat = [
-            d0  = carray(DIPLOMAT_D0_NUM),  ;; uint8_t[] (uint16_t in lbx)
+            d0  = ctypes.carray(DIPLOMAT_D0_NUM),  ;; uint8_t[] (uint16_t in lbx)
             msg = nil,                      ;; const char *
         ],
-        firing                = carrayf(NUM_SHIPLOOKS, firing_s),
+        firing                = ctypes.carrayf(NUM_SHIPLOOKS, firing_s),
         eventmsg              = nil,        ;; const char *
-        star_dist             = carray2(PLANETS_MAX, PLANETS_MAX),  ;; uint8_t[][]
+        star_dist             = ctypes.carray2(types.PLANETS_MAX, types.PLANETS_MAX),  ;; uint8_t[][]
         move_temp             = nil,        ;; struct game_move_aux_s *
         human_killer          = 0,          ;; player_id_t (used for funeral ending)
         local_players         = 0,          ;; int
@@ -103,7 +105,7 @@ func game_aux_s () {
 
 ;; The bytes of an item (`p`, `offs`, `len`), from `from` to its end (see
 ;; the top).
-func game_aux_tail (p, offs, len, from) {
+func tail (p, offs, len, from) {
     val t = []
     loop k in (from, len - 1) {
         set t@+ = p@(offs + k)
@@ -116,7 +118,7 @@ func init_star_dist (gaux, g) {
     loop i in stars {
         set gaux.star_dist@i@i = 0
         loop j in (i + 1, stars - 1) {
-            val dist = u8(util_math_dist_steps(g.planet@i.x, g.planet@i.y, g.planet@j.x, g.planet@j.y))
+            val dist = ctypes.u8(util_math.dist_steps(g.planet@i.x, g.planet@i.y, g.planet@j.x, g.planet@j.y))
             set gaux.star_dist@i@j = dist
             set gaux.star_dist@j@i = dist
         }
@@ -124,80 +126,80 @@ func init_star_dist (gaux, g) {
 }
 
 func check_lbx_t5 (t, offs, lbxname, want_num, want_size) {
-    val num = GET_LE_16(t, offs)
-    val size = GET_LE_16(t, offs + 2)
+    val num = bits.GET_LE_16(t, offs)
+    val size = bits.GET_LE_16(t, offs + 2)
     if num != want_num {
-        log_fatal_and_die("%s.lbx: expected %i entries, got %i!\n", lbxname, want_num, num)
+        log.fatal_and_die("%s.lbx: expected %i entries, got %i!\n", lbxname, want_num, num)
     }
     if size != want_size {
-        log_fatal_and_die("%s.lbx: expected size %i, got %i!\n", lbxname, want_size, size)
+        log.fatal_and_die("%s.lbx: expected size %i, got %i!\n", lbxname, want_size, size)
     }
 }
 
 ;; ---------------------------------------------------------------------------
 
-func game_aux_init (gaux, g) {
-    loop k,v in game_s() {
+func init (gaux, g) {
+    loop k,v in game.s() {
         set g@k = v
     }
     set g.gaux = gaux
 
     do {
-        val t, offs, len = lbxfile_item_get_with_len(LBXFILE_RESEARCH, 0)
-        set gaux.research.d0 = game_aux_tail(t, offs, len, 4)
+        val t, offs, len = lbx.item_get_with_len(lbx.LBXFILE_RESEARCH, 0)
+        set gaux.research.d0 = tail(t, offs, len, 4)
     }
     do {
-        val t, offs, len = lbxfile_item_get_with_len(LBXFILE_RESEARCH, 1)
-        set gaux.research.names = game_aux_tail(t, offs, len, 4)
+        val t, offs, len = lbx.item_get_with_len(lbx.LBXFILE_RESEARCH, 1)
+        set gaux.research.names = tail(t, offs, len, 4)
     }
     do {
-        val t, offs, len = lbxfile_item_get_with_len(LBXFILE_RESEARCH, 2)
-        set gaux.research.descr = game_aux_tail(t, offs, len, 4)
+        val t, offs, len = lbx.item_get_with_len(lbx.LBXFILE_RESEARCH, 2)
+        set gaux.research.descr = tail(t, offs, len, 4)
     }
     ;; TODO check num/size
 
     do {
-        val t, offs, len = lbxfile_item_get_with_len(LBXFILE_DIPLOMAT, 1)
+        val t, offs, len = lbx.item_get_with_len(lbx.LBXFILE_DIPLOMAT, 1)
         check_lbx_t5(t, offs, "diplomat", DIPLOMAT_MSG_NUM, DIPLOMAT_MSG_LEN)
-        set gaux.diplomat.msg = game_aux_tail(t, offs, len, 4)
+        set gaux.diplomat.msg = tail(t, offs, len, 4)
     }
 
     do {
-        val data, offs = lbxfile_item_get(LBXFILE_DIPLOMAT, 0)
+        val data, offs = lbx.item_get(lbx.LBXFILE_DIPLOMAT, 0)
         check_lbx_t5(data, offs, "diplomat", DIPLOMAT_D0_NUM, 2)
         var t = offs + 4
         loop i in DIPLOMAT_D0_NUM {
-            set gaux.diplomat.d0@i = u8(GET_LE_16(data, t))  ;; all values < 0x10
+            set gaux.diplomat.d0@i = ctypes.u8(bits.GET_LE_16(data, t))  ;; all values < 0x10
             set t = t + 2
         }
-        lbxfile_item_release(LBXFILE_DIPLOMAT, data, offs)
+        lbx.item_release(lbx.LBXFILE_DIPLOMAT, data, offs)
     }
 
     do {
-        val data, offs = lbxfile_item_get(LBXFILE_FIRING, 0)
+        val data, offs = lbx.item_get(lbx.LBXFILE_FIRING, 0)
         check_lbx_t5(data, offs, "firing", NUM_SHIPLOOKS, 0x1c)
         var t = offs + 4
         loop j in NUM_SHIPLOOKS {
             loop i in 12 {
-                set gaux.firing@j.d0@i = u8(GET_LE_16(data, t))    ;; all values < 0x20
+                set gaux.firing@j.d0@i = ctypes.u8(bits.GET_LE_16(data, t))    ;; all values < 0x20
                 set t = t + 2
             }
-            set gaux.firing@j.target_x = u8(GET_LE_16(data, t))  ;; all values < 0x20
+            set gaux.firing@j.target_x = ctypes.u8(bits.GET_LE_16(data, t))  ;; all values < 0x20
             set t = t + 2
-            set gaux.firing@j.target_y = u8(GET_LE_16(data, t))  ;; all values < 0x20
+            set gaux.firing@j.target_y = ctypes.u8(bits.GET_LE_16(data, t))  ;; all values < 0x20
             set t = t + 2
         }
-        lbxfile_item_release(LBXFILE_FIRING, data, offs)
+        lbx.item_release(lbx.LBXFILE_FIRING, data, offs)
     }
 
     do {
-        val t, offs, len = lbxfile_item_get_with_len(LBXFILE_EVENTMSG, 0)
+        val t, offs, len = lbx.item_get_with_len(lbx.LBXFILE_EVENTMSG, 0)
         check_lbx_t5(t, offs, "eventmsg", EVENTMSG_NUM, EVENTMSG_LEN)
-        set gaux.eventmsg = game_aux_tail(t, offs, len, 4)
+        set gaux.eventmsg = tail(t, offs, len, 4)
     }
 
     set gaux.move_temp = nil
-    set gaux.savenamebuflen = FSDEV_PATH_MAX
+    set gaux.savenamebuflen = osdefs.FSDEV_PATH_MAX
     set gaux.savebuflen = 0
     set gaux.flag_cheat_galaxy = false
     set gaux.flag_cheat_elections = false
@@ -210,16 +212,16 @@ func game_aux_init (gaux, g) {
     0
 }
 
-func game_aux_shutdown (gaux) {
+func shutdown (gaux) {
     if gaux.initialized {
-        lbxfile_item_release_file(LBXFILE_RESEARCH)
-        lbxfile_item_release_file(LBXFILE_EVENTMSG)
-        lbxfile_item_release_file(LBXFILE_DIPLOMAT)
+        lbx.item_release_file(lbx.LBXFILE_RESEARCH)
+        lbx.item_release_file(lbx.LBXFILE_EVENTMSG)
+        lbx.item_release_file(lbx.LBXFILE_DIPLOMAT)
         set gaux.move_temp = nil
     }
 }
 
-func game_aux_get_firing_param_x (gaux, look, a2, dir) {
+func get_firing_param_x (gaux, look, a2, dir) {
     val f = gaux.firing@look.d0
     if !dir {
         ifs {
@@ -236,7 +238,7 @@ func game_aux_get_firing_param_x (gaux, look, a2, dir) {
     }
 }
 
-func game_aux_get_firing_param_y (gaux, look, a2, dir) {
+func get_firing_param_y (gaux, look, a2, dir) {
     val f = gaux.firing@look.d0
     if !dir {
         ifs {
@@ -253,17 +255,36 @@ func game_aux_get_firing_param_y (gaux, look, a2, dir) {
     }
 }
 
-func game_aux_start (gaux, g) {
+func start (gaux, g) {
     var n = 0
     set g.gaux = gaux
     init_star_dist(gaux, g)
     loop i in g.players {
-        if BOOLVEC_IS0(g.is_ai, i) {
+        if boolvec.IS0(g.is_ai, i) {
             set n = n + 1
         }
     }
     set gaux.local_players = n
     if (n > 1) && !gaux.move_temp {
-        set gaux.move_temp = game_move_aux_s()
+        set gaux.move_temp = move_aux_s()
     }
 }
+
+set aux ++= [
+    DIPLOMAT_D0_NUM = DIPLOMAT_D0_NUM,
+    DIPLOMAT_MSG_GFX = DIPLOMAT_MSG_GFX,
+    DIPLOMAT_MSG_LEN = DIPLOMAT_MSG_LEN,
+    DIPLOMAT_MSG_MUS = DIPLOMAT_MSG_MUS,
+    DIPLOMAT_MSG_PTR = DIPLOMAT_MSG_PTR,
+    EVENTMSG_LEN = EVENTMSG_LEN,
+    EVENTMSG_PTR = EVENTMSG_PTR,
+    NUM_SHIPLOOKS = NUM_SHIPLOOKS,
+    RESEARCH_DESCR_LEN = RESEARCH_DESCR_LEN,
+    game_aux_s = game_aux_s,
+    get_firing_param_x = get_firing_param_x,
+    get_firing_param_y = get_firing_param_y,
+    init = init,
+    shutdown = shutdown,
+    start = start,
+]
+aux

@@ -2,16 +2,24 @@
 ;; lbxgfx.c comes with the interface of 1993.
 ;; A pointer of C is a buffer and a position.
 
-include "bits.atm"
+val bits = import "bits.atm"
 
-func lbxgfx_set_frame (data, offs, v) {
-    SET_LE_16(data, offs + 0x04, v)
+pin lbxgfx = []
+
+func set_frame (data, offs, v) {
+    bits.SET_LE_16(data, offs + 0x04, v)
 }
 
-func lbxgfx_set_frame_0 (data, offs) {
-    lbxgfx_set_frame(data, offs, 0)
+func set_frame_0 (data, offs) {
+    set_frame(data, offs, 0)
 }
 
-func lbxgfx_set_epage (data, offs, v) {
+func set_epage (data, offs, v) {
     set data@(offs + 0x0b) = v
 }
+
+set lbxgfx ++= [
+    set_epage = set_epage,
+    set_frame_0 = set_frame_0,
+]
+lbxgfx

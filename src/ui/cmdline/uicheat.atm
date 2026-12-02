@@ -1,15 +1,24 @@
 ;; Port of c/src/ui/cmdline/uicheat.c.
 
-include "../../game/game_cheat.atm"
+val cheat = import "../../game/game_cheat.atm"
 
-func ui_cmd_cheat_galaxy (g, api, param, num_param, var_) {
-    if game_cheat_galaxy(g, api) => 0 => -1
+pin uicheat = []
+
+func galaxy (g, api, param, num_param, var_) {
+    if cheat.galaxy(g, api) => 0 => -1
 }
 
-func ui_cmd_cheat_events (g, api, param, num_param, var_) {
-    if game_cheat_events(g, api) => 0 => -1
+func events (g, api, param, num_param, var_) {
+    if cheat.events(g, api) => 0 => -1
 }
 
-func ui_cmd_cheat_moola (g, api, param, num_param, var_) {
-    if game_cheat_moola(g, api) => 0 => -1
+func moola (g, api, param, num_param, var_) {
+    if cheat.moola(g, api) => 0 => -1
 }
+
+set uicheat ++= [
+    events = events,
+    galaxy = galaxy,
+    moola = moola,
+]
+uicheat

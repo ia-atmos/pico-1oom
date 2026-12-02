@@ -1,7 +1,6 @@
 ;; Port of c/src/ui/cmdline/uihelp.c.
 
-include "../../lib.atm"
-include "uidefs.atm"
+pin uihelp = []
 
 func get_cmds_w (cmds, lmax0) {
     var lmax = lmax0
@@ -67,9 +66,14 @@ func show_cmds (cmdsptr, lmax) {
     }
 }
 
-func ui_cmd_help (g, api, param, num_param, var_) {
+func help (g, api, param, num_param, var_) {
     val cmdsptr = var_
     val w = get_cmdsptr_w(cmdsptr, 0) + 1
     show_cmds(cmdsptr, w)
     0
 }
+
+set uihelp ++= [
+    help = help,
+]
+uihelp

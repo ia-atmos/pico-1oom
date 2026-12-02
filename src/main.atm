@@ -2,25 +2,25 @@
 ;; `1oom_cmdline`.
 ;;   atmos -o 1oom_cmdline src/main.atm
 
-include "lbx.atm"
-include "log.atm"
-include "os/unix/os.atm"
-include "hw/nop/hwnop.atm"
-include "game/game_main.atm"
-include "ui/cmdline/uicmdline.atm"
-include "game/game_ai_classic.atm"
-include "options.atm"
-include "pbx.atm"
+import "game/game_ai_classic.atm"
+val hwnop = import "hw/nop/hwnop.atm"
+val lbx = import "lbx.atm"
+val log = import "log.atm"
+val main = import "game/game_main.atm"
+val options = import "options.atm"
+val pbx = import "pbx.atm"
+val uicmdline = import "ui/cmdline/uicmdline.atm"
+val unix = import "os/unix/os.atm"
 
 var main_startup_ok = false
 
 ;; ---------------------------------------------------------------------------
 
 func main_early_init () {
-    if (os_early_init() != 0)
-        || (hw_early_init() != 0)
-        || (ui_early_init() != 0)
-        || (lbxfile_init() != 0)
+    if (unix.early_init() != 0)
+        || (hwnop.early_init() != 0)
+        || (uicmdline.early_init() != 0)
+        || (lbx.init() != 0)
     {
         return 1
     }
@@ -28,9 +28,9 @@ func main_early_init () {
 }
 
 func main_init () {
-    if (os_init() != 0)
-        || (hw_init() != 0)
-        || (ui_init() != 0)
+    if (unix.init() != 0)
+        || (hwnop.init() != 0)
+        || (uicmdline.init() != 0)
     {
         return 1
     }
@@ -38,14 +38,14 @@ func main_init () {
 }
 
 func main_shutdown () {
-    options_shutdown(main_startup_ok)
-    main_do_shutdown()
-    lbxfile_shutdown()
-    ui_shutdown()
-    hw_shutdown()
-    os_shutdown()
-    log_file_close()
-    log_message("Thanks for playing 1oom.\n")
+    options.shutdown(main_startup_ok)
+    main.main_do_shutdown()
+    lbx.shutdown()
+    uicmdline.shutdown()
+    hwnop.shutdown()
+    unix.shutdown()
+    log.file_close()
+    log.message("Thanks for playing 1oom.\n")
 }
 
 ;; ---------------------------------------------------------------------------
@@ -55,35 +55,35 @@ func main_1oom (argv) {
     if main_early_init() != 0 {
         return 1
     }
-    if options_parse_early(argv) != 0 {
+    if options.parse_early(argv) != 0 {
         return 1
     }
-    log_message("1oom v1.11.9: main:%s ui:%s hw:%s os:%s\n", idstr_main, idstr_ui, idstr_hw, idstr_os)
-    os_atexit(main_shutdown)
+    log.message("1oom v1.11.9: main:%s ui:%s hw:%s os:%s\n", main.idstr_main, uicmdline.idstr_ui, hwnop.idstr_hw, unix.idstr_os)
+    unix.atexit(main_shutdown)
     if main_init() != 0 {
         return 2
     }
-    if options_parse(argv) != 0 {
+    if options.parse(argv) != 0 {
         return 3
     }
-    if lbxfile_find_dir() != 0 {
-        ui_early_show_message_box("Error: could not find\nthe LBX files!\n"
+    if lbx.find_dir() != 0 {
+        uicmdline.early_show_message_box("Error: could not find\nthe LBX files!\n"
                             ++ "1oom requires a copy\nof the Master of Orion\n(v1.3) LBX files.\n"
                             ++ "Simply copy the EXE and\nDLLs to your MOO1\ndirectory.\n"
                             ++ "Alternatively copy your\nMOO1 LBX files to your\n1oom directory.")
         return 4
     }
-    game_apply_rules()
-    if pbx_apply_queued_files() != 0 {
+    main.apply_rules()
+    if pbx.apply_queued_files() != 0 {
         return 5
     }
 
-    log_message("USER: '%s'\n", os_get_path_user())
+    log.message("USER: '%s'\n", unix.get_path_user())
     set main_startup_ok = true
-    options_finish()
-    main_do()
+    options.finish()
+    main.main_do()
 }
 
 ;; `main` of hwnop.c: `return main_1oom(argc, argv)`, through `exit`.
 val r = main_1oom([...])
-os_exit(r)
+unix.exit(r)

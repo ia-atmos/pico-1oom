@@ -1,24 +1,26 @@
 ;; Port of c/src/util.c: the functions on strings and paths that the port
 ;; needs so far. In C they allocate; here, paths are Atmos strings.
 
-include "ctypes.atm"
-include "lib.atm"
-include "os/unix/osdefs.atm"
+val ctypes = import "ctypes.atm"
+val lib = import "lib.atm"
+val osdefs = import "os/unix/osdefs.atm"
+
+pin util = []
 
 ;; `util_concat(s, ..., NULL)`: the strings joined.
-func util_concat (...) {
+func concat (...) {
     string.join([...], "")
 }
 
 ;; The directory and the name of a path; `nil` for a part that is absent,
 ;; as in C.
-func util_fname_split (path) {
+func fname_split (path) {
     if path == nil {
         return nil, nil
     }
     var p = nil
     loop i in #path {
-        if string.sub(path, i, i) == FSDEV_DIR_SEP_STR {
+        if string.sub(path, i, i) == osdefs.FSDEV_DIR_SEP_STR {
             set p = i
         }
     }
@@ -29,14 +31,14 @@ func util_fname_split (path) {
 }
 
 ;; On a vector of bytes (a `char[]`), in place.
-func util_trim_whitespace (buf, bufsize) {
+func trim_whitespace (buf, bufsize) {
     var i = 0
     loop {
         while (buf@i == 32) || (buf@i == 9)     ;; ' ' '\t'
         set i = i + 1
     }
     if i > 0 {
-        lib_strcpy(buf, cstr(buf, i), bufsize)
+        lib.strcpy(buf, lib.cstr(buf, i), bufsize)
     }
     set i = 0
     loop {
@@ -51,31 +53,30 @@ func util_trim_whitespace (buf, bufsize) {
     }
 }
 
-
 ;; `util_table_remove_item_any_order(itemi, tbl, itemsz, itemnum)`: the last
 ;; of the `itemnum` items copied over the item `itemi` (the size of an item
 ;; is that of its table here).
-func util_table_remove_item_any_order (itemi, tbl, itemnum) {
+func table_remove_item_any_order (itemi, tbl, itemnum) {
     if (itemi < 0) || (itemi >= (itemnum - 1)) {
         return nil
     }
-    cstruct_copy(tbl@itemi, tbl@(itemnum - 1))
+    ctypes.cstruct_copy(tbl@itemi, tbl@(itemnum - 1))
 }
 
 ;; `util_table_remove_item_keep_order(itemi, tbl, itemsz, itemnum)`: the
 ;; items after `itemi` moved one down; the last one stays as it was.
-func util_table_remove_item_keep_order (itemi, tbl, itemnum) {
+func table_remove_item_keep_order (itemi, tbl, itemnum) {
     if (itemi < 0) || (itemi >= (itemnum - 1)) {
         return nil
     }
     loop i in (itemi, itemnum - 2) {
-        cstruct_copy(tbl@i, tbl@(i + 1))
+        ctypes.cstruct_copy(tbl@i, tbl@(i + 1))
     }
 }
 
 ;; `util_str_tolower(&buf[offs], bufsize)`: the letters A to Z of a vector of
 ;; bytes lowered, up to its zero (`tolower` of the C locale).
-func util_str_tolower (buf, offs, bufsize) {
+func str_tolower (buf, offs, bufsize) {
     var i = offs
     loop {
         while (i < (offs + bufsize)) && (buf@i != 0)
@@ -90,22 +91,22 @@ func util_str_tolower (buf, offs, bufsize) {
 ;; `util_table_remove_item_keep_order_zero(itemi, tbl, itemsz, itemnum)`: the
 ;; items after `itemi` moved one down, and the last one zeroed (`zero` makes
 ;; an item of zeros).
-func util_table_remove_item_keep_order_zero (itemi, tbl, itemnum, zero) {
+func table_remove_item_keep_order_zero (itemi, tbl, itemnum, zero) {
     if (itemi < 0) || (itemi >= itemnum) {
         return nil
     }
     if itemi < (itemnum - 1) {
         loop i in (itemi, itemnum - 2) {
-            cstruct_copy(tbl@i, tbl@(i + 1))
+            ctypes.cstruct_copy(tbl@i, tbl@(i + 1))
         }
     }
-    cstruct_copy(tbl@(itemnum - 1), zero())
+    ctypes.cstruct_copy(tbl@(itemnum - 1), zero())
 }
 
 ;; `util_parse_signed_number(str, &v)` (`strtol` base 10 in C), on a string:
 ;; gives (ok, v). As `strtol`: blanks before, a sign, the digits; ok if
 ;; nothing follows (so "" is 0 and ok).
-func util_parse_signed_number (str) {
+func parse_signed_number (str) {
     var i = 0
     val n = #str
     loop {
@@ -128,14 +129,14 @@ func util_parse_signed_number (str) {
         ;; no digits: strtol gives 0 and the end at the start
         return n == 0, 0
     }
-    set v = i32(if neg => -v => v)
+    set v = ctypes.i32(if neg => -v => v)
     (i == n, v)
 }
 
 ;; `util_parse_number(str, &v)` (`strtoul` base 0 in C), on a string: gives
 ;; (ok, v). Blanks, a sign, then "0x" hex, "0" octal or decimal; ok if
 ;; nothing follows. A '-' negates in 32 bits, as `strtoul`.
-func util_parse_number (str) {
+func parse_number (str) {
     val n = #str
     var i = 0
     loop {
@@ -149,7 +150,7 @@ func util_parse_number (str) {
     }
     var base = 10
     if (i < n) && (string.byte(str, i) == 48) {
-        if ((i + 2) < (n + 1)) && ((i + 1) < n) && ((string.byte(str, i + 1) == 120) || (string.byte(str, i + 1) == 88)) && ((i + 2) < n) && (util_digit(string.byte(str, i + 2), 16) >= 0) {
+        if ((i + 2) < (n + 1)) && ((i + 1) < n) && ((string.byte(str, i + 1) == 120) || (string.byte(str, i + 1) == 88)) && ((i + 2) < n) && (digit(string.byte(str, i + 2), 16) >= 0) {
             set base = 16
             set i = i + 2
         } else {
@@ -159,18 +160,18 @@ func util_parse_number (str) {
     val d0 = i
     var v = 0
     loop {
-        while (i < n) && (util_digit(string.byte(str, i), base) >= 0)
-        set v = (v * base) + util_digit(string.byte(str, i), base)
+        while (i < n) && (digit(string.byte(str, i), base) >= 0)
+        set v = (v * base) + digit(string.byte(str, i), base)
         set i = i + 1
     }
     if i == d0 {
         return n == 0, 0
     }
-    set v = u32(if neg => -v => v)
+    set v = ctypes.u32(if neg => -v => v)
     (i == n, v)
 }
 
-func util_digit (c, base) {
+func digit (c, base) {
     val d = ifs {
         (c >= 48) && (c <= 57) => c - 48
         (c >= 97) && (c <= 122) => c - 87
@@ -185,7 +186,7 @@ func util_digit (c, base) {
 ;; of the file (-1 in C, which gives the length). C reads with `fgets` into
 ;; `bufsize` bytes, so it cuts a longer line in pieces; the lines read here
 ;; (of the config file) are not so long.
-func util_get_line (f) {
+func get_line (f) {
     val r = io.read(f)
     if r == nil {
         return nil
@@ -206,3 +207,16 @@ func util_get_line (f) {
     }
     if b < e => string.sub(r, b, e - 1) => ""
 }
+
+set util ++= [
+    concat = concat,
+    fname_split = fname_split,
+    parse_number = parse_number,
+    parse_signed_number = parse_signed_number,
+    str_tolower = str_tolower,
+    table_remove_item_any_order = table_remove_item_any_order,
+    table_remove_item_keep_order = table_remove_item_keep_order,
+    table_remove_item_keep_order_zero = table_remove_item_keep_order_zero,
+    trim_whitespace = trim_whitespace,
+]
+util

@@ -1,17 +1,27 @@
 ;; Port of c/src/ui/cmdline/uiending.c. `name` is a string.
 
-func ui_play_ending_good (race, name) {
+pin uiending = []
+
+func play_ending_good (race, name) {
     io.write("\n" ++ name ++ " won! :)\n\n")
 }
 
-func ui_play_ending_tyrant (race, name) {
+func play_ending_tyrant (race, name) {
     io.write("\n" ++ name ++ " won... :/\n\n")
 }
 
-func ui_play_ending_funeral (p0, p2) {
+func play_ending_funeral (p0, p2) {
     io.write("\nFuneral. :(\n\n")
 }
 
-func ui_play_ending_exile (name) {
+func play_ending_exile (name) {
     io.write("\n" ++ name ++ " was exiled. >:I\n\n")
 }
+
+set uiending ++= [
+    play_ending_exile = play_ending_exile,
+    play_ending_funeral = play_ending_funeral,
+    play_ending_good = play_ending_good,
+    play_ending_tyrant = play_ending_tyrant,
+]
+uiending

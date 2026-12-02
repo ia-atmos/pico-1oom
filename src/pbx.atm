@@ -4,33 +4,36 @@
 ;; (`cfile_read`), and a read past its end fails as `fread` does. Data are
 ;; vectors of bytes.
 
-include "bits.atm"
-include "cfile.atm"
-include "lbx.atm"
-include "log.atm"
-include "game/game_nump.atm"
-include "game/game_strp.atm"
+val bits = import "bits.atm"
+val cfile = import "cfile.atm"
+val ctypes = import "ctypes.atm"
+val lbx = import "lbx.atm"
+val log = import "log.atm"
+val nump = import "game/game_nump.atm"
+val strp = import "game/game_strp.atm"
 
-val PBX_HEADER_LEN = 16
-val PBX_MAGIC = "1oomPBX "
-val PBX_OFFS_VERSION = 8
-val PBX_OFFS_ITEMS = 12
-val PBX_VERSION = 1
+pin pbx = []
 
-val PBX_ITEM_HEADER_LEN = 32
-val PBX_OFFS_ITEM_LEN = 0
-val PBX_OFFS_ITEM_TYPE = 4
-val PBX_OFFS_ITEM_INDEX = 6
-val PBX_OFFS_ITEM_ID = 8
-val PBX_OFFS_ITEM_OFFS = PBX_ITEM_HEADER_LEN
-val PBX_ITEM_ID_LEN = PBX_ITEM_HEADER_LEN - PBX_OFFS_ITEM_ID
+val HEADER_LEN = 16
+val MAGIC = "1oomPBX "
+val OFFS_VERSION = 8
+val OFFS_ITEMS = 12
+val VERSION = 1
 
-val PBX_ITEM_TYPE_NAME = 0
-val PBX_ITEM_TYPE_DESC = 1
-val PBX_ITEM_TYPE_LBXP = 2
-val PBX_ITEM_TYPE_STRP = 3
-val PBX_ITEM_TYPE_NUMP = 4
-val PBX_ITEM_TYPE_LBXO = 5
+val ITEM_HEADER_LEN = 32
+val OFFS_ITEM_LEN = 0
+val OFFS_ITEM_TYPE = 4
+val OFFS_ITEM_INDEX = 6
+val OFFS_ITEM_ID = 8
+val OFFS_ITEM_OFFS = ITEM_HEADER_LEN
+val ITEM_ID_LEN = ITEM_HEADER_LEN - OFFS_ITEM_ID
+
+val ITEM_TYPE_NAME = 0
+val ITEM_TYPE_DESC = 1
+val ITEM_TYPE_LBXP = 2
+val ITEM_TYPE_STRP = 3
+val ITEM_TYPE_NUMP = 4
+val ITEM_TYPE_LBXO = 5
 
 val MAX_PATCHFILES = 20
 var num_patchfiles = 0
@@ -49,50 +52,50 @@ func str_from_buf (buf, offs, buf_size) {
     string.join(cs, "")
 }
 
-func pbx_cb_name (ctx, filename, pbxi, data, len) {
-    log_message("PBX: name '%s'\n", str_from_buf(data, 0, len))
+func cb_name (ctx, filename, pbxi, data, len) {
+    log.message("PBX: name '%s'\n", str_from_buf(data, 0, len))
     0
 }
 
-func pbx_cb_desc (ctx, filename, pbxi, data, len) {
+func cb_desc (ctx, filename, pbxi, data, len) {
     ;; ignore
     0
 }
 
-func pbx_cb_lbxp (ctx, filename, pbxi, id, itemi, data, len) {
-    val lbxf = lbxfile_id(id)
-    if lbxf < LBXFILE_NUM {
-        lbxfile_add_patch(lbxf, itemi, data, len, filename)
+func cb_lbxp (ctx, filename, pbxi, id, itemi, data, len) {
+    val lbxf = lbx.id(id)
+    if lbxf < lbx.LBXFILE_NUM {
+        lbx.add_patch(lbxf, itemi, data, len, filename)
         return 1
     } else {
-        log_error("patch file '%s' item %i base filename '%s' not recognized!\n", filename, pbxi, id)
+        log.log_error("patch file '%s' item %i base filename '%s' not recognized!\n", filename, pbxi, id)
         return -1
     }
 }
 
-func pbx_cb_lbxo (ctx, filename, pbxi, id, itemi, data, len, itemoffs) {
-    val lbxf = lbxfile_id(id)
-    if lbxf < LBXFILE_NUM {
-        lbxfile_add_overwrite(lbxf, itemi, itemoffs, data, len, filename)
+func cb_lbxo (ctx, filename, pbxi, id, itemi, data, len, itemoffs) {
+    val lbxf = lbx.id(id)
+    if lbxf < lbx.LBXFILE_NUM {
+        lbx.add_overwrite(lbxf, itemi, itemoffs, data, len, filename)
         return 1
     } else {
-        log_error("patch file '%s' item %i base filename '%s' not recognized!\n", filename, pbxi, id)
+        log.log_error("patch file '%s' item %i base filename '%s' not recognized!\n", filename, pbxi, id)
         return -1
     }
 }
 
-func pbx_cb_strp (ctx, filename, pbxi, id, patchstr_data, itemi, len) {
+func cb_strp (ctx, filename, pbxi, id, patchstr_data, itemi, len) {
     val patchstr = str_from_buf(patchstr_data, 0, len)
-    if !game_str_patch(id, patchstr, itemi) {
-        log_error("patch file '%s' item %i strid '%s' (%i) invalid!\n", filename, pbxi, id, itemi)
+    if !strp.patch(id, patchstr, itemi) {
+        log.log_error("patch file '%s' item %i strid '%s' (%i) invalid!\n", filename, pbxi, id, itemi)
         return false
     }
     true
 }
 
-func pbx_cb_nump (ctx, filename, pbxi, id, patchnums, first, num) {
-    if !game_num_patch(id, patchnums, first, num) {
-        log_error("patch file '%s' item %i numid '%s' (%i) invalid!\n", filename, pbxi, id, first)
+func cb_nump (ctx, filename, pbxi, id, patchnums, first, num) {
+    if !nump.patch(id, patchnums, first, num) {
+        log.log_error("patch file '%s' item %i numid '%s' (%i) invalid!\n", filename, pbxi, id, first)
         return false
     }
     true
@@ -101,7 +104,7 @@ func pbx_cb_nump (ctx, filename, pbxi, id, patchnums, first, num) {
 ;; ---------------------------------------------------------------------------
 
 ;; `fread` of `n` bytes at `pos`: the bytes, or nil past the end.
-func pbx_fread (fd, pos, n) {
+func fread (fd, pos, n) {
     if (pos < 0) || ((pos + n) > #fd) {
         return nil
     }
@@ -114,110 +117,110 @@ func pbx_fread (fd, pos, n) {
 
 ;; `cbs_in`: `[name=, desc=, lbxp=, strp=, nump=, lbxo=]` or nil (the tools
 ;; pbxdump and pbxmake give theirs; the game, none).
-func pbx_add_file (filename, cbs_in, ctx) {
+func add_file (filename, cbs_in, ctx) {
     val cbs = [
-        name = if cbs_in && cbs_in.name => cbs_in.name => pbx_cb_name,
-        desc = if cbs_in && cbs_in.desc => cbs_in.desc => pbx_cb_desc,
-        lbxp = if cbs_in && cbs_in.lbxp => cbs_in.lbxp => pbx_cb_lbxp,
-        strp = if cbs_in && cbs_in.strp => cbs_in.strp => pbx_cb_strp,
-        nump = if cbs_in && cbs_in.nump => cbs_in.nump => pbx_cb_nump,
-        lbxo = if cbs_in && cbs_in.lbxo => cbs_in.lbxo => pbx_cb_lbxo,
+        name = if cbs_in && cbs_in.name => cbs_in.name => cb_name,
+        desc = if cbs_in && cbs_in.desc => cbs_in.desc => cb_desc,
+        lbxp = if cbs_in && cbs_in.lbxp => cbs_in.lbxp => cb_lbxp,
+        strp = if cbs_in && cbs_in.strp => cbs_in.strp => cb_strp,
+        nump = if cbs_in && cbs_in.nump => cbs_in.nump => cb_nump,
+        lbxo = if cbs_in && cbs_in.lbxo => cbs_in.lbxo => cb_lbxo,
     ]
 
-    log_message("PBX: applying patch file '%s'\n", filename)
+    log.message("PBX: applying patch file '%s'\n", filename)
 
-    val fd = cfile_read(filename)
+    val fd = cfile.read(filename)
     if !fd {
-        log_error("opening patch file '%s'!\n", filename)
+        log.log_error("opening patch file '%s'!\n", filename)
         return -1
     }
-    val buf = pbx_fread(fd, 0, PBX_HEADER_LEN)
+    val buf = fread(fd, 0, HEADER_LEN)
     if buf == nil {
-        log_error("reading header of file '%s'!\n", filename)
+        log.log_error("reading header of file '%s'!\n", filename)
         return -1
     }
-    if str_from_buf(buf, 0, 8) != PBX_MAGIC {
-        log_error("invalid PBX header on file '%s'!\n", filename)
+    if str_from_buf(buf, 0, 8) != MAGIC {
+        log.log_error("invalid PBX header on file '%s'!\n", filename)
         return -1
     }
-    val version = GET_LE_32(buf, PBX_OFFS_VERSION)
-    val items = GET_LE_32(buf, PBX_OFFS_ITEMS)
-    if version != PBX_VERSION {
-        log_error("invalid PBX version %i on file '%s'! (expected %i)\n", version, filename, PBX_VERSION)
+    val version = bits.GET_LE_32(buf, OFFS_VERSION)
+    val items = bits.GET_LE_32(buf, OFFS_ITEMS)
+    if version != VERSION {
+        log.log_error("invalid PBX version %i on file '%s'! (expected %i)\n", version, filename, VERSION)
         return -1
     }
     loop i in items {
-        val ob = pbx_fread(fd, PBX_HEADER_LEN + (i * 4), 4)
+        val ob = fread(fd, HEADER_LEN + (i * 4), 4)
         if ob == nil {
             ;; fseek past the end succeeds in C; the fread fails
-            log_error("problem reading file\n")
+            log.log_error("problem reading file\n")
             return -1
         }
-        val offs = GET_LE_32(ob, 0)
-        val hb = pbx_fread(fd, offs, PBX_ITEM_HEADER_LEN)
+        val offs = bits.GET_LE_32(ob, 0)
+        val hb = fread(fd, offs, ITEM_HEADER_LEN)
         if hb == nil {
-            log_error("reading item %i header of file '%s'!\n", i, filename)
+            log.log_error("reading item %i header of file '%s'!\n", i, filename)
             return -1
         }
-        var len = GET_LE_32(hb, PBX_OFFS_ITEM_LEN)
-        val type = GET_LE_16(hb, PBX_OFFS_ITEM_TYPE)
-        val itemi = GET_LE_16(hb, PBX_OFFS_ITEM_INDEX)
-        val id = str_from_buf(hb, PBX_OFFS_ITEM_ID, PBX_ITEM_ID_LEN)
-        var pos = offs + PBX_ITEM_HEADER_LEN
+        var len = bits.GET_LE_32(hb, OFFS_ITEM_LEN)
+        val type = bits.GET_LE_16(hb, OFFS_ITEM_TYPE)
+        val itemi = bits.GET_LE_16(hb, OFFS_ITEM_INDEX)
+        val id = str_from_buf(hb, OFFS_ITEM_ID, ITEM_ID_LEN)
+        var pos = offs + ITEM_HEADER_LEN
         var itemoffs = 0
-        if type == PBX_ITEM_TYPE_LBXO {
-            val bo = pbx_fread(fd, pos, 4)
+        if type == ITEM_TYPE_LBXO {
+            val bo = fread(fd, pos, 4)
             if bo == nil {
-                log_error("reading item %i offset (len %i) of file '%s'!\n", i, len, filename)
+                log.log_error("reading item %i offset (len %i) of file '%s'!\n", i, len, filename)
                 return -1
             }
-            set itemoffs = GET_LE_32(bo, 0)
-            set len = u32(len - 4)
+            set itemoffs = bits.GET_LE_32(bo, 0)
+            set len = ctypes.u32(len - 4)
             set pos = pos + 4
         }
-        val data = pbx_fread(fd, pos, len)
+        val data = fread(fd, pos, len)
         if data == nil {
-            log_error("reading item %i data (len %i) of file '%s'!\n", i, len, filename)
+            log.log_error("reading item %i data (len %i) of file '%s'!\n", i, len, filename)
             return -1
         }
         ifs {
-            type == PBX_ITEM_TYPE_NAME => {
+            type == ITEM_TYPE_NAME => {
                 if cbs.name(ctx, filename, i, data, len) < 0 {
                     return -1
                 }
             }
-            type == PBX_ITEM_TYPE_DESC => {
+            type == ITEM_TYPE_DESC => {
                 if cbs.desc(ctx, filename, i, data, len) < 0 {
                     return -1
                 }
             }
-            type == PBX_ITEM_TYPE_LBXP => {
+            type == ITEM_TYPE_LBXP => {
                 if cbs.lbxp(ctx, filename, i, id, itemi, data, len) < 0 {
                     return -1
                 }
             }
-            type == PBX_ITEM_TYPE_LBXO => {
+            type == ITEM_TYPE_LBXO => {
                 if cbs.lbxo(ctx, filename, i, id, itemi, data, len, itemoffs) < 0 {
                     return -1
                 }
             }
-            type == PBX_ITEM_TYPE_STRP => {
+            type == ITEM_TYPE_STRP => {
                 if !cbs.strp(ctx, filename, i, id, data, itemi, len) {
                     return -1
                 }
             }
-            type == PBX_ITEM_TYPE_NUMP => {
+            type == ITEM_TYPE_NUMP => {
                 val numnum = len // 4
                 val nums = []
                 loop j in numnum {
-                    set nums@+ = i32(GET_LE_32(data, j * 4))
+                    set nums@+ = ctypes.i32(bits.GET_LE_32(data, j * 4))
                 }
                 if !cbs.nump(ctx, filename, i, id, nums, itemi, numnum) {
                     return -1
                 }
             }
             else => {
-                log_error("patch file '%s' item %i type %i not recognized!\n", filename, i, type)
+                log.log_error("patch file '%s' item %i type %i not recognized!\n", filename, i, type)
                 return -1
             }
         }
@@ -225,7 +228,7 @@ func pbx_add_file (filename, cbs_in, ctx) {
     0
 }
 
-func pbx_queue_file (filename) {
+func queue_file (filename) {
     if num_patchfiles < MAX_PATCHFILES {
         set patchfiles@num_patchfiles = filename
         set num_patchfiles = num_patchfiles + 1
@@ -234,11 +237,17 @@ func pbx_queue_file (filename) {
     return -1
 }
 
-func pbx_apply_queued_files () {
+func apply_queued_files () {
     loop i in num_patchfiles {
-        if pbx_add_file(patchfiles@i, nil, nil) < 0 {
+        if add_file(patchfiles@i, nil, nil) < 0 {
             return -1
         }
     }
     0
 }
+
+set pbx ++= [
+    apply_queued_files = apply_queued_files,
+    queue_file = queue_file,
+]
+pbx

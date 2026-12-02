@@ -1,9 +1,11 @@
 ;; Port of c/src/game/game_planet.h: the enums, the constants, and the
 ;; structure.
 
-include "../boolvec.atm"
-include "../ctypes.atm"
-include "game_types.atm"
+val boolvec = import "../boolvec.atm"
+val ctypes = import "../ctypes.atm"
+val types = import "game_types.atm"
+
+pin planets = []
 
 ;; planet_type_t
 val PLANET_TYPE_NOT_HABITABLE = 0
@@ -82,7 +84,7 @@ val PLANET_NONE = 255
 
 func planet_t () {
     [
-        name             = carray(PLANET_NAME_LEN),     ;; char[]
+        name             = ctypes.carray(PLANET_NAME_LEN),     ;; char[]
         x                = 0,       ;; uint16_t
         y                = 0,       ;; uint16_t
         star_type        = 0,       ;; star_type_t
@@ -110,8 +112,8 @@ func planet_t () {
         factories        = 0,       ;; int16_t
         prod_after_maint = 0,       ;; uint16_t
         total_prod       = 0,       ;; uint16_t
-        slider           = carray(PLANET_SLIDER_NUM),   ;; int16_t[]
-        slider_lock      = carray(PLANET_SLIDER_NUM),   ;; uint16_t[]
+        slider           = ctypes.carray(PLANET_SLIDER_NUM),   ;; int16_t[]
+        slider_lock      = ctypes.carray(PLANET_SLIDER_NUM),   ;; uint16_t[]
         buildship        = 0,       ;; uint8_t (0..NUM_SHIPDESIGNS-1 or BUILDSHIP_STARGATE)
         reloc            = 0,       ;; uint8_t (planet i to relocate produced ships)
         missile_bases    = 0,       ;; uint16_t
@@ -123,19 +125,78 @@ func planet_t () {
         trans_num        = 0,       ;; uint16_t
         trans_dest       = 0,       ;; uint8_t
         pop_tenths       = 0,       ;; int8_t
-        explored         = BOOLVEC_DECLARE(PLAYER_NUM),
-        within_srange    = BOOLVEC_DECLARE(PLAYER_NUM), ;; scanner range covers planet
-        within_frange    = carray(PLAYER_NUM),  ;; uint8_t[] (0=no, 1=yes, 2=with reserve fuel)
+        explored         = boolvec.DECLARE(types.PLAYER_NUM),
+        within_srange    = boolvec.DECLARE(types.PLAYER_NUM), ;; scanner range covers planet
+        within_frange    = ctypes.carray(types.PLAYER_NUM),  ;; uint8_t[] (0=no, 1=yes, 2=with reserve fuel)
         pop_oper_fact    = 0,       ;; uint8_t
         bc_to_refit      = 0,       ;; uint16_t
         rebels           = 0,       ;; int16_t
         unrest           = 0,       ;; planet_unrest_t
         unrest_reported  = false,   ;; bool
-        unrefuel         = BOOLVEC_DECLARE(PLAYER_NUM),
-        finished         = BOOLVEC_DECLARE(FINISHED_NUM),
+        unrefuel         = boolvec.DECLARE(types.PLAYER_NUM),
+        finished         = boolvec.DECLARE(FINISHED_NUM),
         ;; remaining variables used only during game_turn_process
-        inbound          = carray(PLAYER_NUM),  ;; uint16_t[]
-        total_inbound    = carray(PLAYER_NUM),  ;; uint16_t[]
+        inbound          = ctypes.carray(types.PLAYER_NUM),  ;; uint16_t[]
+        total_inbound    = ctypes.carray(types.PLAYER_NUM),  ;; uint16_t[]
         artifact_looter  = 0,       ;; player_id_t
     ]
 }
+
+set planets ++= [
+    FINISHED_FACT = FINISHED_FACT,
+    FINISHED_NUM = FINISHED_NUM,
+    FINISHED_POPMAX = FINISHED_POPMAX,
+    FINISHED_SHIELD = FINISHED_SHIELD,
+    FINISHED_SHIP = FINISHED_SHIP,
+    FINISHED_SOILATMOS = FINISHED_SOILATMOS,
+    FINISHED_STARGATE = FINISHED_STARGATE,
+    PLANET_GROWTH_FERTILE = PLANET_GROWTH_FERTILE,
+    PLANET_GROWTH_GAIA = PLANET_GROWTH_GAIA,
+    PLANET_GROWTH_HOSTILE = PLANET_GROWTH_HOSTILE,
+    PLANET_GROWTH_NORMAL = PLANET_GROWTH_NORMAL,
+    PLANET_NAME_LEN = PLANET_NAME_LEN,
+    PLANET_NONE = PLANET_NONE,
+    PLANET_ROCKS_MANY = PLANET_ROCKS_MANY,
+    PLANET_ROCKS_NONE = PLANET_ROCKS_NONE,
+    PLANET_ROCKS_SOME = PLANET_ROCKS_SOME,
+    PLANET_SLIDER_DEF = PLANET_SLIDER_DEF,
+    PLANET_SLIDER_ECO = PLANET_SLIDER_ECO,
+    PLANET_SLIDER_IND = PLANET_SLIDER_IND,
+    PLANET_SLIDER_NUM = PLANET_SLIDER_NUM,
+    PLANET_SLIDER_SHIP = PLANET_SLIDER_SHIP,
+    PLANET_SLIDER_TECH = PLANET_SLIDER_TECH,
+    PLANET_SPECIAL_4XTECH = PLANET_SPECIAL_4XTECH,
+    PLANET_SPECIAL_ARTIFACTS = PLANET_SPECIAL_ARTIFACTS,
+    PLANET_SPECIAL_NORMAL = PLANET_SPECIAL_NORMAL,
+    PLANET_SPECIAL_NUM = PLANET_SPECIAL_NUM,
+    PLANET_SPECIAL_POOR = PLANET_SPECIAL_POOR,
+    PLANET_SPECIAL_RICH = PLANET_SPECIAL_RICH,
+    PLANET_SPECIAL_ULTRA_POOR = PLANET_SPECIAL_ULTRA_POOR,
+    PLANET_SPECIAL_ULTRA_RICH = PLANET_SPECIAL_ULTRA_RICH,
+    PLANET_TYPE_ARID = PLANET_TYPE_ARID,
+    PLANET_TYPE_BARREN = PLANET_TYPE_BARREN,
+    PLANET_TYPE_DEAD = PLANET_TYPE_DEAD,
+    PLANET_TYPE_DESERT = PLANET_TYPE_DESERT,
+    PLANET_TYPE_INFERNO = PLANET_TYPE_INFERNO,
+    PLANET_TYPE_JUNGLE = PLANET_TYPE_JUNGLE,
+    PLANET_TYPE_MINIMAL = PLANET_TYPE_MINIMAL,
+    PLANET_TYPE_NOT_HABITABLE = PLANET_TYPE_NOT_HABITABLE,
+    PLANET_TYPE_OCEAN = PLANET_TYPE_OCEAN,
+    PLANET_TYPE_RADIATED = PLANET_TYPE_RADIATED,
+    PLANET_TYPE_STEPPE = PLANET_TYPE_STEPPE,
+    PLANET_TYPE_TERRAN = PLANET_TYPE_TERRAN,
+    PLANET_TYPE_TOXIC = PLANET_TYPE_TOXIC,
+    PLANET_TYPE_TUNDRA = PLANET_TYPE_TUNDRA,
+    PLANET_UNREST_NORMAL = PLANET_UNREST_NORMAL,
+    PLANET_UNREST_REBELLION = PLANET_UNREST_REBELLION,
+    PLANET_UNREST_RESOLVED = PLANET_UNREST_RESOLVED,
+    PLANET_UNREST_UNREST = PLANET_UNREST_UNREST,
+    STAR_TYPE_BLUE = STAR_TYPE_BLUE,
+    STAR_TYPE_GREEN = STAR_TYPE_GREEN,
+    STAR_TYPE_NEUTRON = STAR_TYPE_NEUTRON,
+    STAR_TYPE_RED = STAR_TYPE_RED,
+    STAR_TYPE_WHITE = STAR_TYPE_WHITE,
+    STAR_TYPE_YELLOW = STAR_TYPE_YELLOW,
+    planet_t = planet_t,
+]
+planets

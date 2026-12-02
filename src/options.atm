@@ -8,37 +8,40 @@
 ;; modules (`os_`, `hw_`, `ui_`, `main_cmdline_options`) are defined by the
 ;; files that the program includes before this one.
 
-include "lib.atm"
-include "log.atm"
-include "util.atm"
-include "os/unix/os.atm"
-include "os/unix/osdefs.atm"
-include "pbx.atm"
-include "cfgdefs.atm"
-include "optionsdefs.atm"
+val cfg = import "cfg.atm"
+val hwnop = import "hw/nop/hwnop.atm"
+val log = import "log.atm"
+val main = import "game/game_main.atm"
+val optionsdefs = import "optionsdefs.atm"
+val osdefs = import "os/unix/osdefs.atm"
+val pbx = import "pbx.atm"
+val uicmdline = import "ui/cmdline/uicmdline.atm"
+val unix = import "os/unix/os.atm"
+val util = import "util.atm"
+
+pin options = []
 
 ;; ---------------------------------------------------------------------------
 
-
 ;; ---------------------------------------------------------------------------
 
 ;; ---------------------------------------------------------------------------
 
-func options_set_userdir (argv, var_) {
-    log_message("Setting user directory to '%s'\n", argv@1)
-    os_set_path_user(argv@1)
+func set_userdir (argv, var_) {
+    log.message("Setting user directory to '%s'\n", argv@1)
+    unix.set_path_user(argv@1)
     0
 }
 
-func options_set_datadir (argv, var_) {
-    log_message("Setting data directory to '%s'\n", argv@1)
-    os_set_path_data(argv@1)
+func set_datadir (argv, var_) {
+    log.message("Setting data directory to '%s'\n", argv@1)
+    unix.set_path_data(argv@1)
     0
 }
 
-func options_add_patchfile (argv, var_) {
-    if pbx_queue_file(argv@1) < 0 {
-        log_error("too many patchfiles")
+func add_patchfile (argv, var_) {
+    if pbx.queue_file(argv@1) < 0 {
+        log.log_error("too many patchfiles")
         return -1
     }
     0
@@ -52,78 +55,78 @@ func show_usage (argv, var_) {
 }
 
 func load_default (argv, var_) {
-    set opt.default = true
+    set optionsdefs.opt.default = true
     0
 }
 
 pin cmdline_options_early = [
-    OPT("-?", 0, show_usage, nil, nil, "Show command line options"),
-    OPT("-default", 0, load_default, nil, nil, "Use default configuration"),
+    optionsdefs.OPT("-?", 0, show_usage, nil, nil, "Show command line options"),
+    optionsdefs.OPT("-default", 0, load_default, nil, nil, "Use default configuration"),
 ]
 
 pin cmdline_options_cfg_early = [
-    OPT("-c", 1, options_set_str_var,
-        [ tbl = opt, key = "configfilename_in" ],
+    optionsdefs.OPT("-c", 1, optionsdefs.set_str_var,
+        [ tbl = optionsdefs.opt, key = "configfilename_in" ],
         "FILE.TXT", "Set config filename"),
-    OPT("-cro", 0, options_enable_bool_var,
-        [ tbl = opt, key = "config_ro" ],
+    optionsdefs.OPT("-cro", 0, optionsdefs.enable_bool_var,
+        [ tbl = optionsdefs.opt, key = "config_ro" ],
         nil, "Do not write a config file"),
-    OPT("-user", 1, options_set_userdir, nil, "PATH", "Set user directory"),
-    OPT("-log", 1, options_set_str_var,
-        [ tbl = opt, key = "logfilename_in" ],
+    optionsdefs.OPT("-user", 1, set_userdir, nil, "PATH", "Set user directory"),
+    optionsdefs.OPT("-log", 1, optionsdefs.set_str_var,
+        [ tbl = optionsdefs.opt, key = "logfilename_in" ],
         "FILE.TXT", "Set log filename"),
-    OPT("-nolog", 0, options_empty_str_var,
-        [ tbl = opt, key = "logfilename_in" ],
+    optionsdefs.OPT("-nolog", 0, optionsdefs.empty_str_var,
+        [ tbl = optionsdefs.opt, key = "logfilename_in" ],
         nil, "Do not create a log file"),
 ]
 
 pin cmdline_options_lbx = [
-    OPT("-data", 1, options_set_datadir, nil, "PATH", "Set data directory"),
+    optionsdefs.OPT("-data", 1, set_datadir, nil, "PATH", "Set data directory"),
 ]
 
 pin cmdline_options_pbxfile = [
-    OPT("-file", 1, options_add_patchfile, nil, "FILE.PBX", "Add PBX file"),
+    optionsdefs.OPT("-file", 1, add_patchfile, nil, "FILE.PBX", "Add PBX file"),
 ]
 
 pin cmdline_options_audio_early = [
-    OPT("-audio", 0, options_enable_bool_var,
-        [ tbl = opt, key = "audio_enabled" ],
+    optionsdefs.OPT("-audio", 0, optionsdefs.enable_bool_var,
+        [ tbl = optionsdefs.opt, key = "audio_enabled" ],
         nil, "Enable audio"),
-    OPT("-noaudio", 0, options_disable_bool_var,
-        [ tbl = opt, key = "audio_enabled" ],
+    optionsdefs.OPT("-noaudio", 0, optionsdefs.disable_bool_var,
+        [ tbl = optionsdefs.opt, key = "audio_enabled" ],
         nil, "Disable audio"),
 ]
 
 pin cmdline_options_audio = [
-    OPT("-music", 0, options_enable_bool_var,
-        [ tbl = opt, key = "music_enabled" ],
+    optionsdefs.OPT("-music", 0, optionsdefs.enable_bool_var,
+        [ tbl = optionsdefs.opt, key = "music_enabled" ],
         nil, "Enable music"),
-    OPT("-nomusic", 0, options_disable_bool_var,
-        [ tbl = opt, key = "music_enabled" ],
+    optionsdefs.OPT("-nomusic", 0, optionsdefs.disable_bool_var,
+        [ tbl = optionsdefs.opt, key = "music_enabled" ],
         nil, "Disable music"),
-    OPT("-sfx", 0, options_enable_bool_var,
-        [ tbl = opt, key = "sfx_enabled" ],
+    optionsdefs.OPT("-sfx", 0, optionsdefs.enable_bool_var,
+        [ tbl = optionsdefs.opt, key = "sfx_enabled" ],
         nil, "Enable SFX"),
-    OPT("-nosfx", 0, options_disable_bool_var,
-        [ tbl = opt, key = "sfx_enabled" ],
+    optionsdefs.OPT("-nosfx", 0, optionsdefs.disable_bool_var,
+        [ tbl = optionsdefs.opt, key = "sfx_enabled" ],
         nil, "Disable SFX"),
-    OPT("-sfxinitpar", 0, options_enable_bool_var,
-        [ tbl = opt, key = "sfx_init_parallel" ],
+    optionsdefs.OPT("-sfxinitpar", 0, optionsdefs.enable_bool_var,
+        [ tbl = optionsdefs.opt, key = "sfx_init_parallel" ],
         nil, "Init SFX in parallel (if possible)"),
-    OPT("-nosfxinitpar", 0, options_disable_bool_var,
-        [ tbl = opt, key = "sfx_init_parallel" ],
+    optionsdefs.OPT("-nosfxinitpar", 0, optionsdefs.disable_bool_var,
+        [ tbl = optionsdefs.opt, key = "sfx_init_parallel" ],
         nil, "Do not init SFX in parallel"),
-    OPT("-musicvol", 1, options_set_int_var,
-        [ tbl = opt, key = "music_volume" ],
+    optionsdefs.OPT("-musicvol", 1, optionsdefs.set_int_var,
+        [ tbl = optionsdefs.opt, key = "music_volume" ],
         "VOLUME", "Set music volume (0..128)"),
-    OPT("-sfxvol", 1, options_set_int_var,
-        [ tbl = opt, key = "sfx_volume" ],
+    optionsdefs.OPT("-sfxvol", 1, optionsdefs.set_int_var,
+        [ tbl = optionsdefs.opt, key = "sfx_volume" ],
         "VOLUME", "Set SFX volume (0..128)"),
-    OPT("-audiohz", 1, options_set_int_var,
-        [ tbl = opt, key = "audiorate" ],
+    optionsdefs.OPT("-audiohz", 1, optionsdefs.set_int_var,
+        [ tbl = optionsdefs.opt, key = "audiorate" ],
         "HZ", "Set audio sample rate (Hz)"),
-    OPT("-audioms", 1, options_set_int_var,
-        [ tbl = opt, key = "audioslice_ms" ],
+    optionsdefs.OPT("-audioms", 1, optionsdefs.set_int_var,
+        [ tbl = optionsdefs.opt, key = "audioslice_ms" ],
         "MS", "Set max audio slice size (ms)"),
 ]
 
@@ -144,7 +147,7 @@ func get_options_w (opts, lmax) {
 }
 
 ;; `strchr(p, '\n')` from `from`.
-func opt_find_nl (s, from) {
+func find_nl (s, from) {
     var i = from
     loop {
         while i < #s
@@ -163,15 +166,15 @@ func show_options (opts, lmax) {
         if o.str_help != nil {
             ;; buf[128]: the lines are shorter
             val buf = string.format("%s %s", o.str, if o.str_param != nil => o.str_param => "")
-            log_message(fmt1, buf)
+            log.message(fmt1, buf)
             var p = 0
             loop {
-                val q = opt_find_nl(o.str_help, p)
+                val q = find_nl(o.str_help, p)
                 while q != nil
-                log_message(fmt2, string.sub(o.str_help, p, q - 1), "")
+                log.message(fmt2, string.sub(o.str_help, p, q - 1), "")
                 set p = q + 1
             }
-            log_message("%s\n", string.sub(o.str_help, p))
+            log.message("%s\n", string.sub(o.str_help, p))
         }
     }
 }
@@ -191,19 +194,19 @@ func find_option_do (name, cmds) {
 func find_option (name, early) {
     pin early_tbls = [
         [ cond = true, tbl = cmdline_options_early ],
-        [ cond = main_use_cfg, tbl = cmdline_options_cfg_early ],
-        [ cond = ui_use_audio, tbl = cmdline_options_audio_early ],
-        [ cond = true, tbl = main_cmdline_options_early ],
+        [ cond = main.main_use_cfg, tbl = cmdline_options_cfg_early ],
+        [ cond = uicmdline.use_audio, tbl = cmdline_options_audio_early ],
+        [ cond = true, tbl = main.main_cmdline_options_early ],
     ]
     pin late_tbls = [
-        [ cond = main_use_lbx, tbl = cmdline_options_lbx ],
-        [ cond = main_use_lbx, tbl = cmdline_options_pbxfile ],
-        [ cond = ui_use_audio, tbl = cmdline_options_audio ],
-        [ cond = true, tbl = os_cmdline_options ],
-        [ cond = true, tbl = hw_cmdline_options ],
-        [ cond = true, tbl = hw_cmdline_options_extra ],
-        [ cond = true, tbl = ui_cmdline_options ],
-        [ cond = true, tbl = main_cmdline_options ],
+        [ cond = main.main_use_lbx, tbl = cmdline_options_lbx ],
+        [ cond = main.main_use_lbx, tbl = cmdline_options_pbxfile ],
+        [ cond = uicmdline.use_audio, tbl = cmdline_options_audio ],
+        [ cond = true, tbl = unix.cmdline_options ],
+        [ cond = true, tbl = hwnop.cmdline_options ],
+        [ cond = true, tbl = hwnop.cmdline_options_extra ],
+        [ cond = true, tbl = uicmdline.options ],
+        [ cond = true, tbl = main.main_cmdline_options ],
     ]
     loop i, t in early_tbls {
         if t.cond {
@@ -228,7 +231,7 @@ func find_option (name, early) {
 
 ;; `argv` is the vector of the arguments, without the program name: C
 ;; starts at `argv[1]`, the port at `argv@0`.
-func options_parse_do (argv, early) {
+func parse_do (argv, early) {
     val argc = #argv
     var i = 0
     loop {
@@ -238,13 +241,13 @@ func options_parse_do (argv, early) {
         if (c == "+") || (c == "-") {
             val o, was_early = find_option(a, early)
             if o == nil {
-                log_error("unknown option '%s'\n", a)
+                log.log_error("unknown option '%s'\n", a)
                 show_usage(nil, nil)
                 return -1
             }
             val num = o.num_param
             if num >= (argc - i) {
-                log_error("option '%s' is missing the parameter\n", a)
+                log.log_error("option '%s' is missing the parameter\n", a)
                 return -1
             }
             if early == was_early {
@@ -259,8 +262,8 @@ func options_parse_do (argv, early) {
             set i = i + num
         } else {
             if !early {
-                if main_handle_option(a) < 0 {
-                    log_warning("ignoring unhandled parameter '%s'\n", a)
+                if main.main_handle_option(a) < 0 {
+                    log.warning("ignoring unhandled parameter '%s'\n", a)
                 }
             }
         }
@@ -271,101 +274,107 @@ func options_parse_do (argv, early) {
 
 ;; ---------------------------------------------------------------------------
 
-func options_parse_early (argv) {
+func parse_early (argv) {
     ;; parse options first to exit early on "-?" and open the log file
-    var res = options_parse_do(argv, true)
+    var res = parse_do(argv, true)
     if res == 0 {
         var filename = nil
-        if opt.logfilename_in != nil {
-            set filename = opt.logfilename_in
+        if optionsdefs.opt.logfilename_in != nil {
+            set filename = optionsdefs.opt.logfilename_in
         } else {
-            val namebuf = os_get_fname_log()
+            val namebuf = unix.get_fname_log()
             if namebuf != nil {
-                set filename = util_concat(os_get_path_user(), FSDEV_DIR_SEP_STR, namebuf)
+                set filename = util.concat(unix.get_path_user(), osdefs.FSDEV_DIR_SEP_STR, namebuf)
             }
         }
         if filename != nil {
-            log_file_open(filename)
+            log.file_open(filename)
         }
     }
-    if (res == 0) && main_use_cfg {
-        if opt.configfilename_in != nil {
-            set opt.configfilename = opt.configfilename_in
+    if (res == 0) && main.main_use_cfg {
+        if optionsdefs.opt.configfilename_in != nil {
+            set optionsdefs.opt.configfilename = optionsdefs.opt.configfilename_in
         } else {
-            set opt.configfilename = cfg_cfgname()
+            set optionsdefs.opt.configfilename = cfg.cfgname()
         }
-        if !opt.default && (cfg_load(opt.configfilename) != 0) {
-            log_warning("Opt: problems loading config file '%s'\n", opt.configfilename)
+        if !optionsdefs.opt.default && (cfg.cfg_load(optionsdefs.opt.configfilename) != 0) {
+            log.warning("Opt: problems loading config file '%s'\n", optionsdefs.opt.configfilename)
         }
         ;; parse options again to override configuration
-        set res = options_parse_do(argv, true)
+        set res = parse_do(argv, true)
     }
     res
 }
 
-func options_parse (argv) {
-    options_parse_do(argv, false)
+func parse (argv) {
+    parse_do(argv, false)
 }
 
 func options_show_usage () {
     var lmax = 0
-    log_message_direct("1oom v1.11.9\n")
-    if main_usage != nil {
-        main_usage()
+    log.message_direct("1oom v1.11.9\n")
+    if main.main_usage != nil {
+        main.main_usage()
     }
-    log_message_direct("Options:\n")
+    log.message_direct("Options:\n")
 
     set lmax = get_options_w(cmdline_options_early, lmax)
-    if main_use_cfg {
+    if main.main_use_cfg {
         set lmax = get_options_w(cmdline_options_cfg_early, lmax)
     }
-    if main_use_lbx {
+    if main.main_use_lbx {
         set lmax = get_options_w(cmdline_options_lbx, lmax)
         set lmax = get_options_w(cmdline_options_pbxfile, lmax)
     }
-    if ui_use_audio {
+    if uicmdline.use_audio {
         set lmax = get_options_w(cmdline_options_audio_early, lmax)
         set lmax = get_options_w(cmdline_options_audio, lmax)
     }
-    set lmax = get_options_w(os_cmdline_options, lmax)
-    set lmax = get_options_w(hw_cmdline_options, lmax)
-    set lmax = get_options_w(hw_cmdline_options_extra, lmax)
-    set lmax = get_options_w(ui_cmdline_options, lmax)
-    set lmax = get_options_w(main_cmdline_options_early, lmax)
-    set lmax = get_options_w(main_cmdline_options, lmax)
+    set lmax = get_options_w(unix.cmdline_options, lmax)
+    set lmax = get_options_w(hwnop.cmdline_options, lmax)
+    set lmax = get_options_w(hwnop.cmdline_options_extra, lmax)
+    set lmax = get_options_w(uicmdline.options, lmax)
+    set lmax = get_options_w(main.main_cmdline_options_early, lmax)
+    set lmax = get_options_w(main.main_cmdline_options, lmax)
 
     show_options(cmdline_options_early, lmax)
-    if main_use_cfg {
+    if main.main_use_cfg {
         show_options(cmdline_options_cfg_early, lmax)
     }
-    if main_use_lbx {
+    if main.main_use_lbx {
         show_options(cmdline_options_lbx, lmax)
         show_options(cmdline_options_pbxfile, lmax)
     }
-    if ui_use_audio {
+    if uicmdline.use_audio {
         show_options(cmdline_options_audio_early, lmax)
         show_options(cmdline_options_audio, lmax)
     }
-    show_options(os_cmdline_options, lmax)
-    show_options(hw_cmdline_options, lmax)
-    show_options(hw_cmdline_options_extra, lmax)
-    show_options(ui_cmdline_options, lmax)
-    show_options(main_cmdline_options_early, lmax)
-    show_options(main_cmdline_options, lmax)
+    show_options(unix.cmdline_options, lmax)
+    show_options(hwnop.cmdline_options, lmax)
+    show_options(hwnop.cmdline_options_extra, lmax)
+    show_options(uicmdline.options, lmax)
+    show_options(main.main_cmdline_options_early, lmax)
+    show_options(main.main_cmdline_options, lmax)
 }
 
-func options_finish () {
-    set opt.datapath = os_get_path_data()
+func finish () {
+    set optionsdefs.opt.datapath = unix.get_path_data()
 }
 
-func options_shutdown (save_config) {
-    if main_use_cfg && save_config && (opt.configfilename != nil) && !opt.config_ro {
-        if cfg_save(opt.configfilename) != 0 {
-            log_error("Opt: problems saving config file '%s'\n", opt.configfilename)
+func shutdown (save_config) {
+    if main.main_use_cfg && save_config && (optionsdefs.opt.configfilename != nil) && !optionsdefs.opt.config_ro {
+        if cfg.save(optionsdefs.opt.configfilename) != 0 {
+            log.log_error("Opt: problems saving config file '%s'\n", optionsdefs.opt.configfilename)
         }
     }
-    set opt.configfilename = nil
-    set opt.datapath = nil
+    set optionsdefs.opt.configfilename = nil
+    set optionsdefs.opt.datapath = nil
 }
 
-include "cfg.atm"
+set options ++= [
+    finish = finish,
+    parse = parse,
+    parse_early = parse_early,
+    shutdown = shutdown,
+]
+options

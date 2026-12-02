@@ -6,28 +6,31 @@
 ;; slot 7 (continue game), and saves it to OUTDIR as the yearly save and as
 ;; the slot 2. The data of the three files must be the same.
 
-include "../src/game/game_save.atm"
+val cfile = import "../src/cfile.atm"
+val game = import "../src/game/game.atm"
+val save = import "../src/game/game_save.atm"
+val unix = import "../src/os/unix/os.atm"
 
 val udir, odir = ...
-os_set_path_user(udir)
-game_save_check_saves()
-loop i in NUM_ALL_SAVES {
-    print(i, game_save_tbl_have_save@i)
+unix.set_path_user(udir)
+save.check_saves()
+loop i in save.NUM_ALL_SAVES {
+    print(i, save.tbl_have_save@i)
 }
-pin g = game_s()
-assert(game_save_do_load_i(6, g) == 0)
-os_set_path_user(odir)
-assert(game_save_do_save_year(nil, g) == 0)
-assert(game_save_do_save_i(1, "slot two", g) == 0)
-os_set_path_user(udir)
-val c7 = cfile_read(game_save_get_slot_fname(6))
-os_set_path_user(odir)
-val y = cfile_read(game_save_get_year_fname(g.year + YEAR_BASE))
-val s2 = cfile_read(game_save_get_slot_fname(1))
+pin g = game.s()
+assert(save.do_load_i(6, g) == 0)
+unix.set_path_user(odir)
+assert(save.do_save_year(nil, g) == 0)
+assert(save.do_save_i(1, "slot two", g) == 0)
+unix.set_path_user(udir)
+val c7 = cfile.read(save.get_slot_fname(6))
+unix.set_path_user(odir)
+val y = cfile.read(save.get_year_fname(g.year + game.YEAR_BASE))
+val s2 = cfile.read(save.get_slot_fname(1))
 assert(#c7 == #y)
 assert(#c7 == #s2)
-loop i in (GAME_SAVE_HDR_SIZE, #c7 - 1) {
+loop i in (save.HDR_SIZE, #c7 - 1) {
     assert(c7@i == y@i)
     assert(c7@i == s2@i)
 }
-print("ok", game_save_get_year_fname(g.year + YEAR_BASE))
+print("ok", save.get_year_fname(g.year + game.YEAR_BASE))

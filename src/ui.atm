@@ -4,7 +4,9 @@
 ;; func (g, pi, str) { ... }`). Until it is set, a call throws. Only the
 ;; functions that the ported logic calls so far are here.
 
-include "ctypes.atm"
+val ctypes = import "ctypes.atm"
+
+pin ui = []
 
 ;; The interface itself (`ui_early_init`, `ui_main_menu`, `ui_game_turn`,
 ;; ...) is called by game_main.atm; each interface defines those functions.
@@ -18,136 +20,170 @@ val MAIN_MENU_ACT_CONTINUE_GAME = 5
 val MAIN_MENU_ACT_QUIT_GAME = 6
 val MAIN_MENU_ACT_TUTOR = 7
 
-val UI_TURN_ACT_NEXT_TURN = 0
-val UI_TURN_ACT_LOAD_GAME = 1
-val UI_TURN_ACT_QUIT_GAME = 2
+val TURN_ACT_NEXT_TURN = 0
+val TURN_ACT_LOAD_GAME = 1
+val TURN_ACT_QUIT_GAME = 2
 
-val UI_STRBUF_SIZE = 1024
+val STRBUF_SIZE = 1024
 
 ;; Not set by an interface: what C would do with no interface (a link error).
-func ui_not_set (name) {
+func not_set (name) {
     throw "ui: " ++ name ++ " is not set by an interface"
 }
 
 ;; The buffer of `ui_get_strbuf`, as every interface of 1oom has it.
-pin ui_strbuf = carray(UI_STRBUF_SIZE)  ;; char[]
-var ui_get_strbuf = func () { ui_strbuf }
+pin strbuf = ctypes.carray(STRBUF_SIZE)  ;; char[]
+set ui.get_strbuf = func () { strbuf }
 
-var ui_explore = func (g, pi, planet_i, by_scanner, flag_colony_ship) { ui_not_set("ui_explore") }
-var ui_landing = func (g, pi, planet_i) { ui_not_set("ui_landing") }
-var ui_turn_msg = func (g, pi, str) { ui_not_set("ui_turn_msg") }
-var ui_turn_pre = func (g) { ui_not_set("ui_turn_pre") }
+set ui.explore = func (g, pi, planet_i, by_scanner, flag_colony_ship) { not_set("ui_explore") }
+set ui.landing = func (g, pi, planet_i) { not_set("ui_landing") }
+set ui.turn_msg = func (g, pi, str) { not_set("ui_turn_msg") }
+set ui.turn_pre = func (g) { not_set("ui_turn_pre") }
 
 ;; The copy protection (`ge` is a `struct game_end_s`).
-var ui_copyprotection_check = func (g) { ui_not_set("ui_copyprotection_check") }
-var ui_copyprotection_lose = func (g, ge) { ui_not_set("ui_copyprotection_lose") }
+set ui.copyprotection_check = func (g) { not_set("ui_copyprotection_check") }
+set ui.copyprotection_lose = func (g, ge) { not_set("ui_copyprotection_lose") }
 
 ;; The map while the ships move (`ctx` is what `ui_gmap_basic_init` gives).
-var ui_gmap_basic_init = func (g, show_player_switch) { ui_not_set("ui_gmap_basic_init") }
-var ui_gmap_basic_start_player = func (ctx, pi) { ui_not_set("ui_gmap_basic_start_player") }
-var ui_gmap_basic_start_frame = func (ctx, pi) { ui_not_set("ui_gmap_basic_start_frame") }
-var ui_gmap_basic_draw_frame = func (ctx, pi) { ui_not_set("ui_gmap_basic_draw_frame") }
-var ui_gmap_basic_finish_frame = func (ctx, pi) { ui_not_set("ui_gmap_basic_finish_frame") }
-var ui_gmap_basic_shutdown = func (ctx) { ui_not_set("ui_gmap_basic_shutdown") }
+set ui.gmap_basic_init = func (g, show_player_switch) { not_set("ui_gmap_basic_init") }
+set ui.gmap_basic_start_player = func (ctx, pi) { not_set("ui_gmap_basic_start_player") }
+set ui.gmap_basic_start_frame = func (ctx, pi) { not_set("ui_gmap_basic_start_frame") }
+set ui.gmap_basic_draw_frame = func (ctx, pi) { not_set("ui_gmap_basic_draw_frame") }
+set ui.gmap_basic_finish_frame = func (ctx, pi) { not_set("ui_gmap_basic_finish_frame") }
+set ui.gmap_basic_shutdown = func (ctx) { not_set("ui_gmap_basic_shutdown") }
 
-var ui_newtech = func (g, pi) { ui_not_set("ui_newtech") }
-var ui_newships = func (g, pi) { ui_not_set("ui_newships") }
+set ui.newtech = func (g, pi) { not_set("ui_newtech") }
+set ui.newships = func (g, pi) { not_set("ui_newships") }
 
 ;; The spies. `ui_spy_sabotage_ask` gives the action and the planet (the
 ;; `uint8_t *planetptr` of C).
-val UI_SABOTAGE_FACT = 0
-val UI_SABOTAGE_BASES = 1
-val UI_SABOTAGE_REVOLT = 2
-val UI_SABOTAGE_NONE = 3
-var ui_spy_steal = func (g, spy, target, flags_field) { ui_not_set("ui_spy_steal") }
-var ui_spy_stolen = func (g, pi, spy, field, tech) { ui_not_set("ui_spy_stolen") }
-var ui_spy_sabotage_ask = func (g, spy, target) { ui_not_set("ui_spy_sabotage_ask") }
-var ui_spy_sabotage_done = func (g, pi, spy, target, act, other1, other2, planet, snum) { ui_not_set("ui_spy_sabotage_done") }
+val SABOTAGE_FACT = 0
+val SABOTAGE_BASES = 1
+val SABOTAGE_REVOLT = 2
+val SABOTAGE_NONE = 3
+set ui.spy_steal = func (g, spy, target, flags_field) { not_set("ui_spy_steal") }
+set ui.spy_stolen = func (g, pi, spy, field, tech) { not_set("ui_spy_stolen") }
+set ui.spy_sabotage_ask = func (g, spy, target) { not_set("ui_spy_sabotage_ask") }
+set ui.spy_sabotage_done = func (g, pi, spy, target, act, other1, other2, planet, snum) { not_set("ui_spy_sabotage_done") }
 
 ;; The bombing of planets.
-var ui_bomb_ask = func (g, pi, planet_i, pop_inbound) { ui_not_set("ui_bomb_ask") }
-var ui_bomb_show = func (g, pi, attacker_i, owner_i, planet_i, popdmg, factdmg, play_music, hide_other) { ui_not_set("ui_bomb_show") }
+set ui.bomb_ask = func (g, pi, planet_i, pop_inbound) { not_set("ui_bomb_ask") }
+set ui.bomb_show = func (g, pi, attacker_i, owner_i, planet_i, popdmg, factdmg, play_music, hide_other) { not_set("ui_bomb_show") }
 
 ;; The ground combat (`gr` is a `struct ground_s`).
-var ui_ground = func (g, gr) { ui_not_set("ui_ground") }
+set ui.ground = func (g, gr) { not_set("ui_ground") }
 
 ;; The election (`el` is a `struct election_s`).
-var ui_election_start = func (el) { ui_not_set("ui_election_start") }
-var ui_election_show = func (el) { ui_not_set("ui_election_show") }
-var ui_election_delay = func (el, delay) { ui_not_set("ui_election_delay") }
-var ui_election_vote = func (el, player_i) { ui_not_set("ui_election_vote") }
-var ui_election_accept = func (el, player_i) { ui_not_set("ui_election_accept") }
-var ui_election_end = func (el) { ui_not_set("ui_election_end") }
+set ui.election_start = func (el) { not_set("ui_election_start") }
+set ui.election_show = func (el) { not_set("ui_election_show") }
+set ui.election_delay = func (el, delay) { not_set("ui_election_delay") }
+set ui.election_vote = func (el, player_i) { not_set("ui_election_vote") }
+set ui.election_accept = func (el, player_i) { not_set("ui_election_accept") }
+set ui.election_end = func (el) { not_set("ui_election_end") }
 
 ;; The news (`ns` is a `struct news_s`).
-var ui_news_start = func () { ui_not_set("ui_news_start") }
-var ui_news = func (g, ns) { ui_not_set("ui_news") }
-var ui_news_end = func () { ui_not_set("ui_news_end") }
+set ui.news_start = func () { not_set("ui_news_start") }
+set ui.news = func (g, ns) { not_set("ui_news") }
+set ui.news_end = func () { not_set("ui_news_end") }
 
 ;; The audiences (`au` is a `struct audience_s`). The `ask` functions give
 ;; the index of the option chosen, or -1.
-var ui_audience_start = func (au) { ui_not_set("ui_audience_start") }
-var ui_audience_show1 = func (au) { ui_not_set("ui_audience_show1") }
-var ui_audience_show2 = func (au) { ui_not_set("ui_audience_show2") }
-var ui_audience_show3 = func (au) { ui_not_set("ui_audience_show3") }
-var ui_audience_ask2a = func (au) { ui_not_set("ui_audience_ask2a") }
-var ui_audience_ask2b = func (au) { ui_not_set("ui_audience_ask2b") }
-var ui_audience_ask3 = func (au) { ui_not_set("ui_audience_ask3") }
-var ui_audience_ask4 = func (au) { ui_not_set("ui_audience_ask4") }
-var ui_audience_newtech = func (au, pi) { ui_not_set("ui_audience_newtech") }
-var ui_audience_end = func (au) { ui_not_set("ui_audience_end") }
+set ui.audience_start = func (au) { not_set("ui_audience_start") }
+set ui.audience_show1 = func (au) { not_set("ui_audience_show1") }
+set ui.audience_show2 = func (au) { not_set("ui_audience_show2") }
+set ui.audience_show3 = func (au) { not_set("ui_audience_show3") }
+set ui.audience_ask2a = func (au) { not_set("ui_audience_ask2a") }
+set ui.audience_ask2b = func (au) { not_set("ui_audience_ask2b") }
+set ui.audience_ask3 = func (au) { not_set("ui_audience_ask3") }
+set ui.audience_ask4 = func (au) { not_set("ui_audience_ask4") }
+set ui.audience_newtech = func (au, pi) { not_set("ui_audience_newtech") }
+set ui.audience_end = func (au) { not_set("ui_audience_end") }
 
 ;; The pictures of ships, planets and rocks (an interface gives what it
 ;; draws them with; the logic only keeps it).
-var ui_gfx_get_ship = func (look) { ui_not_set("ui_gfx_get_ship") }
-var ui_gfx_get_planet = func (look) { ui_not_set("ui_gfx_get_planet") }
-var ui_gfx_get_rock = func (look) { ui_not_set("ui_gfx_get_rock") }
+set ui.gfx_get_ship = func (look) { not_set("ui_gfx_get_ship") }
+set ui.gfx_get_planet = func (look) { not_set("ui_gfx_get_planet") }
+set ui.gfx_get_rock = func (look) { not_set("ui_gfx_get_rock") }
 
 ;; The battle (`bt` is a `struct battle_s`).
-val UI_BATTLE_ACT_NONE = 0x80
-val UI_BATTLE_ACT_WAIT = 0x81
-val UI_BATTLE_ACT_DONE = 0x82
-val UI_BATTLE_ACT_RETREAT = 0x83
-val UI_BATTLE_ACT_AUTO = 0x84
-val UI_BATTLE_ACT_MISSILE = 0x85
-val UI_BATTLE_ACT_PLANET = 0x86
-val UI_BATTLE_ACT_SCAN = 0x87
-val UI_BATTLE_ACT_SPECIAL = 0x88
-val UI_BATTLE_AUTORESOLVE_OFF = 0
-val UI_BATTLE_AUTORESOLVE_AUTO = 1
-val UI_BATTLE_AUTORESOLVE_RETREAT = 2
-val UI_BATTLE_BOMB_BOMB = 0
-val UI_BATTLE_BOMB_BIO = 1
-val UI_BATTLE_BOMB_WARPDIS = 2
-var ui_battle_init = func (bt) { ui_not_set("ui_battle_init") }
-var ui_battle_shutdown = func (bt, colony_destroyed, winner) { ui_not_set("ui_battle_shutdown") }
-var ui_battle_draw_misshield = func (bt, target_i, target_x, target_y, missile_i) { ui_not_set("ui_battle_draw_misshield") }
-var ui_battle_draw_damage = func (bt, target_i, target_x, target_y, damage) { ui_not_set("ui_battle_draw_damage") }
-var ui_battle_draw_explos_small = func (bt, x, y) { ui_not_set("ui_battle_draw_explos_small") }
-var ui_battle_draw_basic = func (bt) { ui_not_set("ui_battle_draw_basic") }
-var ui_battle_draw_basic_copy = func (bt) { ui_not_set("ui_battle_draw_basic_copy") }
-var ui_battle_draw_missile = func (bt, missilei, x, y, tx, ty) { ui_not_set("ui_battle_draw_missile") }
-var ui_battle_draw_cloaking = func (bt, from, to, sx, sy) { ui_not_set("ui_battle_draw_cloaking") }
-var ui_battle_draw_arena = func (bt, itemi, dmode) { ui_not_set("ui_battle_draw_arena") }
-var ui_battle_draw_item = func (bt, itemi, x, y) { ui_not_set("ui_battle_draw_item") }
-var ui_battle_draw_bomb_attack = func (bt, attacker_i, target_i, bombtype) { ui_not_set("ui_battle_draw_bomb_attack") }
-var ui_battle_draw_beam_attack = func (bt, attacker_i, target_i, wpni) { ui_not_set("ui_battle_draw_beam_attack") }
-var ui_battle_draw_stasis = func (bt, attacker_i, target_i) { ui_not_set("ui_battle_draw_stasis") }
-var ui_battle_draw_pulsar = func (bt, attacker_i, ptype, dmgtbl) { ui_not_set("ui_battle_draw_pulsar") }
-var ui_battle_draw_stream1 = func (bt, attacker_i, target_i) { ui_not_set("ui_battle_draw_stream1") }
-var ui_battle_draw_stream2 = func (bt, attacker_i, target_i) { ui_not_set("ui_battle_draw_stream2") }
-var ui_battle_draw_blackhole = func (bt, attacker_i, target_i) { ui_not_set("ui_battle_draw_blackhole") }
-var ui_battle_draw_technull = func (bt, attacker_i, target_i) { ui_not_set("ui_battle_draw_technull") }
-var ui_battle_draw_repulse = func (bt, attacker_i, target_i, sx, sy) { ui_not_set("ui_battle_draw_repulse") }
-var ui_battle_draw_retreat = func (bt) { ui_not_set("ui_battle_draw_retreat") }
-var ui_battle_draw_bottom = func (bt) { ui_not_set("ui_battle_draw_bottom") }
-var ui_battle_draw_planetinfo = func (bt, side_r) { ui_not_set("ui_battle_draw_planetinfo") }
-var ui_battle_draw_scan = func (bt, side_r) { ui_not_set("ui_battle_draw_scan") }
-var ui_battle_draw_finish = func (bt) { ui_not_set("ui_battle_draw_finish") }
-var ui_battle_area_setup = func (bt) { ui_not_set("ui_battle_area_setup") }
-var ui_battle_turn_pre = func (bt) { ui_not_set("ui_battle_turn_pre") }
-var ui_battle_turn_post = func (bt) { ui_not_set("ui_battle_turn_post") }
-var ui_battle_turn = func (bt) { ui_not_set("ui_battle_turn") }
-var ui_battle_ai_pre = func (bt) { ui_not_set("ui_battle_ai_pre") }
-var ui_battle_ai_post = func (bt) { ui_not_set("ui_battle_ai_post") }
-var ui_sound_play_sfx = func (sfxi) { ui_not_set("ui_sound_play_sfx") }
+val BATTLE_ACT_NONE = 0x80
+val BATTLE_ACT_WAIT = 0x81
+val BATTLE_ACT_DONE = 0x82
+val BATTLE_ACT_RETREAT = 0x83
+val BATTLE_ACT_AUTO = 0x84
+val BATTLE_ACT_MISSILE = 0x85
+val BATTLE_ACT_PLANET = 0x86
+val BATTLE_ACT_SCAN = 0x87
+val BATTLE_ACT_SPECIAL = 0x88
+val BATTLE_AUTORESOLVE_OFF = 0
+val BATTLE_AUTORESOLVE_AUTO = 1
+val BATTLE_AUTORESOLVE_RETREAT = 2
+val BATTLE_BOMB_BOMB = 0
+val BATTLE_BOMB_BIO = 1
+val BATTLE_BOMB_WARPDIS = 2
+set ui.battle_init = func (bt) { not_set("ui_battle_init") }
+set ui.battle_shutdown = func (bt, colony_destroyed, winner) { not_set("ui_battle_shutdown") }
+set ui.battle_draw_misshield = func (bt, target_i, target_x, target_y, missile_i) { not_set("ui_battle_draw_misshield") }
+set ui.battle_draw_damage = func (bt, target_i, target_x, target_y, damage) { not_set("ui_battle_draw_damage") }
+set ui.battle_draw_explos_small = func (bt, x, y) { not_set("ui_battle_draw_explos_small") }
+set ui.battle_draw_basic = func (bt) { not_set("ui_battle_draw_basic") }
+set ui.battle_draw_basic_copy = func (bt) { not_set("ui_battle_draw_basic_copy") }
+set ui.battle_draw_missile = func (bt, missilei, x, y, tx, ty) { not_set("ui_battle_draw_missile") }
+set ui.battle_draw_cloaking = func (bt, from, to, sx, sy) { not_set("ui_battle_draw_cloaking") }
+set ui.battle_draw_arena = func (bt, itemi, dmode) { not_set("ui_battle_draw_arena") }
+set ui.battle_draw_item = func (bt, itemi, x, y) { not_set("ui_battle_draw_item") }
+set ui.battle_draw_bomb_attack = func (bt, attacker_i, target_i, bombtype) { not_set("ui_battle_draw_bomb_attack") }
+set ui.battle_draw_beam_attack = func (bt, attacker_i, target_i, wpni) { not_set("ui_battle_draw_beam_attack") }
+set ui.battle_draw_stasis = func (bt, attacker_i, target_i) { not_set("ui_battle_draw_stasis") }
+set ui.battle_draw_pulsar = func (bt, attacker_i, ptype, dmgtbl) { not_set("ui_battle_draw_pulsar") }
+set ui.battle_draw_stream1 = func (bt, attacker_i, target_i) { not_set("ui_battle_draw_stream1") }
+set ui.battle_draw_stream2 = func (bt, attacker_i, target_i) { not_set("ui_battle_draw_stream2") }
+set ui.battle_draw_blackhole = func (bt, attacker_i, target_i) { not_set("ui_battle_draw_blackhole") }
+set ui.battle_draw_technull = func (bt, attacker_i, target_i) { not_set("ui_battle_draw_technull") }
+set ui.battle_draw_repulse = func (bt, attacker_i, target_i, sx, sy) { not_set("ui_battle_draw_repulse") }
+set ui.battle_draw_retreat = func (bt) { not_set("ui_battle_draw_retreat") }
+set ui.battle_draw_bottom = func (bt) { not_set("ui_battle_draw_bottom") }
+set ui.battle_draw_planetinfo = func (bt, side_r) { not_set("ui_battle_draw_planetinfo") }
+set ui.battle_draw_scan = func (bt, side_r) { not_set("ui_battle_draw_scan") }
+set ui.battle_draw_finish = func (bt) { not_set("ui_battle_draw_finish") }
+set ui.battle_area_setup = func (bt) { not_set("ui_battle_area_setup") }
+set ui.battle_turn_pre = func (bt) { not_set("ui_battle_turn_pre") }
+set ui.battle_turn_post = func (bt) { not_set("ui_battle_turn_post") }
+set ui.battle_turn = func (bt) { not_set("ui_battle_turn") }
+set ui.battle_ai_pre = func (bt) { not_set("ui_battle_ai_pre") }
+set ui.battle_ai_post = func (bt) { not_set("ui_battle_ai_post") }
+set ui.sound_play_sfx = func (sfxi) { not_set("ui_sound_play_sfx") }
+
+set ui ++= [
+    BATTLE_ACT_AUTO = BATTLE_ACT_AUTO,
+    BATTLE_ACT_DONE = BATTLE_ACT_DONE,
+    BATTLE_ACT_MISSILE = BATTLE_ACT_MISSILE,
+    BATTLE_ACT_PLANET = BATTLE_ACT_PLANET,
+    BATTLE_ACT_RETREAT = BATTLE_ACT_RETREAT,
+    BATTLE_ACT_SCAN = BATTLE_ACT_SCAN,
+    BATTLE_ACT_SPECIAL = BATTLE_ACT_SPECIAL,
+    BATTLE_ACT_WAIT = BATTLE_ACT_WAIT,
+    BATTLE_AUTORESOLVE_AUTO = BATTLE_AUTORESOLVE_AUTO,
+    BATTLE_AUTORESOLVE_OFF = BATTLE_AUTORESOLVE_OFF,
+    BATTLE_AUTORESOLVE_RETREAT = BATTLE_AUTORESOLVE_RETREAT,
+    BATTLE_BOMB_BIO = BATTLE_BOMB_BIO,
+    BATTLE_BOMB_BOMB = BATTLE_BOMB_BOMB,
+    BATTLE_BOMB_WARPDIS = BATTLE_BOMB_WARPDIS,
+    MAIN_MENU_ACT_CHALLENGE_GAME = MAIN_MENU_ACT_CHALLENGE_GAME,
+    MAIN_MENU_ACT_CONTINUE_GAME = MAIN_MENU_ACT_CONTINUE_GAME,
+    MAIN_MENU_ACT_CUSTOM_GAME = MAIN_MENU_ACT_CUSTOM_GAME,
+    MAIN_MENU_ACT_LOAD_GAME = MAIN_MENU_ACT_LOAD_GAME,
+    MAIN_MENU_ACT_LOAD_GAME_MOO13 = MAIN_MENU_ACT_LOAD_GAME_MOO13,
+    MAIN_MENU_ACT_NEW_GAME = MAIN_MENU_ACT_NEW_GAME,
+    MAIN_MENU_ACT_QUIT_GAME = MAIN_MENU_ACT_QUIT_GAME,
+    MAIN_MENU_ACT_TUTOR = MAIN_MENU_ACT_TUTOR,
+    SABOTAGE_BASES = SABOTAGE_BASES,
+    SABOTAGE_FACT = SABOTAGE_FACT,
+    SABOTAGE_NONE = SABOTAGE_NONE,
+    SABOTAGE_REVOLT = SABOTAGE_REVOLT,
+    STRBUF_SIZE = STRBUF_SIZE,
+    TURN_ACT_LOAD_GAME = TURN_ACT_LOAD_GAME,
+    TURN_ACT_NEXT_TURN = TURN_ACT_NEXT_TURN,
+    TURN_ACT_QUIT_GAME = TURN_ACT_QUIT_GAME,
+]
+ui

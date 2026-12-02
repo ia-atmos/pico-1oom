@@ -1,24 +1,25 @@
 ;; lbx.c of the port against the C: `atmos tst/lbx.atm DATADIR` must print
 ;; the same lines as tst/c/lbx.c (see tst/lbx.sh).
 
-include "../src/lbx.atm"
+val lbx = import "../src/lbx.atm"
+val unix = import "../src/os/unix/os.atm"
 
-os_set_path_data(...)
-lbxfile_init()
+unix.set_path_data(...)
+lbx.init()
 pin out = []
-loop f in LBXFILE_NUM {
-    val n = lbxfile_num_items(f)
-    set out@+ = string.format("%s type %i items %i\n", lbxfile_name(f), lbxfile_type(f), n)
+loop f in lbx.LBXFILE_NUM {
+    val n = lbx.num_items(f)
+    set out@+ = string.format("%s type %i items %i\n", lbx.name(f), lbx.lbxfile_type(f), n)
     loop i in n {
-        val p, offs, len = lbxfile_item_get_with_len(f, i)
+        val p, offs, len = lbx.item_get_with_len(f, i)
         var sum = 0
         loop j in len {
             set sum = ((sum * 31) + p@(offs + j)) & 0xffffff
         }
-        set out@+ = string.format("  %i '%s' offs %i len %i/%d sum %d\n", i, lbxfile_item_name(f, i), lbxfile_item_offs(f, i), lbxfile_item_len(f, i), len, sum)
-        lbxfile_item_release(f, p, offs)
+        set out@+ = string.format("  %i '%s' offs %i len %i/%d sum %d\n", i, lbx.item_name(f, i), lbx.item_offs(f, i), lbx.item_len(f, i), len, sum)
+        lbx.item_release(f, p, offs)
     }
-    lbxfile_item_release_file(f)
+    lbx.item_release_file(f)
 }
-lbxfile_shutdown()
+lbx.shutdown()
 io.write(string.join(out, ""))

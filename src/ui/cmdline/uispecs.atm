@@ -1,49 +1,56 @@
 ;; Port of c/src/ui/cmdline/uispecs.c.
 
-include "../../game/game.atm"
-include "../../game/game_parsed.atm"
-include "../../game/game_shipdesign.atm"
-include "../../game/game_shiptech.atm"
-include "../../game/game_str.atm"
+val lib = import "../../lib.atm"
+val parsed = import "../../game/game_parsed.atm"
+val shipdesign = import "../../game/game_shipdesign.atm"
+val shiptech = import "../../game/game_shiptech.atm"
+val strings = import "../../game/game_str.atm"
+
+pin uispecs = []
 
 func ui_specs_print (sp, shipcount, cost) {
-    io.write(string.format("- %s, %i, %s", cstr(sp.name), shipcount, game_str_tbl_st_hull@(sp.hull)))
+    io.write(string.format("- %s, %i, %s", lib.cstr(sp.name), shipcount, strings.tbl_st_hull@(sp.hull)))
     if cost >= 0 {
-        io.write(string.format(", %s %i %s", game_str_sp_cost, cost, game_str_bc))
+        io.write(string.format(", %s %i %s", strings.sp_cost, cost, strings.bc))
     }
     io.write("\n")
     io.write(string.format("  bdef %i, mdef %i, att %i, hits %i, shield %i, warp %i, speed %i\n", sp.defense, sp.misdefense, sp.complevel, sp.hp, sp.absorb, sp.engine + 1, sp.man))
-    loop wi in WEAPON_SLOT_NUM {
+    loop wi in shipdesign.WEAPON_SLOT_NUM {
         val wn = sp.wpnn@wi
         if wn != 0 {
             val wt = sp.wpnt@wi
-            io.write(string.format("  %2i %s", wn, tbl_shiptech_weap@wt.nameptr()))
+            io.write(string.format("  %2i %s", wn, shiptech.tbl_shiptech_weap@wt.nameptr()))
             ;; FIXME make plural form somehow modifiable
-            if (wn != 1) && (wt != WEAPON_DEATH_SPORES) {
+            if (wn != 1) && (wt != shiptech.WEAPON_DEATH_SPORES) {
                 io.write("S")
             }
-            val ns = tbl_shiptech_weap@wt.numshots
+            val ns = shiptech.tbl_shiptech_weap@wt.numshots
             if ns > 0 {
                 io.write(string.format(" x%i", ns))
             }
             io.write("\n")
         }
     }
-    loop i in SPECIAL_SLOT_NUM {
+    loop i in shipdesign.SPECIAL_SLOT_NUM {
         if sp.special@i != 0 {
-            io.write(string.format(" %s\n", game_str_tbl_st_specsh@(sp.special@i)))
+            io.write(string.format(" %s\n", strings.tbl_st_specsh@(sp.special@i)))
         }
     }
 }
 
-func ui_cmd_fleet_specs (g, api, param, num_param, var_) {
+func fleet_specs (g, api, param, num_param, var_) {
     val e = g.eto@api
     val srd = g.srd@api
     loop si in e.shipdesigns_num {
-        pin sp = shipparsed_t()
+        pin sp = parsed.shipparsed_t()
         val sd = srd.design@si
-        game_parsed_from_design(sp, sd, 1)
+        parsed.from_design(sp, sd, 1)
         ui_specs_print(sp, srd.shipcount@si, sd.cost)
     }
     0
 }
+
+set uispecs ++= [
+    fleet_specs = fleet_specs,
+]
+uispecs

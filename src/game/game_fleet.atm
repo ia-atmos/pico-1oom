@@ -1,19 +1,21 @@
 ;; Port of c/src/game/game_fleet.c and game_fleet.h.
 
-include "../boolvec.atm"
-include "../comp.atm"
-include "../ctypes.atm"
-include "../log.atm"
-include "../util.atm"
-include "game.atm"
-include "game_num.atm"
-include "game_planet.atm"
+val boolvec = import "../boolvec.atm"
+val cmp = import "../comp.atm"
+val ctypes = import "../ctypes.atm"
+val log = import "../log.atm"
+val numbers = import "game_num.atm"
+val planets = import "game_planet.atm"
+val types = import "game_types.atm"
+val util = import "../util.atm"
+
+pin fleet = []
 
 val FLEET_SPEED_STARGATE = 35
 
 ;; ---------------------------------------------------------------------------
 
-func game_send_fleet_do (g, owner, from, dest, ships, shiptypes, numtypes, retreat) {
+func send_fleet_do (g, owner, from, dest, ships, shiptypes, numtypes, retreat) {
     var r
     var speed   ;; uint8_t
     do {
@@ -38,8 +40,8 @@ func game_send_fleet_do (g, owner, from, dest, ships, shiptypes, numtypes, retre
         loop i in numtypes {
             if ships@i > 0 {
                 val st = shiptypes@i
-                val s = u8(sd@st.engine + 1)
-                set speed = SETMIN(speed, s)
+                val s = ctypes.u8(sd@st.engine + 1)
+                set speed = cmp.SETMIN(speed, s)
             }
         }
     }
@@ -49,14 +51,14 @@ func game_send_fleet_do (g, owner, from, dest, ships, shiptypes, numtypes, retre
             loop j in numtypes {
                 if ships@j > 0 {
                     val st = shiptypes@j
-                    set r.ships@st = u16(ADDSATT(r.ships@st, ships@j, game_num.limit_ships))
+                    set r.ships@st = ctypes.u16(cmp.ADDSATT(r.ships@st, ships@j, numbers.limit_ships))
                 }
             }
             return true
         }
     }
-    if g.enroute_num == FLEET_ENROUTE_MAX {
-        log_warning("fleet enroute table (size %i) full!\n", FLEET_ENROUTE_MAX)
+    if g.enroute_num == types.FLEET_ENROUTE_MAX {
+        log.warning("fleet enroute table (size %i) full!\n", types.FLEET_ENROUTE_MAX)
         return false
     }
     set r = g.enroute@(g.enroute_num)
@@ -66,7 +68,7 @@ func game_send_fleet_do (g, owner, from, dest, ships, shiptypes, numtypes, retre
     set r.dest = dest
     set r.speed = speed
     set r.retreat = retreat
-    loop i in NUM_SHIPDESIGNS {
+    loop i in types.NUM_SHIPDESIGNS {
         set r.ships@i = 0
     }
     loop i in numtypes {
@@ -75,30 +77,30 @@ func game_send_fleet_do (g, owner, from, dest, ships, shiptypes, numtypes, retre
             set r.ships@st = ships@i
         }
     }
-    BOOLVEC_CLEAR(r.visible, PLAYER_NUM)
-    BOOLVEC_SET1(r.visible, owner)
+    boolvec.CLEAR(r.visible, types.PLAYER_NUM)
+    boolvec.SET1(r.visible, owner)
     set g.enroute_num = g.enroute_num + 1
     true
 }
 
-func game_send_fleet_from_orbit_do (g, owner, from, dest, ships, shiptypes, numtypes, retreat) {
-    if !game_send_fleet_do(g, owner, from, dest, ships, shiptypes, numtypes, retreat) {
+func send_fleet_from_orbit_do (g, owner, from, dest, ships, shiptypes, numtypes, retreat) {
+    if !send_fleet_do(g, owner, from, dest, ships, shiptypes, numtypes, retreat) {
         return false
     }
     do {
         val o = g.eto@owner.orbit@from
         var found = false
         loop i in numtypes {
-            set o.ships@(shiptypes@i) = u16(o.ships@(shiptypes@i) - ships@i)
+            set o.ships@(shiptypes@i) = ctypes.u16(o.ships@(shiptypes@i) - ships@i)
         }
-        loop i in NUM_SHIPDESIGNS {
+        loop i in types.NUM_SHIPDESIGNS {
             if o.ships@i > 0 {
                 set found = true
                 break
             }
         }
         if !found {
-            BOOLVEC_CLEAR(o.visible, PLAYER_NUM)
+            boolvec.CLEAR(o.visible, types.PLAYER_NUM)
         }
     }
     true
@@ -106,28 +108,28 @@ func game_send_fleet_from_orbit_do (g, owner, from, dest, ships, shiptypes, numt
 
 ;; ---------------------------------------------------------------------------
 
-func game_send_fleet_from_orbit (g, owner, from, dest, ships, shiptypes, numtypes) {
+func send_fleet_from_orbit (g, owner, from, dest, ships, shiptypes, numtypes) {
     if dest == from {
         return false
     }
-    game_send_fleet_from_orbit_do(g, owner, from, dest, ships, shiptypes, numtypes, false)
+    send_fleet_from_orbit_do(g, owner, from, dest, ships, shiptypes, numtypes, false)
 }
 
-func game_send_fleet_retreat (g, owner, from, dest, ships, shiptypes, numtypes) {
-    game_send_fleet_from_orbit_do(g, owner, from, dest, ships, shiptypes, numtypes, true)
+func send_fleet_retreat (g, owner, from, dest, ships, shiptypes, numtypes) {
+    send_fleet_from_orbit_do(g, owner, from, dest, ships, shiptypes, numtypes, true)
 }
 
-func game_send_fleet_reloc (g, owner, from, dest, si, shipnum) {
-    pin ships = carray(NUM_SHIPDESIGNS)        ;; shipcount_t[]
-    pin shiptypes = carray(NUM_SHIPDESIGNS)    ;; uint8_t[]
+func send_fleet_reloc (g, owner, from, dest, si, shipnum) {
+    pin ships = ctypes.carray(types.NUM_SHIPDESIGNS)        ;; shipcount_t[]
+    pin shiptypes = ctypes.carray(types.NUM_SHIPDESIGNS)    ;; uint8_t[]
     set ships@0 = shipnum
     set shiptypes@0 = si
-    game_send_fleet_do(g, owner, from, dest, ships, shiptypes, 1, false)
+    send_fleet_do(g, owner, from, dest, ships, shiptypes, 1, false)
 }
 
-func game_send_transport (g, pf) {
-    if g.transport_num == TRANSPORT_MAX {
-        log_warning("transport table (size %i) full, could not send!\n", TRANSPORT_MAX)
+func send_transport (g, pf) {
+    if g.transport_num == types.TRANSPORT_MAX {
+        log.warning("transport table (size %i) full, could not send!\n", types.TRANSPORT_MAX)
         return false
     }
     val pt = g.planet@(pf.trans_dest)
@@ -147,29 +149,29 @@ func game_send_transport (g, pf) {
     do {
         val n = pf.trans_num    ;; uint16_t
         set r.pop = n
-        set pf.pop = i16(pf.pop - n)
-        set pf.pop = SETMAX(pf.pop, 1)
-        set pf.rebels = SUBSAT0(pf.rebels, (n // 2) + 1)
+        set pf.pop = ctypes.i16(pf.pop - n)
+        set pf.pop = cmp.SETMAX(pf.pop, 1)
+        set pf.rebels = cmp.SUBSAT0(pf.rebels, (n // 2) + 1)
     }
     set pf.trans_num = 0
     set g.transport_num = g.transport_num + 1
     true
 }
 
-func game_remove_empty_fleets (g) {
+func remove_empty_fleets (g) {
     var i = 0
     loop {
         while i < g.enroute_num
         val r = g.enroute@i
         var is_empty = true
-        loop j in NUM_SHIPDESIGNS {
+        loop j in types.NUM_SHIPDESIGNS {
             if r.ships@j != 0 {
                 set is_empty = false
                 break
             }
         }
         if is_empty {
-            util_table_remove_item_any_order(i, g.enroute, g.enroute_num)
+            util.table_remove_item_any_order(i, g.enroute, g.enroute_num)
             set g.enroute_num = g.enroute_num - 1
             set i = i - 1
         }
@@ -180,7 +182,7 @@ func game_remove_empty_fleets (g) {
         while i < g.transport_num
         val r = g.transport@i
         if r.pop == 0 {
-            util_table_remove_item_any_order(i, g.transport, g.transport_num)
+            util.table_remove_item_any_order(i, g.transport, g.transport_num)
             set g.transport_num = g.transport_num - 1
             set i = i - 1
         }
@@ -188,13 +190,13 @@ func game_remove_empty_fleets (g) {
     }
 }
 
-func game_remove_player_fleets (g, owner) {
+func remove_player_fleets (g, owner) {
     var i = 0
     loop {
         while i < g.enroute_num
         val r = g.enroute@i
         if r.owner == owner {
-            util_table_remove_item_any_order(i, g.enroute, g.enroute_num)
+            util.table_remove_item_any_order(i, g.enroute, g.enroute_num)
             set g.enroute_num = g.enroute_num - 1
             set i = i - 1
         }
@@ -205,21 +207,21 @@ func game_remove_player_fleets (g, owner) {
         while i < g.transport_num
         val r = g.transport@i
         if r.owner == owner {
-            util_table_remove_item_any_order(i, g.transport, g.transport_num)
+            util.table_remove_item_any_order(i, g.transport, g.transport_num)
             set g.transport_num = g.transport_num - 1
             set i = i - 1
         }
         set i = i + 1
     }
     loop _,o in g.eto@owner.orbit {
-        BOOLVEC_CLEAR(o.visible, PLAYER_NUM)
-        loop si in NUM_SHIPDESIGNS {
+        boolvec.CLEAR(o.visible, types.PLAYER_NUM)
+        loop si in types.NUM_SHIPDESIGNS {
             set o.ships@si = 0
         }
     }
 }
 
-func game_fleet_any_dest_player (g, owner, target) {
+func any_dest_player (g, owner, target) {
     loop i in g.enroute_num {
         val r = g.enroute@i
         if (r.owner == owner) && (g.planet@(r.dest).owner == target) {
@@ -229,7 +231,7 @@ func game_fleet_any_dest_player (g, owner, target) {
     false
 }
 
-func game_fleet_unrefuel (g) {
+func unrefuel (g) {
     loop pi in g.players {
         val srd = g.srd@pi
         val e = g.eto@pi
@@ -246,27 +248,27 @@ func game_fleet_unrefuel (g) {
                     }
                 }
                 if unfueled {
-                    BOOLVEC_SET1(p.unrefuel, pi)
+                    boolvec.SET1(p.unrefuel, pi)
                 }
             }
         }
     }
 }
 
-func game_fleet_get_speed (g, r, pfrom, pto) {
-    if game_num.stargate_redir_fix && ((r.speed == FLEET_SPEED_STARGATE) || (pfrom != PLANET_NONE)) {
+func get_speed (g, r, pfrom, pto) {
+    if numbers.stargate_redir_fix && ((r.speed == FLEET_SPEED_STARGATE) || (pfrom != planets.PLANET_NONE)) {
         val owner = r.owner
         val pt = g.planet@pto
-        val pf = if pfrom != PLANET_NONE => g.planet@pfrom => nil
+        val pf = if pfrom != planets.PLANET_NONE => g.planet@pfrom => nil
         if ((pt.owner == owner) && pt.have_stargate) && ((r.speed == FLEET_SPEED_STARGATE) || ((pf != nil) && (pf.owner == owner) && pf.have_stargate)) {
             FLEET_SPEED_STARGATE
         } else {
             val sd = g.srd@owner.design
             var speed = 100     ;; uint8_t
-            loop i in NUM_SHIPDESIGNS {
+            loop i in types.NUM_SHIPDESIGNS {
                 if r.ships@i > 0 {
-                    val s = u8(sd@i.engine + 1)
-                    set speed = SETMIN(speed, s)
+                    val s = ctypes.u8(sd@i.engine + 1)
+                    set speed = cmp.SETMIN(speed, s)
                 }
             }
             speed
@@ -276,11 +278,11 @@ func game_fleet_get_speed (g, r, pfrom, pto) {
     }
 }
 
-func game_fleet_redirect (g, r, pfrom, pto) {
-    if (pfrom != PLANET_NONE) && (pfrom == pto) {
+func redirect (g, r, pfrom, pto) {
+    if (pfrom != planets.PLANET_NONE) && (pfrom == pto) {
         val os = g.eto@(r.owner).orbit@pto.ships
-        loop i in NUM_SHIPDESIGNS {
-            set os@i = u16(os@i + r.ships@i)
+        loop i in types.NUM_SHIPDESIGNS {
+            set os@i = ctypes.u16(os@i + r.ships@i)
         }
         ;; `r - g->enroute`: the index of `r` in the table
         var ri = 0
@@ -288,10 +290,25 @@ func game_fleet_redirect (g, r, pfrom, pto) {
             while g.enroute@ri != r
             set ri = ri + 1
         }
-        util_table_remove_item_any_order(ri, g.enroute, g.enroute_num)
+        util.table_remove_item_any_order(ri, g.enroute, g.enroute_num)
         set g.enroute_num = g.enroute_num - 1
     } else {
         set r.dest = pto
-        set r.speed = game_fleet_get_speed(g, r, pfrom, pto)
+        set r.speed = get_speed(g, r, pfrom, pto)
     }
 }
+
+set fleet ++= [
+    FLEET_SPEED_STARGATE = FLEET_SPEED_STARGATE,
+    any_dest_player = any_dest_player,
+    get_speed = get_speed,
+    redirect = redirect,
+    remove_empty_fleets = remove_empty_fleets,
+    remove_player_fleets = remove_player_fleets,
+    send_fleet_from_orbit = send_fleet_from_orbit,
+    send_fleet_reloc = send_fleet_reloc,
+    send_fleet_retreat = send_fleet_retreat,
+    send_transport = send_transport,
+    unrefuel = unrefuel,
+]
+fleet

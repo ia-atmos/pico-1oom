@@ -4,12 +4,13 @@
 ;; fields, as C after `memset(0)`. The comments give the C type of each
 ;; field, which says how a value is converted when stored (see ctypes.atm).
 
-include "../boolvec.atm"
-include "../ctypes.atm"
-include "game_planet.atm"
-include "game_shipdesign.atm"
-include "game_shiptech.atm"
-include "game_types.atm"
+val boolvec = import "../boolvec.atm"
+val ctypes = import "../ctypes.atm"
+val planets = import "game_planet.atm"
+val shipdesign = import "game_shipdesign.atm"
+val types = import "game_types.atm"
+
+pin game = []
 
 func fleet_enroute_t () {
     [
@@ -19,8 +20,8 @@ func fleet_enroute_t () {
         dest    = 0,        ;; uint8_t (planet index)
         speed   = 0,        ;; uint8_t
         retreat = false,    ;; bool
-        visible = BOOLVEC_DECLARE(PLAYER_NUM),
-        ships   = carray(NUM_SHIPDESIGNS),  ;; shipcount_t[]
+        visible = boolvec.DECLARE(types.PLAYER_NUM),
+        ships   = ctypes.carray(types.NUM_SHIPDESIGNS),  ;; shipcount_t[]
     ]
 }
 
@@ -31,27 +32,27 @@ func transport_t () {
         y       = 0,        ;; uint16_t
         dest    = 0,        ;; uint8_t (planet index)
         speed   = 0,        ;; uint8_t
-        visible = BOOLVEC_DECLARE(PLAYER_NUM),
+        visible = boolvec.DECLARE(types.PLAYER_NUM),
         pop     = 0,        ;; uint16_t
     ]
 }
 
 func fleet_orbit_t () {
     [
-        visible = BOOLVEC_DECLARE(PLAYER_NUM),
-        ships   = carray(NUM_SHIPDESIGNS),  ;; shipcount_t[]
+        visible = boolvec.DECLARE(types.PLAYER_NUM),
+        ships   = ctypes.carray(types.NUM_SHIPDESIGNS),  ;; shipcount_t[]
     ]
 }
 
 func techdata_t () {
     [
-        percent     = carray(TECH_FIELD_NUM),   ;; uint8_t[] (tech level %)
-        slider      = carray(TECH_FIELD_NUM),   ;; int16_t[] (%)
-        slider_lock = carray(TECH_FIELD_NUM),   ;; uint16_t[]
-        investment  = carray(TECH_FIELD_NUM),   ;; uint32_t[]
-        project     = carray(TECH_FIELD_NUM),   ;; uint8_t[]
-        cost        = carray(TECH_FIELD_NUM),   ;; uint32_t[]
-        completed   = carray(TECH_FIELD_NUM),   ;; uint16_t[] (number of completed projects)
+        percent     = ctypes.carray(types.TECH_FIELD_NUM),   ;; uint8_t[] (tech level %)
+        slider      = ctypes.carray(types.TECH_FIELD_NUM),   ;; int16_t[] (%)
+        slider_lock = ctypes.carray(types.TECH_FIELD_NUM),   ;; uint16_t[]
+        investment  = ctypes.carray(types.TECH_FIELD_NUM),   ;; uint32_t[]
+        project     = ctypes.carray(types.TECH_FIELD_NUM),   ;; uint8_t[]
+        cost        = ctypes.carray(types.TECH_FIELD_NUM),   ;; uint32_t[]
+        completed   = ctypes.carray(types.TECH_FIELD_NUM),   ;; uint16_t[] (number of completed projects)
     ]
 }
 
@@ -61,12 +62,12 @@ val TECH_MAX_LEVEL = 100
 
 func shipresearch_t () {
     [
-        design            = carrayf(NUM_SHIPDESIGNS, shipdesign_t),
-        researchlist      = carrayf(TECH_FIELD_NUM, \{ carray2(TECH_TIER_NUM, 3) }),  ;; uint8_t[][][]
-        researchcompleted = carray2(TECH_FIELD_NUM, TECH_PER_FIELD),    ;; uint8_t[][]
-        have_reserve_fuel = carray(NUM_SHIPDESIGNS, false),             ;; bool[]
-        year              = carray(NUM_SHIPDESIGNS),    ;; uint16_t[]
-        shipcount         = carray(NUM_SHIPDESIGNS),    ;; shipsum_t[]
+        design            = ctypes.carrayf(types.NUM_SHIPDESIGNS, shipdesign.shipdesign_t),
+        researchlist      = ctypes.carrayf(types.TECH_FIELD_NUM, \{ ctypes.carray2(TECH_TIER_NUM, 3) }),  ;; uint8_t[][][]
+        researchcompleted = ctypes.carray2(types.TECH_FIELD_NUM, TECH_PER_FIELD),    ;; uint8_t[][]
+        have_reserve_fuel = ctypes.carray(types.NUM_SHIPDESIGNS, false),             ;; bool[]
+        year              = ctypes.carray(types.NUM_SHIPDESIGNS),    ;; uint16_t[]
+        shipcount         = ctypes.carray(types.NUM_SHIPDESIGNS),    ;; shipsum_t[]
     ]
 }
 
@@ -78,53 +79,53 @@ func empiretechorbit_t () {
         trait2                  = 0,    ;; trait2_t
         ai_p3_countdown         = 0,    ;; int8_t
         ai_p2_countdown         = 0,    ;; int8_t
-        contact                 = BOOLVEC_DECLARE(PLAYER_NUM),
-        contact_broken          = BOOLVEC_DECLARE(PLAYER_NUM),
-        relation1               = carray(PLAYER_NUM),   ;; int16_t[]
-        relation2               = carray(PLAYER_NUM),   ;; int16_t[]
-        diplo_type              = carray(PLAYER_NUM),   ;; uint8_t[]
-        diplo_val               = carray(PLAYER_NUM),   ;; int16_t[]
-        diplo_p1                = carray(PLAYER_NUM),   ;; uint16_t[]
-        diplo_p2                = carray(PLAYER_NUM),   ;; int16_t[]
-        trust                   = carray(PLAYER_NUM),   ;; int16_t[]
-        broken_treaty           = carray(PLAYER_NUM),   ;; treaty_t[]
-        blunder                 = carray(PLAYER_NUM),   ;; int16_t[]
-        tribute_field           = carray(PLAYER_NUM),   ;; tech_field_t[]
-        tribute_tech            = carray(PLAYER_NUM),   ;; uint8_t[]
-        mood_treaty             = carray(PLAYER_NUM),   ;; int16_t[]
-        mood_trade              = carray(PLAYER_NUM),   ;; int16_t[]
-        mood_tech               = carray(PLAYER_NUM),   ;; int16_t[]
-        mood_peace              = carray(PLAYER_NUM),   ;; int16_t[]
-        treaty                  = carray(PLAYER_NUM),   ;; treaty_t[]
-        trade_bc                = carray(PLAYER_NUM),   ;; uint16_t[]
-        trade_percent           = carray(PLAYER_NUM),   ;; int16_t[]
-        spymode_next            = carray(PLAYER_NUM),   ;; spymode_t[]
-        au_want_trade           = carray(PLAYER_NUM),   ;; uint16_t[]
-        au_want_field           = carray(PLAYER_NUM),   ;; tech_field_t[]
-        au_want_tech            = carray(PLAYER_NUM),   ;; uint8_t[]
-        au_tech_trade_num       = carray(PLAYER_NUM),   ;; uint8_t[]
-        au_tech_trade_field     = carray2(PLAYER_NUM, TECH_SPY_MAX),    ;; tech_field_t[][]
-        au_tech_trade_tech      = carray2(PLAYER_NUM, TECH_SPY_MAX),    ;; uint8_t[][]
-        offer_field             = carray(PLAYER_NUM),   ;; tech_field_t[]
-        offer_tech              = carray(PLAYER_NUM),   ;; uint8_t[] (tech_i)
-        offer_bc                = carray(PLAYER_NUM),   ;; uint16_t[]
-        au_ally_attacker        = carray(PLAYER_NUM),   ;; player_id_t[]
-        au_ask_break_treaty     = carray(PLAYER_NUM),   ;; player_id_t[]
-        attack_bounty           = carray(PLAYER_NUM),   ;; player_id_t[]
-        bounty_collect          = carray(PLAYER_NUM),   ;; player_id_t[]
-        attack_gift_field       = carray(PLAYER_NUM),   ;; tech_field_t[]
-        attack_gift_tech        = carray(PLAYER_NUM),   ;; uint8_t[]
-        attack_gift_bc          = carray(PLAYER_NUM),   ;; int16_t[]
-        hatred                  = carray(PLAYER_NUM),   ;; int16_t[]
-        have_met                = carray(PLAYER_NUM),   ;; uint16_t[] (0, 1, 2)
-        trade_established_bc    = carray(PLAYER_NUM),   ;; uint16_t[]
+        contact                 = boolvec.DECLARE(types.PLAYER_NUM),
+        contact_broken          = boolvec.DECLARE(types.PLAYER_NUM),
+        relation1               = ctypes.carray(types.PLAYER_NUM),   ;; int16_t[]
+        relation2               = ctypes.carray(types.PLAYER_NUM),   ;; int16_t[]
+        diplo_type              = ctypes.carray(types.PLAYER_NUM),   ;; uint8_t[]
+        diplo_val               = ctypes.carray(types.PLAYER_NUM),   ;; int16_t[]
+        diplo_p1                = ctypes.carray(types.PLAYER_NUM),   ;; uint16_t[]
+        diplo_p2                = ctypes.carray(types.PLAYER_NUM),   ;; int16_t[]
+        trust                   = ctypes.carray(types.PLAYER_NUM),   ;; int16_t[]
+        broken_treaty           = ctypes.carray(types.PLAYER_NUM),   ;; treaty_t[]
+        blunder                 = ctypes.carray(types.PLAYER_NUM),   ;; int16_t[]
+        tribute_field           = ctypes.carray(types.PLAYER_NUM),   ;; tech_field_t[]
+        tribute_tech            = ctypes.carray(types.PLAYER_NUM),   ;; uint8_t[]
+        mood_treaty             = ctypes.carray(types.PLAYER_NUM),   ;; int16_t[]
+        mood_trade              = ctypes.carray(types.PLAYER_NUM),   ;; int16_t[]
+        mood_tech               = ctypes.carray(types.PLAYER_NUM),   ;; int16_t[]
+        mood_peace              = ctypes.carray(types.PLAYER_NUM),   ;; int16_t[]
+        treaty                  = ctypes.carray(types.PLAYER_NUM),   ;; treaty_t[]
+        trade_bc                = ctypes.carray(types.PLAYER_NUM),   ;; uint16_t[]
+        trade_percent           = ctypes.carray(types.PLAYER_NUM),   ;; int16_t[]
+        spymode_next            = ctypes.carray(types.PLAYER_NUM),   ;; spymode_t[]
+        au_want_trade           = ctypes.carray(types.PLAYER_NUM),   ;; uint16_t[]
+        au_want_field           = ctypes.carray(types.PLAYER_NUM),   ;; tech_field_t[]
+        au_want_tech            = ctypes.carray(types.PLAYER_NUM),   ;; uint8_t[]
+        au_tech_trade_num       = ctypes.carray(types.PLAYER_NUM),   ;; uint8_t[]
+        au_tech_trade_field     = ctypes.carray2(types.PLAYER_NUM, types.TECH_SPY_MAX),    ;; tech_field_t[][]
+        au_tech_trade_tech      = ctypes.carray2(types.PLAYER_NUM, types.TECH_SPY_MAX),    ;; uint8_t[][]
+        offer_field             = ctypes.carray(types.PLAYER_NUM),   ;; tech_field_t[]
+        offer_tech              = ctypes.carray(types.PLAYER_NUM),   ;; uint8_t[] (tech_i)
+        offer_bc                = ctypes.carray(types.PLAYER_NUM),   ;; uint16_t[]
+        au_ally_attacker        = ctypes.carray(types.PLAYER_NUM),   ;; player_id_t[]
+        au_ask_break_treaty     = ctypes.carray(types.PLAYER_NUM),   ;; player_id_t[]
+        attack_bounty           = ctypes.carray(types.PLAYER_NUM),   ;; player_id_t[]
+        bounty_collect          = ctypes.carray(types.PLAYER_NUM),   ;; player_id_t[]
+        attack_gift_field       = ctypes.carray(types.PLAYER_NUM),   ;; tech_field_t[]
+        attack_gift_tech        = ctypes.carray(types.PLAYER_NUM),   ;; uint8_t[]
+        attack_gift_bc          = ctypes.carray(types.PLAYER_NUM),   ;; int16_t[]
+        hatred                  = ctypes.carray(types.PLAYER_NUM),   ;; int16_t[]
+        have_met                = ctypes.carray(types.PLAYER_NUM),   ;; uint16_t[] (0, 1, 2)
+        trade_established_bc    = ctypes.carray(types.PLAYER_NUM),   ;; uint16_t[]
         have_planet_shield      = 0,    ;; uint8_t (0, 5, 10, 15, 20)
         planet_shield_cost      = 0,    ;; uint16_t
-        spying                  = carray(PLAYER_NUM),   ;; int16_t[] (tenths)
-        spyfund                 = carray(PLAYER_NUM),   ;; uint16_t[]
-        spymode                 = carray(PLAYER_NUM),   ;; spymode_t[]
+        spying                  = ctypes.carray(types.PLAYER_NUM),   ;; int16_t[] (tenths)
+        spyfund                 = ctypes.carray(types.PLAYER_NUM),   ;; uint16_t[]
+        spymode                 = ctypes.carray(types.PLAYER_NUM),   ;; spymode_t[]
         security                = 0,    ;; int16_t (tenths)
-        spies                   = carray(PLAYER_NUM),   ;; uint16_t[]
+        spies                   = ctypes.carray(types.PLAYER_NUM),   ;; uint16_t[]
         total_trade_bc          = 0,    ;; int32_t
         ship_maint_bc           = 0,    ;; uint32_t
         bases_maint_bc          = 0,    ;; uint32_t
@@ -162,9 +163,9 @@ func empiretechorbit_t () {
         tech                    = techdata_t(),
         have_engine             = 0,    ;; uint8_t (1..)
         shipdesigns_num         = 0,    ;; uint8_t
-        orbit                   = carrayf(PLANETS_MAX, fleet_orbit_t),
-        spyreportfield          = carray2(PLAYER_NUM, TECH_FIELD_NUM),  ;; uint8_t[][]
-        spyreportyear           = carray(PLAYER_NUM),   ;; uint16_t[]
+        orbit                   = ctypes.carrayf(types.PLANETS_MAX, fleet_orbit_t),
+        spyreportfield          = ctypes.carray2(types.PLAYER_NUM, types.TECH_FIELD_NUM),  ;; uint8_t[][]
+        spyreportyear           = ctypes.carray(types.PLAYER_NUM),   ;; uint16_t[]
         shipi_colony            = 0,    ;; int8_t
         shipi_bomber            = 0,    ;; int8_t
     ]
@@ -200,17 +201,17 @@ func newtech_t () {
 func nexttech_t () {
     [
         num  = 0,                       ;; uint8_t
-        tech = carray(TECH_NEXT_MAX),   ;; uint8_t[]
+        tech = ctypes.carray(types.TECH_NEXT_MAX),   ;; uint8_t[]
     ]
 }
 
-val NEWTECH_V06_ORION = PLANETS_MAX
+val NEWTECH_V06_ORION = types.PLANETS_MAX
 
 func newtechs_t () {
     [
         num  = 0,   ;; uint8_t
-        d    = carrayf(NEWTECH_MAX, newtech_t),
-        next = carrayf(TECH_FIELD_NUM, nexttech_t),
+        d    = ctypes.carrayf(NEWTECH_MAX, newtech_t),
+        next = ctypes.carrayf(types.TECH_FIELD_NUM, nexttech_t),
     ]
 }
 
@@ -220,7 +221,7 @@ val HELP_SHOWN_NUM = 16
 func gameevents_t () {
     [
         year                = 0,        ;; uint16_t
-        done                = BOOLVEC_DECLARE(GAME_EVENT_TBL_NUM),
+        done                = boolvec.DECLARE(GAME_EVENT_TBL_NUM),
         diplo_msg_subtype   = 0,        ;; int8_t (-1..13)
         have_plague         = 0,        ;; uint8_t (0..3)
         plague_player       = 0,        ;; player_id_t
@@ -267,29 +268,29 @@ func gameevents_t () {
         have_orion_conquer  = 0,        ;; uint8_t (0, pi+1)
         planet_orion_i      = 0,        ;; uint8_t
         have_guardian       = false,    ;; bool
-        home                = carray(PLAYER_NUM),   ;; uint8_t[] (home planet index or PLANET_NONE if dead)
+        home                = ctypes.carray(types.PLAYER_NUM),   ;; uint8_t[] (home planet index or PLANET_NONE if dead)
         report_stars        = 0,        ;; uint8_t
-        coup                = BOOLVEC_DECLARE(PLAYER_NUM),
-        newtech             = carrayf(PLAYER_NUM, newtechs_t),
-        new_ships           = carray2(PLAYER_NUM, NUM_SHIPDESIGNS), ;; shipsum_t[][]
-        spies_caught        = carray2(PLAYER_NUM, PLAYER_NUM),  ;; uint16_t[][] [catcher][spy]
-        spied_num           = carray2(PLAYER_NUM, PLAYER_NUM),  ;; uint16_t[][] [victim][spy]
-        spied_spy           = carray2(PLAYER_NUM, PLAYER_NUM),  ;; int16_t[][] [victim][spy]
-        stolen_field        = carray2(PLAYER_NUM, PLAYER_NUM),  ;; tech_field_t[][] [victim][spy]
-        stolen_tech         = carray2(PLAYER_NUM, PLAYER_NUM),  ;; uint8_t[][] [victim][spy]
-        stolen_spy          = carray2(PLAYER_NUM, PLAYER_NUM),  ;; player_id_t[][] [victim][spy]
-        sabotage_is_bases   = carrayf(PLAYER_NUM, \{ carray(PLAYER_NUM, false) }),  ;; bool[][] [victim][spy]
-        sabotage_planet     = carray2(PLAYER_NUM, PLAYER_NUM),  ;; uint8_t[][] [victim][spy]
-        sabotage_num        = carray2(PLAYER_NUM, PLAYER_NUM),  ;; uint16_t[][] [victim][spy]
-        sabotage_spy        = carray2(PLAYER_NUM, PLAYER_NUM),  ;; player_id_t[][] [victim][spy]
-        ceasefire           = carray2(PLAYER_NUM, PLAYER_NUM),  ;; int16_t[][] [human][ai]
-        help_shown          = BOOLVEC_TBL_DECLARE(PLAYER_NUM, HELP_SHOWN_NUM),
-        build_finished_num  = carray(PLAYER_NUM),   ;; uint16_t[]
-        voted               = carray(PLAYER_NUM),   ;; player_id_t[]
-        best_ecorestore     = carray(PLAYER_NUM),   ;; uint8_t[]
-        best_wastereduce    = carray(PLAYER_NUM),   ;; uint8_t[]
-        best_roboctrl       = carray(PLAYER_NUM),   ;; uint8_t[]
-        best_terraform      = carray(PLAYER_NUM),   ;; uint8_t[]
+        coup                = boolvec.DECLARE(types.PLAYER_NUM),
+        newtech             = ctypes.carrayf(types.PLAYER_NUM, newtechs_t),
+        new_ships           = ctypes.carray2(types.PLAYER_NUM, types.NUM_SHIPDESIGNS), ;; shipsum_t[][]
+        spies_caught        = ctypes.carray2(types.PLAYER_NUM, types.PLAYER_NUM),  ;; uint16_t[][] [catcher][spy]
+        spied_num           = ctypes.carray2(types.PLAYER_NUM, types.PLAYER_NUM),  ;; uint16_t[][] [victim][spy]
+        spied_spy           = ctypes.carray2(types.PLAYER_NUM, types.PLAYER_NUM),  ;; int16_t[][] [victim][spy]
+        stolen_field        = ctypes.carray2(types.PLAYER_NUM, types.PLAYER_NUM),  ;; tech_field_t[][] [victim][spy]
+        stolen_tech         = ctypes.carray2(types.PLAYER_NUM, types.PLAYER_NUM),  ;; uint8_t[][] [victim][spy]
+        stolen_spy          = ctypes.carray2(types.PLAYER_NUM, types.PLAYER_NUM),  ;; player_id_t[][] [victim][spy]
+        sabotage_is_bases   = ctypes.carrayf(types.PLAYER_NUM, \{ ctypes.carray(types.PLAYER_NUM, false) }),  ;; bool[][] [victim][spy]
+        sabotage_planet     = ctypes.carray2(types.PLAYER_NUM, types.PLAYER_NUM),  ;; uint8_t[][] [victim][spy]
+        sabotage_num        = ctypes.carray2(types.PLAYER_NUM, types.PLAYER_NUM),  ;; uint16_t[][] [victim][spy]
+        sabotage_spy        = ctypes.carray2(types.PLAYER_NUM, types.PLAYER_NUM),  ;; player_id_t[][] [victim][spy]
+        ceasefire           = ctypes.carray2(types.PLAYER_NUM, types.PLAYER_NUM),  ;; int16_t[][] [human][ai]
+        help_shown          = boolvec.TBL_DECLARE(types.PLAYER_NUM, HELP_SHOWN_NUM),
+        build_finished_num  = ctypes.carray(types.PLAYER_NUM),   ;; uint16_t[]
+        voted               = ctypes.carray(types.PLAYER_NUM),   ;; player_id_t[]
+        best_ecorestore     = ctypes.carray(types.PLAYER_NUM),   ;; uint8_t[]
+        best_wastereduce    = ctypes.carray(types.PLAYER_NUM),   ;; uint8_t[]
+        best_roboctrl       = ctypes.carray(types.PLAYER_NUM),   ;; uint8_t[]
+        best_terraform      = ctypes.carray(types.PLAYER_NUM),   ;; uint8_t[]
     ]
 }
 
@@ -306,14 +307,14 @@ val EMPEROR_NAME_LEN = 15
 val NEBULA_MAX = 4
 val YEAR_BASE = 2299
 
-func game_s () {
+func s () {
     [
         enroute_num     = 0,    ;; uint16_t
         transport_num   = 0,    ;; uint16_t
         year            = 0,    ;; uint16_t (init to 1)
         players         = 0,    ;; uint8_t
         ai_id           = 0,    ;; uint8_t
-        is_ai           = BOOLVEC_DECLARE(PLAYER_NUM),
+        is_ai           = boolvec.DECLARE(types.PLAYER_NUM),
         active_player   = 0,    ;; player_id_t
         difficulty      = 0,    ;; difficulty_t
         galaxy_size     = 0,    ;; galaxy_size_t
@@ -328,25 +329,25 @@ func game_s () {
         winner          = 0,    ;; player_id_t
         guardian_killer = 0,    ;; player_id_t
         election_held   = false,    ;; bool
-        refuse          = BOOLVEC_DECLARE(PLAYER_NUM),
-        planet_focus_i  = carray(PLAYER_NUM),   ;; uint8_t[]
+        refuse          = boolvec.DECLARE(types.PLAYER_NUM),
+        planet_focus_i  = ctypes.carray(types.PLAYER_NUM),   ;; uint8_t[]
         nebula_num      = 0,    ;; uint8_t (0..4)
-        nebula_type     = carray(NEBULA_MAX),   ;; uint8_t[] (0..9)
-        nebula_x        = carray(NEBULA_MAX),   ;; uint16_t[]
-        nebula_y        = carray(NEBULA_MAX),   ;; uint16_t[]
-        nebula_x0       = carray2(NEBULA_MAX, 4),   ;; uint16_t[][]
-        nebula_x1       = carray2(NEBULA_MAX, 4),   ;; uint16_t[][]
-        nebula_y0       = carray2(NEBULA_MAX, 4),   ;; uint16_t[][]
-        nebula_y1       = carray2(NEBULA_MAX, 4),   ;; uint16_t[][]
-        planet          = carrayf(PLANETS_MAX, planet_t),
-        enroute         = carrayf(FLEET_ENROUTE_MAX, fleet_enroute_t),
-        transport       = carrayf(TRANSPORT_MAX, transport_t),
-        eto             = carrayf(PLAYER_NUM, empiretechorbit_t),
-        srd             = carrayf(PLAYER_NUM, shipresearch_t),
+        nebula_type     = ctypes.carray(NEBULA_MAX),   ;; uint8_t[] (0..9)
+        nebula_x        = ctypes.carray(NEBULA_MAX),   ;; uint16_t[]
+        nebula_y        = ctypes.carray(NEBULA_MAX),   ;; uint16_t[]
+        nebula_x0       = ctypes.carray2(NEBULA_MAX, 4),   ;; uint16_t[][]
+        nebula_x1       = ctypes.carray2(NEBULA_MAX, 4),   ;; uint16_t[][]
+        nebula_y0       = ctypes.carray2(NEBULA_MAX, 4),   ;; uint16_t[][]
+        nebula_y1       = ctypes.carray2(NEBULA_MAX, 4),   ;; uint16_t[][]
+        planet          = ctypes.carrayf(types.PLANETS_MAX, planets.planet_t),
+        enroute         = ctypes.carrayf(types.FLEET_ENROUTE_MAX, fleet_enroute_t),
+        transport       = ctypes.carrayf(types.TRANSPORT_MAX, transport_t),
+        eto             = ctypes.carrayf(types.PLAYER_NUM, empiretechorbit_t),
+        srd             = ctypes.carrayf(types.PLAYER_NUM, shipresearch_t),
         evn             = gameevents_t(),
-        emperor_names   = carray2(PLAYER_NUM, EMPEROR_NAME_LEN),    ;; char[][]
-        seen            = carrayf(PLAYER_NUM, \{ carrayf(PLANETS_MAX, seen_t) }),
-        current_design  = carrayf(PLAYER_NUM, shipdesign_t),
+        emperor_names   = ctypes.carray2(types.PLAYER_NUM, EMPEROR_NAME_LEN),    ;; char[][]
+        seen            = ctypes.carrayf(types.PLAYER_NUM, \{ ctypes.carrayf(types.PLANETS_MAX, seen_t) }),
+        current_design  = ctypes.carrayf(types.PLAYER_NUM, shipdesign.shipdesign_t),
         gaux            = nil,  ;; struct game_aux_s *
     ]
 }
@@ -361,13 +362,36 @@ func IS_HUMAN (g, i) {
     ;; In MOO1, instead of IS_HUMAN, the index is checked for equality to zero,
     ;; which in turn implicitly guarantees that the index is less than g->players.
     ;; The IS_PLAYER check eliminates the potential for memory corruption.
-    IS_PLAYER(g, i) && BOOLVEC_IS0(g.is_ai, i)
+    IS_PLAYER(g, i) && boolvec.IS0(g.is_ai, i)
 }
 
 func IS_ALIVE (g, i) {
-    g.evn.home@i != PLANET_NONE
+    g.evn.home@i != planets.PLANET_NONE
 }
 
 func IS_AI (g, i) {
-    BOOLVEC_IS1(g.is_ai, i)
+    boolvec.IS1(g.is_ai, i)
 }
+
+set game ++= [
+    EMPEROR_NAME_LEN = EMPEROR_NAME_LEN,
+    GAME_EVENT_TBL_NUM = GAME_EVENT_TBL_NUM,
+    HELP_SHOWN_NUM = HELP_SHOWN_NUM,
+    IS_AI = IS_AI,
+    IS_ALIVE = IS_ALIVE,
+    IS_HUMAN = IS_HUMAN,
+    IS_PLAYER = IS_PLAYER,
+    NEBULA_MAX = NEBULA_MAX,
+    NEWTECH_MAX = NEWTECH_MAX,
+    NEWTECH_V06_ORION = NEWTECH_V06_ORION,
+    TECH_MAX_LEVEL = TECH_MAX_LEVEL,
+    TECH_PER_FIELD = TECH_PER_FIELD,
+    TECH_TIER_NUM = TECH_TIER_NUM,
+    YEAR_BASE = YEAR_BASE,
+    fleet_enroute_t = fleet_enroute_t,
+    monster_t = monster_t,
+    newtech_t = newtech_t,
+    s = s,
+    transport_t = transport_t,
+]
+game

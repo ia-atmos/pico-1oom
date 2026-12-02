@@ -27,3 +27,4 @@ pin game_opt = [
     fix_bugs = false,
     fix_starting_ships = false,
 ]
+game_opt

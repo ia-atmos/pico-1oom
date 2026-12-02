@@ -1,5 +1,13 @@
 ;; Port of c/src/os/unix/osdefs.h.
 
+pin osdefs = []
+
 val FSDEV_PATH_MAX = 2048
 val FSDEV_DIR_SEP_STR = "/"
 val FSDEV_EXT_SEP_STR = "."
+
+set osdefs ++= [
+    FSDEV_DIR_SEP_STR = FSDEV_DIR_SEP_STR,
+    FSDEV_PATH_MAX = FSDEV_PATH_MAX,
+]
+osdefs

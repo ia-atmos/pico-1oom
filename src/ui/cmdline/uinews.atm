@@ -1,26 +1,30 @@
 ;; Port of c/src/ui/cmdline/uinews.c.
 
-include "../../ui.atm"
-include "../../game/game_news.atm"
-include "uidefs.atm"
-include "uiswitch.atm"
+val lib = import "../../lib.atm"
+val news = import "../../game/game_news.atm"
+val ui = import "../../ui.atm"
+val uidefs = import "uidefs.atm"
+val uiswitch = import "uiswitch.atm"
 
-set ui_news_start = func () { nil }
+pin uinews = []
 
-set ui_news = func (g, ns) {
-    ui_switch_all(g)
-    game_news_get_msg(g, ns, ui_data.strbuf, UI_STRBUF_SIZE)
-    io.write("GNN | " ++ cstr(ui_data.strbuf))
-    if ns.type == GAME_NEWS_STATS {
+set ui.news_start = func () { nil }
+
+set ui.news = func (g, ns) {
+    uiswitch.all(g)
+    news.get_msg(g, ns, uidefs.data.strbuf, ui.STRBUF_SIZE)
+    io.write("GNN | " ++ lib.cstr(uidefs.data.strbuf))
+    if ns.type == news.STATS {
         loop i in ns.statsnum {
             if i > 0 {
                 io.write(",")
             }
-            io.write(string.format(" %i. %s", i + 1, cstr(ns.stats@i)))
+            io.write(string.format(" %i. %s", i + 1, lib.cstr(ns.stats@i)))
         }
     }
     io.write("\n")
-    ui_switch_wait(g)
+    uiswitch.wait(g)
 }
 
-set ui_news_end = func () { nil }
+set ui.news_end = func () { nil }
+uinews

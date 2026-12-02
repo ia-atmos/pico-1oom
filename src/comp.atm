@@ -1,6 +1,8 @@
 ;; Port of c/src/comp.h. The macros that assign (`SETMIN(a, b)`) are written
 ;; as an assignment of a function in the port: `set a = SETMIN(a, b)`.
 
+pin cmp = []
+
 func MIN (a, b) {
     if a <= b => a => b
 }
@@ -41,3 +43,15 @@ func SUBSATT (v, n, bot) {
 func SUBSAT0 (v, n) {
     SUBSATT(v, n, 0)
 }
+
+set cmp ++= [
+    ADDSATT = ADDSATT,
+    MAX = MAX,
+    MIN = MIN,
+    SETMAX = SETMAX,
+    SETMIN = SETMIN,
+    SETRANGE = SETRANGE,
+    SUBSAT0 = SUBSAT0,
+    SUBSATT = SUBSATT,
+]
+cmp

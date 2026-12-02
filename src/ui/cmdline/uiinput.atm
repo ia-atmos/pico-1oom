@@ -1,11 +1,14 @@
 ;; Port of c/src/ui/cmdline/uiinput.c and uiinput.h (without readline). The
 ;; input is a string here; a token is a part of it.
 
-include "../../lib.atm"
-include "../../log.atm"
-include "../../os/unix/os.atm"
-include "../../util.atm"
-include "uidefs.atm"
+val ctypes = import "../../ctypes.atm"
+val lib = import "../../lib.atm"
+val log = import "../../log.atm"
+val uidefs = import "uidefs.atm"
+val unix = import "../../os/unix/os.atm"
+val util = import "../../util.atm"
+
+pin uiinput = []
 
 ;; `struct input_list_s`: [value, key, str, display].
 pin il_yes_no = [
@@ -30,7 +33,7 @@ func str_tolower (s) {
     r
 }
 
-func ui_input_match_input (in_, key, str) {
+func match_input (in_, key, str) {
     val len = #in_
     if len == 0 {
         return false
@@ -54,7 +57,7 @@ func ui_input_match_input (in_, key, str) {
     false
 }
 
-func ui_input_wait_enter () {
+func wait_enter () {
     ui_input_line("(press enter)")
 }
 
@@ -63,8 +66,8 @@ func ui_input_line (prompt) {
     io.write(prompt)
     val line = io.read()
     if line == nil {
-        log_message("(end of input)\n")
-        os_exit(0)
+        log.message("(end of input)\n")
+        unix.exit(0)
     }
     ;; (fgets with 1023: a longer line is read in parts, as C does)
     if #line > 1022 {
@@ -79,24 +82,24 @@ func ui_input_line (prompt) {
     string.sub(line, 0, i - 1)
 }
 
-func ui_input_line_len_trim (prompt, maxlen) {
+func line_len_trim (prompt, maxlen) {
     val line = ui_input_line(prompt)
-    pin buf = carray(1024)
+    pin buf = ctypes.carray(1024)
     loop i in #line {
         set buf@i = string.byte(line, i)
     }
-    util_trim_whitespace(buf, 1024)
-    if #cstr(buf) > maxlen {
+    util.trim_whitespace(buf, 1024)
+    if #lib.cstr(buf) > maxlen {
         set buf@(maxlen - 1) = 0
     }
-    cstr(buf)
+    lib.cstr(buf)
 }
 
 func ui_input_list (title, prompt, list) {
-    ui_input_list_dynamic(title, prompt, [ list = list, ctx = nil, get_display = nil, is_ok = nil ])
+    list_dynamic(title, prompt, [ list = list, ctx = nil, get_display = nil, is_ok = nil ])
 }
 
-func ui_input_list_dynamic (title, prompt, ld) {
+func list_dynamic (title, prompt, ld) {
     val list = ld.list
     val func display (l) {
         if ld.get_display != nil => ld.get_display(ld.ctx, l) => l.display
@@ -143,7 +146,7 @@ func ui_input_list_dynamic (title, prompt, ld) {
     loop {
         io.write("\n")
         if title != nil {
-            io.write(cstr(title) ++ "\n")
+            io.write(lib.cstr(title) ++ "\n")
         }
         var k = 0
         loop {
@@ -176,7 +179,7 @@ func ui_input_list_dynamic (title, prompt, ld) {
         loop {
             val l = list@k
             while (l.str != nil) || (l.key != nil)
-            if ui_input_match_input(in_, l.key, if l.str != nil => l.str => shortcuts@k) {
+            if match_input(in_, l.key, if l.str != nil => l.str => shortcuts@k) {
                 if (ld.is_ok != nil) && (!ld.is_ok(ld.ctx, l)) {
                     break
                 }
@@ -191,9 +194,9 @@ func ui_input_list_dynamic (title, prompt, ld) {
 ;; Splits the line into tokens (of at most UI_INPUT_TOKEN_MAX); a command is
 ;; looked up in `cmdsptr`, a vector of vectors of `input_cmd_s` (each ends
 ;; with a nil `str_cmd`). Gives 0, or -1 for too many tokens or a missing '"'.
-func ui_input_tokenize (inputbuf, cmdsptr) {
+func tokenize (inputbuf, cmdsptr) {
     var num = 0
-    set ui_data.input.num = 0
+    set uidefs.data.input.num = 0
     val n = #inputbuf
     val func at (i) {
         if i < n => string.byte(inputbuf, i) => 0
@@ -226,7 +229,7 @@ func ui_input_tokenize (inputbuf, cmdsptr) {
                 set c = at(p)
             }
             if c != 34 {
-                log_error("Input: missing terminating '\"'\n")
+                log.log_error("Input: missing terminating '\"'\n")
                 return -1
             }
         } else {
@@ -236,13 +239,13 @@ func ui_input_tokenize (inputbuf, cmdsptr) {
                 set c = at(p)
             }
         }
-        if num >= UI_INPUT_TOKEN_MAX {
+        if num >= uidefs.UI_INPUT_TOKEN_MAX {
             return -1   ;; (C writes one token past the table first)
         }
-        val tok = ui_data.input.tok@num
+        val tok = uidefs.data.input.tok@num
         set tok.str = string.sub(inputbuf, start, p - 1)
         set tok.data = nil
-        set tok.type = INPUT_TOKEN_UNKNOWN
+        set tok.type = uidefs.INPUT_TOKEN_UNKNOWN
         if c != 0 {
             set p = p + 1
         }
@@ -253,21 +256,21 @@ func ui_input_tokenize (inputbuf, cmdsptr) {
         }
     }
     loop i in num {
-        val tok = ui_data.input.tok@i
+        val tok = uidefs.data.input.tok@i
         val s = tok.str
         if string.byte(s, 0) != 34 {
-            val ok, v = util_parse_signed_number(s)
+            val ok, v = util.parse_signed_number(s)
             if ok {
                 val c0 = string.byte(s, 0)
-                set tok.type = if (c0 == 43) || (c0 == 45) => INPUT_TOKEN_RELNUMBER => INPUT_TOKEN_NUMBER
+                set tok.type = if (c0 == 43) || (c0 == 45) => uidefs.INPUT_TOKEN_RELNUMBER => uidefs.INPUT_TOKEN_NUMBER
                 set tok.data = v
             }
         } else {
             set tok.str = string.sub(s, 1, #s - 1)
         }
     }
-    if (num > 0) && (cmdsptr != nil) && (ui_data.input.tok@0.type == INPUT_TOKEN_UNKNOWN) {
-        val p0 = ui_data.input.tok@0.str
+    if (num > 0) && (cmdsptr != nil) && (uidefs.data.input.tok@0.type == uidefs.INPUT_TOKEN_UNKNOWN) {
+        val p0 = uidefs.data.input.tok@0.str
         loop ci in #cmdsptr {
             val cmds = cmdsptr@ci
             if cmds == nil {
@@ -279,27 +282,43 @@ func ui_input_tokenize (inputbuf, cmdsptr) {
                 val cmd = cmds@k
                 if (cmd.handle != nil) && (cmd.str_cmd == p0) {
                     if ((num - 1) < cmd.num_param_min) || ((num - 1) > cmd.num_param_max) {
-                        log_error("Input: wrong number of parameters %i for '%s' (min %i, max %i)\n", num - 1, cmd.str_cmd, cmd.num_param_min, cmd.num_param_max)
+                        log.log_error("Input: wrong number of parameters %i for '%s' (min %i, max %i)\n", num - 1, cmd.str_cmd, cmd.num_param_min, cmd.num_param_max)
                         set num = 0
                     }
-                    set ui_data.input.tok@0.type = INPUT_TOKEN_COMMAND
-                    set ui_data.input.tok@0.data = cmd
-                    set ui_data.input.num = num
+                    set uidefs.data.input.tok@0.type = uidefs.INPUT_TOKEN_COMMAND
+                    set uidefs.data.input.tok@0.data = cmd
+                    set uidefs.data.input.num = num
                     return 0
                 }
                 set k = k + 1
             }
         }
     }
-    set ui_data.input.num = num
+    set uidefs.data.input.num = num
     0
 }
 
 ;; The tokens after the command, as the `param` of a handler.
-func ui_input_params () {
+func params () {
     val v = []
-    loop i in (1, ui_data.input.num - 1) {
-        set v@(i - 1) = ui_data.input.tok@i
+    loop i in (1, uidefs.data.input.num - 1) {
+        set v@(i - 1) = uidefs.data.input.tok@i
     }
     v
 }
+
+set uiinput ++= [
+    c_tolower = c_tolower,
+    c_toupper = c_toupper,
+    il_yes_no = il_yes_no,
+    line_len_trim = line_len_trim,
+    list_dynamic = list_dynamic,
+    match_input = match_input,
+    params = params,
+    str_tolower = str_tolower,
+    tokenize = tokenize,
+    ui_input_line = ui_input_line,
+    ui_input_list = ui_input_list,
+    wait_enter = wait_enter,
+]
+uiinput

@@ -3,23 +3,37 @@
 ;; An item: `name`, `tbl` and `key` (the variable, which C points to, is
 ;; the field `key` of the table `tbl`), `check`, `type`.
 
-val CFG_TYPE_INT = 0
-val CFG_TYPE_STR = 1
-val CFG_TYPE_BOOL = 2
-val CFG_TYPE_COMMENT = 3
+pin cfgdefs = []
 
-func CFG_ITEM_STR (n, tbl, key, check) {
-    [ name = n, tbl = tbl, key = key, check = check, type = CFG_TYPE_STR ]
+val TYPE_INT = 0
+val TYPE_STR = 1
+val TYPE_BOOL = 2
+val TYPE_COMMENT = 3
+
+func ITEM_STR (n, tbl, key, check) {
+    [ name = n, tbl = tbl, key = key, check = check, type = TYPE_STR ]
 }
 
-func CFG_ITEM_INT (n, tbl, key, check) {
-    [ name = n, tbl = tbl, key = key, check = check, type = CFG_TYPE_INT ]
+func ITEM_INT (n, tbl, key, check) {
+    [ name = n, tbl = tbl, key = key, check = check, type = TYPE_INT ]
 }
 
-func CFG_ITEM_BOOL (n, tbl, key) {
-    [ name = n, tbl = tbl, key = key, check = nil, type = CFG_TYPE_BOOL ]
+func ITEM_BOOL (n, tbl, key) {
+    [ name = n, tbl = tbl, key = key, check = nil, type = TYPE_BOOL ]
 }
 
-func CFG_ITEM_COMMENT (s) {
-    [ name = s, tbl = nil, key = nil, check = nil, type = CFG_TYPE_COMMENT ]
+func ITEM_COMMENT (s) {
+    [ name = s, tbl = nil, key = nil, check = nil, type = TYPE_COMMENT ]
 }
+
+set cfgdefs ++= [
+    ITEM_BOOL = ITEM_BOOL,
+    ITEM_COMMENT = ITEM_COMMENT,
+    ITEM_INT = ITEM_INT,
+    ITEM_STR = ITEM_STR,
+    TYPE_BOOL = TYPE_BOOL,
+    TYPE_COMMENT = TYPE_COMMENT,
+    TYPE_INT = TYPE_INT,
+    TYPE_STR = TYPE_STR,
+]
+cfgdefs

@@ -1,10 +1,13 @@
 ;; Port of c/src/ui/cmdline/uisave.c.
 
-include "../../util.atm"
-include "../../game/game_save.atm"
-include "uiinput.atm"
+val lib = import "../../lib.atm"
+val save = import "../../game/game_save.atm"
+val uiinput = import "uiinput.atm"
+val util = import "../../util.atm"
 
-func ui_save_game (g) {
+pin uisave = []
+
+func game (g) {
     pin lg_in = [
         [ value = 0, key = "1", str = nil, display = nil ],
         [ value = 1, key = "2", str = nil, display = nil ],
@@ -18,10 +21,10 @@ func ui_save_game (g) {
         [ value = 0, key = nil, str = nil, display = nil ],
     ]
     var num = 0
-    loop i in NUM_ALL_SAVES {
-        if game_save_tbl_have_save@i {
+    loop i in save.NUM_ALL_SAVES {
+        if save.tbl_have_save@i {
             set lg_in@num.value = i
-            set lg_in@num.display = cstr(game_save_tbl_name@i)
+            set lg_in@num.display = lib.cstr(save.tbl_name@i)
             set num = num + 1
         }
     }
@@ -37,27 +40,32 @@ func ui_save_game (g) {
     set lg_in@num.key = nil
     set lg_in@num.str = nil
     set lg_in@num.display = nil
-    val v = ui_input_list("Save game", "> ", lg_in)
-    if (v >= 0) && (v < NUM_ALL_SAVES) {
-        var savename = ui_input_line("Save name > ")
+    val v = uiinput.ui_input_list("Save game", "> ", lg_in)
+    if (v >= 0) && (v < save.NUM_ALL_SAVES) {
+        var savename = uiinput.ui_input_line("Save name > ")
         if (savename == nil) || (#savename == 0) {
-            set savename = if game_save_tbl_have_save@v => cstr(game_save_tbl_name@v) => "(unnamed)"
+            set savename = if save.tbl_have_save@v => lib.cstr(save.tbl_name@v) => "(unnamed)"
         }
-        return game_save_do_save_i(v, savename, g)
+        return save.do_save_i(v, savename, g)
     }
     0
 }
 
 func ui_cmd_save (g, api, param, num_param, var_) {
     if num_param == 0 {
-        return ui_save_game(g)
+        return game(g)
     } else {
-        var ok, v = util_parse_signed_number(param@0.str)
-        if ok && (v >= 1) && (v <= NUM_ALL_SAVES) {
+        var ok, v = util.parse_signed_number(param@0.str)
+        if ok && (v >= 1) && (v <= save.NUM_ALL_SAVES) {
             set v = v - 1
-            val savename = if num_param == 2 => param@1.str => (if game_save_tbl_have_save@v => cstr(game_save_tbl_name@v) => "(unnamed)")
-            return game_save_do_save_i(v, savename, g)
+            val savename = if num_param == 2 => param@1.str => (if save.tbl_have_save@v => lib.cstr(save.tbl_name@v) => "(unnamed)")
+            return save.do_save_i(v, savename, g)
         }
     }
     return -1
 }
+
+set uisave ++= [
+    ui_cmd_save = ui_cmd_save,
+]
+uisave

@@ -1,9 +1,11 @@
 ;; Port of c/src/ui/cmdline/uidefs.h.
 
-include "../../boolvec.atm"
-include "../../ctypes.atm"
-include "../../ui.atm"
-include "../../game/game_types.atm"
+val boolvec = import "../../boolvec.atm"
+val ctypes = import "../../ctypes.atm"
+val types = import "../../game/game_types.atm"
+val ui = import "../../ui.atm"
+
+pin uidefs = []
 
 val UI_INPUT_TOKEN_MAX = 32
 
@@ -36,17 +38,30 @@ func input_token_s () {
 val BATTLE_SCREEN_HEIGHT = 8 * 3
 val BATTLE_SCREEN_WIDTH = (10 * 4) + 7 + 20
 
-pin ui_data = [
+pin data = [
     input = [
-        tok = carrayf(UI_INPUT_TOKEN_MAX, input_token_s),
+        tok = ctypes.carrayf(UI_INPUT_TOKEN_MAX, input_token_s),
         num = 0,
     ],
     battle = [
-        screen = carray2(BATTLE_SCREEN_HEIGHT, BATTLE_SCREEN_WIDTH),    ;; char[][]
+        screen = ctypes.carray2(BATTLE_SCREEN_HEIGHT, BATTLE_SCREEN_WIDTH),    ;; char[][]
     ],
     view = [
-        item = carray(PLANETS_MAX + FLEET_ENROUTE_MAX + TRANSPORT_MAX),     ;; uint32_t[]
+        item = ctypes.carray(types.PLANETS_MAX + types.FLEET_ENROUTE_MAX + types.TRANSPORT_MAX),     ;; uint32_t[]
     ],
-    players_viewing = BOOLVEC_DECLARE(PLAYER_NUM),
-    strbuf = carray(UI_STRBUF_SIZE),    ;; char[]
+    players_viewing = boolvec.DECLARE(types.PLAYER_NUM),
+    strbuf = ctypes.carray(ui.STRBUF_SIZE),    ;; char[]
 ]
+
+set uidefs ++= [
+    BATTLE_SCREEN_HEIGHT = BATTLE_SCREEN_HEIGHT,
+    BATTLE_SCREEN_WIDTH = BATTLE_SCREEN_WIDTH,
+    INPUT_TOKEN_COMMAND = INPUT_TOKEN_COMMAND,
+    INPUT_TOKEN_NUMBER = INPUT_TOKEN_NUMBER,
+    INPUT_TOKEN_RELNUMBER = INPUT_TOKEN_RELNUMBER,
+    INPUT_TOKEN_UNKNOWN = INPUT_TOKEN_UNKNOWN,
+    UI_INPUT_TOKEN_MAX = UI_INPUT_TOKEN_MAX,
+    data = data,
+    input_cmd_s = input_cmd_s,
+]
+uidefs

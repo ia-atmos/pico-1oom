@@ -6,7 +6,14 @@
 ;; A port of savetype_en_text of c/src/saveconv.c (the tool stays in C):
 ;; the same lines, in the same order, with the values as C prints them.
 
-include "../src/game/game_save.atm"
+val boolvec = import "../src/boolvec.atm"
+val ctypes = import "../src/ctypes.atm"
+val endecode = import "../src/game/game_endecode.atm"
+val game = import "../src/game/game.atm"
+val planets = import "../src/game/game_planet.atm"
+val save = import "../src/game/game_save.atm"
+val shipdesign = import "../src/game/game_shipdesign.atm"
+val types = import "../src/game/game_types.atm"
 
 pin out = []
 
@@ -35,7 +42,7 @@ func OUTPRE () {
 
 ;; `%i` of C: the value as an `int`, and a `bool` as `0` or `1`.
 func ci (v) {
-    i32(sg_num(v))
+    ctypes.i32(endecode.sg_num(v))
 }
 
 ;; `%s` of an array of `char`: up to the first zero.
@@ -68,7 +75,7 @@ func OUTLINES (name, v) {
 func savetype_en_bv (bv, len) {
     pin cs = []
     loop i in len {
-        vector.insert(cs, 0, if BOOLVEC_IS1(bv, i) => "1" => "0")
+        vector.insert(cs, 0, if boolvec.IS1(bv, i) => "1" => "0")
     }
     "0b" ++ string.join(cs, "")
 }
@@ -110,11 +117,11 @@ func savetype_en_text_sd (sd) {
     OUTLINEI("space", sd.space)
     OUTLINEI("hull", sd.hull)
     OUTLINEI("look", sd.look)
-    OUTLINETBL("wpnt", WEAPON_SLOT_NUM, sd.wpnt)
-    OUTLINETBL("wpnn", WEAPON_SLOT_NUM, sd.wpnn)
+    OUTLINETBL("wpnt", shipdesign.WEAPON_SLOT_NUM, sd.wpnt)
+    OUTLINETBL("wpnn", shipdesign.WEAPON_SLOT_NUM, sd.wpnn)
     OUTLINEI("engine", sd.engine)
     OUTLINEI("engines", sd.engines)
-    OUTLINETBL("special", SPECIAL_SLOT_NUM, sd.special)
+    OUTLINETBL("special", shipdesign.SPECIAL_SLOT_NUM, sd.special)
     OUTLINEI("shield", sd.shield)
     OUTLINEI("jammer", sd.jammer)
     OUTLINEI("comp", sd.comp)
@@ -212,8 +219,8 @@ func savetype_en_text (g, savename) {
         OUTLINEI("pop", p.pop)
         OUTLINEI("pop_prev", p.pop_prev)
         OUTLINEI("factories", p.factories)
-        OUTLINETBL("slider", PLANET_SLIDER_NUM, p.slider)
-        OUTLINETBL("slider_lock", PLANET_SLIDER_NUM, p.slider_lock)
+        OUTLINETBL("slider", planets.PLANET_SLIDER_NUM, p.slider)
+        OUTLINETBL("slider_lock", planets.PLANET_SLIDER_NUM, p.slider_lock)
         OUTLINEI("buildship", p.buildship)
         OUTLINEI("reloc", p.reloc)
         OUTLINEI("missile_bases", p.missile_bases)
@@ -230,7 +237,7 @@ func savetype_en_text (g, savename) {
         OUTLINEI("rebels", p.rebels)
         OUTLINEI("unrest", p.unrest)
         OUTLINEI("unrest_reported", p.unrest_reported)
-        OUTLINEBV("finished", p.finished, FINISHED_NUM)
+        OUTLINEBV("finished", p.finished, planets.FINISHED_NUM)
         text_dump_prefix_del()
     }
     loop j in g.players {
@@ -306,13 +313,13 @@ func savetype_en_text (g, savename) {
         OUTLINEI("base_comp", e.base_comp)
         OUTLINEI("base_weapon", e.base_weapon)
         OUTLINEI("colonist_oper_factories", e.colonist_oper_factories)
-        OUTLINETBL("tech.percent", TECH_FIELD_NUM, e.tech.percent)
-        OUTLINETBL("tech.slider", TECH_FIELD_NUM, e.tech.slider)
-        OUTLINETBL("tech.slider_lock", TECH_FIELD_NUM, e.tech.slider_lock)
-        OUTLINETBL("tech.investment", TECH_FIELD_NUM, e.tech.investment)
-        OUTLINETBL("tech.project", TECH_FIELD_NUM, e.tech.project)
-        OUTLINETBL("tech.cost", TECH_FIELD_NUM, e.tech.cost)
-        OUTLINETBL("tech.completed", TECH_FIELD_NUM, e.tech.completed)
+        OUTLINETBL("tech.percent", types.TECH_FIELD_NUM, e.tech.percent)
+        OUTLINETBL("tech.slider", types.TECH_FIELD_NUM, e.tech.slider)
+        OUTLINETBL("tech.slider_lock", types.TECH_FIELD_NUM, e.tech.slider_lock)
+        OUTLINETBL("tech.investment", types.TECH_FIELD_NUM, e.tech.investment)
+        OUTLINETBL("tech.project", types.TECH_FIELD_NUM, e.tech.project)
+        OUTLINETBL("tech.cost", types.TECH_FIELD_NUM, e.tech.cost)
+        OUTLINETBL("tech.completed", types.TECH_FIELD_NUM, e.tech.completed)
         OUTLINEI("shipdesigns_num", e.shipdesigns_num)
         loop i in g.galaxy_stars {
             text_dump_prefix_add_tbl("orbit", ".", i)
@@ -322,7 +329,7 @@ func savetype_en_text (g, savename) {
         loop i in g.players {
             if i != pl {
                 text_dump_prefix_add_tbl("spyreportfield", "", i)
-                OUTLINETBL("", TECH_FIELD_NUM, e.spyreportfield@i)
+                OUTLINETBL("", types.TECH_FIELD_NUM, e.spyreportfield@i)
                 text_dump_prefix_del()
             }
         }
@@ -340,16 +347,16 @@ func savetype_en_text (g, savename) {
             savetype_en_text_sd(srd.design@i)
             text_dump_prefix_del()
         }
-        loop f in TECH_FIELD_NUM {
+        loop f in types.TECH_FIELD_NUM {
             text_dump_prefix_add_tbl("researchlist", "", f)
-            loop t in TECH_TIER_NUM {
+            loop t in game.TECH_TIER_NUM {
                 text_dump_prefix_add_tbl("", "", t)
                 OUTLINETBL("", 3, srd.researchlist@f@t)
                 text_dump_prefix_del()
             }
             text_dump_prefix_del()
         }
-        loop f in TECH_FIELD_NUM {
+        loop f in types.TECH_FIELD_NUM {
             text_dump_prefix_add_tbl("researchcompleted", "", f)
             OUTLINETBL("", e.tech.completed@f, srd.researchcompleted@f)
             text_dump_prefix_del()
@@ -358,7 +365,7 @@ func savetype_en_text (g, savename) {
         text_dump_prefix_del()
     }
     loop pl in g.players {
-        if IS_HUMAN(g, pl) {
+        if game.IS_HUMAN(g, pl) {
             text_dump_prefix_add_tbl("current_design", ".", pl)
             savetype_en_text_sd(g.current_design@pl)
             text_dump_prefix_del()
@@ -368,7 +375,7 @@ func savetype_en_text (g, savename) {
         val ev = g.evn
         text_dump_prefix_add("evn", ".")
         OUTLINEI("year", ev.year)
-        OUTLINEBV("done", ev.done, GAME_EVENT_TBL_NUM)
+        OUTLINEBV("done", ev.done, game.GAME_EVENT_TBL_NUM)
         OUTLINEI("diplo_msg_subtype", ev.diplo_msg_subtype)
         OUTLINEI("have_plague", ev.have_plague)
         OUTLINEI("plague_player", ev.plague_player)
@@ -402,7 +409,7 @@ func savetype_en_text (g, savename) {
         OUTLINEI("report_stars", ev.report_stars)
         loop pl in g.players {
             text_dump_prefix_add_tbl("new_ships", "", pl)
-            OUTLINETBL("", NUM_SHIPDESIGNS, ev.new_ships@pl)
+            OUTLINETBL("", types.NUM_SHIPDESIGNS, ev.new_ships@pl)
             text_dump_prefix_del()
         }
         loop pl in g.players {
@@ -416,9 +423,9 @@ func savetype_en_text (g, savename) {
             text_dump_prefix_del()
         }
         loop pl in g.players {
-            if IS_HUMAN(g, pl) {
+            if game.IS_HUMAN(g, pl) {
                 text_dump_prefix_add_tbl("help_shown", "", pl)
-                OUTLINEBV("", ev.help_shown@pl, HELP_SHOWN_NUM)
+                OUTLINEBV("", ev.help_shown@pl, game.HELP_SHOWN_NUM)
                 text_dump_prefix_del()
             }
         }
@@ -434,9 +441,9 @@ func savetype_en_text (g, savename) {
 }
 
 val fin, fout = ...
-pin g = game_s()
-pin savename = carray(SAVE_NAME_LEN)
-if game_save_do_load_do(fin, g, -1, savename) != 0 {
+pin g = game.s()
+pin savename = ctypes.carray(save.SAVE_NAME_LEN)
+if save.do_load_do(fin, g, -1, savename) != 0 {
     os.exit(1)
 }
 savetype_en_text(g, savename)

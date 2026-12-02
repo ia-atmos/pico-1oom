@@ -1,21 +1,35 @@
 ;; Port of the tables of c/src/hw/nop/hwnop.c: the hardware "nop" has no
 ;; options and no config items. (Its `hw_log_*` are in log.atm.)
 
+pin hwnop = []
+
 val idstr_hw = "nop"
 
-pin hw_cmdline_options = []
-pin hw_cmdline_options_extra = []
-pin hw_cfg_items = []
-pin hw_cfg_items_extra = []
+pin cmdline_options = []
+pin cmdline_options_extra = []
+pin cfg_items = []
+pin cfg_items_extra = []
 
-func hw_early_init () {
+func early_init () {
     0
 }
 
-func hw_init () {
+func init () {
     0
 }
 
-func hw_shutdown () {
+func shutdown () {
     nil
 }
+
+set hwnop ++= [
+    cfg_items = cfg_items,
+    cfg_items_extra = cfg_items_extra,
+    cmdline_options = cmdline_options,
+    cmdline_options_extra = cmdline_options_extra,
+    early_init = early_init,
+    idstr_hw = idstr_hw,
+    init = init,
+    shutdown = shutdown,
+]
+hwnop

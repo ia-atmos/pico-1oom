@@ -1,5 +1,7 @@
 ;; Port of c/src/game/game_nebula.c and game_nebula.h.
 
+pin nebula = []
+
 val NEBULA_TYPE_NUM = 10
 
 ;; [type][x0, y0, x1, y1][i]
@@ -65,3 +67,9 @@ pin tbl_nebula_data = [
         [ 0x12, 0x1e, 0x21, 0x1d ]
     ]
 ]
+
+set nebula ++= [
+    NEBULA_TYPE_NUM = NEBULA_TYPE_NUM,
+    tbl_nebula_data = tbl_nebula_data,
+]
+nebula

@@ -6,6 +6,8 @@
 ;; `int16_t pop`. A C `bool` is an Atmos boolean (`cbool`), and `cint` turns
 ;; it back into `0` or `1` where C uses it as a number.
 
+pin ctypes = []
+
 func u8 (v) {
     v & 0xff
 }
@@ -81,3 +83,19 @@ func cstruct_copy (dst, src) {
         }
     }
 }
+
+set ctypes ++= [
+    carray = carray,
+    carray2 = carray2,
+    carrayf = carrayf,
+    cbool = cbool,
+    cint = cint,
+    cstruct_copy = cstruct_copy,
+    i16 = i16,
+    i32 = i32,
+    i8 = i8,
+    u16 = u16,
+    u32 = u32,
+    u8 = u8,
+]
+ctypes

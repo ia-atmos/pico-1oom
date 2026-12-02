@@ -3,7 +3,9 @@
 ;; (tst/game_str.sh). In C each is a `const char *`, which a PBX file may
 ;; replace: here a `var`, or a vector of strings.
 
-pin game_str_tbl_ship_names = [
+pin str_shipnames = []
+
+pin tbl_ship_names = [
     "FIGHTER", "GUNBOAT", "COURIER", "FRIGATE",
     "DESTROYER", "CORVETTE", "CRUISER", "ESCORT",
     "WARSHIP", "DREADNOUGHT", "BATTLESHIP", "DREADSTAR",
@@ -35,3 +37,8 @@ pin game_str_tbl_ship_names = [
     "SCORPION", "VENOM", "TARANTULA", "VIPER",
     "COBRA", "KING COBRA", "BLACK WIDOW", "DEATH WYN",
 ]
+
+set str_shipnames ++= [
+    tbl_ship_names = tbl_ship_names,
+]
+str_shipnames

@@ -8,22 +8,28 @@
 ;; defined by options.atm, game_main.atm, hwnop.atm and uicmdline.atm, which
 ;; the program includes before this file.
 
-include "lib.atm"
-include "log.atm"
-include "util.atm"
-include "os/unix/os.atm"
-include "os/unix/osdefs.atm"
-include "cfgdefs.atm"
+val cfgdefs = import "cfgdefs.atm"
+val ctypes = import "ctypes.atm"
+val hwnop = import "hw/nop/hwnop.atm"
+val log = import "log.atm"
+val main = import "game/game_main.atm"
+val optionsdefs = import "optionsdefs.atm"
+val osdefs = import "os/unix/osdefs.atm"
+val uicmdline = import "ui/cmdline/uicmdline.atm"
+val unix = import "os/unix/os.atm"
+val util = import "util.atm"
+
+pin cfg = []
 
 ;; The modules: `cond` is the flag that enables the module (`bool const *`
 ;; in C), as a function; `nil` if always.
-pin cfg_items_tbl = [
-    [ str = "opt", items = opt_cfg_items, cond = nil ],
-    [ str = "opta", items = opt_cfg_items_audio, cond = \{ ui_use_audio } ],
-    [ str = "game", items = game_cfg_items, cond = nil ],
-    [ str = "hw", items = hw_cfg_items, cond = nil ],
-    [ str = "hwx", items = hw_cfg_items_extra, cond = nil ],
-    [ str = "ui", items = ui_cfg_items, cond = nil ],
+pin items_tbl = [
+    [ str = "opt", items = optionsdefs.cfg_items, cond = nil ],
+    [ str = "opta", items = optionsdefs.cfg_items_audio, cond = \{ uicmdline.use_audio } ],
+    [ str = "game", items = main.cfg_items, cond = nil ],
+    [ str = "hw", items = hwnop.cfg_items, cond = nil ],
+    [ str = "hwx", items = hwnop.cfg_items_extra, cond = nil ],
+    [ str = "ui", items = uicmdline.cfg_items, cond = nil ],
 ]
 
 ;; ---------------------------------------------------------------------------
@@ -48,8 +54,8 @@ pin cfg_items_tbl = [
 ;; the bad one), a string item set to `nil` is the same as one absent
 ;; (C sets it to NULL), and the messages name the item, not the line.
 
-func cfg_find_module (name) {
-    loop _, m in cfg_items_tbl {
+func find_module (name) {
+    loop _, m in items_tbl {
         if (m.str == name) && ((m.cond == nil) || m.cond()) {
             return m
         }
@@ -57,9 +63,9 @@ func cfg_find_module (name) {
     nil
 }
 
-func cfg_find_item (items, name) {
+func find_item (items, name) {
     loop _, i in items {
-        if (i.type != CFG_TYPE_COMMENT) && (i.name == name) {
+        if (i.type != cfgdefs.TYPE_COMMENT) && (i.name == name) {
             return i
         }
     }
@@ -67,34 +73,34 @@ func cfg_find_item (items, name) {
 }
 
 ;; One item of the file: 0, or -1 if invalid.
-func cfg_apply_item (mname, it, iname, v) {
+func apply_item (mname, it, iname, v) {
     match it.type {
-        CFG_TYPE_INT => {
+        cfgdefs.TYPE_INT => {
             if (type(v) != "number") || (v != math.floor(v)) {
-                log_error("Cfg: invalid value of '%s.%s'\n", mname, iname)
+                log.log_error("Cfg: invalid value of '%s.%s'\n", mname, iname)
                 return -1
             }
-            val n = i32(v)
+            val n = ctypes.i32(v)
             if (it.check != nil) && !it.check(n) {
-                log_warning("Cfg: item '%s.%s' failed check\n", mname, iname)
+                log.warning("Cfg: item '%s.%s' failed check\n", mname, iname)
                 return -1
             }
             set it.tbl@(it.key) = n
         }
-        CFG_TYPE_STR => {
+        cfgdefs.TYPE_STR => {
             if type(v) != "string" {
-                log_error("Cfg: invalid value of '%s.%s'\n", mname, iname)
+                log.log_error("Cfg: invalid value of '%s.%s'\n", mname, iname)
                 return -1
             }
             if (it.check != nil) && !it.check(v) {
-                log_warning("Cfg: item '%s.%s' failed check\n", mname, iname)
+                log.warning("Cfg: item '%s.%s' failed check\n", mname, iname)
                 return -1
             }
             set it.tbl@(it.key) = v
         }
-        CFG_TYPE_BOOL => {
+        cfgdefs.TYPE_BOOL => {
             if type(v) != "boolean" {
-                log_error("Cfg: invalid value of '%s.%s'\n", mname, iname)
+                log.log_error("Cfg: invalid value of '%s.%s'\n", mname, iname)
                 return -1
             }
             set it.tbl@(it.key) = v
@@ -106,20 +112,20 @@ func cfg_apply_item (mname, it, iname, v) {
 
 ;; ---------------------------------------------------------------------------
 
-func cfg_cfgname () {
-    val path = os_get_path_user()
-    var name = os_get_fname_cfg(idstr_main, idstr_ui, idstr_hw)
+func cfgname () {
+    val path = unix.get_path_user()
+    var name = unix.get_fname_cfg(main.idstr_main, uicmdline.idstr_ui, hwnop.idstr_hw)
     if name == nil {
-        set name = string.format("1oom_config_%s_%s_%s.atm", idstr_main, idstr_ui, idstr_hw)
+        set name = string.format("1oom_config_%s_%s_%s.atm", main.idstr_main, uicmdline.idstr_ui, hwnop.idstr_hw)
     }
-    util_concat(path, FSDEV_DIR_SEP_STR, name)
+    util.concat(path, osdefs.FSDEV_DIR_SEP_STR, name)
 }
 
 func cfg_load (filename) {
-    log_message("Cfg: loading configuration from '%s'\n", filename)
+    log.message("Cfg: loading configuration from '%s'\n", filename)
     pin fd = io.open(filename, "r")
     if !fd {
-        log_error("Cfg: failed to open file '%s'\n", filename)
+        log.log_error("Cfg: failed to open file '%s'\n", filename)
         return -1
     }
     val text = io.read(fd, :all)
@@ -128,33 +134,33 @@ func cfg_load (filename) {
         X.load(text)
     }
     if !ok {
-        log_error("Cfg: invalid file '%s': %s\n", filename, tostring(tbl))
+        log.log_error("Cfg: invalid file '%s': %s\n", filename, tostring(tbl))
         return -1
     }
     if type(tbl) != "table" {
-        log_error("Cfg: invalid file '%s': not a table\n", filename)
+        log.log_error("Cfg: invalid file '%s': not a table\n", filename)
         return -1
     }
     loop mname, mv in tbl {
-        var m = cfg_find_module(mname)
+        var m = find_module(mname)
         if m == nil {
-            log_error("Cfg: unknown module '%s'\n", tostring(mname))
+            log.log_error("Cfg: unknown module '%s'\n", tostring(mname))
             return -1
         }
         if type(mv) != "table" {
-            log_error("Cfg: invalid module '%s'\n", mname)
+            log.log_error("Cfg: invalid module '%s'\n", mname)
             return -1
         }
         loop iname, v in mv {
-            var it = cfg_find_item(m.items, iname)
-            if (it == nil) && (m.items == opt_cfg_items) {
+            var it = find_item(m.items, iname)
+            if (it == nil) && (m.items == optionsdefs.cfg_items) {
                 ;; HACK handle audio option opt -> opta move (as C)
-                set it = cfg_find_item(opt_cfg_items_audio, iname)
+                set it = find_item(optionsdefs.cfg_items_audio, iname)
             }
             if it == nil {
-                log_warning("Cfg: ignoring unknown item '%s.%s'\n", mname, tostring(iname))
+                log.warning("Cfg: ignoring unknown item '%s.%s'\n", mname, tostring(iname))
             } else {
-                if cfg_apply_item(mname, it, iname, v) < 0 {
+                if apply_item(mname, it, iname, v) < 0 {
                     return -1
                 }
             }
@@ -163,21 +169,21 @@ func cfg_load (filename) {
     0
 }
 
-func cfg_clear (filename) {
-    if os_make_path_for(filename) != 0 {
-        log_error("Cfg: failed to create path for '%s'\n", filename)
+func clear (filename) {
+    if unix.make_path_for(filename) != 0 {
+        log.log_error("Cfg: failed to create path for '%s'\n", filename)
         return -1
     }
     pin fd = io.open(filename, "w")
     if !fd {
-        log_error("Cfg: failed to create file '%s'\n", filename)
+        log.log_error("Cfg: failed to create file '%s'\n", filename)
         return -1
     }
     io.close(fd)
     0
 }
 
-func cfg_str_out (s) {
+func str_out (s) {
     val cs = ["\""]
     loop k in #s {
         val c = string.byte(s, k)
@@ -194,37 +200,37 @@ func cfg_str_out (s) {
     string.join(cs, "")
 }
 
-func cfg_save (filename) {
-    if opt.cfg_reset {
-        return cfg_clear(filename)
+func save (filename) {
+    if optionsdefs.opt.cfg_reset {
+        return clear(filename)
     }
-    log_message("Cfg: saving configuration to '%s'\n", filename)
-    if os_make_path_for(filename) != 0 {
-        log_error("Cfg: failed to create path for '%s'\n", filename)
+    log.message("Cfg: saving configuration to '%s'\n", filename)
+    if unix.make_path_for(filename) != 0 {
+        log.log_error("Cfg: failed to create path for '%s'\n", filename)
         return -1
     }
     pin fd = io.open(filename, "w+")
     if !fd {
-        log_error("Cfg: failed to create file '%s'\n", filename)
+        log.log_error("Cfg: failed to create file '%s'\n", filename)
         return -1
     }
     io.write(fd, ";; 1oom configuration file\n[\n")
-    loop _, module in cfg_items_tbl {
+    loop _, module in items_tbl {
         if ((module.cond == nil) || module.cond()) && (#module.items > 0) {
             io.write(fd, string.format("    %s = [\n", module.str))
             loop _, item in module.items {
                 match item.type {
-                    CFG_TYPE_INT => {
+                    cfgdefs.TYPE_INT => {
                         io.write(fd, string.format("        %s = %i,\n", item.name, item.tbl@(item.key)))
                     }
-                    CFG_TYPE_STR => {
+                    cfgdefs.TYPE_STR => {
                         val v = item.tbl@(item.key)
-                        io.write(fd, string.format("        %s = %s,\n", item.name, if v != nil => cfg_str_out(v) => "nil"))
+                        io.write(fd, string.format("        %s = %s,\n", item.name, if v != nil => str_out(v) => "nil"))
                     }
-                    CFG_TYPE_BOOL => {
+                    cfgdefs.TYPE_BOOL => {
                         io.write(fd, string.format("        %s = %s,\n", item.name, if item.tbl@(item.key) => "true" => "false"))
                     }
-                    CFG_TYPE_COMMENT => {
+                    cfgdefs.TYPE_COMMENT => {
                         io.write(fd, string.format("        ;; %s\n", item.name))
                     }
                 }
@@ -236,3 +242,10 @@ func cfg_save (filename) {
     io.close(fd)
     0
 }
+
+set cfg ++= [
+    cfg_load = cfg_load,
+    cfgname = cfgname,
+    save = save,
+]
+cfg

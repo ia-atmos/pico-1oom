@@ -1,79 +1,80 @@
 ;; Port of c/src/ui/cmdline/uicmdline.c: the textual interface. It includes
 ;; its screens and sets the functions of ui.atm that the logic calls.
 
-include "../../lib.atm"
-include "../../ui.atm"
-include "../../game/game.atm"
-include "../../game/game_turn.atm"
-include "uidefs.atm"
-include "uiending.atm"
-include "uigame.atm"
-include "uiintro.atm"
-include "uimainmenu.atm"
-include "uiaudience.atm"
-include "uibattle.atm"
-include "uibomb.atm"
-include "uielection.atm"
-include "uiexplore.atm"
-include "uiground.atm"
-include "uigmap.atm"
-include "uinews.atm"
-include "uinewtech.atm"
-include "uispy_esp.atm"
-include "uispy_sab.atm"
+val game = import "../../game/game.atm"
+val lib = import "../../lib.atm"
+val turn = import "../../game/game_turn.atm"
+val types = import "../../game/game_types.atm"
+val ui = import "../../ui.atm"
+import "uiaudience.atm"
+import "uibattle.atm"
+import "uibomb.atm"
+val uidefs = import "uidefs.atm"
+import "uielection.atm"
+import "uiexplore.atm"
+import "uigame.atm"
+import "uigmap.atm"
+import "uiground.atm"
+import "uimainmenu.atm"
+import "uinews.atm"
+import "uinewtech.atm"
+import "uispy_esp.atm"
+import "uispy_sab.atm"
 
-pin ui_cfg_items = []
-pin ui_cmdline_options = []
+pin uicmdline = []
+
+pin cfg_items = []
+pin options = []
 
 val idstr_ui = "cmdline"
-var ui_use_audio = false
+set uicmdline.use_audio = false
 
-func ui_early_show_message_box (msg) {
+func early_show_message_box (msg) {
 }
 
-func ui_early_init () {
+func early_init () {
     0
 }
 
-func ui_init () {
+func init () {
     0
 }
 
-func ui_late_init () {
+func late_init () {
     0
 }
 
-func ui_shutdown () {
+func shutdown () {
 }
 
-set ui_get_strbuf = func () {
-    ui_data.strbuf
+set ui.get_strbuf = func () {
+    uidefs.data.strbuf
 }
 
-set ui_sound_play_sfx = func (sfxi) {
+set ui.sound_play_sfx = func (sfxi) {
 }
 
-set ui_landing = func (g, pi, planet_i) {
+set ui.landing = func (g, pi, planet_i) {
 }
 
-set ui_turn_pre = func (g) {
+set ui.turn_pre = func (g) {
 }
 
-set ui_turn_msg = func (g, pi, str) {
-    io.write(string.format("%s | %i | Message: %s\n", cstr(g.emperor_names@pi), g.year + YEAR_BASE, cstr(str)))
+set ui.turn_msg = func (g, pi, str) {
+    io.write(string.format("%s | %i | Message: %s\n", lib.cstr(g.emperor_names@pi), g.year + game.YEAR_BASE, lib.cstr(str)))
 }
 
-set ui_copyprotection_check = func (g) {
-    set copyprot_status = -99
+set ui.copyprotection_check = func (g) {
+    set turn.copyprot_status = -99
 }
 
-set ui_copyprotection_lose = func (g, ge) {
+set ui.copyprotection_lose = func (g, ge) {
 }
 
-set ui_newships = func (g, pi) {
+set ui.newships = func (g, pi) {
     var first = true
-    io.write(string.format("%s | %i | New ships:", cstr(g.emperor_names@pi), g.year + YEAR_BASE))
-    loop i in NUM_SHIPDESIGNS {
+    io.write(string.format("%s | %i | New ships:", lib.cstr(g.emperor_names@pi), g.year + game.YEAR_BASE))
+    loop i in types.NUM_SHIPDESIGNS {
         val n = g.evn.new_ships@pi@i
         if n != 0 {
             val sd = g.srd@pi.design@i
@@ -82,8 +83,20 @@ set ui_newships = func (g, pi) {
             } else {
                 set first = false
             }
-            io.write(string.format(" %i * %s", n, cstr(sd.name)))
+            io.write(string.format(" %i * %s", n, lib.cstr(sd.name)))
         }
     }
     io.write("\n")
 }
+
+set uicmdline ++= [
+    cfg_items = cfg_items,
+    early_init = early_init,
+    early_show_message_box = early_show_message_box,
+    idstr_ui = idstr_ui,
+    init = init,
+    late_init = late_init,
+    options = options,
+    shutdown = shutdown,
+]
+uicmdline

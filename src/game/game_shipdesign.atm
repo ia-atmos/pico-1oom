@@ -1,8 +1,9 @@
 ;; Port of c/src/game/game_shipdesign.c and game_shipdesign.h.
 
-include "../ctypes.atm"
-include "game_shiptech.atm"
-include "game_types.atm"
+val ctypes = import "../ctypes.atm"
+val shiptech = import "game_shiptech.atm"
+
+pin shipdesign = []
 
 val SHIP_NAME_LEN = 12
 val SHIP_LOOK_PER_HULL = 6
@@ -12,16 +13,16 @@ val SPECIAL_SLOT_NUM = 3
 
 func shipdesign_t () {
     [
-        name    = carray(SHIP_NAME_LEN),    ;; char[]
+        name    = ctypes.carray(SHIP_NAME_LEN),    ;; char[]
         cost    = 0,                        ;; uint16_t
         space   = 0,                        ;; uint16_t
         hull    = 0,                        ;; ship_hull_t
         look    = 0,                        ;; uint8_t
-        wpnt    = carray(WEAPON_SLOT_NUM),  ;; weapon_t[] (weapon type)
-        wpnn    = carray(WEAPON_SLOT_NUM),  ;; uint8_t[] (weapon num)
+        wpnt    = ctypes.carray(WEAPON_SLOT_NUM),  ;; weapon_t[] (weapon type)
+        wpnn    = ctypes.carray(WEAPON_SLOT_NUM),  ;; uint8_t[] (weapon num)
         engine  = 0,                        ;; ship_engine_t
         engines = 0,                        ;; uint32_t
-        special = carray(SPECIAL_SLOT_NUM), ;; ship_special_t[]
+        special = ctypes.carray(SPECIAL_SLOT_NUM), ;; ship_special_t[]
         shield  = 0,                        ;; ship_shield_t
         jammer  = 0,                        ;; ship_jammer_t
         comp    = 0,                        ;; ship_comp_t
@@ -33,7 +34,7 @@ func shipdesign_t () {
 
 ;; ---------------------------------------------------------------------------
 
-var startship_num = 5   ;; int16_t
+set shipdesign.startship_num = 5   ;; int16_t
 
 ;; The name of each design is "" (all zeros).
 pin tbl_startship = [
@@ -41,13 +42,13 @@ pin tbl_startship = [
         val sd = shipdesign_t()
         set sd.cost = 10
         set sd.space = 0
-        set sd.hull = SHIP_HULL_SMALL
+        set sd.hull = shiptech.SHIP_HULL_SMALL
         set sd.look = 0
         set sd.wpnt = [0, 0, 0, 0]
         set sd.wpnn = [0, 0, 0, 0]
         set sd.engine = 0
         set sd.engines = 10
-        set sd.special = [SHIP_SPECIAL_RESERVE_FUEL_TANKS, 0, 0]
+        set sd.special = [shiptech.SHIP_SPECIAL_RESERVE_FUEL_TANKS, 0, 0]
         set sd.shield = 0
         set sd.jammer = 0
         set sd.comp = 0
@@ -60,9 +61,9 @@ pin tbl_startship = [
         val sd = shipdesign_t()
         set sd.cost = 15
         set sd.space = 0
-        set sd.hull = SHIP_HULL_SMALL
+        set sd.hull = shiptech.SHIP_HULL_SMALL
         set sd.look = 1
-        set sd.wpnt = [WEAPON_LASER, 0, 0, 0]
+        set sd.wpnt = [shiptech.WEAPON_LASER, 0, 0, 0]
         set sd.wpnn = [1, 0, 0, 0]
         set sd.engine = 0
         set sd.engines = 30
@@ -79,9 +80,9 @@ pin tbl_startship = [
         val sd = shipdesign_t()
         set sd.cost = 66
         set sd.space = 0
-        set sd.hull = SHIP_HULL_MEDIUM
+        set sd.hull = shiptech.SHIP_HULL_MEDIUM
         set sd.look = 6
-        set sd.wpnt = [WEAPON_NUCLEAR_MISSILE_2, WEAPON_LASER, 0, 0]
+        set sd.wpnt = [shiptech.WEAPON_NUCLEAR_MISSILE_2, shiptech.WEAPON_LASER, 0, 0]
         set sd.wpnn = [1, 3, 0, 0]
         set sd.engine = 0
         set sd.engines = 115
@@ -98,9 +99,9 @@ pin tbl_startship = [
         val sd = shipdesign_t()
         set sd.cost = 86
         set sd.space = 0
-        set sd.hull = SHIP_HULL_MEDIUM
+        set sd.hull = shiptech.SHIP_HULL_MEDIUM
         set sd.look = 7
-        set sd.wpnt = [WEAPON_NUCLEAR_BOMB, WEAPON_LASER, 0, 0]
+        set sd.wpnt = [shiptech.WEAPON_NUCLEAR_BOMB, shiptech.WEAPON_LASER, 0, 0]
         set sd.wpnn = [2, 2, 0, 0]
         set sd.engine = 0
         set sd.engines = 90
@@ -117,13 +118,13 @@ pin tbl_startship = [
         val sd = shipdesign_t()
         set sd.cost = 591
         set sd.space = 0
-        set sd.hull = SHIP_HULL_LARGE
+        set sd.hull = shiptech.SHIP_HULL_LARGE
         set sd.look = 12
         set sd.wpnt = [0, 0, 0, 0]
         set sd.wpnn = [0, 0, 0, 0]
         set sd.engine = 0
         set sd.engines = 205
-        set sd.special = [SHIP_SPECIAL_STANDARD_COLONY_BASE, 0, 0]
+        set sd.special = [shiptech.SHIP_SPECIAL_STANDARD_COLONY_BASE, 0, 0]
         set sd.shield = 0
         set sd.jammer = 0
         set sd.comp = 0
@@ -136,7 +137,7 @@ pin tbl_startship = [
         val sd = shipdesign_t()
         set sd.cost = 10
         set sd.space = 0
-        set sd.hull = SHIP_HULL_SMALL
+        set sd.hull = shiptech.SHIP_HULL_SMALL
         set sd.look = 0
         set sd.wpnt = [0, 0, 0, 0]
         set sd.wpnn = [0, 0, 0, 0]
@@ -154,3 +155,15 @@ pin tbl_startship = [
 ]
 
 pin startfleet_ships = [ 2, 0, 0, 0, 1, 0 ]   ;; shipcount_t[]
+
+set shipdesign ++= [
+    SHIP_LOOK_PER_BANNER = SHIP_LOOK_PER_BANNER,
+    SHIP_LOOK_PER_HULL = SHIP_LOOK_PER_HULL,
+    SHIP_NAME_LEN = SHIP_NAME_LEN,
+    SPECIAL_SLOT_NUM = SPECIAL_SLOT_NUM,
+    WEAPON_SLOT_NUM = WEAPON_SLOT_NUM,
+    shipdesign_t = shipdesign_t,
+    startfleet_ships = startfleet_ships,
+    tbl_startship = tbl_startship,
+]
+shipdesign

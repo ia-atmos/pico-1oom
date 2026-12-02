@@ -1,6 +1,8 @@
 ;; Port of c/src/ui/cmdline/uiintro.c.
 
-func ui_play_intro () {
+pin uiintro = []
+
+func play_intro () {
     io.write("\n\n(imagine a view of a planet from orbit...\n"
           ++ " names of dead companies...\n"
           ++ " $GAME_TITLE\n"
@@ -10,3 +12,8 @@ func ui_play_intro () {
           ++ " remaining ships warping out...\n"
           ++ " credits roll by... intro over!)\n")
 }
+
+set uiintro ++= [
+    play_intro = play_intro,
+]
+uiintro

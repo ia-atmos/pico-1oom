@@ -4,7 +4,9 @@
 ;; of the program (game_str) is an Atmos string. `cstr` reads a vector as C
 ;; reads a string, up to its first zero.
 
-include "log.atm"
+val log = import "log.atm"
+
+pin lib = []
 
 ;; The string of C at `offs` (0 by default) of a vector of bytes; a string is
 ;; itself.
@@ -26,10 +28,10 @@ func cstr (src, offs) {
 
 ;; `strcpy` into a vector of bytes, with the check of 1oom: the string and
 ;; its zero; the bytes after it keep their values, as in C.
-func lib_strcpy (dst, src, dst_bufsize) {
+func strcpy (dst, src, dst_bufsize) {
     val s = cstr(src)
     if #s >= dst_bufsize {
-        log_fatal_and_die("lib_strcpy: destination buffer too small, need %d, have %d\n", #s + 1, dst_bufsize)
+        log.fatal_and_die("lib_strcpy: destination buffer too small, need %d, have %d\n", #s + 1, dst_bufsize)
     }
     loop i in #s {
         set dst@i = string.byte(s, i)
@@ -54,10 +56,10 @@ func strcasecmp (a, b) {
 }
 
 ;; `vsnprintf` into a vector of bytes, with the check of 1oom.
-func lib_sprintf (buf, bufsize, fmt, ...) {
+func sprintf (buf, bufsize, fmt, ...) {
     val s = string.format(fmt, ...)
     if #s >= bufsize {
-        log_fatal_and_die("lib_sprintf: buffer too small, need %d, have %d", #s, bufsize)
+        log.fatal_and_die("lib_sprintf: buffer too small, need %d, have %d", #s, bufsize)
     }
     loop i in #s {
         set buf@i = string.byte(s, i)
@@ -66,14 +68,13 @@ func lib_sprintf (buf, bufsize, fmt, ...) {
     #s
 }
 
-
 ;; `strcat` into a vector of bytes, with the check of 1oom.
-func lib_strcat (dst, src, dst_bufsize) {
+func strcat (dst, src, dst_bufsize) {
     val s = cstr(src)
     val d = cstr(dst)
     val combined_len = #s + #d
     if combined_len >= dst_bufsize {
-        log_fatal_and_die("lib_strcat: destination buffer too small, need %d, have %d\n", combined_len + 1, dst_bufsize)
+        log.fatal_and_die("lib_strcat: destination buffer too small, need %d, have %d\n", combined_len + 1, dst_bufsize)
     }
     loop i in #s {
         set dst@(#d + i) = string.byte(s, i)
@@ -88,7 +89,7 @@ func lib_strcat (dst, src, dst_bufsize) {
 ;; remains of the buffer.
 
 func strbuild_fatal_too_small (str) {
-    log_fatal_and_die("string buffer too small for: \"%s...\"\n", cstr(str.buf, str.str_start))
+    log.fatal_and_die("string buffer too small for: \"%s...\"\n", cstr(str.buf, str.str_start))
 }
 
 func strbuild_init (buf, bufsize) {
@@ -139,3 +140,17 @@ func strbuild_catf (str, fmt, ...) {
     set str.str_end = str.str_end + bytes_added
     set str.remaining = str.remaining - bytes_added
 }
+
+set lib ++= [
+    cstr = cstr,
+    sprintf = sprintf,
+    strbuild_append_char = strbuild_append_char,
+    strbuild_catf = strbuild_catf,
+    strbuild_fatal_too_small = strbuild_fatal_too_small,
+    strbuild_finish = strbuild_finish,
+    strbuild_init = strbuild_init,
+    strcasecmp = strcasecmp,
+    strcat = strcat,
+    strcpy = strcpy,
+]
+lib

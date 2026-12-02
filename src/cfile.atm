@@ -2,8 +2,10 @@
 ;; port's stand-in for `fopen`, `fread`, and `fwrite` of whole files.
 ;; A file's contents are a vector of bytes.
 
+pin cfile = []
+
 ;; The bytes of a file, or `nil` if it cannot be read (as `fopen` failing).
-func cfile_read (path) {
+func read (path) {
     pin f = io.open(path, "rb")
     if f == nil {
         return nil
@@ -18,7 +20,7 @@ func cfile_read (path) {
 }
 
 ;; Writes the vectors of bytes in sequence; `false` if it cannot.
-func cfile_write (path, ...) {
+func write (path, ...) {
     pin f = io.open(path, "wb")
     if f == nil {
         return false
@@ -33,3 +35,9 @@ func cfile_write (path, ...) {
     io.close(f)
     true
 }
+
+set cfile ++= [
+    read = read,
+    write = write,
+]
+cfile

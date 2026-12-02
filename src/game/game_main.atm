@@ -1,60 +1,72 @@
 ;; Port of c/src/game/game.c: the options of the game and the main loop
 ;; (`main_do`). The items of the config file come with cfg.c (#14).
 
-include "game_opt.atm"
-include "../log.atm"
-include "../rnd.atm"
-include "../ui.atm"
-include "../util.atm"
-include "../cfgdefs.atm"
-include "../optionsdefs.atm"
-include "game.atm"
-include "game_ai.atm"
-include "game_aux.atm"
-include "game_end.atm"
-include "game_misc.atm"
-include "game_new.atm"
-include "game_num.atm"
-include "game_nump.atm"
-include "game_strp.atm"
-include "game_save.atm"
-include "game_save_moo13.atm"
-include "game_tech.atm"
-include "game_turn.atm"
+val ai = import "game_ai.atm"
+val aux = import "game_aux.atm"
+val cfgdefs = import "../cfgdefs.atm"
+val cmp = import "../comp.atm"
+val ctypes = import "../ctypes.atm"
+val end = import "game_end.atm"
+val game = import "game.atm"
+val game_opt = import "game_opt.atm"
+val lib = import "../lib.atm"
+val log = import "../log.atm"
+val misc = import "game_misc.atm"
+val newgame = import "game_new.atm"
+val numbers = import "game_num.atm"
+val nump = import "game_nump.atm"
+val optionsdefs = import "../optionsdefs.atm"
+val planets = import "game_planet.atm"
+val rnd = import "../rnd.atm"
+val save = import "game_save.atm"
+val save_moo13 = import "game_save_moo13.atm"
+val strp = import "game_strp.atm"
+val techs = import "game_tech.atm"
+val turn = import "game_turn.atm"
+val types = import "game_types.atm"
+val ui = import "../ui.atm"
+val uicmdline = import "../ui/cmdline/uicmdline.atm"
+val uiending = import "../ui/cmdline/uiending.atm"
+val uigame = import "../ui/cmdline/uigame.atm"
+val uiintro = import "../ui/cmdline/uiintro.atm"
+val uimainmenu = import "../ui/cmdline/uimainmenu.atm"
+val util = import "../util.atm"
 
-set game_opt.end = game_end_s()     ;; { GAME_END_NONE, 0, 0, 0, 0 }
-set game_opt.new = game_new_options_s()
-set game_opt.custom = game_new_options_s()
+pin main = []
 
-pin game = game_s()
-pin game_aux = game_aux_s()
+set game_opt.end = end.s()     ;; { GAME_END_NONE, 0, 0, 0, 0 }
+set game_opt.new = newgame.options_s()
+set game_opt.custom = newgame.options_s()
+
+pin state = game.s()
+pin game_aux = aux.game_aux_s()
 
 ;; ---------------------------------------------------------------------------
 
 func game_start (g) {
     if g.seed == 0 {
-        set g.seed = rnd_get_new_seed()
-        log_message("Game: seed was 0, got new seed 0x%0x\n", g.seed)
+        set g.seed = rnd.get_new_seed()
+        log.message("Game: seed was 0, got new seed 0x%0x\n", g.seed)
     }
-    if g.ai_id >= GAME_AI_NUM {
-        log_warning("Game: AI ID was %i >= %i, setting to %i (%s)\n", g.ai_id, GAME_AI_NUM, GAME_AI_CLASSIC, game_ais@GAME_AI_CLASSIC.name)
-        set g.ai_id = GAME_AI_CLASSIC
+    if g.ai_id >= ai.NUM {
+        log.warning("Game: AI ID was %i >= %i, setting to %i (%s)\n", g.ai_id, ai.NUM, ai.CLASSIC, ai.ais@(ai.CLASSIC).name)
+        set g.ai_id = ai.CLASSIC
     }
-    set game_ai = game_ais@(g.ai_id)
-    game_update_production(g)
-    game_update_tech_util(g)
-    if game_num.update_on_load {
+    set ai.game_ai = ai.ais@(g.ai_id)
+    misc.update_production(g)
+    techs.update_tech_util(g)
+    if numbers.update_on_load {
         loop i in g.players {
-            game_update_eco_on_waste(g, i, false)
-            game_update_seen_by_orbit(g, i)
+            misc.update_eco_on_waste(g, i, false)
+            misc.update_seen_by_orbit(g, i)
         }
     }
-    game_update_within_range(g)
-    game_update_visibility(g)
-    game_update_have_reserve_fuel(g)
+    misc.update_within_range(g)
+    misc.update_visibility(g)
+    misc.update_have_reserve_fuel(g)
 }
 
-func game_stop (g) {
+func stop (g) {
     set g.gaux.flag_cheat_galaxy = false
     set g.gaux.flag_cheat_elections = false
     set g.gaux.flag_cheat_events = false
@@ -64,7 +76,7 @@ func game_stop (g) {
     set g.gaux.flag_cheat_news = false
 }
 
-func game_set_opts_from_value (go, v0) {
+func set_opts_from_value (go, v0) {
     var v = v0
     var v2 = v % 10
     set v = v // 10
@@ -75,15 +87,15 @@ func game_set_opts_from_value (go, v0) {
     set go.players = v
 }
 
-func game_get_opts_value (g) {
+func get_opts_value (g) {
     g.difficulty + (g.galaxy_size * 10) + (g.players * 100)
 }
 
-func game_set_custom_opts_from_cfg (go) {
-    var races = u32(game_opt.custom_race_value)
-    var banners = u32(game_opt.custom_banner_value)
-    var is_ai = u32(game_opt.custom_isai_value)
-    loop i in PLAYER_NUM {
+func set_custom_opts_from_cfg (go) {
+    var races = ctypes.u32(game_opt.custom_race_value)
+    var banners = ctypes.u32(game_opt.custom_banner_value)
+    var is_ai = ctypes.u32(game_opt.custom_isai_value)
+    loop i in types.PLAYER_NUM {
         set go.pdata@i.race = races % 0x10
         set races = races // 0x10
         set go.pdata@i.banner = banners % 10
@@ -93,33 +105,33 @@ func game_set_custom_opts_from_cfg (go) {
     }
 }
 
-func game_save_custom_opts_to_cfg (go) {
+func save_custom_opts_to_cfg (go) {
     set game_opt.custom_race_value = 0
     set game_opt.custom_banner_value = 0
     set game_opt.custom_isai_value = 0
-    loop k in PLAYER_NUM {
-        val i = PLAYER_NUM - 1 - k
+    loop k in types.PLAYER_NUM {
+        val i = types.PLAYER_NUM - 1 - k
         set game_opt.custom_race_value = (game_opt.custom_race_value * 0x10) + go.pdata@i.race
         set game_opt.custom_banner_value = (game_opt.custom_banner_value * 10) + go.pdata@i.banner
-        set game_opt.custom_isai_value = (game_opt.custom_isai_value * 10) + cint(go.pdata@i.is_ai)
+        set game_opt.custom_isai_value = (game_opt.custom_isai_value * 10) + ctypes.cint(go.pdata@i.is_ai)
     }
 }
 
-func game_apply_rules () {
+func apply_rules () {
     if game_opt.fix_bugs {
-        game_num_fix_bugs()
+        nump.fix_bugs()
     }
     if game_opt.fix_starting_ships {
-        game_num_fix_starting_ships()
+        nump.fix_starting_ships()
     }
-    game_num_fix_bugs_1_3a()
+    nump.fix_bugs_1_3a()
 }
 
 ;; ---------------------------------------------------------------------------
 ;; The options (`argv` is a vector of strings: the option and its arguments).
 
-func game_opt_do_new_seed (argv, var_) {
-    val buf = string.sub(argv@1, 0, SETMIN(#argv@1, 511) - 1)
+func opt_do_new_seed (argv, var_) {
+    val buf = string.sub(argv@1, 0, cmp.SETMIN(#argv@1, 511) - 1)
     ;; the parts between ':', nil where empty at a ':'
     pin parts = [ nil, nil, nil, nil, nil ]
     do {
@@ -154,9 +166,9 @@ func game_opt_do_new_seed (argv, var_) {
     do {
         var v = 0
         if stropt != nil {
-            val ok, x = util_parse_number(stropt)
+            val ok, x = util.parse_number(stropt)
             if !ok {
-                log_error("invalid value '%s'\n", stropt)
+                log.log_error("invalid value '%s'\n", stropt)
                 return -1
             }
             set v = x
@@ -166,21 +178,21 @@ func game_opt_do_new_seed (argv, var_) {
         set vo = v
         var v2 = v % 10
         set v = v // 10
-        if v2 > DIFFICULTY_NUM {
-            log_error("invalid difficulty num %i\n", v2)
+        if v2 > types.DIFFICULTY_NUM {
+            log.log_error("invalid difficulty num %i\n", v2)
             return -1
         }
         set game_opt.new.difficulty = v2
         set v2 = v % 10
         set v = v // 10
-        if v2 > GALAXY_SIZE_HUGE {
-            log_error("invalid galaxy size num %i\n", v2)
+        if v2 > types.GALAXY_SIZE_HUGE {
+            log.log_error("invalid galaxy size num %i\n", v2)
             return -1
         }
         set game_opt.new.galaxy_size = v2
         set v2 = v % 10
-        if (v2 < 2) || (v2 > PLAYER_NUM) {
-            log_error("invalid players num %i\n", v2)
+        if (v2 < 2) || (v2 > types.PLAYER_NUM) {
+            log.log_error("invalid players num %i\n", v2)
             return -1
         }
         set game_opt.new.players = v2
@@ -188,53 +200,53 @@ func game_opt_do_new_seed (argv, var_) {
     do {
         var v = 0
         if strrace != nil {
-            val ok, x = util_parse_number(strrace)
+            val ok, x = util.parse_number(strrace)
             if !ok {
-                log_error("invalid value '%s'\n", strrace)
+                log.log_error("invalid value '%s'\n", strrace)
                 return -1
             }
             set v = x
         }
         set vr = v
-        loop i in PLAYER_NUM {
+        loop i in types.PLAYER_NUM {
             var v2 = v & 0xf
             set v = v >> 4
-            if v2 > RACE_NUM {
-                log_error("invalid race num %i\n", v2)
+            if v2 > types.RACE_NUM {
+                log.log_error("invalid race num %i\n", v2)
                 return -1
             }
-            set v2 = if v2 != 0 => (v2 - 1) => RACE_RANDOM
+            set v2 = if v2 != 0 => (v2 - 1) => types.RACE_RANDOM
             set game_opt.new.pdata@i.race = v2
         }
     }
     do {
         var v = 0
         if strbanner != nil {
-            val ok, x = util_parse_number(strbanner)
+            val ok, x = util.parse_number(strbanner)
             if !ok {
-                log_error("invalid value '%s'\n", strbanner)
+                log.log_error("invalid value '%s'\n", strbanner)
                 return -1
             }
             set v = x
         }
         set vb = v
-        loop i in PLAYER_NUM {
+        loop i in types.PLAYER_NUM {
             var v2 = v % 10
             set v = v // 10
-            if v2 > BANNER_NUM {
-                log_error("invalid banner num %i\n", v2)
+            if v2 > types.BANNER_NUM {
+                log.log_error("invalid banner num %i\n", v2)
                 return -1
             }
-            set v2 = if v2 != 0 => (v2 - 1) => BANNER_RANDOM
+            set v2 = if v2 != 0 => (v2 - 1) => types.BANNER_RANDOM
             set game_opt.new.pdata@i.banner = v2
         }
     }
     do {
         var v = 0
         if strseed != nil {
-            val ok, x = util_parse_number(strseed)
+            val ok, x = util.parse_number(strseed)
             if !ok {
-                log_error("invalid value '%s'\n", strseed)
+                log.log_error("invalid value '%s'\n", strseed)
                 return -1
             }
             set v = x
@@ -245,15 +257,15 @@ func game_opt_do_new_seed (argv, var_) {
     do {
         var v = 1
         if strhuman != nil {
-            val ok, x = util_parse_number(strhuman)
+            val ok, x = util.parse_number(strhuman)
             if !ok {
-                log_error("invalid value '%s'\n", strhuman)
+                log.log_error("invalid value '%s'\n", strhuman)
                 return -1
             }
             set v = x
         }
         set va = v
-        loop i in PLAYER_NUM {
+        loop i in types.PLAYER_NUM {
             val v2 = v % 10
             set v = v // 10
             set game_opt.new.pdata@i.is_ai = v2 == 0
@@ -264,20 +276,20 @@ func game_opt_do_new_seed (argv, var_) {
     set game_opt.load_fname = nil
     set game_opt.continue = false
     set game_opt.new_game = true
-    log_message("Game: -new %u:0x%x:%u:0x%x:%u\n", u32(vo), vr, u32(vb), vs, u32(va))
+    log.message("Game: -new %u:0x%x:%u:0x%x:%u\n", ctypes.u32(vo), vr, ctypes.u32(vb), vs, ctypes.u32(va))
     0
 }
 
-func game_opt_do_load (argv, var_) {
-    val ok, v = util_parse_number(argv@1)
-    if ok && (((v >= 1) && (v <= NUM_ALL_SAVES)) || ((v >= 2300) && (v <= 9999))) {
+func opt_do_load (argv, var_) {
+    val ok, v = util.parse_number(argv@1)
+    if ok && (((v >= 1) && (v <= save.NUM_ALL_SAVES)) || ((v >= 2300) && (v <= 9999))) {
         set game_opt.load_game = v
         set game_opt.load_fname = nil
-        log_message("Game: load game %i\n", game_opt.load_game)
+        log.message("Game: load game %i\n", game_opt.load_game)
     } else {
         set game_opt.load_game = 0
         set game_opt.load_fname = argv@1
-        log_message("Game: load game '%s'\n", game_opt.load_fname)
+        log.message("Game: load game '%s'\n", game_opt.load_fname)
     }
     set game_opt.skip_intro = true
     set game_opt.continue = false
@@ -285,77 +297,77 @@ func game_opt_do_load (argv, var_) {
     0
 }
 
-func game_opt_do_continue (argv, var_) {
+func opt_do_continue (argv, var_) {
     set game_opt.load_game = 0
     set game_opt.load_fname = nil
     set game_opt.skip_intro = true
     set game_opt.continue = true
     set game_opt.new_game = false
-    log_message("Game: continue game\n")
+    log.message("Game: continue game\n")
     0
 }
 
-func game_opt_set_new_name (argv, var_) {
-    val ok, v = util_parse_number(argv@1)
+func opt_set_new_name (argv, var_) {
+    val ok, v = util.parse_number(argv@1)
     ifs {
         !ok => {
-            log_error("invalid value '%s'\n", argv@1)
+            log.log_error("invalid value '%s'\n", argv@1)
             return -1
         }
-        (v < 1) || (v > PLAYER_NUM) => {
-            log_error("invalid player num %i\n", v)
+        (v < 1) || (v > types.PLAYER_NUM) => {
+            log.log_error("invalid player num %i\n", v)
             return -1
         }
     }
     ;; strncpy, then buf[EMPEROR_NAME_LEN - 1] = '\0'
-    val buf = string.sub(argv@2, 0, SETMIN(#argv@2, EMPEROR_NAME_LEN - 1) - 1)
+    val buf = string.sub(argv@2, 0, cmp.SETMIN(#argv@2, game.EMPEROR_NAME_LEN - 1) - 1)
     set game_opt.new.pdata@(v - 1).playername = buf
-    log_message("Game: player %i name '%s'\n", v, buf)
+    log.message("Game: player %i name '%s'\n", v, buf)
     0
 }
 
-func game_opt_set_new_home (argv, var_) {
-    val ok, v = util_parse_number(argv@1)
+func opt_set_new_home (argv, var_) {
+    val ok, v = util.parse_number(argv@1)
     ifs {
         !ok => {
-            log_error("invalid value '%s'\n", argv@1)
+            log.log_error("invalid value '%s'\n", argv@1)
             return -1
         }
-        (v < 1) || (v > PLAYER_NUM) => {
-            log_error("invalid player num %i\n", v)
+        (v < 1) || (v > types.PLAYER_NUM) => {
+            log.log_error("invalid player num %i\n", v)
             return -1
         }
     }
-    val buf = string.sub(argv@2, 0, SETMIN(#argv@2, PLANET_NAME_LEN - 1) - 1)
+    val buf = string.sub(argv@2, 0, cmp.SETMIN(#argv@2, planets.PLANET_NAME_LEN - 1) - 1)
     set game_opt.new.pdata@(v - 1).homename = buf
-    log_message("Game: player %i home '%s'\n", v, buf)
+    log.message("Game: player %i home '%s'\n", v, buf)
     0
 }
 
-func game_opt_set_new_ai (argv, var_) {
-    val ok, v = util_parse_number(argv@1)
+func opt_set_new_ai (argv, var_) {
+    val ok, v = util.parse_number(argv@1)
     ifs {
         !ok => {
-            log_error("invalid value '%s'\n", argv@1)
+            log.log_error("invalid value '%s'\n", argv@1)
             return -1
         }
-        v > GAME_AI_NUM => {
-            log_error("invalid AI num %i\n", v)
+        v > ai.NUM => {
+            log.log_error("invalid AI num %i\n", v)
             return -1
         }
     }
     set game_opt.new.ai_id = v
-    log_message("Game: AI type %i '%s'\n", v, game_ais@v.name)
+    log.message("Game: AI type %i '%s'\n", v, ai.ais@v.name)
     0
 }
 
 func dump_strings (argv, var_) {
-    game_str_dump()
+    strp.dump()
     return -1
 }
 
 func dump_numbers (argv, var_) {
-    game_num_dump()
+    nump.dump()
     return -1
 }
 
@@ -367,12 +379,12 @@ val main_use_cfg = true
 val main_usage = nil
 
 pin main_cmdline_options_early = [
-    OPT("-dumpstr", 0, dump_strings, nil, nil, "Dump strings in PBXIN format"),
-    OPT("-dumpnum", 0, dump_numbers, nil, nil, "Dump numbers in PBXIN format"),
+    optionsdefs.OPT("-dumpstr", 0, dump_strings, nil, nil, "Dump strings in PBXIN format"),
+    optionsdefs.OPT("-dumpnum", 0, dump_numbers, nil, nil, "Dump numbers in PBXIN format"),
 ]
 
 pin main_cmdline_options = [
-    OPT("-new", 1, game_opt_do_new_seed, nil,
+    optionsdefs.OPT("-new", 1, opt_do_new_seed, nil,
         "GAMESEED", "Start new game using given game seed\n"
                     ++ "GAMESEED is OPT[:RACES[:BANNERS[:GSEED[:HUMANS]]]]\n"
                     ++ "OPT is PLAYERS*100+GALAXYSIZE*10+DIFFICULTY\n  2..6, 0..3 = small..huge, 0..4 = simple..impossible\n  default same as last new game\n"
@@ -380,222 +392,222 @@ pin main_cmdline_options = [
                     ++ "BANNERS is PLAYERnBANNER*(10^n), n=0..5\n  0 = random, 1..6 = blue..yellow\n  default 0 (all random)\n"
                     ++ "GSEED is a 32 bit galaxy seed or 0 for random\n  default 0\n"
                     ++ "HUMANS is PLAYERnISHUMAN*(10^n), n=0..5\n  default 1 (player 1 is human, others AI)"),
-    OPT("-ngn", 2, game_opt_set_new_name, nil,
+    optionsdefs.OPT("-ngn", 2, opt_set_new_name, nil,
         "PLAYER NAME", "Set new game emperor name for player 1..6"),
-    OPT("-ngh", 2, game_opt_set_new_home, nil,
+    optionsdefs.OPT("-ngh", 2, opt_set_new_home, nil,
         "PLAYER NAME", "Set new game home world name for player 1..6"),
-    OPT("-nga", 1, game_opt_set_new_ai, nil,
+    optionsdefs.OPT("-nga", 1, opt_set_new_ai, nil,
         "AITYPE", "Set new game AI type (0..1)"),
-    OPT("-load", 1, game_opt_do_load, nil,
+    optionsdefs.OPT("-load", 1, opt_do_load, nil,
         "SAVE", "Load game (1..8, 2300.. or filename)\n1..6 are regular save slots\n7 is continue game\n8 is undo\n2300 and over are yearly saves"),
-    OPT("-continue", 0, game_opt_do_continue, nil, nil, "Continue game"),
-    OPT("-undo", 0, options_enable_bool_var,
+    optionsdefs.OPT("-continue", 0, opt_do_continue, nil, nil, "Continue game"),
+    optionsdefs.OPT("-undo", 0, optionsdefs.enable_bool_var,
         [ tbl = game_opt, key = "undo_enabled" ],
         nil, "Enable undo saves"),
-    OPT("-noundo", 0, options_disable_bool_var,
+    optionsdefs.OPT("-noundo", 0, optionsdefs.disable_bool_var,
         [ tbl = game_opt, key = "undo_enabled" ],
         nil, "Disable undo saves"),
-    OPT("-yearsave", 0, options_enable_bool_var,
+    optionsdefs.OPT("-yearsave", 0, optionsdefs.enable_bool_var,
         [ tbl = game_opt, key = "year_save_enabled" ],
         nil, "Enable yearly saves"),
-    OPT("-noyearsave", 0, options_disable_bool_var,
+    optionsdefs.OPT("-noyearsave", 0, optionsdefs.disable_bool_var,
         [ tbl = game_opt, key = "year_save_enabled" ],
         nil, "Disable yearly saves"),
-    OPT("-skipintro", 0, options_enable_bool_var,
+    optionsdefs.OPT("-skipintro", 0, optionsdefs.enable_bool_var,
         [ tbl = game_opt, key = "skip_intro_always" ],
         nil, "Skip intro"),
-    OPT("-noskipintro", 0, options_disable_bool_var,
+    optionsdefs.OPT("-noskipintro", 0, optionsdefs.disable_bool_var,
         [ tbl = game_opt, key = "skip_intro_always" ],
         nil, "Do not skip intro"),
-    OPT("-nextturn", 0, options_enable_bool_var,
+    optionsdefs.OPT("-nextturn", 0, optionsdefs.enable_bool_var,
         [ tbl = game_opt, key = "next_turn" ],
         nil, "Go directly to next turn (for reproducing bugs)"),
-    OPT("-savequit", 0, options_enable_bool_var,
+    optionsdefs.OPT("-savequit", 0, optionsdefs.enable_bool_var,
         [ tbl = game_opt, key = "save_quit" ],
         nil, "Save and quit (for debugging)"),
 ]
 
 ;; ---------------------------------------------------------------------------
 
-func game_cfg_check_difficulty_value (v) {
-    if v >= DIFFICULTY_NUM {
-        log_error("invalid difficulty num %i\n", v)
+func cfg_check_difficulty_value (v) {
+    if v >= types.DIFFICULTY_NUM {
+        log.log_error("invalid difficulty num %i\n", v)
         return false
     }
     true
 }
 
-func game_cfg_check_galaxy_size_value (v) {
-    if v > GALAXY_SIZE_HUGE {
-        log_error("invalid galaxy size num %i\n", v)
+func cfg_check_galaxy_size_value (v) {
+    if v > types.GALAXY_SIZE_HUGE {
+        log.log_error("invalid galaxy size num %i\n", v)
         return false
     }
     true
 }
 
-func game_cfg_check_players_value (v) {
-    if (v < 2) || (v > PLAYER_NUM) {
-        log_error("invalid players num %i\n", v)
+func cfg_check_players_value (v) {
+    if (v < 2) || (v > types.PLAYER_NUM) {
+        log.log_error("invalid players num %i\n", v)
         return false
     }
     true
 }
 
-func game_cfg_check_custom_game_ai_id (v) {
-    if (v >= GAME_AI_NUM) || (v < 0) {
-        log_error("invalid ai id %i\n", v)
+func cfg_check_custom_game_ai_id (v) {
+    if (v >= ai.NUM) || (v < 0) {
+        log.log_error("invalid ai id %i\n", v)
         return false
     }
     true
 }
 
 ;; `%` and `/` of C on an int: truncated towards zero.
-func game_cfg_cmod (a, b) {
-    i32(a - (b * game_cfg_cdiv(a, b)))
+func cfg_cmod (a, b) {
+    ctypes.i32(a - (b * cfg_cdiv(a, b)))
 }
 
-func game_cfg_cdiv (a, b) {
+func cfg_cdiv (a, b) {
     if a < 0 => -((-a) // b) => a // b
 }
 
-func game_cfg_check_new_game_opts (val_) {
+func cfg_check_new_game_opts (val_) {
     var v = val_
-    var v2 = game_cfg_cmod(v, 10)
-    set v = game_cfg_cdiv(v, 10)
-    if v2 >= DIFFICULTY_NUM {
-        log_error("invalid difficulty num %i\n", v2)
+    var v2 = cfg_cmod(v, 10)
+    set v = cfg_cdiv(v, 10)
+    if v2 >= types.DIFFICULTY_NUM {
+        log.log_error("invalid difficulty num %i\n", v2)
         return false
     }
-    set v2 = game_cfg_cmod(v, 10)
-    set v = game_cfg_cdiv(v, 10)
-    if v2 > GALAXY_SIZE_HUGE {
-        log_error("invalid galaxy size num %i\n", v2)
+    set v2 = cfg_cmod(v, 10)
+    set v = cfg_cdiv(v, 10)
+    if v2 > types.GALAXY_SIZE_HUGE {
+        log.log_error("invalid galaxy size num %i\n", v2)
         return false
     }
-    set v2 = game_cfg_cmod(v, 10)
-    if (v2 < 2) || (v2 > PLAYER_NUM) {
-        log_error("invalid players num %i\n", v2)
+    set v2 = cfg_cmod(v, 10)
+    if (v2 < 2) || (v2 > types.PLAYER_NUM) {
+        log.log_error("invalid players num %i\n", v2)
         return false
     }
     true
 }
 
-func game_cfg_check_race_value (val_) {
+func cfg_check_race_value (val_) {
     var v = val_
-    loop i in PLAYER_NUM {
-        val v2 = game_cfg_cmod(v, 0x10)
-        set v = game_cfg_cdiv(v, 0x10)
-        if v2 > RACE_RANDOM {
-            log_error("invalid race num %i\n", v2)
+    loop i in types.PLAYER_NUM {
+        val v2 = cfg_cmod(v, 0x10)
+        set v = cfg_cdiv(v, 0x10)
+        if v2 > types.RACE_RANDOM {
+            log.log_error("invalid race num %i\n", v2)
             return false
         }
     }
     true
 }
 
-func game_cfg_check_banner_value (val_) {
+func cfg_check_banner_value (val_) {
     var v = val_
-    loop i in PLAYER_NUM {
-        val v2 = game_cfg_cmod(v, 10)
-        set v = game_cfg_cdiv(v, 10)
-        if v2 > BANNER_RANDOM {
-            log_error("invalid banner num %i\n", v2)
+    loop i in types.PLAYER_NUM {
+        val v2 = cfg_cmod(v, 10)
+        set v = cfg_cdiv(v, 10)
+        if v2 > types.BANNER_RANDOM {
+            log.log_error("invalid banner num %i\n", v2)
             return false
         }
     }
     true
 }
 
-func game_cfg_check_isai_value (val_) {
+func cfg_check_isai_value (val_) {
     var v = val_
-    loop i in PLAYER_NUM {
-        val v2 = game_cfg_cmod(v, 10)
-        set v = game_cfg_cdiv(v, 10)
+    loop i in types.PLAYER_NUM {
+        val v2 = cfg_cmod(v, 10)
+        set v = cfg_cdiv(v, 10)
         if v2 > 1 {
-            log_error("invalid isai num %i\n", v2)
+            log.log_error("invalid isai num %i\n", v2)
             return false
         }
     }
     true
 }
 
-pin game_cfg_items = [
-    CFG_ITEM_BOOL("undo", game_opt, "undo_enabled"),
-    CFG_ITEM_BOOL("yearsave", game_opt, "year_save_enabled"),
-    CFG_ITEM_BOOL("initsave", game_opt, "init_save_enabled"),
-    CFG_ITEM_BOOL("skipintro", game_opt, "skip_intro_always"),
-    CFG_ITEM_BOOL("skiprandomnews", game_opt, "skip_random_news"),
-    CFG_ITEM_BOOL("news_orion_colonized", game_num, "news_orion"),
-    CFG_ITEM_COMMENT("PLAYERS*100+GALAXYSIZE*10+DIFFICULTY"),
-    CFG_ITEM_COMMENT(" 2..6, 0..3 = small..huge, 0..4 = simple..impossible"),
-    CFG_ITEM_INT("new_game_opts", game_opt, "new_value", game_cfg_check_new_game_opts),
-    CFG_ITEM_INT("custom_game_ai_id", game_opt.custom, "ai_id", game_cfg_check_custom_game_ai_id),
-    CFG_ITEM_INT("custom_game_difficulty", game_opt.custom, "difficulty", game_cfg_check_difficulty_value),
-    CFG_ITEM_INT("custom_game_galaxy_size", game_opt.custom, "galaxy_size", game_cfg_check_galaxy_size_value),
-    CFG_ITEM_INT("custom_game_players", game_opt.custom, "players", game_cfg_check_players_value),
-    CFG_ITEM_INT("custom_game_races", game_opt, "custom_race_value", game_cfg_check_race_value),
-    CFG_ITEM_INT("custom_game_banners", game_opt, "custom_banner_value", game_cfg_check_banner_value),
-    CFG_ITEM_INT("custom_game_isai", game_opt, "custom_isai_value", game_cfg_check_isai_value),
-    CFG_ITEM_INT("custom_game_galaxy_seed", game_opt.custom, "galaxy_seed", nil),
-    CFG_ITEM_BOOL("custom_game_improved_galaxy_generator", game_opt.custom, "improved_galaxy_generator"),
-    CFG_ITEM_BOOL("custom_game_nebulae", game_opt.custom, "nebulae"),
-    CFG_ITEM_INT("custom_game_home_max_pop", game_opt.custom.homeworlds, "max_pop", nil),
-    CFG_ITEM_INT("custom_game_home_special", game_opt.custom.homeworlds, "special", nil),
-    CFG_ITEM_INT("custom_game_home_num_dist_checks", game_opt.custom.homeworlds, "num_dist_checks", nil),
-    CFG_ITEM_INT("custom_game_home_num_ok_planet_checks", game_opt.custom.homeworlds, "num_ok_planet_checks", nil),
-    CFG_ITEM_INT("custom_game_home_num_scouts", game_opt.custom.homeworlds, "num_scouts", nil),
-    CFG_ITEM_INT("custom_game_home_num_fighters", game_opt.custom.homeworlds, "num_fighters", nil),
-    CFG_ITEM_INT("custom_game_home_num_colony_ships", game_opt.custom.homeworlds, "num_colony_ships", nil),
-    CFG_ITEM_BOOL("custom_game_home_armed_colony_ships", game_opt.custom.homeworlds, "armed_colony_ships"),
-    CFG_ITEM_BOOL("msg_filter_fact", game_opt.message_filter, FINISHED_FACT),
-    CFG_ITEM_BOOL("msg_filter_popmax", game_opt.message_filter, FINISHED_POPMAX),
-    CFG_ITEM_BOOL("msg_filter_soilatmos", game_opt.message_filter, FINISHED_SOILATMOS),
-    CFG_ITEM_BOOL("msg_filter_stargate", game_opt.message_filter, FINISHED_STARGATE),
-    CFG_ITEM_BOOL("msg_filter_shield", game_opt.message_filter, FINISHED_SHIELD),
-    CFG_ITEM_INT("rules_tech_cost_mul", game_num, "tech_costmul", nil),
-    CFG_ITEM_INT("rules_tech_cost_mul_human", game_num, "tech_costmuld2", nil),
-    CFG_ITEM_INT("rules_tech_cost_mul_ai", game_num, "tech_costmula2", nil),
-    CFG_ITEM_BOOL("rules_ai_transport_range_fix", game_num, "ai_trans_range_fix"),
-    CFG_ITEM_BOOL("rules_ai_first_tech_cost_fix", game_num, "ai_first_tech_cost_fix"),
-    CFG_ITEM_BOOL("rules_doom_stack_fix", game_num, "doom_stack_fix"),
-    CFG_ITEM_BOOL("rules_bt_no_tohit_acc", game_num, "bt_no_tohit_acc"),
-    CFG_ITEM_BOOL("rules_bt_precap_tohit", game_num, "bt_precap_tohit"),
-    CFG_ITEM_BOOL("rules_bt_wait_no_reload", game_num, "bt_wait_no_reload"),
-    CFG_ITEM_BOOL("rules_deterministic_rng", game_num, "deterministic"),
-    CFG_ITEM_BOOL("rules_hidden_child_labor_fix", game_num, "hidden_child_labor_fix"),
-    CFG_ITEM_BOOL("rules_leaving_trans_fix", game_num, "leaving_trans_fix"),
-    CFG_ITEM_BOOL("rules_monster_rest_attack", game_num, "monster_rest_att"),
-    CFG_ITEM_BOOL("rules_factory_cost_fix", game_num, "factory_cost_fix"),
-    CFG_ITEM_BOOL("rules_colonized_factories_fix", game_num, "colonized_factories_fix"),
-    CFG_ITEM_BOOL("rules_newtech_adjust_fix", game_num, "newtech_adjust_fix"),
-    CFG_ITEM_BOOL("rules_slider_eco_done_fix", game_num, "slider_eco_done_fix"),
-    CFG_ITEM_BOOL("rules_cond_switch_to_ind_fix", game_num, "cond_switch_to_ind_fix"),
-    CFG_ITEM_BOOL("rules_waste_adjust_fix", game_num, "waste_adjust_fix"),
-    CFG_ITEM_BOOL("rules_orbital_bio_fix", game_num, "orbital_bio_fix"),
-    CFG_ITEM_BOOL("rules_orbital_weap_4", game_num, "orbital_weap_4"),
-    CFG_ITEM_BOOL("rules_orbital_comp_fix", game_num, "orbital_comp_fix"),
-    CFG_ITEM_BOOL("rules_retreat_redir_fix", game_num, "retreat_redir_fix"),
-    CFG_ITEM_BOOL("rules_ship_stargate_redir_fix", game_num, "stargate_redir_fix"),
-    CFG_ITEM_BOOL("rules_ship_trans_redir_fix", game_num, "trans_redir_fix"),
-    CFG_ITEM_BOOL("rules_soil_rounding_fix", game_num, "soil_rounding_fix"),
-    CFG_ITEM_BOOL("rules_waste_calc_fix", game_num, "waste_calc_fix"),
-    CFG_ITEM_BOOL("rules_ai_fleet_cheating_fix", game_num, "ai_fleet_cheating_fix"),
-    CFG_ITEM_BOOL("rules_fix_bugs", game_opt, "fix_bugs"),
-    CFG_ITEM_BOOL("rules_fix_starting_ships", game_opt, "fix_starting_ships"),
+pin cfg_items = [
+    cfgdefs.ITEM_BOOL("undo", game_opt, "undo_enabled"),
+    cfgdefs.ITEM_BOOL("yearsave", game_opt, "year_save_enabled"),
+    cfgdefs.ITEM_BOOL("initsave", game_opt, "init_save_enabled"),
+    cfgdefs.ITEM_BOOL("skipintro", game_opt, "skip_intro_always"),
+    cfgdefs.ITEM_BOOL("skiprandomnews", game_opt, "skip_random_news"),
+    cfgdefs.ITEM_BOOL("news_orion_colonized", numbers, "news_orion"),
+    cfgdefs.ITEM_COMMENT("PLAYERS*100+GALAXYSIZE*10+DIFFICULTY"),
+    cfgdefs.ITEM_COMMENT(" 2..6, 0..3 = small..huge, 0..4 = simple..impossible"),
+    cfgdefs.ITEM_INT("new_game_opts", game_opt, "new_value", cfg_check_new_game_opts),
+    cfgdefs.ITEM_INT("custom_game_ai_id", game_opt.custom, "ai_id", cfg_check_custom_game_ai_id),
+    cfgdefs.ITEM_INT("custom_game_difficulty", game_opt.custom, "difficulty", cfg_check_difficulty_value),
+    cfgdefs.ITEM_INT("custom_game_galaxy_size", game_opt.custom, "galaxy_size", cfg_check_galaxy_size_value),
+    cfgdefs.ITEM_INT("custom_game_players", game_opt.custom, "players", cfg_check_players_value),
+    cfgdefs.ITEM_INT("custom_game_races", game_opt, "custom_race_value", cfg_check_race_value),
+    cfgdefs.ITEM_INT("custom_game_banners", game_opt, "custom_banner_value", cfg_check_banner_value),
+    cfgdefs.ITEM_INT("custom_game_isai", game_opt, "custom_isai_value", cfg_check_isai_value),
+    cfgdefs.ITEM_INT("custom_game_galaxy_seed", game_opt.custom, "galaxy_seed", nil),
+    cfgdefs.ITEM_BOOL("custom_game_improved_galaxy_generator", game_opt.custom, "improved_galaxy_generator"),
+    cfgdefs.ITEM_BOOL("custom_game_nebulae", game_opt.custom, "nebulae"),
+    cfgdefs.ITEM_INT("custom_game_home_max_pop", game_opt.custom.homeworlds, "max_pop", nil),
+    cfgdefs.ITEM_INT("custom_game_home_special", game_opt.custom.homeworlds, "special", nil),
+    cfgdefs.ITEM_INT("custom_game_home_num_dist_checks", game_opt.custom.homeworlds, "num_dist_checks", nil),
+    cfgdefs.ITEM_INT("custom_game_home_num_ok_planet_checks", game_opt.custom.homeworlds, "num_ok_planet_checks", nil),
+    cfgdefs.ITEM_INT("custom_game_home_num_scouts", game_opt.custom.homeworlds, "num_scouts", nil),
+    cfgdefs.ITEM_INT("custom_game_home_num_fighters", game_opt.custom.homeworlds, "num_fighters", nil),
+    cfgdefs.ITEM_INT("custom_game_home_num_colony_ships", game_opt.custom.homeworlds, "num_colony_ships", nil),
+    cfgdefs.ITEM_BOOL("custom_game_home_armed_colony_ships", game_opt.custom.homeworlds, "armed_colony_ships"),
+    cfgdefs.ITEM_BOOL("msg_filter_fact", game_opt.message_filter, planets.FINISHED_FACT),
+    cfgdefs.ITEM_BOOL("msg_filter_popmax", game_opt.message_filter, planets.FINISHED_POPMAX),
+    cfgdefs.ITEM_BOOL("msg_filter_soilatmos", game_opt.message_filter, planets.FINISHED_SOILATMOS),
+    cfgdefs.ITEM_BOOL("msg_filter_stargate", game_opt.message_filter, planets.FINISHED_STARGATE),
+    cfgdefs.ITEM_BOOL("msg_filter_shield", game_opt.message_filter, planets.FINISHED_SHIELD),
+    cfgdefs.ITEM_INT("rules_tech_cost_mul", numbers, "tech_costmul", nil),
+    cfgdefs.ITEM_INT("rules_tech_cost_mul_human", numbers, "tech_costmuld2", nil),
+    cfgdefs.ITEM_INT("rules_tech_cost_mul_ai", numbers, "tech_costmula2", nil),
+    cfgdefs.ITEM_BOOL("rules_ai_transport_range_fix", numbers, "ai_trans_range_fix"),
+    cfgdefs.ITEM_BOOL("rules_ai_first_tech_cost_fix", numbers, "ai_first_tech_cost_fix"),
+    cfgdefs.ITEM_BOOL("rules_doom_stack_fix", numbers, "doom_stack_fix"),
+    cfgdefs.ITEM_BOOL("rules_bt_no_tohit_acc", numbers, "bt_no_tohit_acc"),
+    cfgdefs.ITEM_BOOL("rules_bt_precap_tohit", numbers, "bt_precap_tohit"),
+    cfgdefs.ITEM_BOOL("rules_bt_wait_no_reload", numbers, "bt_wait_no_reload"),
+    cfgdefs.ITEM_BOOL("rules_deterministic_rng", numbers, "deterministic"),
+    cfgdefs.ITEM_BOOL("rules_hidden_child_labor_fix", numbers, "hidden_child_labor_fix"),
+    cfgdefs.ITEM_BOOL("rules_leaving_trans_fix", numbers, "leaving_trans_fix"),
+    cfgdefs.ITEM_BOOL("rules_monster_rest_attack", numbers, "monster_rest_att"),
+    cfgdefs.ITEM_BOOL("rules_factory_cost_fix", numbers, "factory_cost_fix"),
+    cfgdefs.ITEM_BOOL("rules_colonized_factories_fix", numbers, "colonized_factories_fix"),
+    cfgdefs.ITEM_BOOL("rules_newtech_adjust_fix", numbers, "newtech_adjust_fix"),
+    cfgdefs.ITEM_BOOL("rules_slider_eco_done_fix", numbers, "slider_eco_done_fix"),
+    cfgdefs.ITEM_BOOL("rules_cond_switch_to_ind_fix", numbers, "cond_switch_to_ind_fix"),
+    cfgdefs.ITEM_BOOL("rules_waste_adjust_fix", numbers, "waste_adjust_fix"),
+    cfgdefs.ITEM_BOOL("rules_orbital_bio_fix", numbers, "orbital_bio_fix"),
+    cfgdefs.ITEM_BOOL("rules_orbital_weap_4", numbers, "orbital_weap_4"),
+    cfgdefs.ITEM_BOOL("rules_orbital_comp_fix", numbers, "orbital_comp_fix"),
+    cfgdefs.ITEM_BOOL("rules_retreat_redir_fix", numbers, "retreat_redir_fix"),
+    cfgdefs.ITEM_BOOL("rules_ship_stargate_redir_fix", numbers, "stargate_redir_fix"),
+    cfgdefs.ITEM_BOOL("rules_ship_trans_redir_fix", numbers, "trans_redir_fix"),
+    cfgdefs.ITEM_BOOL("rules_soil_rounding_fix", numbers, "soil_rounding_fix"),
+    cfgdefs.ITEM_BOOL("rules_waste_calc_fix", numbers, "waste_calc_fix"),
+    cfgdefs.ITEM_BOOL("rules_ai_fleet_cheating_fix", numbers, "ai_fleet_cheating_fix"),
+    cfgdefs.ITEM_BOOL("rules_fix_bugs", game_opt, "fix_bugs"),
+    cfgdefs.ITEM_BOOL("rules_fix_starting_ships", game_opt, "fix_starting_ships"),
 ]
 
 ;; ---------------------------------------------------------------------------
 
 func main_handle_option (argv) {
-    if game_opt.end.type == GAME_END_NONE {
+    if game_opt.end.type == types.GAME_END_NONE {
         val c = if #argv > 0 => string.byte(argv, 0) => 0
         ifs {
             (#argv == 1) && (c >= 48) && (c <= 51) => {    ;; '0'..'3'
                 match c {
-                    48 => { set game_opt.end.type = GAME_END_WON_GOOD }
-                    49 => { set game_opt.end.type = GAME_END_LOST_FUNERAL }
-                    50 => { set game_opt.end.type = GAME_END_LOST_EXILE }
-                    51 => { set game_opt.end.type = GAME_END_WON_TYRANT }
+                    48 => { set game_opt.end.type = types.GAME_END_WON_GOOD }
+                    49 => { set game_opt.end.type = types.GAME_END_LOST_FUNERAL }
+                    50 => { set game_opt.end.type = types.GAME_END_LOST_EXILE }
+                    51 => { set game_opt.end.type = types.GAME_END_WON_TYRANT }
                 }
                 set game_opt.load_game = 0
                 set game_opt.load_fname = nil
@@ -605,12 +617,12 @@ func main_handle_option (argv) {
                 return 0
             }
             argv == "YOMAMA" => {
-                log_message("Game: skip intro for YOMAMA\n")
+                log.message("Game: skip intro for YOMAMA\n")
                 set game_opt.skip_intro = true
                 return 0
             }
             argv == "s" => {
-                log_message("Game: direct continue\n")
+                log.message("Game: direct continue\n")
                 set game_opt.load_game = 0
                 set game_opt.load_fname = nil
                 set game_opt.new_game = false
@@ -623,24 +635,24 @@ func main_handle_option (argv) {
         val t = game_opt.end.type
         ifs {
             game_opt.end.varnum == 0 => {
-                if t == GAME_END_LOST_EXILE {
+                if t == types.GAME_END_LOST_EXILE {
                     set game_opt.end.name = argv
                 } else {
-                    set game_opt.end.race = opt_atoi(argv)
+                    set game_opt.end.race = optionsdefs.atoi(argv)
                 }
             }
             game_opt.end.varnum == 1 => {
                 ifs {
-                    (t == GAME_END_WON_GOOD) || (t == GAME_END_WON_TYRANT) => {
+                    (t == types.GAME_END_WON_GOOD) || (t == types.GAME_END_WON_TYRANT) => {
                         set game_opt.end.name = argv
-                        log_message("Game: ending %s %i '%s'\n", if t == GAME_END_WON_GOOD => "good" => "tyrant", game_opt.end.race, game_opt.end.name)
+                        log.message("Game: ending %s %i '%s'\n", if t == types.GAME_END_WON_GOOD => "good" => "tyrant", game_opt.end.race, game_opt.end.name)
                     }
-                    t == GAME_END_LOST_FUNERAL => {
-                        set game_opt.end.banner_dead = opt_atoi(argv)
-                        log_message("Game: ending funeral %i %i\n", game_opt.end.race, game_opt.end.banner_dead)
+                    t == types.GAME_END_LOST_FUNERAL => {
+                        set game_opt.end.banner_dead = optionsdefs.atoi(argv)
+                        log.message("Game: ending funeral %i %i\n", game_opt.end.race, game_opt.end.banner_dead)
                     }
-                    t == GAME_END_LOST_EXILE => {
-                        log_message("Game: ending exile '%s'\n", game_opt.end.name)
+                    t == types.GAME_END_LOST_EXILE => {
+                        log.message("Game: ending exile '%s'\n", game_opt.end.name)
                     }
                 }
             }
@@ -658,33 +670,33 @@ func main_handle_option (argv) {
 
 ;; Gives 0 at the end (C: `return 0` from `main_do`).
 func main_do () {
-    var game_end = game_end_s()
-    cstruct_copy(game_end, game_opt.end)
-    if ui_late_init() != 0 {
+    var game_end = end.s()
+    ctypes.cstruct_copy(game_end, game_opt.end)
+    if uicmdline.late_init() != 0 {
         return 1
     }
-    game_aux_init(game_aux, game)
-    game_save_check_saves()
-    var skip_to_ending = (game_opt.end.type != GAME_END_NONE) && (game_opt.end.varnum == 2)
+    aux.init(game_aux, state)
+    save.check_saves()
+    var skip_to_ending = (game_opt.end.type != types.GAME_END_NONE) && (game_opt.end.varnum == 2)
     if (!skip_to_ending) && (!(game_opt.skip_intro || game_opt.skip_intro_always)) {
-        ui_play_intro()
+        uiintro.play_intro()
     }
     loop {
         if !skip_to_ending {
-            pin game_new_opts = game_new_options_s()
-            pin game_challenge_opts = game_new_options_s()
+            pin game_new_opts = newgame.options_s()
+            pin game_challenge_opts = newgame.options_s()
             var main_menu_action = nil
             var load_game_i = 0
             var go = nil    ;; the label of C to go to: "new", "start", "load", "continue"
             ifs {
                 game_opt.new_game => {
                     set game_opt.new_game = false
-                    cstruct_copy(game_new_opts, game_opt.new)
+                    ctypes.cstruct_copy(game_new_opts, game_opt.new)
                     set go = "new"
                 }
                 game_opt.load_fname != nil => {
-                    if game_save_do_load_fname(game_opt.load_fname, nil, game) != 0 {
-                        log_fatal_and_die("Game: could not load save '%s'\n", game_opt.load_fname)
+                    if save.do_load_fname(game_opt.load_fname, nil, state) != 0 {
+                        log.fatal_and_die("Game: could not load save '%s'\n", game_opt.load_fname)
                     }
                     set game_opt.load_fname = nil
                     set go = "start"
@@ -695,40 +707,40 @@ func main_do () {
                         set load_game_i = load_game_i - 1
                     }
                     set game_opt.load_game = 0
-                    if (load_game_i >= 2300) || game_save_tbl_have_save@load_game_i {
+                    if (load_game_i >= 2300) || save.tbl_have_save@load_game_i {
                         set go = "load"
                     } else {
-                        log_warning("Game: direct load game %i failed due to missing savegame\n", load_game_i + 1)
+                        log.warning("Game: direct load game %i failed due to missing savegame\n", load_game_i + 1)
                         ;; try again, now with game_opt.load_game set to 0
                         skip
                     }
                 }
                 game_opt.continue => {
                     set game_opt.continue = false
-                    if game_save_tbl_have_save@GAME_SAVE_I_CONTINUE {
+                    if save.tbl_have_save@(save.I_CONTINUE) {
                         set go = "continue"
                     } else {
-                        log_warning("Game: direct continue failed due to missing savegame\n")
+                        log.warning("Game: direct continue failed due to missing savegame\n")
                         ;; try again, now with game_opt.continue set to false
                         skip
                     }
                 }
                 else => {
-                    game_set_opts_from_value(game_new_opts, game_opt.new_value)
-                    game_set_custom_opts_from_cfg(game_opt.custom)
-                    set main_menu_action, load_game_i = ui_main_menu(game_new_opts, game_opt.custom, game_challenge_opts, load_game_i)
+                    set_opts_from_value(game_new_opts, game_opt.new_value)
+                    set_custom_opts_from_cfg(game_opt.custom)
+                    set main_menu_action, load_game_i = uimainmenu.main_menu(game_new_opts, game_opt.custom, game_challenge_opts, load_game_i)
                 }
             }
             if go == nil {
                 set go = match main_menu_action {
-                    MAIN_MENU_ACT_NEW_GAME => "new"
-                    MAIN_MENU_ACT_CUSTOM_GAME => "custom"
-                    MAIN_MENU_ACT_CHALLENGE_GAME => "challenge"
-                    MAIN_MENU_ACT_TUTOR => "tutor"
-                    MAIN_MENU_ACT_LOAD_GAME => "load"
-                    MAIN_MENU_ACT_LOAD_GAME_MOO13 => "moo13"
-                    MAIN_MENU_ACT_CONTINUE_GAME => "continue"
-                    MAIN_MENU_ACT_QUIT_GAME => "quit"
+                    ui.MAIN_MENU_ACT_NEW_GAME => "new"
+                    ui.MAIN_MENU_ACT_CUSTOM_GAME => "custom"
+                    ui.MAIN_MENU_ACT_CHALLENGE_GAME => "challenge"
+                    ui.MAIN_MENU_ACT_TUTOR => "tutor"
+                    ui.MAIN_MENU_ACT_LOAD_GAME => "load"
+                    ui.MAIN_MENU_ACT_LOAD_GAME_MOO13 => "moo13"
+                    ui.MAIN_MENU_ACT_CONTINUE_GAME => "continue"
+                    ui.MAIN_MENU_ACT_QUIT_GAME => "quit"
                 }
             }
             ;; the main loop of a game, again from "load" when a game is loaded in game
@@ -739,137 +751,152 @@ func main_do () {
                 set restart = false
                 match go {
                     "new" => {
-                        game_new(game, game_aux, game_new_opts)
-                        set game_opt.new_value = game_get_opts_value(game)
+                        newgame.game_new(state, game_aux, game_new_opts)
+                        set game_opt.new_value = get_opts_value(state)
                         if game_opt.init_save_enabled {
-                            game_save_do_save_i(GAME_SAVE_I_INIT, "Init", game)
+                            save.do_save_i(save.I_INIT, "Init", state)
                         }
                     }
                     "custom" => {
-                        game_new(game, game_aux, game_opt.custom)
-                        game_save_custom_opts_to_cfg(game_opt.custom)
+                        newgame.game_new(state, game_aux, game_opt.custom)
+                        save_custom_opts_to_cfg(game_opt.custom)
                         if game_opt.init_save_enabled {
-                            game_save_do_save_i(GAME_SAVE_I_INIT, "Init", game)
+                            save.do_save_i(save.I_INIT, "Init", state)
                         }
                     }
                     "challenge" => {
-                        game_new(game, game_aux, game_challenge_opts)
+                        newgame.game_new(state, game_aux, game_challenge_opts)
                         if game_opt.init_save_enabled {
-                            game_save_do_save_i(GAME_SAVE_I_INIT, "Init", game)
+                            save.do_save_i(save.I_INIT, "Init", state)
                         }
                     }
                     "tutor" => {
-                        game_new_tutor(game, game_aux)
+                        newgame.tutor(state, game_aux)
                     }
                     "load" => {
                         if false
-                          || ((load_game_i < NUM_ALL_SAVES) && (game_save_do_load_i(load_game_i, game) != 0))
-                          || ((load_game_i >= 2300) && (game_save_do_load_year(load_game_i, nil, game) != 0)) {
-                            log_fatal_and_die("Game: could not load save %i\n", load_game_i)
+                          || ((load_game_i < save.NUM_ALL_SAVES) && (save.do_load_i(load_game_i, state) != 0))
+                          || ((load_game_i >= 2300) && (save.do_load_year(load_game_i, nil, state) != 0)) {
+                            log.fatal_and_die("Game: could not load save %i\n", load_game_i)
                         }
                     }
                     "moo13" => {
                         ;; fname[12] = "SAVEX.GAM"; fname[4] = load_game_i + '0' + 1 (FIXME of C)
-                        val fname = "SAVE" ++ string.char(u8(load_game_i + 48 + 1)) ++ ".GAM"
-                        if game_save_de_moo13(game, fname) < 0 {
+                        val fname = "SAVE" ++ string.char(ctypes.u8(load_game_i + 48 + 1)) ++ ".GAM"
+                        if save_moo13.de_moo13(state, fname) < 0 {
                             set back_to_menu = true
                             break
                         }
                     }
                     "continue" => {
-                        if game_save_do_load_i(GAME_SAVE_I_CONTINUE, game) != 0 {
-                            log_fatal_and_die("Game: could not start or continue from save 7\n")
+                        if save.do_load_i(save.I_CONTINUE, state) != 0 {
+                            log.fatal_and_die("Game: could not start or continue from save 7\n")
                         }
                     }
                     "quit" => {
-                        log_message("Game: quit (main)\n")
+                        log.message("Game: quit (main)\n")
                         return 0
                     }
                     "start" => nil
                 }
                 ;; main_menu_start_game:
-                game_aux_start(game_aux, game)
-                game_start(game)
-                ui_game_start(game)
-                set game_end.type = GAME_END_NONE
+                aux.start(game_aux, state)
+                game_start(state)
+                uigame.start(state)
+                set game_end.type = types.GAME_END_NONE
                 loop {
-                    while (game_end.type == GAME_END_NONE) || (game_end.type == GAME_END_FINAL_WAR)
+                    while (game_end.type == types.GAME_END_NONE) || (game_end.type == types.GAME_END_FINAL_WAR)
                     loop {
-                        while ((game_end.type == GAME_END_NONE) || (game_end.type == GAME_END_FINAL_WAR)) && (game.active_player < game.players)
-                        val pi = game.active_player
-                        if IS_HUMAN(game, pi) && IS_ALIVE(game, pi) {
+                        while ((game_end.type == types.GAME_END_NONE) || (game_end.type == types.GAME_END_FINAL_WAR)) && (state.active_player < state.players)
+                        val pi = state.active_player
+                        if game.IS_HUMAN(state, pi) && game.IS_ALIVE(state, pi) {
                             if game_opt.next_turn {
                                 set game_opt.next_turn = false
                                 break
                             }
                             var act
                             if game_opt.save_quit {
-                                set act = UI_TURN_ACT_QUIT_GAME
+                                set act = ui.TURN_ACT_QUIT_GAME
                             } else {
-                                set act, load_game_i = ui_game_turn(game, load_game_i, pi)
+                                set act, load_game_i = uigame.turn(state, load_game_i, pi)
                             }
                             match act {
-                                UI_TURN_ACT_LOAD_GAME => {
-                                    set main_menu_action = MAIN_MENU_ACT_LOAD_GAME
-                                    ui_game_end(game)
+                                ui.TURN_ACT_LOAD_GAME => {
+                                    set main_menu_action = ui.MAIN_MENU_ACT_LOAD_GAME
+                                    uigame.end(state)
                                     set go = "load"
                                     set restart = true
                                     break
                                 }
-                                UI_TURN_ACT_QUIT_GAME => {
-                                    if game_save_do_save_i(GAME_SAVE_I_CONTINUE, "Continue", game) != 0 {
-                                        log_error("Game: could create continue save\n")
+                                ui.TURN_ACT_QUIT_GAME => {
+                                    if save.do_save_i(save.I_CONTINUE, "Continue", state) != 0 {
+                                        log.log_error("Game: could create continue save\n")
                                     }
-                                    set game_end.type = GAME_END_QUIT
+                                    set game_end.type = types.GAME_END_QUIT
                                 }
-                                UI_TURN_ACT_NEXT_TURN => {
-                                    if game_opt.undo_enabled && (game_save_do_save_i(GAME_SAVE_I_UNDO, "Undo", game) != 0) {
-                                        log_error("Game: could create undo save\n")
+                                ui.TURN_ACT_NEXT_TURN => {
+                                    if game_opt.undo_enabled && (save.do_save_i(save.I_UNDO, "Undo", state) != 0) {
+                                        log.log_error("Game: could create undo save\n")
                                     }
-                                    if game_opt.year_save_enabled && (game_save_do_save_year(nil, game) != 0) {
-                                        log_error("Game: could create year save\n")
+                                    if game_opt.year_save_enabled && (save.do_save_year(nil, state) != 0) {
+                                        log.log_error("Game: could create year save\n")
                                     }
                                 }
                             }
                         }
-                        set game.active_player = game.active_player + 1
+                        set state.active_player = state.active_player + 1
                     }
                     if restart {
                         break
                     }
-                    if game_end.type != GAME_END_QUIT {
-                        set game_end = game_turn_process(game)
+                    if game_end.type != types.GAME_END_QUIT {
+                        set game_end = turn.process(state)
                     }
-                    set game.active_player = PLAYER_0
+                    set state.active_player = types.PLAYER_0
                 }
             }
             if back_to_menu {
                 skip
             }
-            ui_game_end(game)
+            uigame.end(state)
         }
         ;; do_ending:
         set skip_to_ending = false
         match game_end.type {
-            GAME_END_QUIT => {
-                log_message("Game: quit (ingame)\n")
+            types.GAME_END_QUIT => {
+                log.message("Game: quit (ingame)\n")
                 if game_opt.save_quit {
                     set game_opt.save_quit = false
                     return 0
                 }
             }
-            GAME_END_WON_GOOD => ui_play_ending_good(game_end.race, cstr(game_end.name))
-            GAME_END_WON_TYRANT => ui_play_ending_tyrant(game_end.race, cstr(game_end.name))
-            GAME_END_LOST_FUNERAL => ui_play_ending_funeral(game_end.race, game_end.banner_dead)
-            GAME_END_LOST_EXILE => ui_play_ending_exile(cstr(game_end.name))
+            types.GAME_END_WON_GOOD => uiending.play_ending_good(game_end.race, lib.cstr(game_end.name))
+            types.GAME_END_WON_TYRANT => uiending.play_ending_tyrant(game_end.race, lib.cstr(game_end.name))
+            types.GAME_END_LOST_FUNERAL => uiending.play_ending_funeral(game_end.race, game_end.banner_dead)
+            types.GAME_END_LOST_EXILE => uiending.play_ending_exile(lib.cstr(game_end.name))
             else => nil
         }
-        set game_end.type = GAME_END_NONE
-        game_stop(game)
+        set game_end.type = types.GAME_END_NONE
+        stop(state)
     }
 }
 
 func main_do_shutdown () {
     ;; TODO save game if in progress
-    game_aux_shutdown(game_aux)
+    aux.shutdown(game_aux)
 }
+
+set main ++= [
+    apply_rules = apply_rules,
+    cfg_items = cfg_items,
+    idstr_main = idstr_main,
+    main_cmdline_options = main_cmdline_options,
+    main_cmdline_options_early = main_cmdline_options_early,
+    main_do = main_do,
+    main_do_shutdown = main_do_shutdown,
+    main_handle_option = main_handle_option,
+    main_usage = main_usage,
+    main_use_cfg = main_use_cfg,
+    main_use_lbx = main_use_lbx,
+]
+main
