@@ -22,7 +22,7 @@ for k in 1 2 3 4 5 6; do
     grep -o "undefined reference to \`[a-zA-Z_0-9]*'" "$TMP/ld.txt" | sed "s/undefined reference to \`//; s/'//" | sort -u |
         while read s; do echo "void $s(void) { abort(); }" >> "$TMP/stubs.c"; done
 done
-"$ATMOS" -o "$TMP/atm" "$DIR/state.atm"
+"$ATMOS" $ATMFLAGS --emit=exe:"$TMP/atm" "$DIR/state.atm"
 OPS1="start have_reserve_fuel tech_util production total_research eco_on_waste:0:0 eco_on_waste:1:1 seen_by_orbit:0 seen_by_orbit:1 within_range empire_contact visibility reloc_dest rng_step"
 OPS3="start production adjust_percent:0:2:20:0 adjust_percent:1:3:30:1 adjust_percent2:0:4:25:0 planet_destroy:1:2 planet_destroy:2:0 update_home production"
 OPS2="start production total_research finish_new:0 start_next:1:2:5 set_to_max_bonus:0:3 equalize_tech:2 adjust_tech:0:1:40 soil_enrich:3:20:0 soil_enrich:4:40:1 atmos_tform:5 artifact_loot:7:0 orion_loot:0 tech_util"

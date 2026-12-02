@@ -15,8 +15,8 @@ C=$DIR/../c/build-native/src
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
-"$ATMOS" -o "$TMP/rt" "$DIR/save-roundtrip.atm"
-"$ATMOS" -o "$TMP/st" "$DIR/save-text.atm"
+"$ATMOS" $ATMFLAGS --emit=exe:"$TMP/rt" "$DIR/save-roundtrip.atm"
+"$ATMOS" $ATMFLAGS --emit=exe:"$TMP/st" "$DIR/save-text.atm"
 
 n=0; bad=0
 for f in "$@"; do

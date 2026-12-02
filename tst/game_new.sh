@@ -21,7 +21,7 @@ for k in 1 2 3; do
     grep -o "undefined reference to \`[a-zA-Z_0-9]*'" "$TMP/ld.txt" | sed "s/undefined reference to \`//; s/'//" | sort -u |
         while read s; do echo "void $s(void) { abort(); }" >> "$TMP/stubs.c"; done
 done
-"$ATMOS" -o "$TMP/atm" "$DIR/game_new.atm"
+"$ATMOS" $ATMFLAGS --emit=exe:"$TMP/atm" "$DIR/game_new.atm"
 n=0; bad=0
 # OPT RACES BANNERS HUMANS: see doc/usage_common.txt of the C (-new GAMESEED)
 for cfg in "200 0 0 1" "300 0 0 1" "312 0 0 1" "421 0 0 1" "534 0 0 1" "634 0 0 1" \

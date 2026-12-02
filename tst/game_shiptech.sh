@@ -10,7 +10,7 @@ trap 'rm -rf "$TMP"' EXIT
 cc -O1 -I"$DIR/../c/build-native/src" -I"$C" -I"$C/game" -o "$TMP/c" "$DIR/c/game_shiptech.c" \
     "$C/game/game_shiptech.c" "$C/game/game_str.c"
 "$TMP/c" > "$TMP/c.txt"
-"$ATMOS" "$DIR/game_shiptech.atm" > "$TMP/atm.txt"
+"$ATMOS" $ATMFLAGS "$DIR/game_shiptech.atm" > "$TMP/atm.txt"
 if cmp -s "$TMP/c.txt" "$TMP/atm.txt"; then
     echo "game_shiptech: $(wc -l < "$TMP/c.txt") fields, identical"
 else

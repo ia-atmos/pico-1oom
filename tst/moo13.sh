@@ -23,7 +23,7 @@ for k in 1 2 3 4 5 6; do
     grep -o "undefined reference to \`[a-zA-Z_0-9]*'" "$TMP/ld.txt" | sed "s/undefined reference to \`//; s/'//" | sort -u |
         while read s; do echo "void $s(void) { abort(); }" >> "$TMP/stubs.c"; done
 done
-"$ATMOS" -o "$TMP/atm" "$DIR/state.atm"
+"$ATMOS" $ATMFLAGS --emit=exe:"$TMP/atm" "$DIR/state.atm"
 n=0; bad=0
 for f in "$@"; do
     n=$((n+1))

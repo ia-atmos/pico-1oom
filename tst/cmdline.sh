@@ -24,7 +24,7 @@ shift
 [ $# -gt 0 ] || set -- "$DIR"/cmdline/*.txt
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
-if [ -n "$ATM" ]; then cp "$ATM" "$TMP/atm"; else "$ATMOS" -o "$TMP/atm" "$DIR/../src/main.atm"; fi
+if [ -n "$ATM" ]; then cp "$ATM" "$TMP/atm"; else "$ATMOS" $ATMFLAGS --emit=exe:"$TMP/atm" "$DIR/../src/main.atm"; fi
 # a fixed time: the random seeds (the time in microseconds) equal in both
 cc -shared -fPIC -o "$TMP/fixtime.so" "$DIR/c/fixtime.c"
 n=0; bad=0

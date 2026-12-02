@@ -9,7 +9,7 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 cc -O1 -I"$DIR/../c/build-native/src" -I"$C" -I"$C/game" -o "$TMP/c" "$DIR/c/game_num.c" "$C/game/game_num.c"
 "$TMP/c" > "$TMP/c.txt"
-"$ATMOS" "$DIR/game_num.atm" > "$TMP/atm.txt"
+"$ATMOS" $ATMFLAGS "$DIR/game_num.atm" > "$TMP/atm.txt"
 if cmp -s "$TMP/c.txt" "$TMP/atm.txt"; then
     echo "game_num: $(wc -l < "$TMP/c.txt") numbers, identical"
 else

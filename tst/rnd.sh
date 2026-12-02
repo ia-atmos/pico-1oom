@@ -9,7 +9,7 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 cc -O1 -I"$DIR/../c/build-native/src" -I"$C" -o "$TMP/c" "$DIR/c/rnd.c" "$C/rnd.c"
 "$TMP/c" > "$TMP/c.txt"
-"$ATMOS" "$DIR/rnd.atm" > "$TMP/atm.txt"
+"$ATMOS" $ATMFLAGS "$DIR/rnd.atm" > "$TMP/atm.txt"
 if cmp -s "$TMP/c.txt" "$TMP/atm.txt"; then
     echo "rnd: $(wc -l < "$TMP/c.txt") lines, identical"
 else
