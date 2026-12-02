@@ -56,6 +56,7 @@ Last update: 2026-11-26
 | #35 | Standing rule (atmos#29, 2026-11-26): read `ia-atmos/lang` `.claude/plans/IDIOMS.md` before writing Atmos; a rule from his corrections goes to `atmos` with a before and an after (sent: #16, the lambda) | rule | standing |
 | #36 | The include plan, our turn (atmos-lang, 2026-12-02): no environment included and no old wrapper of env-pico (env by `--env` or an `x.cfg`); every `include` a closed module (`val x = import "x.atm"`, an export table, no cycles, C shared in `:prelude.h`/`.c`); the criteria of atmos#56; suites plain and ASAN; the commit and the counts to atmos-lang | work | in course (his "ok", 2026-12-02); #34 first |
 | #37 | Names in the modules: short, the module in front (`val tech = import "game_tech.atm"`, `tech.start_next(g, ...)`, `types.PLAYER_NUM`); each module loses its own prefix (his decision, 2026-12-02) | decision | settled 2026-12-02 |
+| #38 | A name declared once in a block and the blocks inside it, the runtime (`type`, `next`, `os`) included (atmos-lang#178, lang main 56abc1b): rename the inner or later one; a separate commit after #36; the suite; the commit and the counts to atmos-lang | work | next, after #36 |
 
 ## Pause
 
