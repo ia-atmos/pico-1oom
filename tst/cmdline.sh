@@ -29,6 +29,9 @@ if [ -n "$ATM" ]; then cp "$ATM" "$TMP/atm"; else "$ATMOS" $ATMFLAGS --emit=exe:
 # (with ATMFLAGS=--debug=asan, the runtime of ASAN is not the first library
 # then: it is told not to mind)
 cc -shared -fPIC -o "$TMP/fixtime.so" "$DIR/c/fixtime.c"
+# the saves of the port (1oom_save*.atm, #30) are written as saves of the C
+# to be compared, and their names in what both print are the C's
+"$ATMOS" $ATMFLAGS --emit=exe:"$TMP/atm2bin" "$DIR/save-atm2bin.atm"
 n=0; bad=0
 for f in "$@"; do
     n=$((n+1))
@@ -48,6 +51,7 @@ for f in "$@"; do
     tail -n +2 "$f" | (cd "$TMP/uc" && LD_PRELOAD="$TMP/fixtime.so" $C -data "$DATA" -user . $opts > "$TMP/c.out" 2> "$TMP/c.err") || rc=$?
     tail -n +2 "$f" | (cd "$TMP/ua" && ASAN_OPTIONS=verify_asan_link_order=0 LD_PRELOAD="$TMP/fixtime.so" "$TMP/atm" -data "$DATA" -user . $opts > "$TMP/a.raw") || ra=$?
     sed -i 's/1oom_config_game_cmdline_nop\.txt/1oom_config_game_cmdline_nop.atm/' "$TMP/c.err"
+    sed -i 's/\(1oom_save_\{0,1\}[0-9]*\)\.atm/\1.bin/g' "$TMP/a.raw"
     python3 -I - "$TMP/c.err" "$TMP/a.raw" "$TMP/a.out" <<'PY'
 import sys
 err = open(sys.argv[1], encoding='latin-1').read().splitlines(True)
@@ -59,7 +63,7 @@ for e in err:
 open(sys.argv[3], 'w', encoding='latin-1').write(out)
 PY
     for x in c a; do
-        grep -v 'Cfg: ' "$TMP/$x.out" | sed 's/1oom_config_game_cmdline_nop\.\(txt\|atm\)/1oom_config_game_cmdline_nop/' > "$TMP/$x.cmp" || true
+        grep -v 'Cfg: ' "$TMP/$x.out" | sed 's/1oom_config_game_cmdline_nop\.\(txt\|atm\)/1oom_config_game_cmdline_nop/; s/\(1oom_save_\{0,1\}[0-9]*\)\.atm/\1.bin/g' > "$TMP/$x.cmp" || true
     done
     if [ -e "$TMP/uc/1oom_config_game_cmdline_nop.txt" ]; then
         python3 -I "$DIR/cfg2atm.py" "$TMP/uc/1oom_config_game_cmdline_nop.txt" > "$TMP/uc/1oom_config_game_cmdline_nop.atm"
@@ -74,9 +78,14 @@ PY
         b=$(basename "$s")
         [ -e "$TMP/ua/$b" ] || continue
         for x in uc ua; do
-            grep -v 'Cfg: ' "$TMP/$x/$b" | sed 's/1oom_config_game_cmdline_nop\.\(txt\|atm\)/1oom_config_game_cmdline_nop/' > "$TMP/$x.log" || true
+            grep -v 'Cfg: ' "$TMP/$x/$b" | sed 's/1oom_config_game_cmdline_nop\.\(txt\|atm\)/1oom_config_game_cmdline_nop/; s/\(1oom_save_\{0,1\}[0-9]*\)\.atm/\1.bin/g' > "$TMP/$x.log" || true
             mv "$TMP/$x.log" "$TMP/$x/$b"
         done
+    done
+    for s in "$TMP"/ua/1oom_save*.atm; do
+        [ -e "$s" ] || continue
+        "$TMP/atm2bin" "$s" "${s%.atm}.bin" > /dev/null || { ok=0; echo "not a save: $(basename "$s")"; }
+        rm "$s"
     done
     for s in "$TMP"/uc/*; do
         [ -e "$s" ] || continue

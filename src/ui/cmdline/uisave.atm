@@ -1,6 +1,5 @@
 ;; Port of c/src/ui/cmdline/uisave.c.
 
-val lib = import "../../lib.atm"
 val save = import "../../game/game_save.atm"
 val uiinput = import "uiinput.atm"
 val util = import "../../util.atm"
@@ -24,7 +23,7 @@ func game (g) {
     loop i in save.NUM_ALL_SAVES {
         if save.tbl_have_save@i {
             set lg_in@num.value = i
-            set lg_in@num.display = lib.cstr(save.tbl_name@i)
+            set lg_in@num.display = save.tbl_name@i
             set num = num + 1
         }
     }
@@ -44,7 +43,7 @@ func game (g) {
     if (v >= 0) && (v < save.NUM_ALL_SAVES) {
         var savename = uiinput.ui_input_line("Save name > ")
         if (savename == nil) || (#savename == 0) {
-            set savename = if save.tbl_have_save@v => lib.cstr(save.tbl_name@v) => "(unnamed)"
+            set savename = if save.tbl_have_save@v => save.tbl_name@v => "(unnamed)"
         }
         return save.do_save_i(v, savename, g)
     }
@@ -58,7 +57,7 @@ func ui_cmd_save (g, api, param, num_param, var_) {
         var ok, v = util.parse_signed_number(param@0.str)
         if ok && (v >= 1) && (v <= save.NUM_ALL_SAVES) {
             set v = v - 1
-            val savename = if num_param == 2 => param@1.str => (if save.tbl_have_save@v => lib.cstr(save.tbl_name@v) => "(unnamed)")
+            val savename = if num_param == 2 => param@1.str => (if save.tbl_have_save@v => save.tbl_name@v => "(unnamed)")
             return save.do_save_i(v, savename, g)
         }
     }

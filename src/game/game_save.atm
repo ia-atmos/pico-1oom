@@ -1,24 +1,25 @@
-;; Port of c/src/game/game_save.c and game_save.h.
+;; The saves of the game, in a format of Atmos (#30): a table written with
+;; `X.dump` and read with `X.load`, in place of the bytes of
+;; c/src/game/game_save.c:
 ;;
-;; NOTE!
-;;  If the save format changes, increase GAME_SAVE_VERSION and implement a
-;;  converter in 1oom_saveconv. The format is not to be changed without a
-;;  very good reason.
+;;   ;; 1oom save
+;;   [
+;;       version = 1,
+;;       name = "Continue",
+;;       game = [ players = 6, ..., planet = [ [ name = ..., x = 21, ... ], ... ], ... ],
+;;   ]
 ;;
-;; The buffer of the save is a vector of bytes, and a file is read and
-;; written whole (cfile.atm).
+;; A save keeps the fields that the C keeps, listed in `KEEP` below, and
+;; only the entries in use (the planets of the galaxy, the fleets en route,
+;; the players, ...): what C recomputes or drops on a load is dropped here
+;; too, and a load sets the rest as the C does (`load_game`). The saves of
+;; the C are read by the tests only (tst/save_bin.atm).
 
-val bits = import "../bits.atm"
 val boolvec = import "../boolvec.atm"
-val cfile = import "../cfile.atm"
-val ctypes = import "../ctypes.atm"
-val endecode = import "game_endecode.atm"
 val game = import "game.atm"
 val log = import "../log.atm"
 val nebula = import "game_nebula.atm"
 val osdefs = import "../os/unix/osdefs.atm"
-val planets = import "game_planet.atm"
-val shipdesign = import "game_shipdesign.atm"
 val types = import "game_types.atm"
 val unix = import "../os/unix/os.atm"
 val util = import "../util.atm"
@@ -32,42 +33,146 @@ val I_UNDO = 8 - 1
 val I_INIT = 9 - 1
 val SAVE_NAME_LEN = 20
 
-;; ---------------------------------------------------------------------------
+val VERSION = 1
 
-val HDR_SIZE = 64
-val MAGIC = "1oomSAVE"
-val END = 0x646e450a      ;; dnE\n
-val OFFS_VERSION = 8
-val OFFS_NAME = 16
-
-val VERSION = 0
-
-;; ---------------------------------------------------------------------------
-
-pin tbl_have_save = ctypes.carray(NUM_ALL_SAVES, false)
-pin tbl_name = ctypes.carray2(NUM_ALL_SAVES, SAVE_NAME_LEN)
-
-;; ---------------------------------------------------------------------------
-
-;; A decoded value converted to the C type of its field, and the position.
-func sg_de (conv, v, pos) {
-    return conv(v), pos
+;; The slots: if each has a save, and its name.
+pin tbl_have_save = []
+pin tbl_name = []
+loop i in NUM_ALL_SAVES {
+    set tbl_have_save@i = false
+    set tbl_name@i = ""
 }
 
-;; HACK: Nebula types are not stored in the save file format, but can be
-;; inferred from the bounding boxes.
+;; ---------------------------------------------------------------------------
+
+;; The fields that a save keeps, for each structure. A field that holds a
+;; structure of its own, or a table of entries of which only some are in
+;; use, is not here: `game_out` takes it apart.
+pin KEEP = [
+    game = [
+        "players", "is_ai", "refuse", "ai_id", "active_player", "difficulty",
+        "galaxy_size", "galaxy_w", "galaxy_h", "galaxy_stars", "galaxy_maxx",
+        "galaxy_maxy", "galaxy_seed", "seed", "year", "enroute_num",
+        "transport_num", "end", "winner", "election_held", "nebula_num",
+        "nebula_x", "nebula_y", "nebula_x0", "nebula_x1", "nebula_y0",
+        "nebula_y1", "emperor_names", "planet_focus_i",
+    ],
+    planet = [
+        "name", "x", "y", "star_type", "look", "frame", "rocks", "max_pop1",
+        "max_pop2", "max_pop3", "type", "battlebg", "infogfx", "growth",
+        "special", "bc_to_ecoproj", "bc_to_ship", "bc_to_factory", "reserve",
+        "waste", "owner", "prev_owner", "claim", "pop", "pop_prev",
+        "factories", "slider", "slider_lock", "buildship", "reloc",
+        "missile_bases", "bc_to_base", "bc_upgrade_base", "have_stargate",
+        "shield", "bc_to_shield", "trans_num", "trans_dest", "pop_tenths",
+        "explored", "unrefuel", "pop_oper_fact", "bc_to_refit", "rebels",
+        "unrest", "unrest_reported", "finished",
+    ],
+    seen = [ "owner", "pop", "bases", "factories" ],
+    enroute = [ "owner", "x", "y", "dest", "speed", "retreat", "ships" ],
+    transport = [ "owner", "x", "y", "dest", "speed", "pop" ],
+    eto = [
+        "race", "banner", "trait1", "trait2", "ai_p3_countdown",
+        "ai_p2_countdown", "contact", "contact_broken", "relation1",
+        "relation2", "diplo_type", "diplo_val", "diplo_p1", "diplo_p2",
+        "trust", "broken_treaty", "blunder", "tribute_field", "tribute_tech",
+        "mood_treaty", "mood_trade", "mood_tech", "mood_peace", "treaty",
+        "trade_bc", "trade_percent", "spymode_next", "offer_field",
+        "offer_tech", "offer_bc", "attack_gift_bc", "attack_gift_tech",
+        "attack_gift_field", "attack_bounty", "bounty_collect", "hatred",
+        "have_met", "trade_established_bc", "spying", "spyfund", "spymode",
+        "security", "spies", "reserve_bc", "tax", "base_shield", "base_comp",
+        "base_weapon", "colonist_oper_factories", "shipdesigns_num",
+        "spyreportfield", "spyreportyear", "shipi_colony", "shipi_bomber",
+    ],
+    tech = [
+        "percent", "slider", "slider_lock", "investment", "project", "cost",
+        "completed",
+    ],
+    design = [
+        "name", "cost", "space", "hull", "look", "wpnt", "wpnn", "engine",
+        "engines", "special", "shield", "jammer", "comp", "armor", "man", "hp",
+    ],
+    srd = [ "researchlist", "researchcompleted", "year" ],
+    monster = [ "exists", "x", "y", "killer", "dest", "counter", "nuked" ],
+    evn = [
+        "year", "done", "diplo_msg_subtype", "have_plague", "plague_player",
+        "plague_planet_i", "plague_val", "have_nova", "nova_player",
+        "nova_planet_i", "nova_years", "nova_val", "have_accident",
+        "accident_planet_i", "have_comet", "comet_player", "comet_planet_i",
+        "comet_years", "comet_hp", "comet_dmg", "have_pirates",
+        "pirates_planet_i", "pirates_hp", "planet_orion_i", "have_guardian",
+        "home", "report_stars", "new_ships", "spies_caught", "ceasefire",
+        "help_shown", "build_finished_num", "voted", "best_ecorestore",
+        "best_wastereduce", "best_roboctrl", "best_terraform",
+    ],
+]
+
+;; The fields `keys` of `t`, copied.
+func pick (t, keys) {
+    val r = []
+    loop _, k in keys {
+        set r@k = X.copy(t@k)
+    }
+    r
+}
+
+;; The first `n` entries of `vec`, each one made by `f`.
+func head (vec, n, f) {
+    val r = []
+    loop i in n {
+        set r@+ = f(vec@i)
+    }
+    r
+}
+
+;; The state of the game as it is saved.
+func game_out (g) {
+    val stars = g.galaxy_stars
+    val r = pick(g, KEEP.game)
+    set r.planet = head(g.planet, stars, \{ pick(it, KEEP.planet) })
+    set r.seen = head(g.seen, g.players, \(s) { head(s, stars, \{ pick(it, KEEP.seen) }) })
+    set r.enroute = head(g.enroute, g.enroute_num, \{ pick(it, KEEP.enroute) })
+    set r.transport = head(g.transport, g.transport_num, \{ pick(it, KEEP.transport) })
+    set r.eto = head(g.eto, g.players, \(e) {
+        val t = pick(e, KEEP.eto)
+        set t.tech = pick(e.tech, KEEP.tech)
+        ;; the ships in orbit of each planet
+        set t.orbit = head(e.orbit, stars, \{ [ ships = X.copy(it.ships) ] })
+        t
+    })
+    set r.srd = []
+    loop i in g.players {
+        val srd = g.srd@i
+        val t = pick(srd, KEEP.srd)
+        set t.design = head(srd.design, g.eto@i.shipdesigns_num, \{ pick(it, KEEP.design) })
+        set r.srd@+ = t
+    }
+    set r.current_design = head(g.current_design, g.players, \{ pick(it, KEEP.design) })
+    set r.evn = pick(g.evn, KEEP.evn)
+    set r.evn.crystal = pick(g.evn.crystal, KEEP.monster)
+    set r.evn.amoeba = pick(g.evn.amoeba, KEEP.monster)
+    r
+}
+
+;; `src` written into `dst`, a table of the same shape: a table into the
+;; table of the same key.
+func merge (dst, src) {
+    loop k, v in src {
+        if (type(v) == "table") && (type(dst@k) == "table") {
+            merge(dst@k, v)
+        } else {
+            set dst@k = v
+        }
+    }
+}
+
+;; HACK: Nebula types are not stored in the save, but are inferred from the
+;; bounding boxes (as C).
 func nebula_match (x, y, x0, y0, x1, y1, nebula_data) {
     loop i in 4 {
-        if x0@i != (x + nebula_data@0@i) {
-            return false
-        }
-        if y0@i != (y + nebula_data@1@i) {
-            return false
-        }
-        if x1@i != (x + nebula_data@2@i) {
-            return false
-        }
-        if y1@i != (y + nebula_data@3@i) {
+        if (x0@i != (x + nebula_data@0@i)) || (y0@i != (y + nebula_data@1@i))
+          || (x1@i != (x + nebula_data@2@i)) || (y1@i != (y + nebula_data@3@i)) {
             return false
         }
     }
@@ -75,799 +180,61 @@ func nebula_match (x, y, x0, y0, x1, y1, nebula_data) {
 }
 
 func infer_nebula_type (g, index) {
-    val x  = g.nebula_x@index
-    val y  = g.nebula_y@index
-    val x0 = g.nebula_x0@index
-    val y0 = g.nebula_y0@index
-    val x1 = g.nebula_x1@index
-    val y1 = g.nebula_y1@index
+    val x = g.nebula_x@index
+    val y = g.nebula_y@index
     loop t in nebula.NEBULA_TYPE_NUM {
-        if nebula_match(x, y, x0, y0, x1, y1, nebula.tbl_nebula_data@t) {
+        if nebula_match(x, y, g.nebula_x0@index, g.nebula_y0@index, g.nebula_x1@index, g.nebula_y1@index, nebula.tbl_nebula_data@t) {
             return t
         }
     }
-    return -1
+    -1
 }
 
-func encode_planet (buf, pos, p, pnum, version) {
-    var q = pos
-    set q = endecode.SG_1OOM_EN_TBL_U8(buf, q, p.name, planets.PLANET_NAME_LEN)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, p.x)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, p.y)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, p.star_type)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, p.look)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, p.frame)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, p.rocks)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, p.max_pop1)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, p.max_pop2)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, p.max_pop3)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, p.type)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, p.battlebg)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, p.infogfx)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, p.growth)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, p.special)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, p.bc_to_ecoproj)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, p.bc_to_ship)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, p.bc_to_factory)
-    set q = endecode.SG_1OOM_EN_U32(buf, q, p.reserve)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, p.waste)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, p.owner)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, p.prev_owner)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, p.claim)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, p.pop)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, p.pop_prev)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, p.factories)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, p.slider, planets.PLANET_SLIDER_NUM)
-    set q = endecode.SG_1OOM_EN_TBL_U8(buf, q, p.slider_lock, planets.PLANET_SLIDER_NUM)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, p.buildship)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, p.reloc)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, p.missile_bases)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, p.bc_to_base)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, p.bc_upgrade_base)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, p.have_stargate)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, p.shield)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, p.bc_to_shield)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, p.trans_num)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, p.trans_dest)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, p.pop_tenths)
-    set q = endecode.SG_1OOM_EN_BV(buf, q, p.explored, types.PLAYER_NUM)
-    set q = endecode.SG_1OOM_EN_BV(buf, q, p.unrefuel, types.PLAYER_NUM)
-    set q = endecode.SG_1OOM_EN_DUMMY(buf, q, 4)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, p.pop_oper_fact)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, p.bc_to_refit)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, p.rebels)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, p.unrest)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, p.unrest_reported)
-    set q = endecode.SG_1OOM_EN_BV(buf, q, p.finished, planets.FINISHED_NUM)
-    set q = endecode.SG_1OOM_EN_DUMMY(buf, q, 5)
-    q
-}
-
-func decode_planet (buf, pos, p, pnum, version) {
-    var q = pos
-    set q = endecode.SG_1OOM_DE_TBL_U8(buf, q, p.name, planets.PLANET_NAME_LEN)
-    set p.x, q = endecode.SG_1OOM_DE_U16(buf, q)
-    set p.y, q = endecode.SG_1OOM_DE_U16(buf, q)
-    set p.star_type, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set p.look, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set p.frame, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set p.rocks, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set p.max_pop1, q = sg_de(ctypes.i16, endecode.SG_1OOM_DE_U16(buf, q))
-    set p.max_pop2, q = sg_de(ctypes.i16, endecode.SG_1OOM_DE_U16(buf, q))
-    set p.max_pop3, q = sg_de(ctypes.i16, endecode.SG_1OOM_DE_U16(buf, q))
-    set p.type, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set p.battlebg, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set p.infogfx, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set p.growth, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set p.special, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set p.bc_to_ecoproj, q = sg_de(ctypes.i16, endecode.SG_1OOM_DE_U16(buf, q))
-    set p.bc_to_ship, q = endecode.SG_1OOM_DE_U16(buf, q)
-    set p.bc_to_factory, q = sg_de(ctypes.u8, endecode.SG_1OOM_DE_U16(buf, q))
-    set p.reserve, q = endecode.SG_1OOM_DE_U32(buf, q)
-    set p.waste, q = sg_de(ctypes.i16, endecode.SG_1OOM_DE_U16(buf, q))
-    set p.owner, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set p.prev_owner, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set p.claim, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set p.pop, q = sg_de(ctypes.i16, endecode.SG_1OOM_DE_U16(buf, q))
-    set p.pop_prev, q = sg_de(ctypes.i16, endecode.SG_1OOM_DE_U16(buf, q))
-    set p.factories, q = sg_de(ctypes.i16, endecode.SG_1OOM_DE_U16(buf, q))
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, p.slider, planets.PLANET_SLIDER_NUM, ctypes.i16)
-    set q = endecode.SG_1OOM_DE_TBL_U8(buf, q, p.slider_lock, planets.PLANET_SLIDER_NUM)
-    set p.buildship, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set p.reloc, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set p.missile_bases, q = endecode.SG_1OOM_DE_U16(buf, q)
-    set p.bc_to_base, q = endecode.SG_1OOM_DE_U16(buf, q)
-    set p.bc_upgrade_base, q = endecode.SG_1OOM_DE_U16(buf, q)
-    set p.have_stargate, q = sg_de(ctypes.cbool, endecode.SG_1OOM_DE_U8(buf, q))
-    set p.shield, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set p.bc_to_shield, q = endecode.SG_1OOM_DE_U16(buf, q)
-    set p.trans_num, q = endecode.SG_1OOM_DE_U16(buf, q)
-    set p.trans_dest, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set p.pop_tenths, q = sg_de(ctypes.i8, endecode.SG_1OOM_DE_U8(buf, q))
-    set q = endecode.SG_1OOM_DE_BV(buf, q, p.explored, types.PLAYER_NUM)
-    set q = endecode.SG_1OOM_DE_BV(buf, q, p.unrefuel, types.PLAYER_NUM)
-    set q = endecode.SG_1OOM_DE_DUMMY(buf, q, 4)
-    set p.pop_oper_fact, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set p.bc_to_refit, q = endecode.SG_1OOM_DE_U16(buf, q)
-    set p.rebels, q = sg_de(ctypes.i16, endecode.SG_1OOM_DE_U16(buf, q))
-    set p.unrest, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set p.unrest_reported, q = sg_de(ctypes.cbool, endecode.SG_1OOM_DE_U8(buf, q))
-    set q = endecode.SG_1OOM_DE_BV(buf, q, p.finished, planets.FINISHED_NUM)
-    set q = endecode.SG_1OOM_DE_DUMMY(buf, q, 5)
-    q
-}
-
-func encode_enroute (buf, pos, r) {
-    var q = pos
-    set q = endecode.SG_1OOM_EN_U8(buf, q, r.owner)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, r.x)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, r.y)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, r.dest)
-    do {
-        var v = r.speed
-        if r.retreat {
-            set v = ctypes.u8(v | 0x80)
+;; The checks of the numbers of a loaded state; 0, or -1 with a message.
+func check (g) {
+    ifs {
+        (g.players < 2) || (g.players > 6) => {
+            log.log_error("Save: decode invalid number of players %i\n", g.players)
         }
-        set q = endecode.SG_1OOM_EN_U8(buf, q, v)
-    }
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, r.ships, types.NUM_SHIPDESIGNS)
-    q
-}
-
-func decode_enroute (buf, pos, r) {
-    var q = pos
-    set r.owner, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set r.x, q = endecode.SG_1OOM_DE_U16(buf, q)
-    set r.y, q = endecode.SG_1OOM_DE_U16(buf, q)
-    set r.dest, q = endecode.SG_1OOM_DE_U8(buf, q)
-    do {
-        var v
-        set v, q = endecode.SG_1OOM_DE_U8(buf, q)
-        set r.speed = v & 0x7f
-        set r.retreat = ((v & 0x80) != 0)
-    }
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, r.ships, types.NUM_SHIPDESIGNS)
-    q
-}
-
-func encode_transport (buf, pos, r) {
-    var q = pos
-    set q = endecode.SG_1OOM_EN_U8(buf, q, r.owner)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, r.x)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, r.y)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, r.dest)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, r.speed)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, r.pop)
-    q
-}
-
-func decode_transport (buf, pos, r) {
-    var q = pos
-    set r.owner, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set r.x, q = endecode.SG_1OOM_DE_U16(buf, q)
-    set r.y, q = endecode.SG_1OOM_DE_U16(buf, q)
-    set r.dest, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set r.speed, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set r.pop, q = endecode.SG_1OOM_DE_U16(buf, q)
-    q
-}
-
-func encode_orbits (buf, pos, o, num_planets) {
-    var q = pos
-    loop i in num_planets {
-        var any_ships = false
-        loop j in types.NUM_SHIPDESIGNS {
-            if o@i.ships@j != 0 {
-                set any_ships = true
-                break
-            }
+        (g.difficulty < 0) || (g.difficulty >= types.DIFFICULTY_NUM) => {
+            log.log_error("Save: decode invalid difficulty value %i\n", g.difficulty)
         }
-        if any_ships {
-            set q = endecode.SG_1OOM_EN_U8(buf, q, i)
-            set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, o@i.ships, types.NUM_SHIPDESIGNS)
+        g.galaxy_stars > types.PLANETS_MAX => {
+            log.log_error("Save: decode invalid number of stars %i\n", g.galaxy_stars)
+        }
+        g.enroute_num > types.FLEET_ENROUTE_MAX => {
+            log.log_error("Save: decode invalid number of fleets %i\n", g.enroute_num)
+        }
+        g.transport_num > types.TRANSPORT_MAX => {
+            log.log_error("Save: decode invalid number of transports %i\n", g.transport_num)
+        }
+        g.nebula_num > game.NEBULA_MAX => {
+            log.log_error("Save: decode invalid number of nebula %i\n", g.nebula_num)
+        }
+        else => {
+            return 0
         }
     }
-    set q = endecode.SG_1OOM_EN_U8(buf, q, planets.PLANET_NONE)
-    q
+    -1
 }
 
-func decode_orbits (buf, pos, o, num_planets) {
-    var q = pos
-    loop loops in (0, num_planets) {
-        var i
-        set i, q = endecode.SG_1OOM_DE_U8(buf, q)
-        if i == planets.PLANET_NONE {
-            return q
-        } else {
-            if i >= num_planets {
-                log.log_error("Save: decode orbit planet %i >= %i max\n", i, num_planets)
-                return -1
-            }
-        }
-        set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, o@i.ships, types.NUM_SHIPDESIGNS)
-    }
-    log.log_error("Save: decode orbit terminator missing\n")
-    return -1
-}
-
-func encode_eto (buf, pos, e, pnum, num_planets, version) {
-    var q = pos
-    set q = endecode.SG_1OOM_EN_U8(buf, q, e.race)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, e.banner)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, e.trait1)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, e.trait2)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, e.ai_p3_countdown)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, e.ai_p2_countdown)
-    set q = endecode.SG_1OOM_EN_BV(buf, q, e.contact, types.PLAYER_NUM)
-    set q = endecode.SG_1OOM_EN_BV(buf, q, e.contact_broken, types.PLAYER_NUM)
-    set q = endecode.SG_1OOM_EN_DUMMY(buf, q, 4)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, e.relation1, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, e.relation2, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U8(buf, q, e.diplo_type, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, e.diplo_val, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, e.diplo_p1, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, e.diplo_p2, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, e.trust, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U8(buf, q, e.broken_treaty, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, e.blunder, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U8(buf, q, e.tribute_field, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U8(buf, q, e.tribute_tech, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, e.mood_treaty, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, e.mood_trade, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, e.mood_tech, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, e.mood_peace, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U8(buf, q, e.treaty, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, e.trade_bc, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, e.trade_percent, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U8(buf, q, e.spymode_next, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U8(buf, q, e.offer_field, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U8(buf, q, e.offer_tech, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, e.offer_bc, pnum)
-    do {
-        ;; HACK Fit 5 tables into 2 while not breaking old versions.
-        pin tbl = ctypes.carray(types.PLAYER_NUM)
-        ;; Old attack_bounty. The attack_gift_* are irrelevant if
-        ;; attack_bounty is PLAYER_NONE.
-        loop i in pnum {
-            var v
-            ifs {
-                e.attack_gift_bc@i != 0 => {
-                    set v = ctypes.u16(e.attack_gift_bc@i)  ;; multiple of 50, always even
-                }
-                e.attack_gift_tech@i != 0 => {
-                    set v = ctypes.u16((e.attack_gift_tech@i << 8) | (e.attack_gift_field@i << 1) | 1)
-                }
-                else => {
-                    set v = 0
-                }
-            }
-            set tbl@i = v
-        }
-        set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, tbl, pnum)
-        ;; Old bounty_collect.
-        ;; attack_bounty[0] is never 0, and thus tbl[0] is never PLAYER_NONE
-        ;; (but typically (PLAYER_NONE << 8) | PLAYER_NONE).
-        ;; bounty_collect[0] is always PLAYER_NONE.
-        ;; Old code reading this to bounty_collect will get != PLAYER_NONE and
-        ;; reset attack_bounty on next turn.
-        loop i in pnum {
-            set tbl@i = ctypes.u16((e.attack_bounty@i << 8) | e.bounty_collect@i)
-        }
-        set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, tbl, pnum)
-    }
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, e.hatred, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, e.have_met, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, e.trade_established_bc, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, e.spying, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, e.spyfund, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U8(buf, q, e.spymode, pnum)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, e.security)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, e.spies, pnum)
-    set q = endecode.SG_1OOM_EN_U32(buf, q, e.reserve_bc)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, e.tax)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, e.base_shield)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, e.base_comp)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, e.base_weapon)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, e.colonist_oper_factories)
-    set q = endecode.SG_1OOM_EN_TBL_U8(buf, q, e.tech.percent, types.TECH_FIELD_NUM)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, e.tech.slider, types.TECH_FIELD_NUM)
-    set q = endecode.SG_1OOM_EN_TBL_U8(buf, q, e.tech.slider_lock, types.TECH_FIELD_NUM)
-    set q = endecode.SG_1OOM_EN_TBL_U32(buf, q, e.tech.investment, types.TECH_FIELD_NUM)
-    set q = endecode.SG_1OOM_EN_TBL_U8(buf, q, e.tech.project, types.TECH_FIELD_NUM)
-    set q = endecode.SG_1OOM_EN_TBL_U32(buf, q, e.tech.cost, types.TECH_FIELD_NUM)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, e.tech.completed, types.TECH_FIELD_NUM)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, e.shipdesigns_num)
-    set q = encode_orbits(buf, q, e.orbit, num_planets)
-    set q = endecode.SG_1OOM_EN_TBL_TBL_U8(buf, q, e.spyreportfield, pnum, types.TECH_FIELD_NUM)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, e.spyreportyear, pnum)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, e.shipi_colony)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, e.shipi_bomber)
-    q
-}
-
-func decode_eto (buf, pos, e, pnum, num_planets, version) {
-    var q = pos
-    set e.race, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set e.banner, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set e.trait1, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set e.trait2, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set e.ai_p3_countdown, q = sg_de(ctypes.i8, endecode.SG_1OOM_DE_U8(buf, q))
-    set e.ai_p2_countdown, q = sg_de(ctypes.i8, endecode.SG_1OOM_DE_U8(buf, q))
-    set q = endecode.SG_1OOM_DE_BV(buf, q, e.contact, types.PLAYER_NUM)
-    set q = endecode.SG_1OOM_DE_BV(buf, q, e.contact_broken, types.PLAYER_NUM)
-    set q = endecode.SG_1OOM_DE_DUMMY(buf, q, 4)
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, e.relation1, pnum, ctypes.i16)
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, e.relation2, pnum, ctypes.i16)
-    set q = endecode.SG_1OOM_DE_TBL_U8(buf, q, e.diplo_type, pnum)
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, e.diplo_val, pnum, ctypes.i16)
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, e.diplo_p1, pnum)
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, e.diplo_p2, pnum, ctypes.i16)
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, e.trust, pnum, ctypes.i16)
-    set q = endecode.SG_1OOM_DE_TBL_U8(buf, q, e.broken_treaty, pnum)
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, e.blunder, pnum, ctypes.i16)
-    set q = endecode.SG_1OOM_DE_TBL_U8(buf, q, e.tribute_field, pnum)
-    set q = endecode.SG_1OOM_DE_TBL_U8(buf, q, e.tribute_tech, pnum)
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, e.mood_treaty, pnum, ctypes.i16)
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, e.mood_trade, pnum, ctypes.i16)
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, e.mood_tech, pnum, ctypes.i16)
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, e.mood_peace, pnum, ctypes.i16)
-    set q = endecode.SG_1OOM_DE_TBL_U8(buf, q, e.treaty, pnum)
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, e.trade_bc, pnum)
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, e.trade_percent, pnum, ctypes.i16)
-    set q = endecode.SG_1OOM_DE_TBL_U8(buf, q, e.spymode_next, pnum)
-    set q = endecode.SG_1OOM_DE_TBL_U8(buf, q, e.offer_field, pnum)
-    set q = endecode.SG_1OOM_DE_TBL_U8(buf, q, e.offer_tech, pnum)
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, e.offer_bc, pnum)
-    do {
-        pin ab = ctypes.carray(types.PLAYER_NUM)
-        pin bc = ctypes.carray(types.PLAYER_NUM)
-        set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, ab, pnum)
-        set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, bc, pnum)
-        if bc@0 != types.PLAYER_NONE {
-            ;; New save, demangle the data.
-            loop i in pnum {
-                var v
-                set v = bc@i
-                set e.attack_bounty@i = (v >> 8) & 0xf
-                set e.bounty_collect@i = v & 0xf
-                set v = ab@i
-                if (v & 1) != 0 {
-                    set e.attack_gift_tech@i = (v >> 8) & 0xff
-                    set e.attack_gift_field@i = (v >> 1) & 0xf
-                } else {
-                    set e.attack_gift_bc@i = ctypes.i16(v)
-                }
-            }
-        } else {
-            ;; Old save, simply copy the tables.
-            loop i in pnum {
-                set e.attack_bounty@i = ab@i
-                set e.bounty_collect@i = bc@i
-            }
-        }
-    }
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, e.hatred, pnum, ctypes.i16)
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, e.have_met, pnum)
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, e.trade_established_bc, pnum)
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, e.spying, pnum, ctypes.i16)
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, e.spyfund, pnum)
-    set q = endecode.SG_1OOM_DE_TBL_U8(buf, q, e.spymode, pnum)
-    set e.security, q = sg_de(ctypes.i16, endecode.SG_1OOM_DE_U16(buf, q))
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, e.spies, pnum)
-    set e.reserve_bc, q = endecode.SG_1OOM_DE_U32(buf, q)
-    set e.tax, q = sg_de(ctypes.i16, endecode.SG_1OOM_DE_U16(buf, q))
-    set e.base_shield, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set e.base_comp, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set e.base_weapon, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set e.colonist_oper_factories, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set q = endecode.SG_1OOM_DE_TBL_U8(buf, q, e.tech.percent, types.TECH_FIELD_NUM)
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, e.tech.slider, types.TECH_FIELD_NUM, ctypes.i16)
-    set q = endecode.SG_1OOM_DE_TBL_U8(buf, q, e.tech.slider_lock, types.TECH_FIELD_NUM)
-    set q = endecode.SG_1OOM_DE_TBL_U32(buf, q, e.tech.investment, types.TECH_FIELD_NUM)
-    set q = endecode.SG_1OOM_DE_TBL_U8(buf, q, e.tech.project, types.TECH_FIELD_NUM)
-    set q = endecode.SG_1OOM_DE_TBL_U32(buf, q, e.tech.cost, types.TECH_FIELD_NUM)
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, e.tech.completed, types.TECH_FIELD_NUM)
-    set e.shipdesigns_num, q = endecode.SG_1OOM_DE_U8(buf, q)
-    if e.shipdesigns_num > types.NUM_SHIPDESIGNS {
-        log.log_error("Save: decode invalid number of ship designs %i\n", e.shipdesigns_num)
-        return -1
-    }
-    set q = decode_orbits(buf, q, e.orbit, num_planets)
-    if q < 0 {
-        return -1
-    }
-    set q = endecode.SG_1OOM_DE_TBL_TBL_U8(buf, q, e.spyreportfield, pnum, types.TECH_FIELD_NUM)
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, e.spyreportyear, pnum)
-    set e.shipi_colony, q = sg_de(ctypes.i8, endecode.SG_1OOM_DE_U8(buf, q))
-    set e.shipi_bomber, q = sg_de(ctypes.i8, endecode.SG_1OOM_DE_U8(buf, q))
-    q
-}
-
-func encode_sd (buf, pos, sd) {
-    var q = pos
-    set q = endecode.SG_1OOM_EN_TBL_U8(buf, q, sd.name, shipdesign.SHIP_NAME_LEN)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, sd.cost)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, sd.space)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, sd.hull)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, sd.look)
-    set q = endecode.SG_1OOM_EN_TBL_U8(buf, q, sd.wpnt, shipdesign.WEAPON_SLOT_NUM)
-    set q = endecode.SG_1OOM_EN_TBL_U8(buf, q, sd.wpnn, shipdesign.WEAPON_SLOT_NUM)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, sd.engine)
-    set q = endecode.SG_1OOM_EN_U32(buf, q, sd.engines)
-    set q = endecode.SG_1OOM_EN_TBL_U8(buf, q, sd.special, shipdesign.SPECIAL_SLOT_NUM)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, sd.shield)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, sd.jammer)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, sd.comp)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, sd.armor)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, sd.man)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, sd.hp)
-    q
-}
-
-func decode_sd (buf, pos, sd) {
-    var q = pos
-    set q = endecode.SG_1OOM_DE_TBL_U8(buf, q, sd.name, shipdesign.SHIP_NAME_LEN)
-    set sd.cost, q = endecode.SG_1OOM_DE_U16(buf, q)
-    set sd.space, q = endecode.SG_1OOM_DE_U16(buf, q)
-    set sd.hull, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set sd.look, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set q = endecode.SG_1OOM_DE_TBL_U8(buf, q, sd.wpnt, shipdesign.WEAPON_SLOT_NUM)
-    set q = endecode.SG_1OOM_DE_TBL_U8(buf, q, sd.wpnn, shipdesign.WEAPON_SLOT_NUM)
-    set sd.engine, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set sd.engines, q = endecode.SG_1OOM_DE_U32(buf, q)
-    set q = endecode.SG_1OOM_DE_TBL_U8(buf, q, sd.special, shipdesign.SPECIAL_SLOT_NUM)
-    set sd.shield, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set sd.jammer, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set sd.comp, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set sd.armor, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set sd.man, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set sd.hp, q = endecode.SG_1OOM_DE_U16(buf, q)
-    q
-}
-
-func encode_srd (buf, pos, srd, sdnum, version) {
-    var q = pos
-    loop i in sdnum {
-        set q = encode_sd(buf, q, srd.design@i)
-    }
-    loop f in types.TECH_FIELD_NUM {
-        set q = endecode.SG_1OOM_EN_TBL_TBL_U8(buf, q, srd.researchlist@f, game.TECH_TIER_NUM, 3)
-    }
-    set q = endecode.SG_1OOM_EN_TBL_TBL_U8(buf, q, srd.researchcompleted, types.TECH_FIELD_NUM, game.TECH_PER_FIELD)
-    set q = endecode.SG_1OOM_EN_DUMMY(buf, q, types.NUM_SHIPDESIGNS)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, srd.year, types.NUM_SHIPDESIGNS)
-    set q = endecode.SG_1OOM_EN_DUMMY(buf, q, types.NUM_SHIPDESIGNS * 4)
-    q
-}
-
-func decode_srd (buf, pos, srd, sdnum, version) {
-    var q = pos
-    loop i in sdnum {
-        set q = decode_sd(buf, q, srd.design@i)
-    }
-    loop f in types.TECH_FIELD_NUM {
-        set q = endecode.SG_1OOM_DE_TBL_TBL_U8(buf, q, srd.researchlist@f, game.TECH_TIER_NUM, 3)
-    }
-    set q = endecode.SG_1OOM_DE_TBL_TBL_U8(buf, q, srd.researchcompleted, types.TECH_FIELD_NUM, game.TECH_PER_FIELD)
-    set q = endecode.SG_1OOM_DE_DUMMY(buf, q, types.NUM_SHIPDESIGNS)
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, srd.year, types.NUM_SHIPDESIGNS)
-    set q = endecode.SG_1OOM_DE_DUMMY(buf, q, types.NUM_SHIPDESIGNS * 4)
-    q
-}
-
-func encode_monster (buf, pos, m) {
-    var q = pos
-    set q = endecode.SG_1OOM_EN_U8(buf, q, m.exists)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, m.x)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, m.y)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, m.killer)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, m.dest)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, m.counter)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, m.nuked)
-    q
-}
-
-func decode_monster (buf, pos, m) {
-    var q = pos
-    set m.exists, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set m.x, q = sg_de(ctypes.i16, endecode.SG_1OOM_DE_U16(buf, q))
-    set m.y, q = sg_de(ctypes.i16, endecode.SG_1OOM_DE_U16(buf, q))
-    set m.killer, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set m.dest, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set m.counter, q = sg_de(ctypes.i8, endecode.SG_1OOM_DE_U8(buf, q))
-    set m.nuked, q = sg_de(ctypes.i8, endecode.SG_1OOM_DE_U8(buf, q))
-    q
-}
-
-func encode_evn (buf, pos, ev, pnum, version) {
-    var q = pos
-    set q = endecode.SG_1OOM_EN_U16(buf, q, ev.year)
-    set q = endecode.SG_1OOM_EN_BV(buf, q, ev.done, game.GAME_EVENT_TBL_NUM)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, ev.diplo_msg_subtype)
-    set q = endecode.SG_1OOM_EN_DUMMY(buf, q, 16)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, ev.have_plague)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, ev.plague_player)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, ev.plague_planet_i)
-    set q = endecode.SG_1OOM_EN_U32(buf, q, ev.plague_val)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, ev.have_nova)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, ev.nova_player)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, ev.nova_planet_i)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, ev.nova_years)
-    set q = endecode.SG_1OOM_EN_U32(buf, q, ev.nova_val)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, ev.have_accident)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, ev.accident_planet_i)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, ev.have_comet)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, ev.comet_player)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, ev.comet_planet_i)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, ev.comet_years)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, ev.comet_hp)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, ev.comet_dmg)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, ev.have_pirates)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, ev.pirates_planet_i)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, ev.pirates_hp)
-    set q = encode_monster(buf, q, ev.crystal)
-    set q = encode_monster(buf, q, ev.amoeba)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, ev.planet_orion_i)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, ev.have_guardian)
-    set q = endecode.SG_1OOM_EN_TBL_U8(buf, q, ev.home, pnum)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, ev.report_stars)
-    set q = endecode.SG_1OOM_EN_TBL_TBL_U32(buf, q, ev.new_ships, pnum, types.NUM_SHIPDESIGNS)
-    set q = endecode.SG_1OOM_EN_TBL_TBL_U16(buf, q, ev.spies_caught, pnum, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_TBL_U16(buf, q, ev.ceasefire, pnum, pnum)
-    loop i in pnum {
-        set q = endecode.SG_1OOM_EN_BV(buf, q, ev.help_shown@i, game.HELP_SHOWN_NUM)
-        set q = endecode.SG_1OOM_EN_DUMMY(buf, q, 14)
-    }
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, ev.build_finished_num, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U8(buf, q, ev.voted, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U8(buf, q, ev.best_ecorestore, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U8(buf, q, ev.best_wastereduce, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U8(buf, q, ev.best_roboctrl, pnum)
-    set q = endecode.SG_1OOM_EN_TBL_U8(buf, q, ev.best_terraform, pnum)
-    q
-}
-
-func decode_evn (buf, pos, ev, pnum, version) {
-    var q = pos
-    set ev.year, q = endecode.SG_1OOM_DE_U16(buf, q)
-    set q = endecode.SG_1OOM_DE_BV(buf, q, ev.done, game.GAME_EVENT_TBL_NUM)
-    set ev.diplo_msg_subtype, q = sg_de(ctypes.i8, endecode.SG_1OOM_DE_U8(buf, q))
-    set q = endecode.SG_1OOM_DE_DUMMY(buf, q, 16)
-    set ev.have_plague, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set ev.plague_player, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set ev.plague_planet_i, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set ev.plague_val, q = sg_de(ctypes.i32, endecode.SG_1OOM_DE_U32(buf, q))
-    set ev.have_nova, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set ev.nova_player, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set ev.nova_planet_i, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set ev.nova_years, q = sg_de(ctypes.i8, endecode.SG_1OOM_DE_U8(buf, q))
-    set ev.nova_val, q = sg_de(ctypes.i32, endecode.SG_1OOM_DE_U32(buf, q))
-    set ev.have_accident, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set ev.accident_planet_i, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set ev.have_comet, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set ev.comet_player, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set ev.comet_planet_i, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set ev.comet_years, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set ev.comet_hp, q = endecode.SG_1OOM_DE_U16(buf, q)
-    set ev.comet_dmg, q = endecode.SG_1OOM_DE_U16(buf, q)
-    set ev.have_pirates, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set ev.pirates_planet_i, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set ev.pirates_hp, q = endecode.SG_1OOM_DE_U16(buf, q)
-    set q = decode_monster(buf, q, ev.crystal)
-    set q = decode_monster(buf, q, ev.amoeba)
-    set ev.planet_orion_i, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set ev.have_guardian, q = sg_de(ctypes.cbool, endecode.SG_1OOM_DE_U8(buf, q))
-    set q = endecode.SG_1OOM_DE_TBL_U8(buf, q, ev.home, pnum)
-    set ev.report_stars, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set q = endecode.SG_1OOM_DE_TBL_TBL_U32(buf, q, ev.new_ships, pnum, types.NUM_SHIPDESIGNS)
-    set q = endecode.SG_1OOM_DE_TBL_TBL_U16(buf, q, ev.spies_caught, pnum, pnum)
-    set q = endecode.SG_1OOM_DE_TBL_TBL_U16(buf, q, ev.ceasefire, pnum, pnum, ctypes.i16)
-    loop i in pnum {
-        set q = endecode.SG_1OOM_DE_BV(buf, q, ev.help_shown@i, game.HELP_SHOWN_NUM)
-        set q = endecode.SG_1OOM_DE_DUMMY(buf, q, 14)
-    }
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, ev.build_finished_num, pnum)
-    set q = endecode.SG_1OOM_DE_TBL_U8(buf, q, ev.voted, pnum)
-    set q = endecode.SG_1OOM_DE_TBL_U8(buf, q, ev.best_ecorestore, pnum)
-    set q = endecode.SG_1OOM_DE_TBL_U8(buf, q, ev.best_wastereduce, pnum)
-    set q = endecode.SG_1OOM_DE_TBL_U8(buf, q, ev.best_roboctrl, pnum)
-    set q = endecode.SG_1OOM_DE_TBL_U8(buf, q, ev.best_terraform, pnum)
-    q
-}
-
-func encode (buf, g, version) {
-    var q = 0
-    set q = endecode.SG_1OOM_EN_U8(buf, q, g.players)
-    set q = endecode.SG_1OOM_EN_BV(buf, q, g.is_ai, types.PLAYER_NUM)
-    set q = endecode.SG_1OOM_EN_BV(buf, q, g.refuse, types.PLAYER_NUM)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, g.ai_id)
-    set q = endecode.SG_1OOM_EN_DUMMY(buf, q, 3)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, g.active_player)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, g.difficulty)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, g.galaxy_size)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, g.galaxy_w)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, g.galaxy_h)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, g.galaxy_stars)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, g.galaxy_maxx)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, g.galaxy_maxy)
-    set q = endecode.SG_1OOM_EN_U32(buf, q, g.galaxy_seed)
-    set q = endecode.SG_1OOM_EN_U32(buf, q, g.seed)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, g.year)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, g.enroute_num)
-    set q = endecode.SG_1OOM_EN_U16(buf, q, g.transport_num)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, g.end)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, g.winner)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, g.election_held)
-    set q = endecode.SG_1OOM_EN_U8(buf, q, g.nebula_num)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, g.nebula_x, g.nebula_num)
-    set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, g.nebula_y, g.nebula_num)
-    set q = endecode.SG_1OOM_EN_TBL_TBL_U16(buf, q, g.nebula_x0, g.nebula_num, 4)
-    set q = endecode.SG_1OOM_EN_TBL_TBL_U16(buf, q, g.nebula_x1, g.nebula_num, 4)
-    set q = endecode.SG_1OOM_EN_TBL_TBL_U16(buf, q, g.nebula_y0, g.nebula_num, 4)
-    set q = endecode.SG_1OOM_EN_TBL_TBL_U16(buf, q, g.nebula_y1, g.nebula_num, 4)
-    set q = endecode.SG_1OOM_EN_TBL_TBL_U8(buf, q, g.emperor_names, g.players, game.EMPEROR_NAME_LEN)
-    set q = endecode.SG_1OOM_EN_TBL_U8(buf, q, g.planet_focus_i, g.players)
-    loop i in g.galaxy_stars {
-        set q = encode_planet(buf, q, g.planet@i, g.players, version)
-    }
-    loop j in g.players {
-        loop i in g.galaxy_stars {
-            val s = g.seen@j@i
-            set q = endecode.SG_1OOM_EN_U8(buf, q, s.owner)
-            set q = endecode.SG_1OOM_EN_U16(buf, q, s.pop)
-            set q = endecode.SG_1OOM_EN_U16(buf, q, s.bases)
-            set q = endecode.SG_1OOM_EN_U16(buf, q, s.factories)
-        }
-    }
-    loop i in g.enroute_num {
-        set q = encode_enroute(buf, q, g.enroute@i)
-    }
-    loop i in g.transport_num {
-        set q = encode_transport(buf, q, g.transport@i)
-    }
-    loop i in g.players {
-        set q = encode_eto(buf, q, g.eto@i, g.players, g.galaxy_stars, version)
-    }
-    loop i in g.players {
-        set q = encode_srd(buf, q, g.srd@i, g.eto@i.shipdesigns_num, version)
-    }
-    loop i in g.players {
-        set q = encode_sd(buf, q, g.current_design@i)
-    }
-    set q = encode_evn(buf, q, g.evn, g.players, version)
-    set q = endecode.SG_1OOM_EN_U32(buf, q, END)
-    q
-}
-
-func decode (buf, buflen, g, version) {
-    var q = 0
-    if buflen < 512 {
-        log.log_error("Save: decode expected len > %i, got %i\n", 512, buflen)
-        return -1
-    }
+;; The state `r` of a save into `g`: the rest of `g` as a new game, and what
+;; C sets on a load. 0, or -1.
+func game_in (g, r) {
     do {
         val ga = g.gaux
-        loop k,v in game.s() {
+        loop k, v in game.s() {
             set g@k = v
         }
         set g.gaux = ga
     }
-    set g.players, q = endecode.SG_1OOM_DE_U8(buf, q)
-    if (g.players < 2) || (g.players > 6) {
-        log.log_error("Save: decode invalid number of players %i\n", g.players)
+    merge(g, r)
+    if check(g) != 0 {
         return -1
     }
-    set q = endecode.SG_1OOM_DE_BV(buf, q, g.is_ai, types.PLAYER_NUM)
-    set q = endecode.SG_1OOM_DE_BV(buf, q, g.refuse, types.PLAYER_NUM)
-    set g.ai_id, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set q = endecode.SG_1OOM_DE_DUMMY(buf, q, 3)
-    set g.active_player, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set g.difficulty, q = endecode.SG_1OOM_DE_U8(buf, q)
-    if (g.difficulty < 0) || (g.difficulty >= types.DIFFICULTY_NUM) {
-        log.log_error("Save: decode invalid difficulty value %i\n", g.difficulty)
-        return -1
-    }
-    set g.galaxy_size, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set g.galaxy_w, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set g.galaxy_h, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set g.galaxy_stars, q = endecode.SG_1OOM_DE_U8(buf, q)
-    if g.galaxy_stars > types.PLANETS_MAX {
-        log.log_error("Save: decode invalid number of stars %i\n", g.galaxy_stars)
-        return -1
-    }
-    set g.galaxy_maxx, q = endecode.SG_1OOM_DE_U16(buf, q)
-    set g.galaxy_maxy, q = endecode.SG_1OOM_DE_U16(buf, q)
-    set g.galaxy_seed, q = endecode.SG_1OOM_DE_U32(buf, q)
-    set g.seed, q = endecode.SG_1OOM_DE_U32(buf, q)
-    set g.year, q = endecode.SG_1OOM_DE_U16(buf, q)
-    set g.enroute_num, q = endecode.SG_1OOM_DE_U16(buf, q)
-    if g.enroute_num > types.FLEET_ENROUTE_MAX {
-        log.log_error("Save: decode invalid number of fleets %i\n", g.enroute_num)
-        return -1
-    }
-    set g.transport_num, q = endecode.SG_1OOM_DE_U16(buf, q)
-    if g.transport_num > types.TRANSPORT_MAX {
-        log.log_error("Save: decode invalid number of transports %i\n", g.transport_num)
-        return -1
-    }
-    set g.end, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set g.winner, q = endecode.SG_1OOM_DE_U8(buf, q)
-    set g.election_held, q = sg_de(ctypes.cbool, endecode.SG_1OOM_DE_U8(buf, q))
-    set g.nebula_num, q = endecode.SG_1OOM_DE_U8(buf, q)
-    if g.nebula_num > game.NEBULA_MAX {
-        log.log_error("Save: decode invalid number of nebula %i\n", g.nebula_num)
-        return -1
-    }
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, g.nebula_x, g.nebula_num)
-    set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, g.nebula_y, g.nebula_num)
-    set q = endecode.SG_1OOM_DE_TBL_TBL_U16(buf, q, g.nebula_x0, g.nebula_num, 4)
-    set q = endecode.SG_1OOM_DE_TBL_TBL_U16(buf, q, g.nebula_x1, g.nebula_num, 4)
-    set q = endecode.SG_1OOM_DE_TBL_TBL_U16(buf, q, g.nebula_y0, g.nebula_num, 4)
-    set q = endecode.SG_1OOM_DE_TBL_TBL_U16(buf, q, g.nebula_y1, g.nebula_num, 4)
     loop i in g.nebula_num {
-        ;; nebula_type is uint8_t: -1 becomes 255 there, and the test below
-        ;; is never true in C. Kept as C has it.
-        set g.nebula_type@i = ctypes.u8(infer_nebula_type(g, i))
-        if g.nebula_type@i < 0 {
-            log.log_error("Save: unknown nebula type for nebula %i\n", i)
-            return -1
-        }
-    }
-
-    set q = endecode.SG_1OOM_DE_TBL_TBL_U8(buf, q, g.emperor_names, g.players, game.EMPEROR_NAME_LEN)
-    set q = endecode.SG_1OOM_DE_TBL_U8(buf, q, g.planet_focus_i, g.players)
-    loop i in g.galaxy_stars {
-        set q = decode_planet(buf, q, g.planet@i, g.players, version)
-    }
-    loop j in g.players {
-        loop i in g.galaxy_stars {
-            val s = g.seen@j@i
-            set s.owner, q = endecode.SG_1OOM_DE_U8(buf, q)
-            set s.pop, q = endecode.SG_1OOM_DE_U16(buf, q)
-            set s.bases, q = endecode.SG_1OOM_DE_U16(buf, q)
-            set s.factories, q = endecode.SG_1OOM_DE_U16(buf, q)
-        }
-    }
-    loop i in g.enroute_num {
-        set q = decode_enroute(buf, q, g.enroute@i)
-    }
-    loop i in g.transport_num {
-        set q = decode_transport(buf, q, g.transport@i)
-    }
-    loop i in g.players {
-        set q = decode_eto(buf, q, g.eto@i, g.players, g.galaxy_stars, version)
-        if q < 0 {
-            return -1
-        }
-    }
-    loop i in g.players {
-        set q = decode_srd(buf, q, g.srd@i, g.eto@i.shipdesigns_num, version)
-    }
-    loop i in g.players {
-        set q = decode_sd(buf, q, g.current_design@i)
-    }
-    set q = decode_evn(buf, q, g.evn, g.players, version)
-    do {
-        var v
-        if (q + 4) > buflen {
-            ;; C reads past the data here, into the rest of its buffer
-            ;; (zeros), and only then compares the position.
-            set v = 0
-            set q = q + 4
-        } else {
-            set v, q = endecode.SG_1OOM_DE_U32(buf, q)
-        }
-        if q > buflen {
-            log.log_error("Save: decode read len %i > got %i\n", q, buflen)
-            return -1
-        }
-        if v != END {
-            log.log_error("Save: invalid end mark 0x%08x != 0x%08x at %i!\n", v, END, q)
-            return -1
-        }
-    }
-    if q < buflen {
-        log.warning("Save: decode read len %i < got %i (left %i)\n", q, buflen, buflen - q)
+        ;; -1 is 255 as uint8_t in C
+        set g.nebula_type@i = infer_nebula_type(g, i) & 0xff
     }
     ;; generate g->refuse if needed
     if (g.end == types.GAME_END_FINAL_WAR) && boolvec.IS_CLEAR(g.refuse, types.PLAYER_NUM) {
@@ -883,195 +250,157 @@ func decode (buf, buflen, g, version) {
 
 ;; ---------------------------------------------------------------------------
 
-;; `strncpy`: the bytes of the string, and zeros after it, up to `n`.
-func sg_strncpy (buf, pos, s, n) {
-    loop i in n {
-        set buf@(pos + i) = if i < #s => string.byte(s, i) => 0
+;; The save in the file, a table with its name and state; or nil.
+func read_save (filename) {
+    pin fd = io.open(filename, "r")
+    if !fd {
+        return nil
     }
+    val text = io.read(fd, :all)
+    io.close(fd)
+    val ok, t = catch true {
+        X.load(text)
+    }
+    if !ok || (type(t) != "table") || (type(t.name) != "string") || (type(t.game) != "table") || (t.version != VERSION) {
+        return nil
+    }
+    t
 }
 
-func make_header (buf, savename, version) {
-    loop i in HDR_SIZE {
-        set buf@i = 0
-    }
-    loop i in 8 {
-        set buf@i = string.byte(MAGIC, i)
-    }
-    bits.SET_LE_32(buf, OFFS_VERSION, version)
-    sg_strncpy(buf, OFFS_NAME, savename, SAVE_NAME_LEN)
+;; The name of a save as C keeps it: at most SAVE_NAME_LEN - 1 characters.
+func short_name (s) {
+    string.sub(s, 0, SAVE_NAME_LEN - 2)
 }
 
-func do_save_do (filename, savename, g, savei, version) {
-    pin savebuf = []
-    val len = encode(savebuf, g, version)
-    if len <= 0 {
-        return -1
-    }
+func do_save_do (filename, savename, g, savei) {
     if unix.make_path_for(filename) != 0 {
         log.log_error("Save: failed to create path for '%s'\n", filename)
     }
-    pin hdr = []
-    make_header(hdr, savename, version)
-    if (savei >= 0) && (savei < (NUM_SAVES + 1)) {
+    val slot = (savei >= 0) && (savei < (NUM_SAVES + 1))
+    if slot {
         set tbl_have_save@savei = false
-        set tbl_name@savei@0 = 0
+        set tbl_name@savei = ""
     }
-    if !cfile.write(filename, hdr, savebuf) {
+    val text = ";; 1oom save\n" ++ X.dump([ version = VERSION, name = short_name(savename), game = game_out(g) ]) ++ "\n"
+    pin fd = io.open(filename, "w")
+    if !fd {
         log.log_error("Save: failed to save '%s'\n", filename)
-        os.remove(filename)
         return -1
     }
-    if (savei >= 0) && (savei < (NUM_SAVES + 1)) {
+    io.write(fd, text)
+    io.close(fd)
+    if slot {
         set tbl_have_save@savei = true
-        loop i in SAVE_NAME_LEN {
-            set tbl_name@savei@i = hdr@(OFFS_NAME + i)
-        }
+        ;; C keeps here the 20 bytes of the header, not ended by a zero
+        set tbl_name@savei = string.sub(savename, 0, SAVE_NAME_LEN - 1)
     }
     log.message("Save: save '%s' '%s'\n", filename, savename)
     0
 }
 
-;; The bytes of the file after its header, and its version; or nil.
-;; In C, it returns the open file, to read the rest: here, the rest is read.
-func open_check_header (filename, i, update_table, savename) {
-    var upd = update_table
-    if (i < 0) || (i >= NUM_ALL_SAVES) {
-        set upd = false
-    }
+;; The save in the file, and the table of slots updated for the slot `i`
+;; (-1: none); nil if none.
+func open_check (filename, i) {
+    val upd = (i >= 0) && (i < NUM_ALL_SAVES)
     if upd {
         set tbl_have_save@i = false
-        set tbl_name@i@0 = 0
+        set tbl_name@i = ""
     }
-    if savename {
-        set savename@0 = 0
-    }
-    val bs = cfile.read(filename)
-    if (bs == nil) || (#bs < HDR_SIZE) {
-        return nil
-    }
-    loop k in 8 {
-        if bs@k != string.byte(MAGIC, k) {
-            return nil
-        }
-    }
-    val version = bits.GET_LE_32(bs, OFFS_VERSION)
-    if version > VERSION {
-        return nil
-    }
-    if upd {
+    val t = read_save(filename)
+    if (t != nil) && upd {
         set tbl_have_save@i = true
-        loop k in SAVE_NAME_LEN {
-            set tbl_name@i@k = bs@(OFFS_NAME + k)
-        }
-        set tbl_name@i@(SAVE_NAME_LEN - 1) = 0
+        set tbl_name@i = short_name(t.name)
     }
-    if savename {
-        loop k in SAVE_NAME_LEN {
-            set savename@k = bs@(OFFS_NAME + k)
-        }
-        set savename@(SAVE_NAME_LEN - 1) = 0
-    }
-    val rest = []
-    loop k in (HDR_SIZE, #bs - 1) {
-        set rest@+ = bs@k
-    }
-    return rest, version
+    t
 }
 
-func do_load_do (filename, g, savei, savename) {
-    var res = -1
-    val savebuf, version = open_check_header(filename, savei, true, savename)
+func do_load_do (filename, g, savei) {
+    val t = open_check(filename, savei)
     ifs {
-        (savebuf == nil) || (#savebuf == 0) => {
+        t == nil => {
             log.log_error("Save: failed to load '%s'\n", filename)
         }
-        decode(savebuf, #savebuf, g, version) != 0 => {
+        game_in(g, t.game) != 0 => {
             log.log_error("Save: invalid data on load '%s'\n", filename)
         }
         else => {
             log.message("Save: load '%s'\n", filename)
-            set res = 0
+            return 0
         }
     }
-    res
+    -1
 }
 
-;; The file of a slot, or `nil` (C writes it in a buffer, and returns -1
-;; when the buffer is too small, which a string cannot be).
+;; The file of a slot.
 func get_slot_fname (i) {
-    val path = unix.get_path_user()
-    val namebuf = unix.get_fname_save_slot(i + 1) || string.format("1oom_save%i.bin", i + 1)
-    util.concat(path, osdefs.FSDEV_DIR_SEP_STR, namebuf)
+    val namebuf = unix.get_fname_save_slot(i + 1) || string.format("1oom_save%i.atm", i + 1)
+    util.concat(unix.get_path_user(), osdefs.FSDEV_DIR_SEP_STR, namebuf)
 }
 
 func get_year_fname (year) {
-    val path = unix.get_path_user()
-    val namebuf = unix.get_fname_save_year(year) || string.format("1oom_save_%i.bin", year)
-    util.concat(path, osdefs.FSDEV_DIR_SEP_STR, namebuf)
+    val namebuf = unix.get_fname_save_year(year) || string.format("1oom_save_%i.atm", year)
+    util.concat(unix.get_path_user(), osdefs.FSDEV_DIR_SEP_STR, namebuf)
 }
 
 func check_saves () {
     loop i in NUM_ALL_SAVES {
-        open_check_header(get_slot_fname(i), i, true, nil)
+        open_check(get_slot_fname(i), i)
     }
     0
 }
 
-func do_load_fname (filename, savename, g) {
-    do_load_do(filename, g, -1, savename)
+func make_path_user () {
+    if unix.make_path_user() != 0 {
+        log.log_error("Save: failed to create user path '%s'\n", unix.get_path_user())
+    }
 }
 
-func do_save_fname (filename, savename, g, version) {
-    if version > VERSION {
-        log.log_error("Save: BUG: invalid version %i > %i\n", version, VERSION)
-        return -1
-    }
-    do_save_do(filename, savename, g, -1, version)
+func do_load_fname (filename, g) {
+    do_load_do(filename, g, -1)
+}
+
+func do_save_fname (filename, savename, g) {
+    do_save_do(filename, savename, g, -1)
 }
 
 func do_load_i (savei, g) {
-    do_load_do(get_slot_fname(savei), g, savei, nil)
+    do_load_do(get_slot_fname(savei), g, savei)
 }
 
 func do_save_i (savei, savename, g) {
-    if unix.make_path_user() != 0 {
-        log.log_error("Save: failed to create user path '%s'\n", unix.get_path_user())
-    }
-    do_save_do(get_slot_fname(savei), savename, g, savei, VERSION)
+    make_path_user()
+    do_save_do(get_slot_fname(savei), savename, g, savei)
 }
 
-func do_load_year (year, savename, g) {
-    do_load_do(get_year_fname(year), g, -1, savename)
+func do_load_year (year, g) {
+    do_load_do(get_year_fname(year), g, -1)
 }
 
 func do_save_year (savename, g) {
-    if unix.make_path_user() != 0 {
-        log.log_error("Save: failed to create user path '%s'\n", unix.get_path_user())
-    }
-    val filename = get_year_fname(g.year + game.YEAR_BASE)
-    val name = savename || string.format("Year %i", g.year + game.YEAR_BASE)
-    do_save_do(filename, name, g, -1, VERSION)
+    make_path_user()
+    val year = g.year + game.YEAR_BASE
+    do_save_do(get_year_fname(year), savename || string.format("Year %i", year), g, -1)
 }
 
 set save ++= [
-    HDR_SIZE = HDR_SIZE,
     I_CONTINUE = I_CONTINUE,
     I_INIT = I_INIT,
     I_UNDO = I_UNDO,
     NUM_ALL_SAVES = NUM_ALL_SAVES,
     SAVE_NAME_LEN = SAVE_NAME_LEN,
-    VERSION = VERSION,
     check_saves = check_saves,
-    do_load_do = do_load_do,
     do_load_fname = do_load_fname,
     do_load_i = do_load_i,
     do_load_year = do_load_year,
-    do_save_do = do_save_do,
     do_save_fname = do_save_fname,
     do_save_i = do_save_i,
     do_save_year = do_save_year,
+    game_in = game_in,
+    game_out = game_out,
+    read_save = read_save,
     get_slot_fname = get_slot_fname,
     get_year_fname = get_year_fname,
+    infer_nebula_type = infer_nebula_type,
     tbl_have_save = tbl_have_save,
     tbl_name = tbl_name,
 ]

@@ -11,7 +11,7 @@ val ctypes = import "../src/ctypes.atm"
 val endecode = import "../src/game/game_endecode.atm"
 val game = import "../src/game/game.atm"
 val planets = import "../src/game/game_planet.atm"
-val save = import "../src/game/game_save.atm"
+val save = import "save_bin.atm"
 val shipdesign = import "../src/game/game_shipdesign.atm"
 val types = import "../src/game/game_types.atm"
 

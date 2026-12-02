@@ -7,7 +7,7 @@
 
 val ctypes = import "../src/ctypes.atm"
 val game = import "../src/game/game.atm"
-val save = import "../src/game/game_save.atm"
+val save = import "save_bin.atm"
 
 val fin, fout = ...
 pin g = game.s()

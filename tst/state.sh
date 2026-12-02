@@ -47,9 +47,14 @@ OPS21="start tech_util production within_range have_reserve_fuel ai_p1 move_ship
 OPS22="start tech_util production within_range visibility turn turn turn turn turn turn turn turn turn turn"
 OPS23="start tech_util production within_range visibility cheat_events:0 cheat_elections:0 turn start_messages:0 start_messages:1 turn start_messages:0 start_messages:1 turn start_messages:0 start_messages:1 turn start_messages:0 start_messages:1 cheat_moola:0 cheat_galaxy:0 cheat_traits:0 turn start_messages:0 turn start_messages:0 turn start_messages:0 turn start_messages:0"
 OPS24="start tech_util production within_range visibility planet_texts turn planet_texts turn planet_texts turn planet_texts"
+# a save and its load (each in its own format) between turns, then what the
+# game does after a load (game_start of game_main)
+L="reload production tech_util within_range visibility have_reserve_fuel"
+OPS25="start tech_util production within_range visibility turn $L turn turn $L turn $L turn turn turn $L turn"
+OPS26="start tech_util production send_near:0:0 send_near:1:0 set_trans:0:0:2:300 send_transport $L move_ships battles transport ground $L turn $L turn turn $L turn"
 n=0; bad=0
 for f in "$@"; do
-    for ops in "$OPS1" "$OPS2" "$OPS3" "$OPS4" "$OPS5" "$OPS6" "$OPS7" "$OPS8" "$OPS9" "$OPS10" "$OPS11" "$OPS12" "$OPS13" "$OPS14" "$OPS15" "$OPS16" "$OPS17" "$OPS18" "$OPS19" "$OPS20" "$OPS21" "$OPS22" "$OPS23" "$OPS24"; do
+    for ops in "$OPS1" "$OPS2" "$OPS3" "$OPS4" "$OPS5" "$OPS6" "$OPS7" "$OPS8" "$OPS9" "$OPS10" "$OPS11" "$OPS12" "$OPS13" "$OPS14" "$OPS15" "$OPS16" "$OPS17" "$OPS18" "$OPS19" "$OPS20" "$OPS21" "$OPS22" "$OPS23" "$OPS24" "$OPS25" "$OPS26"; do
         n=$((n+1))
         "$TMP/c" "$DATA" "$TMP/c.txt" load "$f" $ops > "$TMP/c.out"
         "$TMP/atm" "$DATA" "$TMP/a.txt" load "$f" $ops | grep -v '^Save: ' > "$TMP/a.out" || true

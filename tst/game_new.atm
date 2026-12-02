@@ -7,7 +7,7 @@ val aux = import "../src/game/game_aux.atm"
 val game = import "../src/game/game.atm"
 val lbx = import "../src/lbx.atm"
 val newgame = import "../src/game/game_new.atm"
-val save = import "../src/game/game_save.atm"
+val save = import "save_bin.atm"
 val types = import "../src/game/game_types.atm"
 val unix = import "../src/os/unix/os.atm"
 

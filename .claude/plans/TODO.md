@@ -13,7 +13,7 @@ settled before the rule keep their old numbers (1 to 7, see "Settled").
 The initial instructions are in `ia-atmos/lang`,
 `.claude/plans/261114-pico-1oom.md` (commit `354cf19`).
 
-Last update: 2026-11-26
+Last update: 2026-12-02
 
 ## Index
 
@@ -48,7 +48,7 @@ Last update: 2026-11-26
 | #27 | The integers: the conversions to the widths of C (~1026) go, except at the borders (the save formats) and where the correct game needs a width; module by module with #23 | work | known, not done |
 | #28 | "The corrected game" of #25 is what 1oom's own `doc/pbxin_fixbugs.txt` sets; the flags it does not name keep their default (variants, not fixes) (his decision, 2026-11-26) | decision | void 2026-11-26, with #25 |
 | #29 | General instruction for the ports (his, confirmed 2026-11-26, relayed by `atmos`): fidelity is the behaviour observable while running, not the shape of the code nor file formats; idiomatic Atmos; external files (config, logs, saves) free, but the data the inside needs (LBX); only the bugs of safety or of the language fixed (#26) | decision | settled 2026-11-26 |
-| #30 | The saves in a native format of Atmos (`X.dump`/`X.load`), and the checks compare the state of the game, not the bytes of the save (#29; his "Sim, mudar testes") | work | known, not done |
+| #30 | The saves in a native format of Atmos (`X.dump`/`X.load`), and the checks compare the state of the game, not the bytes of the save (#29; his "Sim, mudar testes") | work | done 2026-12-02: `src/game/game_save.atm` writes `1oom_saveN.atm` with `X.dump` (the fields the C keeps, the entries in use; a load sets the rest as C); the C codec moved to `tst/save_bin.atm` for the checks; `tst/state.sh` OPS25/26 save and load between turns in each format (218 runs equal); `tst/cmdline.sh` compares the saves through `tst/save-atm2bin.atm`; `tst/save-slots.atm` removed (the sessions cover the slots); -load FILE reads only the new format (and MOO1 v1.3) |
 | #31 | Answer to #29 item 5: how much the port follows it, what is redone, a grade | report | owed |
 | #32 | Excerpt, good: `src/game/game_main.atm:523`, a config item names the field of a table | excerpt | reported 2026-11-26 |
 | #33 | Excerpt, bad: `src/optionsdefs.atm`, `set var_.tbl@(var_.key) = true` in each handler of options | excerpt | reported 2026-11-26 |
@@ -58,6 +58,8 @@ Last update: 2026-11-26
 | #37 | Names in the modules: short, the module in front (`val tech = import "game_tech.atm"`, `tech.start_next(g, ...)`, `types.PLAYER_NUM`); each module loses its own prefix (his decision, 2026-12-02) | decision | settled 2026-12-02 |
 | #38 | A name declared once in a block and the blocks inside it, the runtime (`type`, `next`, `os`) included (atmos-lang#178, lang main 56abc1b): rename the inner or later one; a separate commit after #36; the suite; the commit and the counts to atmos-lang | work | done 2026-12-02 (lang main f4b393c: 31 renames in 15 files; suite passes) |
 | #39 | The pin notes (a) and (b) of #36 (a top-level `pin` of a module stored in another module's table or exported; an exported top-level `val` table dying under a `pin` elsewhere): atmos-pin says neither is intended nor reproduces on lang main ff7c4f7; retry on main ≥0023ae5 and send atmos-lang a minimal repro of each that still fails (a defect, #95); the pinned per-module tables may stay | work | done 2026-12-02 (lang main a6088c8: (a) works; (b) is the documented ceiling rule, an error now; suite passes; sent) |
+| #40 | Excerpt, good: `src/game/game_save.atm:137`, a save keeps the players in use, each with its tech and orbits, by `head` and a lambda that returns the table it builds | report | to report |
+| #41 | Excerpt, bad: `src/game/game_save.atm:51`, `KEEP`, the fields a save keeps as lists of strings: a typo copies `nil` and nothing says so; a record type (fields declared once, checked) or `X.dump` with a schema would help (language) | report | to report |
 
 ## Pause
 

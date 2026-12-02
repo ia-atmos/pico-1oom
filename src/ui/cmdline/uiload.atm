@@ -1,6 +1,5 @@
 ;; Port of c/src/ui/cmdline/uiload.c.
 
-val lib = import "../../lib.atm"
 val save = import "../../game/game_save.atm"
 val uiinput = import "uiinput.atm"
 val util = import "../../util.atm"
@@ -25,7 +24,7 @@ func game () {
     loop i in save.NUM_ALL_SAVES {
         if save.tbl_have_save@i {
             set lg_in@num.value = i
-            set lg_in@num.display = lib.cstr(save.tbl_name@i)
+            set lg_in@num.display = save.tbl_name@i
             set num = num + 1
         }
     }

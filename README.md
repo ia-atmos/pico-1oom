@@ -39,6 +39,11 @@ How the C becomes Atmos:
 - A C test of an integer is written out: `if (x)` becomes `if x != 0`, since
   `0` is true in Atmos.
 - The config file is a table of Atmos, read with `X.load`.
+- The saves are tables of Atmos too (`1oom_saveN.atm`, written with
+  `X.dump`): they keep what the saves of the C keep, and a load sets the
+  rest as the C does. The saves of the C are read only by the checks
+  (`tst/save_bin.atm`), and the port still loads the saves of MOO1 v1.3
+  (`SAVEn.GAM`).
 
 The game needs the LBX files of Master of Orion v1.3, from an original copy
 that one must own (checksums in [`c/doc/lbxmd5.txt`](c/doc/lbxmd5.txt)).

@@ -28,7 +28,8 @@ val news = import "../src/game/game_news.atm"
 val numbers = import "../src/game/game_num.atm"
 val planet_c = import "../src/game/game_planet_c.atm"
 val planets = import "../src/game/game_planet.atm"
-val save = import "../src/game/game_save.atm"
+val gsave = import "../src/game/game_save.atm"
+val save = import "save_bin.atm"
 val save_moo13 = import "../src/game/game_save_moo13.atm"
 val shipdesign = import "../src/game/game_shipdesign.atm"
 val shiptech = import "../src/game/game_shiptech.atm"
@@ -531,6 +532,13 @@ func do_op (op) {
         "cheat_moola" => cheat.moola(g, arg(op, 0))
         "cheat_traits" => cheat.traits(g, arg(op, 0))
         "save" => save.do_save_fname(args@1 ++ ".bin", "state", g, 0)
+        "reload" => {
+            ;; a save of the port and its load (the C: its own save)
+            val fname = args@1 ++ ".r.atm"
+            if (gsave.do_save_fname(fname, "state", g) != 0) || (gsave.do_load_fname(fname, g) != 0) {
+                os.exit(1)
+            }
+        }
         "turn" => {
             val ge = turn.process(g)
             out("turn_end %d\n", ge.type)

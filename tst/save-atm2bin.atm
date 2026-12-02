@@ -1,0 +1,21 @@
+;; A save of the port as a save of the C:
+;;
+;;      atmos tst/save-atm2bin.atm IN.atm OUT.bin
+;;
+;; Loads the save IN (src/game/game_save.atm) and writes its state, with its
+;; name, as the C writes a save (tst/save_bin.atm): the saves that the port
+;; and the C write in a session are compared so (tst/cmdline.sh).
+
+val game = import "../src/game/game.atm"
+val gsave = import "../src/game/game_save.atm"
+val save = import "save_bin.atm"
+
+val fin, fout = ...
+val t = gsave.read_save(fin)
+if t == nil {
+    os.exit(1)
+}
+pin g = game.s()
+if (gsave.game_in(g, t.game) != 0) || (save.do_save_do(fout, t.name, g, -1, save.VERSION) != 0) {
+    os.exit(1)
+}

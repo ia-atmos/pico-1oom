@@ -695,7 +695,7 @@ func main_do () {
                     set go = "new"
                 }
                 game_opt.load_fname != nil => {
-                    if save.do_load_fname(game_opt.load_fname, nil, state) != 0 {
+                    if save.do_load_fname(game_opt.load_fname, state) != 0 {
                         log.fatal_and_die("Game: could not load save '%s'\n", game_opt.load_fname)
                     }
                     set game_opt.load_fname = nil
@@ -776,7 +776,7 @@ func main_do () {
                     "load" => {
                         if false
                           || ((load_game_i < save.NUM_ALL_SAVES) && (save.do_load_i(load_game_i, state) != 0))
-                          || ((load_game_i >= 2300) && (save.do_load_year(load_game_i, nil, state) != 0)) {
+                          || ((load_game_i >= 2300) && (save.do_load_year(load_game_i, state) != 0)) {
                             log.fatal_and_die("Game: could not load save %i\n", load_game_i)
                         }
                     }
