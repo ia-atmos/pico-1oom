@@ -62,12 +62,12 @@ func options_disable_int_var (argv, var_) {
 }
 
 func options_set_int_var (argv, var_) {
-    set var_.tbl@(var_.key) = opt_atoi(argv@(1))
+    set var_.tbl@(var_.key) = opt_atoi(argv@1)
     0
 }
 
 func options_set_str_var (argv, var_) {
-    set var_.tbl@(var_.key) = argv@(1)
+    set var_.tbl@(var_.key) = argv@1
     0
 }
 
@@ -92,7 +92,7 @@ func options_disable_bool_var (argv, var_) {
 }
 
 func options_notimpl (argv, var_) {
-    log_error("option '%s' is not implemented (yet)", argv@(0))
+    log_error("option '%s' is not implemented (yet)", argv@0)
     return -1
 }
 

@@ -6,6 +6,13 @@
 # usage: python3 tools/game_save_moo13.py c src/game/game_save_moo13.atm
 #   (c: the directory of the C, with build-native built)
 import re, subprocess, sys, tempfile, os
+
+# The Atmos written uses the idiom of the index (atmos-lang#131): `t@k`,
+# `t@0`, `t@:x`; `t@(e)` only for an expression or a keyword.
+def atidx(s):
+    import re as _re
+    return _re.sub(r'@\(([A-Za-z_][A-Za-z_0-9]*|[0-9]+|:[A-Za-z_][\w.]*)\)',
+                   lambda m: m.group(0) if m.group(1) in ('true', 'false', 'nil', 'task', 'pub') else '@' + m.group(1), s)
 cdir = sys.argv[1]
 src = open(cdir + '/src/game/game_save_moo13.c').read()
 src_nc = re.sub(r'/\*.*?\*/', '', src, flags=re.S)
@@ -297,4 +304,4 @@ body = body.replace('''    do {
         memset(g, 0, sizeof(*g))
         set g.gaux = t
     }''', '    m13_clear_game(g)')
-open(sys.argv[2], 'w').write(head + body.rstrip() + '\n')
+open(sys.argv[2], 'w').write(atidx(head + body.rstrip() + '\n'))

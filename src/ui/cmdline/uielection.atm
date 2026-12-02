@@ -15,10 +15,10 @@ set ui_election_show = func (el) {
     io.write("Election | ")
     if el.flag_show_votes {
         pin vbuf = carray(0x20)
-        var n = el.got_votes@(0)
-        io.write(string.format("%s %s, ", game_election_print_votes(n, vbuf, #vbuf), cstr(g.emperor_names@(el.candidate@(0)))))
-        set n = el.got_votes@(1)
-        io.write(string.format("%s %s, ", game_election_print_votes(n, vbuf, #vbuf), cstr(g.emperor_names@(el.candidate@(1)))))
+        var n = el.got_votes@0
+        io.write(string.format("%s %s, ", game_election_print_votes(n, vbuf, #vbuf), cstr(g.emperor_names@(el.candidate@0))))
+        set n = el.got_votes@1
+        io.write(string.format("%s %s, ", game_election_print_votes(n, vbuf, #vbuf), cstr(g.emperor_names@(el.candidate@1))))
         set n = el.total_votes
         io.write(string.format("%s %s | ", game_election_print_votes(n, vbuf, #vbuf), game_str_el_total))
     }
@@ -40,8 +40,8 @@ set ui_election_vote = func (el, player_i) {
         [ value = 0, key = nil, str = nil, display = nil ],
     ]
     loop i in 2 {
-        val pi = el.candidate@(i)
-        set il_vote@(i).display = if pi == player_i => game_str_el_self => cstr(el.g.emperor_names@(pi))
+        val pi = el.candidate@i
+        set il_vote@i.display = if pi == player_i => game_str_el_self => cstr(el.g.emperor_names@pi)
     }
     ui_input_list(cstr(el.str), "> ", il_vote)
 }

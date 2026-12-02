@@ -6,7 +6,7 @@ include "../src/game/game_shiptech.atm"
 pin out = []
 
 loop i in #tbl_shiptech_weap {
-    val e = tbl_shiptech_weap@(i)
+    val e = tbl_shiptech_weap@i
     set out@+ = string.format("tbl_shiptech_weap[%i].nameptr = %s\n", i, e.nameptr())
     set out@+ = string.format("tbl_shiptech_weap[%i].extratextptr = %s\n", i, e.extratextptr())
     set out@+ = string.format("tbl_shiptech_weap[%i].damagemin = %i\n", i, if e.damagemin == true => 1 => (if e.damagemin == false => 0 => e.damagemin))
@@ -27,28 +27,28 @@ loop i in #tbl_shiptech_weap {
     set out@+ = string.format("tbl_shiptech_weap[%i].tech_i = %i\n", i, if e.tech_i == true => 1 => (if e.tech_i == false => 0 => e.tech_i))
     set out@+ = string.format("tbl_shiptech_weap[%i].v24 = %i\n", i, if e.v24 == true => 1 => (if e.v24 == false => 0 => e.v24))
     set out@+ = string.format("tbl_shiptech_weap[%i].dtbl =", i)
-    loop k in 7 { set out@+ = string.format(" %i", e.dtbl@(k)) }
+    loop k in 7 { set out@+ = string.format(" %i", e.dtbl@k) }
     set out@+ = "\n"
     set out@+ = string.format("tbl_shiptech_weap[%i].sound = %i\n", i, if e.sound == true => 1 => (if e.sound == false => 0 => e.sound))
     set out@+ = string.format("tbl_shiptech_weap[%i].nummiss = %i\n", i, if e.nummiss == true => 1 => (if e.nummiss == false => 0 => e.nummiss))
 }
 loop i in #tbl_shiptech_comp {
-    val e = tbl_shiptech_comp@(i)
+    val e = tbl_shiptech_comp@i
     set out@+ = string.format("tbl_shiptech_comp[%i].nameptr = %s\n", i, e.nameptr())
     set out@+ = string.format("tbl_shiptech_comp[%i].power =", i)
-    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.power@(k)) }
+    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.power@k) }
     set out@+ = "\n"
     set out@+ = string.format("tbl_shiptech_comp[%i].space =", i)
-    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.space@(k)) }
+    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.space@k) }
     set out@+ = "\n"
     set out@+ = string.format("tbl_shiptech_comp[%i].cost =", i)
-    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.cost@(k)) }
+    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.cost@k) }
     set out@+ = "\n"
     set out@+ = string.format("tbl_shiptech_comp[%i].tech_i = %i\n", i, if e.tech_i == true => 1 => (if e.tech_i == false => 0 => e.tech_i))
     set out@+ = string.format("tbl_shiptech_comp[%i].level = %i\n", i, if e.level == true => 1 => (if e.level == false => 0 => e.level))
 }
 loop i in #tbl_shiptech_engine {
-    val e = tbl_shiptech_engine@(i)
+    val e = tbl_shiptech_engine@i
     set out@+ = string.format("tbl_shiptech_engine[%i].nameptr = %s\n", i, e.nameptr())
     set out@+ = string.format("tbl_shiptech_engine[%i].power = %i\n", i, if e.power == true => 1 => (if e.power == false => 0 => e.power))
     set out@+ = string.format("tbl_shiptech_engine[%i].space = %i\n", i, if e.space == true => 1 => (if e.space == false => 0 => e.space))
@@ -57,59 +57,59 @@ loop i in #tbl_shiptech_engine {
     set out@+ = string.format("tbl_shiptech_engine[%i].tech_i = %i\n", i, if e.tech_i == true => 1 => (if e.tech_i == false => 0 => e.tech_i))
 }
 loop i in #tbl_shiptech_armor {
-    val e = tbl_shiptech_armor@(i)
+    val e = tbl_shiptech_armor@i
     set out@+ = string.format("tbl_shiptech_armor[%i].nameptr = %s\n", i, e.nameptr())
     set out@+ = string.format("tbl_shiptech_armor[%i].cost =", i)
-    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.cost@(k)) }
+    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.cost@k) }
     set out@+ = "\n"
     set out@+ = string.format("tbl_shiptech_armor[%i].space =", i)
-    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.space@(k)) }
+    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.space@k) }
     set out@+ = "\n"
     set out@+ = string.format("tbl_shiptech_armor[%i].armor = %i\n", i, if e.armor == true => 1 => (if e.armor == false => 0 => e.armor))
     set out@+ = string.format("tbl_shiptech_armor[%i].tech_i = %i\n", i, if e.tech_i == true => 1 => (if e.tech_i == false => 0 => e.tech_i))
 }
 loop i in #tbl_shiptech_shield {
-    val e = tbl_shiptech_shield@(i)
+    val e = tbl_shiptech_shield@i
     set out@+ = string.format("tbl_shiptech_shield[%i].nameptr = %s\n", i, e.nameptr())
     set out@+ = string.format("tbl_shiptech_shield[%i].cost =", i)
-    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.cost@(k)) }
+    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.cost@k) }
     set out@+ = "\n"
     set out@+ = string.format("tbl_shiptech_shield[%i].space =", i)
-    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.space@(k)) }
+    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.space@k) }
     set out@+ = "\n"
     set out@+ = string.format("tbl_shiptech_shield[%i].power =", i)
-    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.power@(k)) }
+    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.power@k) }
     set out@+ = "\n"
     set out@+ = string.format("tbl_shiptech_shield[%i].absorb = %i\n", i, if e.absorb == true => 1 => (if e.absorb == false => 0 => e.absorb))
     set out@+ = string.format("tbl_shiptech_shield[%i].tech_i = %i\n", i, if e.tech_i == true => 1 => (if e.tech_i == false => 0 => e.tech_i))
 }
 loop i in #tbl_shiptech_jammer {
-    val e = tbl_shiptech_jammer@(i)
+    val e = tbl_shiptech_jammer@i
     set out@+ = string.format("tbl_shiptech_jammer[%i].nameptr = %s\n", i, e.nameptr())
     set out@+ = string.format("tbl_shiptech_jammer[%i].power =", i)
-    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.power@(k)) }
+    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.power@k) }
     set out@+ = "\n"
     set out@+ = string.format("tbl_shiptech_jammer[%i].space =", i)
-    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.space@(k)) }
+    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.space@k) }
     set out@+ = "\n"
     set out@+ = string.format("tbl_shiptech_jammer[%i].cost =", i)
-    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.cost@(k)) }
+    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.cost@k) }
     set out@+ = "\n"
     set out@+ = string.format("tbl_shiptech_jammer[%i].tech_i = %i\n", i, if e.tech_i == true => 1 => (if e.tech_i == false => 0 => e.tech_i))
     set out@+ = string.format("tbl_shiptech_jammer[%i].level = %i\n", i, if e.level == true => 1 => (if e.level == false => 0 => e.level))
 }
 loop i in #tbl_shiptech_special {
-    val e = tbl_shiptech_special@(i)
+    val e = tbl_shiptech_special@i
     set out@+ = string.format("tbl_shiptech_special[%i].nameptr = %s\n", i, e.nameptr())
     set out@+ = string.format("tbl_shiptech_special[%i].extratextptr = %s\n", i, e.extratextptr())
     set out@+ = string.format("tbl_shiptech_special[%i].cost =", i)
-    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.cost@(k)) }
+    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.cost@k) }
     set out@+ = "\n"
     set out@+ = string.format("tbl_shiptech_special[%i].space =", i)
-    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.space@(k)) }
+    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.space@k) }
     set out@+ = "\n"
     set out@+ = string.format("tbl_shiptech_special[%i].power =", i)
-    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.power@(k)) }
+    loop k in SHIP_HULL_NUM { set out@+ = string.format(" %i", e.power@k) }
     set out@+ = "\n"
     set out@+ = string.format("tbl_shiptech_special[%i].tech_i = %i\n", i, if e.tech_i == true => 1 => (if e.tech_i == false => 0 => e.tech_i))
     set out@+ = string.format("tbl_shiptech_special[%i].field = %i\n", i, if e.field == true => 1 => (if e.field == false => 0 => e.field))
@@ -123,7 +123,7 @@ loop i in #tbl_shiptech_special {
     set out@+ = string.format("tbl_shiptech_special[%i].boolmask = %i\n", i, if e.boolmask == true => 1 => (if e.boolmask == false => 0 => e.boolmask))
 }
 loop i in #tbl_shiptech_hull {
-    val e = tbl_shiptech_hull@(i)
+    val e = tbl_shiptech_hull@i
     set out@+ = string.format("tbl_shiptech_hull[%i].nameptr = %s\n", i, e.nameptr())
     set out@+ = string.format("tbl_shiptech_hull[%i].cost = %i\n", i, if e.cost == true => 1 => (if e.cost == false => 0 => e.cost))
     set out@+ = string.format("tbl_shiptech_hull[%i].space = %i\n", i, if e.space == true => 1 => (if e.space == false => 0 => e.space))

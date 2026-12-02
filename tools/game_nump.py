@@ -4,6 +4,13 @@
 # src/game/game_nump.atm between the lines BEGIN and END of the table.
 # usage: python3 tools/game_nump.py c/src/game/game_nump.c src/game/game_nump.atm
 import re, sys
+
+# The Atmos written uses the idiom of the index (atmos-lang#131): `t@k`,
+# `t@0`, `t@:x`; `t@(e)` only for an expression or a keyword.
+def atidx(s):
+    import re as _re
+    return _re.sub(r'@\(([A-Za-z_][A-Za-z_0-9]*|[0-9]+|:[A-Za-z_][\w.]*)\)',
+                   lambda m: m.group(0) if m.group(1) in ('true', 'false', 'nil', 'task', 'pub') else '@' + m.group(1), s)
 src = re.sub(r'/\*.*?\*/', '', open(sys.argv[1]).read(), flags=re.S)
 body = src[src.index('game_num_id_tbl[] = {'):]
 body = body[:body.index('DEFNUMEND')]
@@ -38,19 +45,19 @@ for m in re.finditer(r'(DEFNUMITEMLSTBL|DEFNUMITEMLTBLL|DEFNUMITEMLTBL|DEFNUMITE
         nid, name, field, t, vmin, vmax = a
         tbl = aexpr(name)
         f = aexpr(field)
-        get = '\\{ %s@(it).%s }' % (tbl, f)
+        get = '\\{ %s@it.%s }' % (tbl, f)
         put = '\\(i, v) { set %s@(i).%s = v }' % (tbl, f)
         size = '#%s' % tbl
     elif kind == 'DEFNUMITEMLTBL':
         nid, name, t, vmin, vmax = a
         tbl = aexpr(name)
-        get = '\\{ %s@(it) }' % tbl
+        get = '\\{ %s@it }' % tbl
         put = '\\(i, v) { set %s@(i) = v }' % tbl
         size = '#%s' % tbl
     elif kind == 'DEFNUMITEMLTBLL':
         nid, t, vmin, vmax = a
         tbl = 'game_num.' + nid
-        get = '\\{ %s@(it) }' % tbl
+        get = '\\{ %s@it }' % tbl
         put = '\\(i, v) { set %s@(i) = v }' % tbl
         size = '#%s' % tbl
     else:
@@ -70,5 +77,5 @@ b = atm.index(';; BEGIN game_num_id_tbl')
 e = atm.index(';; END game_num_id_tbl')
 b = atm.index('\n', b) + 1
 atm = atm[:b] + 'pin game_num_id_tbl = [\n' + '\n'.join(out) + '\n]\n' + atm[e:]
-open(sys.argv[2], 'w').write(atm)
+open(sys.argv[2], 'w').write(atidx(atm))
 print(len(out), 'items', file=sys.stderr)

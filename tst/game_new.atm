@@ -26,14 +26,14 @@ set opt.improved_galaxy_generator = tonumber(args@6) != 0
 set opt.nebulae = tonumber(args@7) != 0
 loop i in PLAYER_NUM {
     val r = (races >> (4 * i)) & 0xf
-    set opt.pdata@(i).race = if r != 0 => (r - 1) => RACE_RANDOM
-    set opt.pdata@(i).is_ai = true
+    set opt.pdata@i.race = if r != 0 => (r - 1) => RACE_RANDOM
+    set opt.pdata@i.is_ai = true
 }
 var m = 1
 loop i in PLAYER_NUM {
     val b = (banners // m) % 10
-    set opt.pdata@(i).banner = if b != 0 => (b - 1) => BANNER_RANDOM
-    set opt.pdata@(i).is_ai = ((humans // m) % 10) == 0
+    set opt.pdata@i.banner = if b != 0 => (b - 1) => BANNER_RANDOM
+    set opt.pdata@i.is_ai = ((humans // m) % 10) == 0
     set m = m * 10
 }
 game_new(g, gaux, opt)

@@ -12,15 +12,15 @@ p("game_str_mm_continue", 0, game_str_mm_continue)
 p("game_str_mm_load", 0, game_str_mm_load)
 p("game_str_mm_new", 0, game_str_mm_new)
 p("game_str_mm_quit", 0, game_str_mm_quit)
-loop i in #game_str_tbl_race { p("game_str_tbl_race", i, game_str_tbl_race@(i)) }
-loop i in #game_str_tbl_races { p("game_str_tbl_races", i, game_str_tbl_races@(i)) }
-loop i in #game_str_tbl_banner { p("game_str_tbl_banner", i, game_str_tbl_banner@(i)) }
-loop i in #game_str_tbl_gsize { p("game_str_tbl_gsize", i, game_str_tbl_gsize@(i)) }
-loop i in #game_str_tbl_diffic { p("game_str_tbl_diffic", i, game_str_tbl_diffic@(i)) }
-loop i in #game_str_tbl_oppon { p("game_str_tbl_oppon", i, game_str_tbl_oppon@(i)) }
-loop i in #game_str_tbl_traits { p("game_str_tbl_traits", i, game_str_tbl_traits@(i)) }
-loop i in #game_str_tbl_trait1 { p("game_str_tbl_trait1", i, game_str_tbl_trait1@(i)) }
-loop i in #game_str_tbl_trait2 { p("game_str_tbl_trait2", i, game_str_tbl_trait2@(i)) }
+loop i in #game_str_tbl_race { p("game_str_tbl_race", i, game_str_tbl_race@i) }
+loop i in #game_str_tbl_races { p("game_str_tbl_races", i, game_str_tbl_races@i) }
+loop i in #game_str_tbl_banner { p("game_str_tbl_banner", i, game_str_tbl_banner@i) }
+loop i in #game_str_tbl_gsize { p("game_str_tbl_gsize", i, game_str_tbl_gsize@i) }
+loop i in #game_str_tbl_diffic { p("game_str_tbl_diffic", i, game_str_tbl_diffic@i) }
+loop i in #game_str_tbl_oppon { p("game_str_tbl_oppon", i, game_str_tbl_oppon@i) }
+loop i in #game_str_tbl_traits { p("game_str_tbl_traits", i, game_str_tbl_traits@i) }
+loop i in #game_str_tbl_trait1 { p("game_str_tbl_trait1", i, game_str_tbl_trait1@i) }
+loop i in #game_str_tbl_trait2 { p("game_str_tbl_trait2", i, game_str_tbl_trait2@i) }
 p("game_str_ng_choose_race", 0, game_str_ng_choose_race)
 p("game_str_ng_choose_banner", 0, game_str_ng_choose_banner)
 p("game_str_ng_your_name", 0, game_str_ng_your_name)
@@ -31,28 +31,28 @@ p("game_str_ng_player", 0, game_str_ng_player)
 p("game_str_ng_cancel", 0, game_str_ng_cancel)
 p("game_str_ng_ok", 0, game_str_ng_ok)
 p("game_str_ng_allai", 0, game_str_ng_allai)
-loop i in #game_str_tbl_planet_names { p("game_str_tbl_planet_names", i, game_str_tbl_planet_names@(i)) }
-loop i in #game_str_tbl_home_names { p("game_str_tbl_home_names", i, game_str_tbl_home_names@(i)) }
+loop i in #game_str_tbl_planet_names { p("game_str_tbl_planet_names", i, game_str_tbl_planet_names@i) }
+loop i in #game_str_tbl_home_names { p("game_str_tbl_home_names", i, game_str_tbl_home_names@i) }
 p("game_str_rndempname", 0, game_str_rndempname)
 p("game_str_planet_name_orion", 0, game_str_planet_name_orion)
-loop i in #game_str_tbl_stship_names { p("game_str_tbl_stship_names", i, game_str_tbl_stship_names@(i)) }
-loop i in #game_str_tbl_copyprotection_ship_names { p("game_str_tbl_copyprotection_ship_names", i, game_str_tbl_copyprotection_ship_names@(i)) }
-loop i in #game_str_tbl_monsh_names { p("game_str_tbl_monsh_names", i, game_str_tbl_monsh_names@(i)) }
-loop i in #game_str_tbl_mon_names { p("game_str_tbl_mon_names", i, game_str_tbl_mon_names@(i)) }
+loop i in #game_str_tbl_stship_names { p("game_str_tbl_stship_names", i, game_str_tbl_stship_names@i) }
+loop i in #game_str_tbl_copyprotection_ship_names { p("game_str_tbl_copyprotection_ship_names", i, game_str_tbl_copyprotection_ship_names@i) }
+loop i in #game_str_tbl_monsh_names { p("game_str_tbl_monsh_names", i, game_str_tbl_monsh_names@i) }
+loop i in #game_str_tbl_mon_names { p("game_str_tbl_mon_names", i, game_str_tbl_mon_names@i) }
 p("game_str_ai_colonyship", 0, game_str_ai_colonyship)
 p("game_str_st_none", 0, game_str_st_none)
 p("game_str_st_none2", 0, game_str_st_none2)
-loop i in #game_str_tbl_st_weap { p("game_str_tbl_st_weap", i, game_str_tbl_st_weap@(i)) }
-loop i in #game_str_tbl_st_weapx { p("game_str_tbl_st_weapx", i, game_str_tbl_st_weapx@(i)) }
-loop i in #game_str_tbl_st_comp { p("game_str_tbl_st_comp", i, game_str_tbl_st_comp@(i)) }
-loop i in #game_str_tbl_st_engine { p("game_str_tbl_st_engine", i, game_str_tbl_st_engine@(i)) }
-loop i in #game_str_tbl_st_armor { p("game_str_tbl_st_armor", i, game_str_tbl_st_armor@(i)) }
-loop i in #game_str_tbl_st_shield { p("game_str_tbl_st_shield", i, game_str_tbl_st_shield@(i)) }
-loop i in #game_str_tbl_st_jammer { p("game_str_tbl_st_jammer", i, game_str_tbl_st_jammer@(i)) }
-loop i in #game_str_tbl_st_specsh { p("game_str_tbl_st_specsh", i, game_str_tbl_st_specsh@(i)) }
-loop i in #game_str_tbl_st_special { p("game_str_tbl_st_special", i, game_str_tbl_st_special@(i)) }
-loop i in #game_str_tbl_st_specialx { p("game_str_tbl_st_specialx", i, game_str_tbl_st_specialx@(i)) }
-loop i in #game_str_tbl_st_hull { p("game_str_tbl_st_hull", i, game_str_tbl_st_hull@(i)) }
+loop i in #game_str_tbl_st_weap { p("game_str_tbl_st_weap", i, game_str_tbl_st_weap@i) }
+loop i in #game_str_tbl_st_weapx { p("game_str_tbl_st_weapx", i, game_str_tbl_st_weapx@i) }
+loop i in #game_str_tbl_st_comp { p("game_str_tbl_st_comp", i, game_str_tbl_st_comp@i) }
+loop i in #game_str_tbl_st_engine { p("game_str_tbl_st_engine", i, game_str_tbl_st_engine@i) }
+loop i in #game_str_tbl_st_armor { p("game_str_tbl_st_armor", i, game_str_tbl_st_armor@i) }
+loop i in #game_str_tbl_st_shield { p("game_str_tbl_st_shield", i, game_str_tbl_st_shield@i) }
+loop i in #game_str_tbl_st_jammer { p("game_str_tbl_st_jammer", i, game_str_tbl_st_jammer@i) }
+loop i in #game_str_tbl_st_specsh { p("game_str_tbl_st_specsh", i, game_str_tbl_st_specsh@i) }
+loop i in #game_str_tbl_st_special { p("game_str_tbl_st_special", i, game_str_tbl_st_special@i) }
+loop i in #game_str_tbl_st_specialx { p("game_str_tbl_st_specialx", i, game_str_tbl_st_specialx@i) }
+loop i in #game_str_tbl_st_hull { p("game_str_tbl_st_hull", i, game_str_tbl_st_hull@i) }
 p("game_str_sm_crystal", 0, game_str_sm_crystal)
 p("game_str_sm_amoeba", 0, game_str_sm_amoeba)
 p("game_str_sm_game", 0, game_str_sm_game)
@@ -63,7 +63,7 @@ p("game_str_sm_races", 0, game_str_sm_races)
 p("game_str_sm_planets", 0, game_str_sm_planets)
 p("game_str_sm_tech", 0, game_str_sm_tech)
 p("game_str_sm_next_turn", 0, game_str_sm_next_turn)
-loop i in #game_str_tbl_sm_stinfo { p("game_str_tbl_sm_stinfo", i, game_str_tbl_sm_stinfo@(i)) }
+loop i in #game_str_tbl_sm_stinfo { p("game_str_tbl_sm_stinfo", i, game_str_tbl_sm_stinfo@i) }
 p("game_str_sm_range", 0, game_str_sm_range)
 p("game_str_sm_parsec", 0, game_str_sm_parsec)
 p("game_str_sm_parsecs", 0, game_str_sm_parsecs)
@@ -76,7 +76,7 @@ p("game_str_sm_prod_y", 0, game_str_sm_prod_y)
 p("game_str_sm_defupg", 0, game_str_sm_defupg)
 p("game_str_sm_defshld", 0, game_str_sm_defshld)
 p("game_str_sm_refit", 0, game_str_sm_refit)
-loop i in #game_str_sm_irc { p("game_str_sm_irc", i, game_str_sm_irc@(i)) }
+loop i in #game_str_sm_irc { p("game_str_sm_irc", i, game_str_sm_irc@i) }
 p("game_str_sm_indmax", 0, game_str_sm_indmax)
 p("game_str_sm_indres", 0, game_str_sm_indres)
 p("game_str_sm_ecowaste", 0, game_str_sm_ecowaste)
@@ -89,7 +89,7 @@ p("game_str_sm_ecopop", 0, game_str_sm_ecopop)
 p("game_str_sm_unexplored", 0, game_str_sm_unexplored)
 p("game_str_sm_nohabit", 0, game_str_sm_nohabit)
 p("game_str_sm__planets", 0, game_str_sm__planets)
-loop i in #game_str_tbl_sm_pltype { p("game_str_tbl_sm_pltype", i, game_str_tbl_sm_pltype@(i)) }
+loop i in #game_str_tbl_sm_pltype { p("game_str_tbl_sm_pltype", i, game_str_tbl_sm_pltype@i) }
 p("game_str_sm_plague", 0, game_str_sm_plague)
 p("game_str_sm_nova", 0, game_str_sm_nova)
 p("game_str_sm_comet", 0, game_str_sm_comet)
@@ -97,8 +97,8 @@ p("game_str_sm_pirates", 0, game_str_sm_pirates)
 p("game_str_sm_rebellion", 0, game_str_sm_rebellion)
 p("game_str_sm_unrest", 0, game_str_sm_unrest)
 p("game_str_sm_accident", 0, game_str_sm_accident)
-loop i in #game_str_tbl_sm_pgrowth { p("game_str_tbl_sm_pgrowth", i, game_str_tbl_sm_pgrowth@(i)) }
-loop i in #game_str_tbl_sm_pspecial { p("game_str_tbl_sm_pspecial", i, game_str_tbl_sm_pspecial@(i)) }
+loop i in #game_str_tbl_sm_pgrowth { p("game_str_tbl_sm_pgrowth", i, game_str_tbl_sm_pgrowth@i) }
+loop i in #game_str_tbl_sm_pspecial { p("game_str_tbl_sm_pspecial", i, game_str_tbl_sm_pspecial@i) }
 p("game_str_sm_pop", 0, game_str_sm_pop)
 p("game_str_sm_max", 0, game_str_sm_max)
 p("game_str_sm_hasreached", 0, game_str_sm_hasreached)
@@ -108,9 +108,9 @@ p("game_str_sm_extrares", 0, game_str_sm_extrares)
 p("game_str_sm_popmaxof", 0, game_str_sm_popmaxof)
 p("game_str_sm_colonists", 0, game_str_sm_colonists)
 p("game_str_sm_hasterraf", 0, game_str_sm_hasterraf)
-loop i in #game_str_tbl_sm_terraf { p("game_str_tbl_sm_terraf", i, game_str_tbl_sm_terraf@(i)) }
+loop i in #game_str_tbl_sm_terraf { p("game_str_tbl_sm_terraf", i, game_str_tbl_sm_terraf@i) }
 p("game_str_sm_envwith", 0, game_str_sm_envwith)
-loop i in #game_str_tbl_sm_envmore { p("game_str_tbl_sm_envmore", i, game_str_tbl_sm_envmore@(i)) }
+loop i in #game_str_tbl_sm_envmore { p("game_str_tbl_sm_envmore", i, game_str_tbl_sm_envmore@i) }
 p("game_str_sm_stdgrow", 0, game_str_sm_stdgrow)
 p("game_str_sm_hasfsgate", 0, game_str_sm_hasfsgate)
 p("game_str_sm_hasfshield", 0, game_str_sm_hasfshield)
@@ -168,7 +168,7 @@ p("game_str_sm_trbdb2", 0, game_str_sm_trbdb2)
 p("game_str_sm_inorbit", 0, game_str_sm_inorbit)
 p("game_str_sm_ship_everywhere", 0, game_str_sm_ship_everywhere)
 p("game_str_sm_ship_replace", 0, game_str_sm_ship_replace)
-loop i in #game_str_tbl_roman { p("game_str_tbl_roman", i, game_str_tbl_roman@(i)) }
+loop i in #game_str_tbl_roman { p("game_str_tbl_roman", i, game_str_tbl_roman@i) }
 p("game_str_no_events", 0, game_str_no_events)
 p("game_str_no_elections", 0, game_str_no_elections)
 p("game_str_bc", 0, game_str_bc)
@@ -198,8 +198,8 @@ p("game_str_sd_ecm", 0, game_str_sd_ecm)
 p("game_str_sd_armor", 0, game_str_sd_armor)
 p("game_str_sd_engine", 0, game_str_sd_engine)
 p("game_str_sd_man", 0, game_str_sd_man)
-loop i in #game_str_tbl_sd_spec { p("game_str_tbl_sd_spec", i, game_str_tbl_sd_spec@(i)) }
-loop i in #game_str_tbl_sd_weap { p("game_str_tbl_sd_weap", i, game_str_tbl_sd_weap@(i)) }
+loop i in #game_str_tbl_sd_spec { p("game_str_tbl_sd_spec", i, game_str_tbl_sd_spec@i) }
+loop i in #game_str_tbl_sd_weap { p("game_str_tbl_sd_weap", i, game_str_tbl_sd_weap@i) }
 p("game_str_sd_count", 0, game_str_sd_count)
 p("game_str_sd_sweap", 0, game_str_sd_sweap)
 p("game_str_sd_damage", 0, game_str_sd_damage)
@@ -240,7 +240,7 @@ p("game_str_sd_dmg", 0, game_str_sd_dmg)
 p("game_str_sd_weaps", 0, game_str_sd_weaps)
 p("game_str_sd_specname", 0, game_str_sd_specname)
 p("game_str_sd_specs", 0, game_str_sd_specs)
-loop i in #game_str_sd_wgroup_names { p("game_str_sd_wgroup_names", i, game_str_sd_wgroup_names@(i)) }
+loop i in #game_str_sd_wgroup_names { p("game_str_sd_wgroup_names", i, game_str_sd_wgroup_names@i) }
 p("game_str_sp_only6", 0, game_str_sp_only6)
 p("game_str_sp_wantscrap", 0, game_str_sp_wantscrap)
 p("game_str_sp_before", 0, game_str_sp_before)
@@ -251,7 +251,7 @@ p("game_str_fl_moving", 0, game_str_fl_moving)
 p("game_str_fl_unknown", 0, game_str_fl_unknown)
 p("game_str_fl_system", 0, game_str_fl_system)
 p("game_str_gm_tchar", 0, game_str_gm_tchar)
-loop i in #game_str_tbl_gm_spec { p("game_str_tbl_gm_spec", i, game_str_tbl_gm_spec@(i)) }
+loop i in #game_str_tbl_gm_spec { p("game_str_tbl_gm_spec", i, game_str_tbl_gm_spec@i) }
 p("game_str_gm_unable", 0, game_str_gm_unable)
 p("game_str_gm_prod", 0, game_str_gm_prod)
 p("game_str_gm_tech", 0, game_str_gm_tech)
@@ -268,7 +268,7 @@ p("game_str_gm_mapkey", 0, game_str_gm_mapkey)
 p("game_str_bs_line1", 0, game_str_bs_line1)
 p("game_str_bs_line2", 0, game_str_bs_line2)
 p("game_str_bs_bases", 0, game_str_bs_bases)
-loop i in #game_str_tbl_te_field { p("game_str_tbl_te_field", i, game_str_tbl_te_field@(i)) }
+loop i in #game_str_tbl_te_field { p("game_str_tbl_te_field", i, game_str_tbl_te_field@i) }
 p("game_str_te_adv", 0, game_str_te_adv)
 p("game_str_te_tech", 0, game_str_te_tech)
 p("game_str_te_techno", 0, game_str_te_techno)
@@ -307,15 +307,15 @@ p("game_str_nt_terra", 0, game_str_nt_terra)
 p("game_str_nt_def", 0, game_str_nt_def)
 p("game_str_nt_ecostd", 0, game_str_nt_ecostd)
 p("game_str_nt_ecohost", 0, game_str_nt_ecohost)
-loop i in #game_str_tbl_nt_adj { p("game_str_tbl_nt_adj", i, game_str_tbl_nt_adj@(i)) }
+loop i in #game_str_tbl_nt_adj { p("game_str_tbl_nt_adj", i, game_str_tbl_nt_adj@i) }
 p("game_str_adj_set", 0, game_str_adj_set)
 p("game_str_adj_ratios", 0, game_str_adj_ratios)
 p("game_str_adj_max", 0, game_str_adj_max)
-loop i in #game_str_adj_slider { p("game_str_adj_slider", i, game_str_adj_slider@(i)) }
+loop i in #game_str_adj_slider { p("game_str_adj_slider", i, game_str_adj_slider@i) }
 p("game_str_adj_colonies", 0, game_str_adj_colonies)
 p("game_str_adj_lock", 0, game_str_adj_lock)
 p("game_str_adj_lock2", 0, game_str_adj_lock2)
-loop i in #game_str_adj_special { p("game_str_adj_special", i, game_str_adj_special@(i)) }
+loop i in #game_str_adj_special { p("game_str_adj_special", i, game_str_adj_special@i) }
 p("game_str_ra_nocont", 0, game_str_ra_nocont)
 p("game_str_ra_notpres", 0, game_str_ra_notpres)
 p("game_str_ra_secline1", 0, game_str_ra_secline1)
@@ -327,10 +327,10 @@ p("game_str_ra_gone", 0, game_str_ra_gone)
 p("game_str_ra_nospies", 0, game_str_ra_nospies)
 p("game_str_ra_spy", 0, game_str_ra_spy)
 p("game_str_ra_spies", 0, game_str_ra_spies)
-loop i in #game_str_tbl_ra_treaty { p("game_str_tbl_ra_treaty", i, game_str_tbl_ra_treaty@(i)) }
+loop i in #game_str_tbl_ra_treaty { p("game_str_tbl_ra_treaty", i, game_str_tbl_ra_treaty@i) }
 p("game_str_ra_trade", 0, game_str_ra_trade)
 p("game_str_ra_notrade", 0, game_str_ra_notrade)
-loop i in #game_str_tbl_ra_relat { p("game_str_tbl_ra_relat", i, game_str_tbl_ra_relat@(i)) }
+loop i in #game_str_tbl_ra_relat { p("game_str_tbl_ra_relat", i, game_str_tbl_ra_relat@i) }
 p("game_str_ra_stats", 0, game_str_ra_stats)
 p("game_str_re_reportis", 0, game_str_re_reportis)
 p("game_str_re_current", 0, game_str_re_current)
@@ -391,11 +391,11 @@ p("game_str_ex_techpnt", 0, game_str_ex_techpnt)
 p("game_str_ex_fromres", 0, game_str_ex_fromres)
 p("game_str_ex_aredbl", 0, game_str_ex_aredbl)
 p("game_str_ex_arequad", 0, game_str_ex_arequad)
-loop i in #game_str_ex_pg1 { p("game_str_ex_pg1", i, game_str_ex_pg1@(i)) }
-loop i in #game_str_ex_pg2 { p("game_str_ex_pg2", i, game_str_ex_pg2@(i)) }
-loop i in #game_str_ex_pg3 { p("game_str_ex_pg3", i, game_str_ex_pg3@(i)) }
-loop i in #game_str_ex_ps1 { p("game_str_ex_ps1", i, game_str_ex_ps1@(i)) }
-loop i in #game_str_ex_ps2 { p("game_str_ex_ps2", i, game_str_ex_ps2@(i)) }
+loop i in #game_str_ex_pg1 { p("game_str_ex_pg1", i, game_str_ex_pg1@i) }
+loop i in #game_str_ex_pg2 { p("game_str_ex_pg2", i, game_str_ex_pg2@i) }
+loop i in #game_str_ex_pg3 { p("game_str_ex_pg3", i, game_str_ex_pg3@i) }
+loop i in #game_str_ex_ps1 { p("game_str_ex_ps1", i, game_str_ex_ps1@i) }
+loop i in #game_str_ex_ps2 { p("game_str_ex_ps2", i, game_str_ex_ps2@i) }
 p("game_str_la_colony", 0, game_str_la_colony)
 p("game_str_la_inyear", 0, game_str_la_inyear)
 p("game_str_la_the", 0, game_str_la_the)
@@ -474,12 +474,12 @@ p("game_str_au_whattr", 0, game_str_au_whattr)
 p("game_str_au_techn", 0, game_str_au_techn)
 p("game_str_au_nextp", 0, game_str_au_nextp)
 p("game_str_au_back", 0, game_str_au_back)
-loop i in #game_str_au_opts_main { p("game_str_au_opts_main", i, game_str_au_opts_main@(i)) }
-loop i in #game_str_au_opts_treaty { p("game_str_au_opts_treaty", i, game_str_au_opts_treaty@(i)) }
-loop i in #game_str_au_opts_agree { p("game_str_au_opts_agree", i, game_str_au_opts_agree@(i)) }
-loop i in #game_str_au_opts_accept { p("game_str_au_opts_accept", i, game_str_au_opts_accept@(i)) }
-loop i in #game_str_au_opts_threaten { p("game_str_au_opts_threaten", i, game_str_au_opts_threaten@(i)) }
-loop i in #game_str_au_optsmp1 { p("game_str_au_optsmp1", i, game_str_au_optsmp1@(i)) }
+loop i in #game_str_au_opts_main { p("game_str_au_opts_main", i, game_str_au_opts_main@i) }
+loop i in #game_str_au_opts_treaty { p("game_str_au_opts_treaty", i, game_str_au_opts_treaty@i) }
+loop i in #game_str_au_opts_agree { p("game_str_au_opts_agree", i, game_str_au_opts_agree@i) }
+loop i in #game_str_au_opts_accept { p("game_str_au_opts_accept", i, game_str_au_opts_accept@i) }
+loop i in #game_str_au_opts_threaten { p("game_str_au_opts_threaten", i, game_str_au_opts_threaten@i) }
+loop i in #game_str_au_optsmp1 { p("game_str_au_optsmp1", i, game_str_au_optsmp1@i) }
 p("game_str_tr_cont1", 0, game_str_tr_cont1)
 p("game_str_tr_cont2", 0, game_str_tr_cont2)
 p("game_str_tr_fuel1", 0, game_str_tr_fuel1)
@@ -501,8 +501,8 @@ p("game_str_sv_2x", 0, game_str_sv_2x)
 p("game_str_sv_3x", 0, game_str_sv_3x)
 p("game_str_sv_4x", 0, game_str_sv_4x)
 p("game_str_sv_popgr", 0, game_str_sv_popgr)
-loop i in #game_str_sv_pg1 { p("game_str_sv_pg1", i, game_str_sv_pg1@(i)) }
-loop i in #game_str_sv_pg2 { p("game_str_sv_pg2", i, game_str_sv_pg2@(i)) }
+loop i in #game_str_sv_pg1 { p("game_str_sv_pg1", i, game_str_sv_pg1@i) }
+loop i in #game_str_sv_pg2 { p("game_str_sv_pg2", i, game_str_sv_pg2@i) }
 p("game_str_in_loading", 0, game_str_in_loading)
 p("game_str_wl_won_1", 0, game_str_wl_won_1)
 p("game_str_wl_won_2", 0, game_str_wl_won_2)

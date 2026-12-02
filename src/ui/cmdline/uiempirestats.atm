@@ -11,17 +11,17 @@ func ui_cmd_empirestats (g, api, param, num_param, var_) {
     io.write(string.format("%s | %s: %i\n", game_str_ra_stats, game_str_year, g.year + YEAR_BASE))
     game_stats_all(g, api, st)
     loop i in st.num {
-        val e = g.eto@(st.p@(i))
+        val e = g.eto@(st.p@i)
         set maxlen = SETMAX(maxlen, #game_str_tbl_race@(e.race))
     }
     val fmt = string.format("%%-%is", maxlen)
     io.write(string.format(fmt, ""))
     io.write("   Fleet Tech  Prod  Pop Planets Total\n")
     loop i in st.num {
-        val e = g.eto@(st.p@(i))
+        val e = g.eto@(st.p@i)
         io.write(string.format(fmt, game_str_tbl_race@(e.race)))
         loop s in 6 {
-            io.write(string.format("   %3u", u32(st.v@(s)@(i))))
+            io.write(string.format("   %3u", u32(st.v@s@i)))
         }
         io.write("\n")
     }

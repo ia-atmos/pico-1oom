@@ -16,7 +16,7 @@ set ui_news = func (g, ns) {
             if i > 0 {
                 io.write(",")
             }
-            io.write(string.format(" %i. %s", i + 1, cstr(ns.stats@(i))))
+            io.write(string.format(" %i. %s", i + 1, cstr(ns.stats@i)))
         }
     }
     io.write("\n")

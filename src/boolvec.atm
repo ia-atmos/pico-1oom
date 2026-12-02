@@ -9,20 +9,20 @@ func BOOLVEC_DECLARE (fnum) {
 
 func BOOLVEC_CLEAR (v, fnum) {
     loop i in #v {
-        set v@(i) = 0
+        set v@i = 0
     }
 }
 
 func BOOLVEC_COPY (vd, vs, fnum) {
     loop i in #vd {
-        set vd@(i) = vs@(i)
+        set vd@i = vs@i
     }
 }
 
 func BOOLVEC_COMP (v1, v2, fnum) {
     val n = (fnum + 7) // 8
     loop i in n {
-        if v1@(i) != v2@(i) {
+        if v1@i != v2@i {
             return false
         }
     }
@@ -68,26 +68,26 @@ func BOOLVEC_TBL_DECLARE (tnum, fnum) {
 
 func BOOLVEC_TBL_CLEAR (v, tnum, fnum) {
     loop t in #v {
-        BOOLVEC_CLEAR(v@(t), fnum)
+        BOOLVEC_CLEAR(v@t, fnum)
     }
 }
 
 func BOOLVEC_TBL_COPY1 (vd, vs, tnum, fnum) {
-    BOOLVEC_COPY(vd@(tnum), vs, fnum)
+    BOOLVEC_COPY(vd@tnum, vs, fnum)
 }
 
 func BOOLVEC_TBL_SET0 (v, tnum, i) {
-    BOOLVEC_SET0(v@(tnum), i)
+    BOOLVEC_SET0(v@tnum, i)
 }
 
 func BOOLVEC_TBL_SET1 (v, tnum, i) {
-    BOOLVEC_SET1(v@(tnum), i)
+    BOOLVEC_SET1(v@tnum, i)
 }
 
 func BOOLVEC_TBL_IS0 (v, tnum, i) {
-    BOOLVEC_IS0(v@(tnum), i)
+    BOOLVEC_IS0(v@tnum, i)
 }
 
 func BOOLVEC_TBL_IS1 (v, tnum, i) {
-    BOOLVEC_IS1(v@(tnum), i)
+    BOOLVEC_IS1(v@tnum, i)
 }

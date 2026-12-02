@@ -70,17 +70,17 @@ set out@+ = string.format("game_num_cond_switch_to_ind_fix = %i\n", if game_num.
 set out@+ = string.format("game_num_slider_eco_done_fix = %i\n", if game_num.slider_eco_done_fix => 1 => 0)
 set out@+ = string.format("game_num_ship_scanner_fix = %i\n", if game_num.ship_scanner_fix => 1 => 0)
 set out@+ = string.format("game_num_ai_fleet_cheating_fix = %i\n", if game_num.ai_fleet_cheating_fix => 1 => 0)
-loop i0 in #game_num.tbl_hull_w { set out@+ = string.format("game_num_tbl_hull_w[%i] = %i\n", i0, game_num.tbl_hull_w@(i0)) }
-loop i0 in #game_num.base_hp { set out@+ = string.format("game_num_base_hp[%i] = %i\n", i0, game_num.base_hp@(i0)) }
-loop i0 in #game_num.pshield_cost { set out@+ = string.format("game_num_pshield_cost[%i] = %i\n", i0, game_num.pshield_cost@(i0)) }
-loop i0 in #game_num.tech_costmuld { set out@+ = string.format("game_num_tech_costmuld[%i] = %i\n", i0, game_num.tech_costmuld@(i0)) }
-loop i0 in #game_num.tech_costmula { set out@+ = string.format("game_num_tech_costmula[%i] = %i\n", i0, game_num.tech_costmula@(i0)) }
+loop i0 in #game_num.tbl_hull_w { set out@+ = string.format("game_num_tbl_hull_w[%i] = %i\n", i0, game_num.tbl_hull_w@i0) }
+loop i0 in #game_num.base_hp { set out@+ = string.format("game_num_base_hp[%i] = %i\n", i0, game_num.base_hp@i0) }
+loop i0 in #game_num.pshield_cost { set out@+ = string.format("game_num_pshield_cost[%i] = %i\n", i0, game_num.pshield_cost@i0) }
+loop i0 in #game_num.tech_costmuld { set out@+ = string.format("game_num_tech_costmuld[%i] = %i\n", i0, game_num.tech_costmuld@i0) }
+loop i0 in #game_num.tech_costmula { set out@+ = string.format("game_num_tech_costmula[%i] = %i\n", i0, game_num.tech_costmula@i0) }
 set out@+ = string.format("game_num_tech_costmuld2 = %i\n", game_num.tech_costmuld2)
 set out@+ = string.format("game_num_tech_costmula2 = %i\n", game_num.tech_costmula2)
 set out@+ = string.format("game_num_tech_costmul = %i\n", game_num.tech_costmul)
-loop i0 in #game_num.tech_costmulr { loop i1 in #game_num.tech_costmulr@(i0) { set out@+ = string.format("game_num_tech_costmulr[%i][%i] = %i\n", i0, i1, game_num.tech_costmulr@(i0)@(i1)) } }
-loop i0 in #game_num.ng_tech { loop i1 in #game_num.ng_tech@(i0) { loop i2 in #game_num.ng_tech@(i0)@(i1) { set out@+ = string.format("game_num_ng_tech[%i][%i][%i] = %i\n", i0, i1, i2, game_num.ng_tech@(i0)@(i1)@(i2)) } } }
-loop i0 in #game_num.tbl_trait1 { loop i1 in #game_num.tbl_trait1@(i0) { set out@+ = string.format("game_num_tbl_trait1[%i][%i] = %i\n", i0, i1, game_num.tbl_trait1@(i0)@(i1)) } }
-loop i0 in #game_num.tbl_trait2 { loop i1 in #game_num.tbl_trait2@(i0) { set out@+ = string.format("game_num_tbl_trait2[%i][%i] = %i\n", i0, i1, game_num.tbl_trait2@(i0)@(i1)) } }
-loop i0 in #game_num.tbl_tech_autoadj { set out@+ = string.format("game_num_tbl_tech_autoadj[%i] = %i\n", i0, game_num.tbl_tech_autoadj@(i0)) }
+loop i0 in #game_num.tech_costmulr { loop i1 in #game_num.tech_costmulr@i0 { set out@+ = string.format("game_num_tech_costmulr[%i][%i] = %i\n", i0, i1, game_num.tech_costmulr@i0@i1) } }
+loop i0 in #game_num.ng_tech { loop i1 in #game_num.ng_tech@i0 { loop i2 in #game_num.ng_tech@i0@i1 { set out@+ = string.format("game_num_ng_tech[%i][%i][%i] = %i\n", i0, i1, i2, game_num.ng_tech@i0@i1@i2) } } }
+loop i0 in #game_num.tbl_trait1 { loop i1 in #game_num.tbl_trait1@i0 { set out@+ = string.format("game_num_tbl_trait1[%i][%i] = %i\n", i0, i1, game_num.tbl_trait1@i0@i1) } }
+loop i0 in #game_num.tbl_trait2 { loop i1 in #game_num.tbl_trait2@i0 { set out@+ = string.format("game_num_tbl_trait2[%i][%i] = %i\n", i0, i1, game_num.tbl_trait2@i0@i1) } }
+loop i0 in #game_num.tbl_tech_autoadj { set out@+ = string.format("game_num_tbl_tech_autoadj[%i] = %i\n", i0, game_num.tbl_tech_autoadj@i0) }
 io.write(string.join(out, ""))

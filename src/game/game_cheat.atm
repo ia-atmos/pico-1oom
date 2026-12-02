@@ -13,7 +13,7 @@ func game_cheat_galaxy (g, pi) {
     game_update_within_range(g)
     game_update_visibility(g)
     loop i in g.galaxy_stars {
-        BOOLVEC_SET1(g.planet@(i).explored, pi)
+        BOOLVEC_SET1(g.planet@i.explored, pi)
     }
     true
 }
@@ -44,7 +44,7 @@ func game_cheat_tech_hint (g, pi) {
 }
 
 func game_cheat_moola (g, pi) {
-    val e = g.eto@(pi)
+    val e = g.eto@pi
     set e.reserve_bc = u32(e.reserve_bc + 100)
     game_update_production(g)
     true
@@ -52,8 +52,8 @@ func game_cheat_moola (g, pi) {
 
 func game_cheat_traits (g, pi) {
     loop i in g.players {
-        set g.eto@(i).trait2 = rnd_0_nm1(TRAIT2_NUM, g)
-        set g.eto@(i).trait1 = rnd_0_nm1(TRAIT1_NUM, g)
+        set g.eto@i.trait2 = rnd_0_nm1(TRAIT2_NUM, g)
+        set g.eto@i.trait1 = rnd_0_nm1(TRAIT1_NUM, g)
     }
     true
 }

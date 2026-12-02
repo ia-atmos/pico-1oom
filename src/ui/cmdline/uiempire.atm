@@ -9,17 +9,17 @@ include "uidefs.atm"
 func ui_empire_slider (param, base) {
     var v
     ifs {
-        param@(0).type == INPUT_TOKEN_NUMBER => { set v = param@(0).data }
-        param@(0).type == INPUT_TOKEN_RELNUMBER => { set v = base + param@(0).data }
+        param@0.type == INPUT_TOKEN_NUMBER => { set v = param@0.data }
+        param@0.type == INPUT_TOKEN_RELNUMBER => { set v = base + param@0.data }
         else => { return -1 }
     }
     SETRANGE(v, 0, 200)
 }
 
 func ui_cmd_empire_look (g, api, param, num_param, var_) {
-    val e = g.eto@(api)
+    val e = g.eto@api
     pin buf = carray(64)
-    io.write(string.format("%s, %s\n", game_str_tbl_races@(e.race), cstr(g.emperor_names@(api))))
+    io.write(string.format("%s, %s\n", game_str_tbl_races@(e.race), cstr(g.emperor_names@api)))
     io.write(string.format("- %s: ", game_str_pl_spending))
     game_print_prod_of_total(g, api, e.ship_maint_bc, buf, #buf)
     io.write(string.format("Ships %s", cstr(buf)))
@@ -29,7 +29,7 @@ func ui_cmd_empire_look (g, api, param, num_param, var_) {
         var v = 0
         loop i in PLAYER_NUM {
             if i != api {
-                set v = v + e.spying@(i)
+                set v = v + e.spying@i
             }
         }
         io.write(string.format(", Spying %i.%i%%", v // 10, v % 10))
@@ -56,7 +56,7 @@ func ui_cmd_empire_look (g, api, param, num_param, var_) {
 }
 
 func ui_cmd_empire_tax (g, api, param, num_param, var_) {
-    val e = g.eto@(api)
+    val e = g.eto@api
     val v = ui_empire_slider(param, e.tax)
     if v < 0 {
         return -1
@@ -66,7 +66,7 @@ func ui_cmd_empire_tax (g, api, param, num_param, var_) {
 }
 
 func ui_cmd_empire_security (g, api, param, num_param, var_) {
-    val e = g.eto@(api)
+    val e = g.eto@api
     val v = ui_empire_slider(param, e.security)
     if v < 0 {
         return -1

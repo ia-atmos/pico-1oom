@@ -18,8 +18,8 @@ include "game_tech.atm"
 
 ;; The `int *popdmgptr, *factdmgptr, *biodmgptr` of C: the three values.
 func game_turn_bomb_damage (g, pli, attacker) {
-    val p = g.planet@(pli)
-    val ea = g.eto@(attacker)
+    val p = g.planet@pli
+    val ea = g.eto@attacker
     val ed = g.eto@(p.owner)
     pin tbl = carray(WEAPON_NUM)    ;; uint32_t[]
     val pshield = p.shield      ;; uint8_t
@@ -29,20 +29,20 @@ func game_turn_bomb_damage (g, pli, attacker) {
     var maxcomp = 0
     val wslots = if game_num.orbital_weap_4 => WEAPON_SLOT_NUM => (WEAPON_SLOT_NUM - 1)
     loop i in ea.shipdesigns_num {
-        val sd = g.srd@(attacker).design@(i)
-        if (!game_num.orbital_comp_fix) || (ea.orbit@(pli).ships@(i) != 0) {   ;; WASBUG bonus from non-existing ships
+        val sd = g.srd@attacker.design@i
+        if (!game_num.orbital_comp_fix) || (ea.orbit@pli.ships@i != 0) {   ;; WASBUG bonus from non-existing ships
             set maxcomp = SETMAX(maxcomp, sd.comp)
         }
         loop j in wslots {  ;; WASBUG? last weapon not used
-            val wpnt = sd.wpnt@(j)
-            var v = u32(ea.orbit@(pli).ships@(i) * sd.wpnn@(j))    ;; uint32_t
+            val wpnt = sd.wpnt@j
+            var v = u32(ea.orbit@pli.ships@i * sd.wpnn@j)    ;; uint32_t
             if v != 0 {
-                var ns = tbl_shiptech_weap@(wpnt).numshots
+                var ns = tbl_shiptech_weap@wpnt.numshots
                 if ns == -1 {
                     set ns = 30
                 }
                 set v = u32(v * ns)
-                set tbl@(wpnt) = u32(tbl@(wpnt) + v)
+                set tbl@wpnt = u32(tbl@wpnt + v)
             }
         }
     }
@@ -50,9 +50,9 @@ func game_turn_bomb_damage (g, pli, attacker) {
     set complevel = SETRANGE(complevel, 1, 20)
     val wnum = if game_num.orbital_weap_any => WEAPON_NUM => WEAPON_CRYSTAL_RAY
     loop i in wnum {    ;; WASBUG? excludes death ray and amoeba stream too
-        var vcur = tbl@(i)  ;; uint32_t
+        var vcur = tbl@i  ;; uint32_t
         if vcur != 0 {
-            val w = tbl_shiptech_weap@(i)
+            val w = tbl_shiptech_weap@i
             var v   ;; uint32_t
             var dmgmin = w.damagemin
             var dmgmax = w.damagemax
@@ -134,31 +134,31 @@ func game_turn_bomb_damage (g, pli, attacker) {
 
 func game_turn_bomb (g) {
     loop pli in g.galaxy_stars {
-        val p = g.planet@(pli)
+        val p = g.planet@pli
         val owner = p.owner
         if owner == PLAYER_NONE {
             skip
         }
         loop i in g.players {
-            val ea = g.eto@(i)
+            val ea = g.eto@i
             if i == owner {
                 skip
             }
             var v4 = 0
             loop j in ea.shipdesigns_num {
-                if ea.orbit@(pli).ships@(j) > 0 {
+                if ea.orbit@pli.ships@j > 0 {
                     set v4 = v4 + 2
                 }
             }
             var flag_treaty = false
-            if (ea.treaty@(owner) == TREATY_ALLIANCE) || ((ea.treaty@(owner) == TREATY_NONAGGRESSION) && IS_AI(g, i)) {
+            if (ea.treaty@owner == TREATY_ALLIANCE) || ((ea.treaty@owner == TREATY_NONAGGRESSION) && IS_AI(g, i)) {
                 set flag_treaty = true
             }
             if (v4 > 0) && (!flag_treaty) {
                 var pop_inbound = 0
                 var flag_do_bomb
                 loop j in g.transport_num {
-                    val r = g.transport@(j)
+                    val r = g.transport@j
                     if (r.owner == i) && (r.dest == pli) {
                         set pop_inbound = pop_inbound + r.pop
                     }
@@ -198,7 +198,7 @@ func game_turn_bomb (g) {
                     }
                     if (p.pop == 0) && IS_HUMAN(g, i) {
                         var dv
-                        if ea.treaty@(owner) < TREATY_WAR {
+                        if ea.treaty@owner < TREATY_WAR {
                             game_diplo_start_war_swap(g, owner, i)
                             set dv = 13
                         } else {

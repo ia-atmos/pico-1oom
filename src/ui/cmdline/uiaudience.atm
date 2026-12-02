@@ -16,7 +16,7 @@ func ui_audience_show (au) {
         4 => 1
         else => 2
     }
-    io.write(string.format("Audience | %s | %s | %s\n", game_str_tbl_race@(g.eto@(au.pa).race), ui_audience_mood@(moodi), if au.buf == nil => "(null)" => cstr(au.buf)))
+    io.write(string.format("Audience | %s | %s | %s\n", game_str_tbl_race@(g.eto@(au.pa).race), ui_audience_mood@moodi, if au.buf == nil => "(null)" => cstr(au.buf)))
 }
 
 func ui_audience_ask (au) {
@@ -32,22 +32,22 @@ func ui_audience_ask (au) {
     ]
     var num = 0
     loop i in AUDIENCE_STR_MAX - 1 {
-        val s = au.strtbl@(i)
+        val s = au.strtbl@i
         if (s != false) && (s != nil) {
-            if (au.condtbl == nil) || au.condtbl@(i) {
-                set rl_in@(num).value = i
+            if (au.condtbl == nil) || au.condtbl@i {
+                set rl_in@num.value = i
                 val t = cstr(s)
-                set rl_in@(num).display = string.sub(t, 2, #t - 1)  ;; skip "[ "
+                set rl_in@num.display = string.sub(t, 2, #t - 1)  ;; skip "[ "
                 set num = num + 1
             }
         } else {
             break
         }
     }
-    set rl_in@(num).value = 0
-    set rl_in@(num).key = nil
-    set rl_in@(num).str = nil
-    set rl_in@(num).display = nil
+    set rl_in@num.value = 0
+    set rl_in@num.key = nil
+    set rl_in@num.str = nil
+    set rl_in@num.display = nil
     ui_audience_show(au)
     ui_input_list(nil, "> ", rl_in)
 }

@@ -46,7 +46,7 @@ pin tbl_math_cos = [
 ;; is above `slope`, or `nil` if none.
 func calc_angle_find (tbl, n, slope) {
     loop i in n {
-        if slope < tbl@(i) {
+        if slope < tbl@i {
             return i
         }
     }
@@ -151,7 +151,7 @@ func util_math_angle_dist_sin (angle0, dist) {
     if angle == 90 {
         set res = dist
     } else {
-        set res = (dist * tbl_math_sin@(angle)) // 0x10000
+        set res = (dist * tbl_math_sin@angle) // 0x10000
     }
     if negate {
         set res = -res
@@ -255,8 +255,8 @@ func util_math_line_plot (x0i, y0i, x1, y1, tblx, tbly) {
                     set x0 = x0 + dirx
                 }
                 set zerr = zerr & 0xffff
-                set tblx@(len) = x0
-                set tbly@(len) = y0
+                set tblx@len = x0
+                set tbly@len = y0
                 set len = len + 1
             }
         }
@@ -270,8 +270,8 @@ func util_math_line_plot (x0i, y0i, x1, y1, tblx, tbly) {
                     set y0 = y0 + diry
                 }
                 set zerr = zerr & 0xffff
-                set tblx@(len) = x0
-                set tbly@(len) = y0
+                set tblx@len = x0
+                set tbly@len = y0
                 set len = len + 1
             }
         }
@@ -280,8 +280,8 @@ func util_math_line_plot (x0i, y0i, x1, y1, tblx, tbly) {
                 while len < dy
                 set x0 = x0 + dirx
                 set y0 = y0 + diry
-                set tblx@(len) = x0
-                set tbly@(len) = y0
+                set tblx@len = x0
+                set tbly@len = y0
                 set len = len + 1
             }
         }
@@ -292,7 +292,7 @@ func util_math_line_plot (x0i, y0i, x1, y1, tblx, tbly) {
 func util_math_get_route_len (x0, y0, tblx, tbly, len) {
     var l = util_math_route_step_len(math.abs(x0 - tblx@0), math.abs(y0 - tbly@0))
     loop i in (1, len - 1) {
-        set l = l + util_math_route_step_len(math.abs(tblx@(i - 1) - tblx@(i)), math.abs(tbly@(i - 1) - tbly@(i)))
+        set l = l + util_math_route_step_len(math.abs(tblx@(i - 1) - tblx@i), math.abs(tbly@(i - 1) - tbly@i))
     }
     l
 }

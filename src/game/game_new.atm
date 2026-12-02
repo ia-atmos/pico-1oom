@@ -102,10 +102,10 @@ func shipdesign_copy (dst, src) {
     loop k,v in src {
         if type(v) == "table" {
             loop i,x in v {
-                set dst@(k)@(i) = x
+                set dst@k@i = x
             }
         } else {
-            set dst@(k) = v
+            set dst@k = v
         }
     }
 }
@@ -124,13 +124,13 @@ func game_generate_planets (g) {
                 set y = u16(rnd_1_n(0x33, g) + (h * 0x20) + 7)
                 var again = false
                 loop i in ((h * g.galaxy_w) + w) {
-                    if (tblpx@(i) < x) || (tblpy@(i) < y) {
-                        if util_math_dist_fast(tblpx@(i), tblpy@(i), x, y) < 20 {
+                    if (tblpx@i < x) || (tblpy@i < y) {
+                        if util_math_dist_fast(tblpx@i, tblpy@i, x, y) < 20 {
                             set again = true
                             break
                         }
                     } else {
-                        if util_math_dist_fast(tblpx@(i), tblpy@(i), x, y) < 10 {
+                        if util_math_dist_fast(tblpx@i, tblpy@i, x, y) < 10 {
                             set again = true
                             break
                         }
@@ -144,9 +144,9 @@ func game_generate_planets (g) {
     }
 
     loop i in g.galaxy_stars {
-        val p = g.planet@(i)
-        set p.x = u16(tblpx@(i) + 4)
-        set p.y = u16(tblpy@(i) + 4)
+        val p = g.planet@i
+        set p.x = u16(tblpx@i + 4)
+        set p.y = u16(tblpy@i + 4)
 
         match rnd_0_nm1(0x14, g) {
             \{ (it >= 0x03) && (it <= 0x08) } => {
@@ -177,7 +177,7 @@ func game_generate_planets (g) {
         var in_nebula = false
         loop k in g.nebula_num {
             loop j in 4 {
-                if (p.x >= g.nebula_x0@(k)@(j)) && (p.x <= g.nebula_x1@(k)@(j)) && (p.y >= g.nebula_y0@(k)@(j)) && (p.y <= g.nebula_y1@(k)@(j)) {
+                if (p.x >= g.nebula_x0@k@j) && (p.x <= g.nebula_x1@k@j) && (p.y >= g.nebula_y0@k@j) && (p.y <= g.nebula_y1@k@j) {
                     set in_nebula = true
                     ;; could break out here
                 }
@@ -550,7 +550,7 @@ func game_generate_planets (g) {
         }
         set p.pop_oper_fact = 2
         set p.infogfx = u8(tbl_planet_type_infogfx@(p.type)@(rnd_0_nm1(6, g)) - 1)
-        set p.slider@(PLANET_SLIDER_IND) = 100
+        set p.slider@PLANET_SLIDER_IND = 100
         set p.reloc = i
     }
 
@@ -558,7 +558,7 @@ func game_generate_planets (g) {
         var tx = 0
         var ty = 0
         loop i in g.galaxy_stars {
-            val p = g.planet@(i)
+            val p = g.planet@i
             if p.x > tx {
                 set tx = p.x
             }
@@ -571,14 +571,14 @@ func game_generate_planets (g) {
     }
 
     loop i in PLAYER_NUM {
-        set g.evn.voted@(i) = PLAYER_NONE
+        set g.evn.voted@i = PLAYER_NONE
     }
 
     do {
         val i = rnd_0_nm1(g.galaxy_stars, g)
         set g.evn.planet_orion_i = u8(i)
         set g.evn.have_guardian = true
-        val p = g.planet@(i)
+        val p = g.planet@i
         set p.type = PLANET_TYPE_TERRAN
         set p.max_pop3 = 120
         set p.max_pop2 = 120
@@ -633,14 +633,14 @@ func game_generate_galaxy (g, opts) {
         var i = 0
         loop {
             while i < g.nebula_num
-            set g.nebula_type@(i) = u8(rnd_0_nm1(NEBULA_TYPE_NUM, g))
-            set g.nebula_x@(i) = u16(rnd_1_n(gw, g) + 4)
-            set g.nebula_y@(i) = u16(rnd_1_n(gh, g) + 4)
+            set g.nebula_type@i = u8(rnd_0_nm1(NEBULA_TYPE_NUM, g))
+            set g.nebula_x@i = u16(rnd_1_n(gw, g) + 4)
+            set g.nebula_y@i = u16(rnd_1_n(gh, g) + 4)
             var found = 0
             var j = 0
             loop {
                 while j < i
-                if (g.nebula_type@(i) == g.nebula_type@(j)) || ((math.abs(g.nebula_x@(i) - g.nebula_x@(j)) < 0x3c) && (math.abs(g.nebula_y@(i) - g.nebula_y@(j)) < 0x3c)) {
+                if (g.nebula_type@i == g.nebula_type@j) || ((math.abs(g.nebula_x@i - g.nebula_x@j) < 0x3c) && (math.abs(g.nebula_y@i - g.nebula_y@j) < 0x3c)) {
                     set found = 1
                 }
                 set j = j + 1
@@ -657,12 +657,12 @@ func game_generate_galaxy (g, opts) {
     }
 
     loop i in g.nebula_num {
-        val type = g.nebula_type@(i)
+        val type = g.nebula_type@i
         loop j in 4 {
-            set g.nebula_x0@(i)@(j) = u16(tbl_nebula_data@(type)@0@(j) + g.nebula_x@(i))
-            set g.nebula_x1@(i)@(j) = u16(tbl_nebula_data@(type)@2@(j) + g.nebula_x@(i))
-            set g.nebula_y0@(i)@(j) = u16(tbl_nebula_data@(type)@1@(j) + g.nebula_y@(i))
-            set g.nebula_y1@(i)@(j) = u16(tbl_nebula_data@(type)@3@(j) + g.nebula_y@(i))
+            set g.nebula_x0@i@j = u16(tbl_nebula_data@type@0@j + g.nebula_x@i)
+            set g.nebula_x1@i@j = u16(tbl_nebula_data@type@2@j + g.nebula_x@i)
+            set g.nebula_y0@i@j = u16(tbl_nebula_data@type@1@j + g.nebula_y@i)
+            set g.nebula_y1@i@j = u16(tbl_nebula_data@type@3@j + g.nebula_y@i)
         }
     }
 
@@ -679,7 +679,7 @@ func game_generate_planet_names (g) {
             while BOOLVEC_IS1(in_use, j)
         }
         BOOLVEC_SET1(in_use, j)
-        lib_strcpy(g.planet@(i).name, game_str_tbl_planet_names@(j), PLANET_NAME_LEN)
+        lib_strcpy(g.planet@i.name, game_str_tbl_planet_names@j, PLANET_NAME_LEN)
     }
     lib_strcpy(g.planet@(g.evn.planet_orion_i).name, game_str_planet_name_orion, PLANET_NAME_LEN)
 }
@@ -692,19 +692,19 @@ func game_generate_race_banner (g) {
     var i = 0
     loop {
         while i < g.players
-        var race = g.eto@(i).race
+        var race = g.eto@i.race
         if race == RACE_RANDOM {
             var used = false
             set race = race_tbl@(rnd_0_nm1(RACE_NUM, g))
             loop j in i {
-                if g.eto@(j).race == race {
+                if g.eto@j.race == race {
                     set used = true
                     set i = i - 1
                     break
                 }
             }
             if !used {
-                set g.eto@(i).race = race
+                set g.eto@i.race = race
             }
         }
         set i = i + 1
@@ -714,14 +714,14 @@ func game_generate_race_banner (g) {
     set i = 0
     loop {
         while i < g.players
-        var banner = g.eto@(i).banner
+        var banner = g.eto@i.banner
         if banner != BANNER_RANDOM {
             BOOLVEC_SET1(in_use, banner)
         } else {
             set banner = rnd_0_nm1(BANNER_NUM, g)
             if BOOLVEC_IS0(in_use, banner) {
                 BOOLVEC_SET1(in_use, banner)
-                set g.eto@(i).banner = banner
+                set g.eto@i.banner = banner
             } else {
                 set i = i - 1  ;; try again
                 set loops = u16(loops + 1)
@@ -730,7 +730,7 @@ func game_generate_race_banner (g) {
                         if BOOLVEC_IS0(in_use, b) {
                             BOOLVEC_SET1(in_use, b)
                             ;; NOTE: `i` was decreased above, as in C.
-                            set g.eto@(i).banner = b
+                            set g.eto@i.banner = b
                             break
                         }
                     }
@@ -742,13 +742,13 @@ func game_generate_race_banner (g) {
     }
     loop k in g.players {
         if IS_AI(g, k) {
-            val r = g.eto@(k).race
-            set g.eto@(k).trait2 = game_num.tbl_trait2@(r)@(rnd_0_nm1(TRAIT2_TBL_NUM, g))
+            val r = g.eto@k.race
+            set g.eto@k.trait2 = game_num.tbl_trait2@r@(rnd_0_nm1(TRAIT2_TBL_NUM, g))
         }
     }
     loop k in g.players {
-        val r = g.eto@(k).race
-        set g.eto@(k).trait1 = game_num.tbl_trait1@(r)@(rnd_0_nm1(TRAIT1_TBL_NUM, g))
+        val r = g.eto@k.race
+        set g.eto@k.trait1 = game_num.tbl_trait1@r@(rnd_0_nm1(TRAIT1_TBL_NUM, g))
     }
 }
 
@@ -759,14 +759,14 @@ func game_generate_home_improved_do_i (g, opts, tblhome, i) {
     var ok_home_count = 0                   ;; uint16_t
     val safe_mindist = if (g.galaxy_size > GALAXY_SIZE_SMALL) || (g.players < 6) => mindist => (mindist - 10)
     loop pi in g.galaxy_stars {
-        val x = g.planet@(pi).x
-        val y = g.planet@(pi).y
+        val x = g.planet@pi.x
+        val y = g.planet@pi.y
         do {
             var next = false
             val num_checks = opts.homeworlds.num_dist_checks
             loop j in i {
-                val p = g.planet@(tblhome@(j))
-                if tblhome@(j) == pi {
+                val p = g.planet@(tblhome@j)
+                if tblhome@j == pi {
                     set next = true
                     break
                 }
@@ -782,7 +782,7 @@ func game_generate_home_improved_do_i (g, opts, tblhome, i) {
         if (i < opts.homeworlds.num_ok_planet_checks) && ((i < 5) || (g.galaxy_size > GALAXY_SIZE_SMALL)) {
             var next = true
             loop j in g.galaxy_stars {
-                val p = g.planet@(j)
+                val p = g.planet@j
                 if (p.type >= PLANET_TYPE_MINIMAL) && (j != g.evn.planet_orion_i) && (j != pi) {
                     if util_math_dist_fast(x, y, p.x, p.y) <= 29 {
                         set next = false
@@ -797,15 +797,15 @@ func game_generate_home_improved_do_i (g, opts, tblhome, i) {
         if pi == g.evn.planet_orion_i {
             skip
         }
-        set ok_home_i@(ok_home_count) = pi
+        set ok_home_i@ok_home_count = pi
         set ok_home_count = ok_home_count + 1
     }
     loop {
         while ok_home_count > 0
         val k = rnd_0_nm1(ok_home_count, g)
-        set tblhome@(i) = ok_home_i@(k)
+        set tblhome@i = ok_home_i@k
         set ok_home_count = ok_home_count - 1
-        set ok_home_i@(k) = ok_home_i@(ok_home_count)
+        set ok_home_i@k = ok_home_i@ok_home_count
         if (i + 1) >= g.players {
             return true
         }
@@ -821,7 +821,7 @@ func game_generate_home_improved_do (g, opts, tblhome) {
     game_generate_race_banner(g)
     val result = game_generate_home_improved_do_i(g, opts, homes, PLAYER_0)
     loop i in PLAYER_NUM {
-        set tblhome@(i) = homes@(i)
+        set tblhome@i = homes@i
     }
     result
 }
@@ -851,7 +851,7 @@ func game_generate_home_do (g, tblhome) {
                 }
                 set flag_again2 = false
                 loop j in i {
-                    if tblhome@(j) == pi {
+                    if tblhome@j == pi {
                         set flag_again2 = true
                     }
                 }
@@ -859,7 +859,7 @@ func game_generate_home_do (g, tblhome) {
                     set flag_again2 = true
                 }
             }
-            set tblhome@(i) = pi
+            set tblhome@i = pi
         }
         do {
             var mindist = 10000     ;; uint16_t
@@ -868,7 +868,7 @@ func game_generate_home_do (g, tblhome) {
                     if i == j {
                         skip
                     }
-                    val dist = u16(util_math_dist_fast(g.planet@(tblhome@(i)).x, g.planet@(tblhome@(i)).y, g.planet@(tblhome@(j)).x, g.planet@(tblhome@(j)).y))
+                    val dist = u16(util_math_dist_fast(g.planet@(tblhome@i).x, g.planet@(tblhome@i).y, g.planet@(tblhome@j).x, g.planet@(tblhome@j).y))
                     set mindist = SETMIN(mindist, dist)
                 }
             }
@@ -879,9 +879,9 @@ func game_generate_home_do (g, tblhome) {
             loop i in math.min(g.players, 2) {
                 set mindist = 10000
                 loop j in g.galaxy_stars {
-                    val p = g.planet@(j)
-                    if (p.type >= PLANET_TYPE_MINIMAL) && (j != g.evn.planet_orion_i) && (j != tblhome@(i)) {
-                        val dist = u16(util_math_dist_fast(g.planet@(tblhome@(i)).x, g.planet@(tblhome@(i)).y, p.x, p.y))
+                    val p = g.planet@j
+                    if (p.type >= PLANET_TYPE_MINIMAL) && (j != g.evn.planet_orion_i) && (j != tblhome@i) {
+                        val dist = u16(util_math_dist_fast(g.planet@(tblhome@i).x, g.planet@(tblhome@i).y, p.x, p.y))
                         set mindist = SETMIN(mindist, dist)
                     }
                 }
@@ -893,9 +893,9 @@ func game_generate_home_do (g, tblhome) {
             loop i in math.min(g.players, 2) {
                 set mindist = 10000
                 loop j in g.galaxy_stars {
-                    val p = g.planet@(j)
-                    if (j != g.evn.planet_orion_i) && (j != tblhome@(i)) {
-                        val dist = u16(util_math_dist_fast(g.planet@(tblhome@(i)).x, g.planet@(tblhome@(i)).y, p.x, p.y))
+                    val p = g.planet@j
+                    if (j != g.evn.planet_orion_i) && (j != tblhome@i) {
+                        val dist = u16(util_math_dist_fast(g.planet@(tblhome@i).x, g.planet@(tblhome@i).y, p.x, p.y))
                         set mindist = SETMIN(mindist, dist)
                     }
                 }
@@ -925,10 +925,10 @@ func game_generate_home_etc (g, opts) {
         until flag_all_ok
     }
     loop i in g.players {
-        val homei = tblhome@(i)
-        set g.evn.home@(i) = u8(homei)
-        set g.planet_focus_i@(i) = u8(homei)
-        val p = g.planet@(homei)
+        val homei = tblhome@i
+        set g.evn.home@i = u8(homei)
+        set g.planet_focus_i@i = u8(homei)
+        val p = g.planet@homei
         set p.owner = i
         set p.claim = i
         set p.type = PLANET_TYPE_TERRAN
@@ -947,7 +947,7 @@ func game_generate_home_etc (g, opts) {
         set p.special = opts.homeworlds.special
         BOOLVEC_SET1(p.explored, i)
         BOOLVEC_SET1(p.within_srange, i)
-        set p.within_frange@(i) = 1
+        set p.within_frange@i = 1
 
         match g.difficulty {
             \{ (it == DIFFICULTY_SIMPLE) || (it == DIFFICULTY_EASY) || (it == DIFFICULTY_AVERAGE) } => {
@@ -963,12 +963,12 @@ func game_generate_home_etc (g, opts) {
             else => {}
         }
         set p.pop_prev = p.pop
-        game_new_generate_home_name(g.eto@(i).race, p.name, PLANET_NAME_LEN)
+        game_new_generate_home_name(g.eto@i.race, p.name, PLANET_NAME_LEN)
     }
     loop j in g.galaxy_stars {
-        val owner = g.planet@(j).owner
+        val owner = g.planet@j.owner
         loop i in g.players {
-            set g.seen@(i)@(j).owner = if owner == i => i => PLAYER_NONE
+            set g.seen@i@j.owner = if owner == i => i => PLAYER_NONE
         }
         ;; seen_pop.._factories cleared here
     }
@@ -986,29 +986,29 @@ func game_generate_home_etc (g, opts) {
     }
     set startfleet_ships@4 = u16(opts.homeworlds.num_colony_ships)
     loop i in g.players {
-        val e = g.eto@(i)
+        val e = g.eto@i
         set e.have_colony_for = PLANET_TYPE_MINIMAL
         set e.factory_adj_cost = 10
         set e.factory_cost = 10
         set e.have_engine = 1
         set e.colonist_oper_factories = 2
         loop field in TECH_FIELD_NUM {
-            set e.tech.percent@(field) = 1
+            set e.tech.percent@field = 1
         }
         do {
-            val srd = g.srd@(i)
+            val srd = g.srd@i
             set e.shipdesigns_num = u8(startship_num)
             loop j in startship_num {
-                val sd = srd.design@(j)
-                shipdesign_copy(sd, tbl_startship@(j))
-                lib_strcpy(sd.name, game_str_tbl_stship_names@(j), SHIP_NAME_LEN)
+                val sd = srd.design@j
+                shipdesign_copy(sd, tbl_startship@j)
+                lib_strcpy(sd.name, game_str_tbl_stship_names@j, SHIP_NAME_LEN)
                 set sd.look = u8(sd.look + (e.banner * SHIP_LOOK_PER_BANNER))
             }
-            shipdesign_copy(g.current_design@(i), srd.design@0)
+            shipdesign_copy(g.current_design@i, srd.design@0)
             loop j in NUM_SHIPDESIGNS {
-                val n = startfleet_ships@(j)
-                set e.orbit@(tblhome@(i)).ships@(j) = n
-                set srd.shipcount@(j) = n
+                val n = startfleet_ships@j
+                set e.orbit@(tblhome@i).ships@j = n
+                set srd.shipcount@j = n
                 if (j == 4) && opts.homeworlds.armed_colony_ships && (srd.design@4.wpnt@0 == 0) {
                     set srd.design@4.wpnn@0 = 1
                     set srd.design@4.wpnt@0 = 2
@@ -1017,27 +1017,27 @@ func game_generate_home_etc (g, opts) {
         }
         set e.fuel_range = 3
         if IS_AI(g, i) {
-            game_ai.new_game_init(g, i, u8(tblhome@(i)))
+            game_ai.new_game_init(g, i, u8(tblhome@i))
         } else {
-            set e.tech.slider@(TECH_FIELD_COMPUTER) = 20
-            set e.tech.slider@(TECH_FIELD_CONSTRUCTION) = 10
-            set e.tech.slider@(TECH_FIELD_FORCE_FIELD) = 15
-            set e.tech.slider@(TECH_FIELD_PLANETOLOGY) = 15
-            set e.tech.slider@(TECH_FIELD_PROPULSION) = 20
-            set e.tech.slider@(TECH_FIELD_WEAPON) = 20
+            set e.tech.slider@TECH_FIELD_COMPUTER = 20
+            set e.tech.slider@TECH_FIELD_CONSTRUCTION = 10
+            set e.tech.slider@TECH_FIELD_FORCE_FIELD = 15
+            set e.tech.slider@TECH_FIELD_PLANETOLOGY = 15
+            set e.tech.slider@TECH_FIELD_PROPULSION = 20
+            set e.tech.slider@TECH_FIELD_WEAPON = 20
         }
     }
 }
 
 func game_generate_relation_etc (g) {
     loop i in g.players {
-        val e = g.eto@(i)
+        val e = g.eto@i
         loop j in g.players {
-            val v = u16(tbl_orion_race_relation@(e.race)@(g.eto@(j).race) * 12)
-            set e.relation1@(j) = i16(v)
-            set e.relation2@(j) = i16(v)
+            val v = u16(tbl_orion_race_relation@(e.race)@(g.eto@j.race) * 12)
+            set e.relation1@j = i16(v)
+            set e.relation2@j = i16(v)
             loop k in TECH_FIELD_NUM {
-                set e.spyreportfield@(j)@(k) = 1
+                set e.spyreportfield@j@k = 1
             }
         }
     }
@@ -1047,7 +1047,7 @@ func game_generate_research_check_field (rl, field, rr) {
     var rmask = 0
     var got = 0
     loop i in (1, 50) {
-        set rmask = rmask | rr@(i)
+        set rmask = rmask | rr@i
     }
     set rmask = rmask & u8(~(GAME_NG_TECH_NEVER | GAME_NG_TECH_ALWAYS))
     if rmask == 0 {
@@ -1055,8 +1055,8 @@ func game_generate_research_check_field (rl, field, rr) {
     }
     loop tier in TECH_TIER_NUM {
         loop l in 3 {
-            val v = rl@(field)@(tier)@(l)
-            set got = got | rr@(v)
+            val v = rl@field@tier@l
+            set got = got | rr@v
         }
     }
     (rmask & got) == rmask
@@ -1068,15 +1068,15 @@ func game_generate_research (g, rflag) {
         while !flag_got_essentials
         set flag_got_essentials = true
         loop pli in g.players {
-            val race = g.eto@(pli).race
-            val rl = g.srd@(pli).researchlist
-            val rmax = if g.eto@(pli).race == RACE_PSILON => 3 => 2
+            val race = g.eto@pli.race
+            val rl = g.srd@pli.researchlist
+            val rmax = if g.eto@pli.race == RACE_PSILON => 3 => 2
             loop field in TECH_FIELD_NUM {
-                val rr = game_num.ng_tech@(race)@(field)
+                val rr = game_num.ng_tech@race@field
                 loop tier in TECH_TIER_NUM {
                     var num_taken = 0
                     loop l in 3 {
-                        set rl@(field)@(tier)@(l) = 0
+                        set rl@field@tier@l = 0
                     }
                     loop {
                         while num_taken == 0
@@ -1085,7 +1085,7 @@ func game_generate_research (g, rflag) {
                             loop {
                                 while (ti >= (tier * 5)) && (num_taken < 3)
                                 if (rr@(ti + 1) & GAME_NG_TECH_ALWAYS) != 0 {
-                                    set rl@(field)@(tier)@(num_taken) = ti + 1
+                                    set rl@field@tier@num_taken = ti + 1
                                     set num_taken = num_taken + 1
                                 }
                                 set ti = ti - 1
@@ -1100,7 +1100,7 @@ func game_generate_research (g, rflag) {
                                     set flag_skip = true
                                 }
                                 if (!flag_skip) && (rnd_1_n(4, g) <= rmax) && (num_taken < 3) {
-                                    set rl@(field)@(tier)@(num_taken) = ti + 1
+                                    set rl@field@tier@num_taken = ti + 1
                                     set num_taken = num_taken + 1
                                 }
                                 set ti = ti - 1
@@ -1108,12 +1108,12 @@ func game_generate_research (g, rflag) {
                         }
                         loop loops in 3 {
                             loop l in 2 {
-                                val v1 = rl@(field)@(tier)@(l + 1)
+                                val v1 = rl@field@tier@(l + 1)
                                 if v1 != 0 {
-                                    val v0 = rl@(field)@(tier)@(l)
+                                    val v0 = rl@field@tier@l
                                     if v0 > v1 {
-                                        set rl@(field)@(tier)@(l) = v1
-                                        set rl@(field)@(tier)@(l + 1) = v0
+                                        set rl@field@tier@l = v1
+                                        set rl@field@tier@(l + 1) = v0
                                     }
                                 }
                             }
@@ -1128,14 +1128,14 @@ func game_generate_research (g, rflag) {
     }
 
     loop pli in g.players {
-        val e = g.eto@(pli)
-        val srd = g.srd@(pli)
+        val e = g.eto@pli
+        val srd = g.srd@pli
         set e.base_shield = SHIP_SHIELD_CLASS_I
         set e.base_comp = SHIP_COMP_MARK_I
         set e.base_weapon = WEAPON_NUCLEAR_MISSILE_2
         loop field in TECH_FIELD_NUM {
-            set e.tech.completed@(field) = 1
-            set srd.researchcompleted@(field)@0 = 1
+            set e.tech.completed@field = 1
+            set srd.researchcompleted@field@0 = 1
         }
     }
 
@@ -1146,10 +1146,10 @@ func game_generate_misc (g) {
     set g.year = 1
     set g.evn.year = 40
     loop pli in g.players {
-        val e = g.eto@(pli)
+        val e = g.eto@pli
         loop pli2 in g.players {
-            set e.attack_bounty@(pli2) = PLAYER_NONE
-            set e.bounty_collect@(pli2) = PLAYER_NONE
+            set e.attack_bounty@pli2 = PLAYER_NONE
+            set e.bounty_collect@pli2 = PLAYER_NONE
         }
     }
 }
@@ -1170,10 +1170,10 @@ func game_generate_load (g) {
 
 func game_generate_emperor_names (g, namedata, offs) {
     loop pli in g.players {
-        if g.emperor_names@(pli)@0 != 0 {
+        if g.emperor_names@pli@0 != 0 {
             skip
         }
-        val base = u16(g.eto@(pli).race * EMPEROR_NAMES_PER_RACE)
+        val base = u16(g.eto@pli.race * EMPEROR_NAMES_PER_RACE)
         loop loops in 200 {
             pin buf = carray(EMPEROR_NAME_LBX_LEN)
             val str = cstr(namedata, offs + 4 + ((base + rnd_0_nm1(EMPEROR_NAMES_PER_RACE, g)) * EMPEROR_NAME_LBX_LEN))
@@ -1181,13 +1181,13 @@ func game_generate_emperor_names (g, namedata, offs) {
             util_trim_whitespace(buf, EMPEROR_NAME_LBX_LEN)  ;; fix "Zygot  "
             var flag_name_used = false
             loop i in g.players {
-                if strcasecmp(buf, g.emperor_names@(i)) == 0 {
+                if strcasecmp(buf, g.emperor_names@i) == 0 {
                     set flag_name_used = true
                     break
                 }
             }
             if !flag_name_used {
-                lib_strcpy(g.emperor_names@(pli), cstr(buf), EMPEROR_NAME_LEN)
+                lib_strcpy(g.emperor_names@pli, cstr(buf), EMPEROR_NAME_LEN)
                 break
             }
         }
@@ -1199,7 +1199,7 @@ func game_generate_emperor_names (g, namedata, offs) {
 func game_new (g, gaux, opt) {
     pin researchflag = carray(6 * 50)   ;; uint8_t[]
     loop k,v in game_s() {
-        set g@(k) = v
+        set g@k = v
     }
     set g.gaux = gaux
     if opt.galaxy_seed == 0 {
@@ -1214,9 +1214,9 @@ func game_new (g, gaux, opt) {
     set g.difficulty = opt.difficulty
     set g.galaxy_size = opt.galaxy_size
     loop i in g.players {
-        set g.eto@(i).race = opt.pdata@(i).race
-        set g.eto@(i).banner = opt.pdata@(i).banner
-        if opt.pdata@(i).is_ai {
+        set g.eto@i.race = opt.pdata@i.race
+        set g.eto@i.banner = opt.pdata@i.banner
+        if opt.pdata@i.is_ai {
             BOOLVEC_SET1(g.is_ai, i)
         }
     }
@@ -1237,12 +1237,12 @@ func game_new (g, gaux, opt) {
         var va = 0
         val vo = g.difficulty + (g.galaxy_size * 10) + (g.players * 100)
         loop i in g.players {
-            set vr = vr + (((g.eto@(i).race + 1) % (RACE_NUM + 1)) * m)
+            set vr = vr + (((g.eto@i.race + 1) % (RACE_NUM + 1)) * m)
             set m = m * 0x10
         }
         set m = 1
         loop i in g.players {
-            set vb = vb + (((g.eto@(i).banner + 1) % (BANNER_NUM + 1)) * m)
+            set vb = vb + (((g.eto@i.banner + 1) % (BANNER_NUM + 1)) * m)
             if IS_HUMAN(g, i) {
                 set va = va + m
             }
@@ -1259,13 +1259,13 @@ func game_new (g, gaux, opt) {
     }
     loop i in g.players {
         do {
-            val b = g.emperor_names@(i)
-            lib_strcpy(b, opt.pdata@(i).playername, EMPEROR_NAME_LEN)
+            val b = g.emperor_names@i
+            lib_strcpy(b, opt.pdata@i.playername, EMPEROR_NAME_LEN)
             util_trim_whitespace(b, EMPEROR_NAME_LEN)
         }
-        val str = opt.pdata@(i).homename
+        val str = opt.pdata@i.homename
         if str != "" {
-            val b = g.planet@(g.planet_focus_i@(i)).name
+            val b = g.planet@(g.planet_focus_i@i).name
             lib_strcpy(b, str, PLANET_NAME_LEN)
             util_trim_whitespace(b, PLANET_NAME_LEN)
         }
@@ -1284,10 +1284,10 @@ func game_new_tutor (g, gaux) {
     set opt.galaxy_size = GALAXY_SIZE_MEDIUM
     set opt.players = 4
     set opt.difficulty = DIFFICULTY_SIMPLE
-    set opt.pdata@(PLAYER_0).race = RACE_KLACKON
-    set opt.pdata@(PLAYER_0).banner = BANNER_WHITE
-    set opt.pdata@(PLAYER_0).playername = "Mr Tutor"
-    set opt.pdata@(PLAYER_0).homename = "SOL"
+    set opt.pdata@PLAYER_0.race = RACE_KLACKON
+    set opt.pdata@PLAYER_0.banner = BANNER_WHITE
+    set opt.pdata@PLAYER_0.playername = "Mr Tutor"
+    set opt.pdata@PLAYER_0.homename = "SOL"
     set opt.galaxy_seed = 0xfda3f
     game_new(g, gaux, opt)
 }
@@ -1312,12 +1312,12 @@ func game_new_generate_emperor_name (race, bufsize) {
 
 func game_new_generate_home_name (race, buf, bufsize) {
     ;; TODO check if in use for the case of forced same races
-    lib_strcpy(buf, game_str_tbl_home_names@(race), bufsize)
+    lib_strcpy(buf, game_str_tbl_home_names@race, bufsize)
 }
 
 func game_new_generate_other_emperor_name (g, player) {
     val namedata, offs = lbxfile_item_get(LBXFILE_NAMES, 0)
-    val base = g.eto@(player).race * EMPEROR_NAMES_PER_RACE
+    val base = g.eto@player.race * EMPEROR_NAMES_PER_RACE
     loop loops in 500 {
         pin buf = carray(EMPEROR_NAME_LBX_LEN + 1)
         val str = cstr(namedata, offs + 4 + ((base + rnd_0_nm1(EMPEROR_NAMES_PER_RACE, g)) * EMPEROR_NAME_LBX_LEN))
@@ -1325,13 +1325,13 @@ func game_new_generate_other_emperor_name (g, player) {
         util_trim_whitespace(buf, EMPEROR_NAME_LBX_LEN + 1)  ;; fix "Zygot  "
         var flag_in_use = true
         loop i in g.players {
-            if strcasecmp(g.emperor_names@(i), buf) == 0 {
+            if strcasecmp(g.emperor_names@i, buf) == 0 {
                 set flag_in_use = false
                 break
             }
         }
         if !flag_in_use {
-            lib_strcpy(g.emperor_names@(player), cstr(buf), EMPEROR_NAME_LEN)
+            lib_strcpy(g.emperor_names@player, cstr(buf), EMPEROR_NAME_LEN)
             break
         }
     }

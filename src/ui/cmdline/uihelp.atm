@@ -7,10 +7,10 @@ func get_cmds_w (cmds, lmax0) {
     var lmax = lmax0
     var i = 0
     loop {
-        while cmds@(i).str_cmd != nil
-        var l = #cmds@(i).str_cmd + 1
-        if cmds@(i).str_param != nil {
-            set l = l + #cmds@(i).str_param
+        while cmds@i.str_cmd != nil
+        var l = #cmds@i.str_cmd + 1
+        if cmds@i.str_param != nil {
+            set l = l + #cmds@i.str_param
         }
         if l > lmax {
             set lmax = l
@@ -23,7 +23,7 @@ func get_cmds_w (cmds, lmax0) {
 func get_cmdsptr_w (cmdsptr, lmax0) {
     var lmax = lmax0
     loop k in #cmdsptr {
-        val cmds = cmdsptr@(k)
+        val cmds = cmdsptr@k
         if cmds == nil {
             break
         }
@@ -36,14 +36,14 @@ func show_cmds (cmdsptr, lmax) {
     val fmt1 = string.format("    %%-%is ", lmax)
     val fmt2 = string.format("%%s\n%%-%is", lmax + 5)
     loop k in #cmdsptr {
-        val cmds = cmdsptr@(k)
+        val cmds = cmdsptr@k
         if cmds == nil {
             break
         }
         var i = 0
         loop {
-            while cmds@(i).str_cmd != nil
-            val c = cmds@(i)
+            while cmds@i.str_cmd != nil
+            val c = cmds@i
             if c.str_help != nil {
                 val buf = string.format("%s %s", c.str_cmd, if c.str_param != nil => c.str_param => "")
                 io.write(string.format(fmt1, buf))

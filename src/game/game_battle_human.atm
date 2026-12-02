@@ -27,71 +27,71 @@ val BATTLE_XY_INVALID = 0xff
 ;; battle): C reads past `s[]` there, the bytes of `turn_done` and the
 ;; flags after it, which never make `RACE_ALKARI`; here -1.
 func bt_side_race (bt, side) {
-    if side < 2 => bt.s@(side).race => -1
+    if side < 2 => bt.s@side.race => -1
 }
 
 ;; `bt->area[y][x]`, also out of the area: C reads the memory around the
 ;; table there (undefined); here 0.
 func battle_area_get (bt, y, x) {
-    if (y >= 0) && (y < BATTLE_AREA_H) && (x >= 0) && (x < BATTLE_AREA_W) => bt.area@(y)@(x) => 0
+    if (y >= 0) && (y < BATTLE_AREA_H) && (x >= 0) && (x < BATTLE_AREA_W) => bt.area@y@x => 0
 }
 
 ;; ---------------------------------------------------------------------------
 
 func game_battle_with_human_init_sub1 (bt) {
     ;; from ui_battle_do_sub1
-    set bt.items_num = u8(bt.s@(SIDE_L).items + bt.s@(SIDE_R).items)
+    set bt.items_num = u8(bt.s@SIDE_L.items + bt.s@SIDE_R.items)
     loop i in (0, bt.items_num) {
-        val b = bt.item@(i)
+        val b = bt.item@i
         var flag_no_missiles = true
         loop j in WEAPON_SLOT_NUM {
-            val w = b.wpn@(j).t
-            if (tbl_shiptech_weap@(w).numshots > 0) && (!tbl_shiptech_weap@(w).is_bomb) {
+            val w = b.wpn@j.t
+            if (tbl_shiptech_weap@w.numshots > 0) && (!tbl_shiptech_weap@w.is_bomb) {
                 set flag_no_missiles = false
             }
         }
         set b.missile = if flag_no_missiles => -1 => 1
     }
-    set bt.antidote = u8(bt.item@(0).pulsar)    ;; HACK
-    set bt.item@(0).pulsar = 0
-    if bt.item@(0).subspace > 0 {
+    set bt.antidote = u8(bt.item@0.pulsar)    ;; HACK
+    set bt.item@0.pulsar = 0
+    if bt.item@0.subspace > 0 {
         var flag_att_have_teleporter = false
         var att_from
         var att_to
         var def_from
         var def_to
         set bt.have_subspace_int = true
-        if bt.item@(0).side == SIDE_L {
-            set att_from = bt.s@(SIDE_L).items + 1
+        if bt.item@0.side == SIDE_L {
+            set att_from = bt.s@SIDE_L.items + 1
             set att_to = bt.items_num
             set def_from = 1
-            set def_to = bt.s@(SIDE_L).items
+            set def_to = bt.s@SIDE_L.items
         } else {
             set att_from = 1
-            set att_to = bt.s@(SIDE_L).items
-            set def_from = bt.s@(SIDE_L).items + 1
+            set att_to = bt.s@SIDE_L.items
+            set def_from = bt.s@SIDE_L.items + 1
             set def_to = bt.items_num
         }
         loop i in (att_from, att_to) {
-            if bt.item@(i).subspace > 0 {
-                set bt.item@(i).subspace = -1
+            if bt.item@i.subspace > 0 {
+                set bt.item@i.subspace = -1
                 set flag_att_have_teleporter = true
             }
         }
         if flag_att_have_teleporter {
             loop i in (def_from, def_to) {
-                if bt.item@(i).subspace > 0 {
-                    set bt.item@(i).subspace = -1
+                if bt.item@i.subspace > 0 {
+                    set bt.item@i.subspace = -1
                 }
             }
         }
     }
     loop i in (0, bt.items_num) {
-        set bt.item@(i).hp1 = bt.item@(i).hp2
+        set bt.item@i.hp1 = bt.item@i.hp2
     }
     loop i in BATTLE_ROCK_MAX {     ;; BUG? this is done only up to 6
-        set bt.rock@(i).sx = -1
-        set bt.rock@(i).sy = -1
+        set bt.rock@i.sx = -1
+        set bt.rock@i.sy = -1
     }
 }
 
@@ -101,7 +101,7 @@ func game_battle_place_items (bt) {
     do {
         var x = 1
         var y = 3
-        match bt.item@(0).side {
+        match bt.item@0.side {
             SIDE_NONE => {
                 set x = -1
                 set y = -1
@@ -109,19 +109,19 @@ func game_battle_place_items (bt) {
             SIDE_R => { set x = 8 }
             else => nil
         }
-        set bt.item@(0).sx = x
-        set bt.item@(0).sy = y
+        set bt.item@0.sx = x
+        set bt.item@0.sy = y
     }
-    loop i in (1, bt.s@(SIDE_L).items) {
-        set bt.item@(i).sx = 0
-        set bt.item@(i).sy = tbl_starty@(i - 1)
+    loop i in (1, bt.s@SIDE_L.items) {
+        set bt.item@i.sx = 0
+        set bt.item@i.sy = tbl_starty@(i - 1)
     }
-    loop i in (1, bt.s@(SIDE_R).items) {
-        set bt.item@(i + bt.s@(SIDE_L).items).sx = 9
-        set bt.item@(i + bt.s@(SIDE_L).items).sy = tbl_starty@(i - 1)
+    loop i in (1, bt.s@SIDE_R.items) {
+        set bt.item@(i + bt.s@SIDE_L.items).sx = 9
+        set bt.item@(i + bt.s@SIDE_L.items).sy = tbl_starty@(i - 1)
     }
     loop i in bt.num_rocks {
-        val r = bt.rock@(i)
+        val r = bt.rock@i
         set r.gfx = ui_gfx_get_rock(rnd_0_nm1(4, bt.g))
         var flag_ok = false
         loop {
@@ -130,13 +130,13 @@ func game_battle_place_items (bt) {
             val x = rnd_0_nm1(7, bt.g) + 2
             val y = rnd_0_nm1(8, bt.g)
             do {
-                val b = bt.item@(0)
+                val b = bt.item@0
                 if (b.side != SIDE_NONE) && (math.abs(b.sx - x) <= 1) && (math.abs(b.sy - y) <= 1) {
                     set flag_ok = false
                 }
             }
             loop j in i {
-                val t = bt.rock@(j)
+                val t = bt.rock@j
                 ;; FIXME BUG? overlap not checked
                 if ((t.sy == y) && ((t.sx == (x - 1)) || (t.sx == (x + 1)))) || ((t.sx == x) && ((t.sy == (y - 1)) || (t.sy == (y + 1)))) {
                     set flag_ok = false
@@ -152,7 +152,7 @@ func game_battle_place_items (bt) {
 
 func game_battle_damage_planet (bt, damage0) {
     var damage = damage0    ;; uint32_t
-    if bt.item@(0).num > 0 {
+    if bt.item@0.num > 0 {
         set damage = damage // 2
     }
     set bt.popdamage = u32(bt.popdamage + damage)
@@ -173,7 +173,7 @@ func game_battle_missile_remove_unused (bt) {
     var i = 0
     loop {
         while i < bt.num_missile
-        val m = bt.missile@(i)
+        val m = bt.missile@i
         if m.target == MISSILE_TARGET_NONE {
             util_table_remove_item_any_order(i, bt.missile, bt.num_missile)
             set i = i - 1
@@ -184,7 +184,7 @@ func game_battle_missile_remove_unused (bt) {
 }
 
 func game_battle_item_destroy (bt, item_i) {
-    val b = bt.item@(item_i)
+    val b = bt.item@item_i
     val side = b.side
     set b.selected = 0
     if item_i != 0 {
@@ -192,12 +192,12 @@ func game_battle_item_destroy (bt, item_i) {
             set bt.cur_item = bt.cur_item - 1
         }
         loop i in (0, bt.items_num2) {
-            val b2 = bt.item@(i)
-            if bt.priority@(i) == item_i {
-                set bt.priority@(i) = 50
+            val b2 = bt.item@i
+            if bt.priority@i == item_i {
+                set bt.priority@i = 50
             }
-            if (bt.priority@(i) > item_i) && (bt.priority@(i) < 50) {
-                set bt.priority@(i) = bt.priority@(i) - 1
+            if (bt.priority@i > item_i) && (bt.priority@i < 50) {
+                set bt.priority@i = bt.priority@i - 1
             }
             if b2.stasisby == item_i {
                 set b2.stasisby = 0
@@ -207,7 +207,7 @@ func game_battle_item_destroy (bt, item_i) {
             }
         }
         loop i in bt.num_missile {
-            val m = bt.missile@(i)
+            val m = bt.missile@i
             if (m.source == item_i) || (m.target == item_i) {
                 set m.target = MISSILE_TARGET_NONE
             }
@@ -218,13 +218,13 @@ func game_battle_item_destroy (bt, item_i) {
                 set m.target = m.target - 1
             }
         }
-        set bt.s@(side).items = u8(bt.s@(side).items - 1)
+        set bt.s@side.items = u8(bt.s@side.items - 1)
         util_table_remove_item_keep_order_zero(item_i, bt.item, bt.items_num + 1, battle_item_s)
         set bt.items_num = u8(bt.items_num - 1)
     } else {
-        set b.wpn@(0).t = WEAPON_NONE
+        set b.wpn@0.t = WEAPON_NONE
         loop i in bt.num_missile {
-            val m = bt.missile@(i)
+            val m = bt.missile@i
             if m.source == item_i {
                 set m.target = MISSILE_TARGET_NONE
             }
@@ -232,7 +232,7 @@ func game_battle_item_destroy (bt, item_i) {
         if bt.have_subspace_int {
             set bt.have_subspace_int = false
             loop i in (0, bt.items_num2) {
-                val b2 = bt.item@(i)
+                val b2 = bt.item@i
                 if b2.subspace == -1 {
                     set b2.subspace = 1
                 }
@@ -243,9 +243,9 @@ func game_battle_item_destroy (bt, item_i) {
 }
 
 func game_battle_missile_spawn (bt, attacker_i, target_i, nummissiles, wpnt, damagemul2) {
-    val w = tbl_shiptech_weap@(wpnt)
+    val w = tbl_shiptech_weap@wpnt
     if bt.num_missile == BATTLE_MISSILE_MAX {
-        set bt.missile@(0).target = MISSILE_TARGET_NONE
+        set bt.missile@0.target = MISSILE_TARGET_NONE
         game_battle_missile_remove_unused(bt)
     }
     val m = bt.missile@(bt.num_missile)
@@ -253,7 +253,7 @@ func game_battle_missile_spawn (bt, attacker_i, target_i, nummissiles, wpnt, dam
     set m.damagemul2 = u16(damagemul2)
     set m.source = i8(attacker_i)
     do {
-        val b = bt.item@(attacker_i)
+        val b = bt.item@attacker_i
         val fr = bt.g.gaux.firing@(b.look)
         set m.x = i16((b.sx * 32) + fr.target_x + ((32 - (fr.target_x * 2)) * b.side))
         set m.y = i16((b.sy * 24) + fr.target_y)
@@ -264,18 +264,18 @@ func game_battle_missile_spawn (bt, attacker_i, target_i, nummissiles, wpnt, dam
     }
     set m.wpnt = wpnt
     set m.nummissiles = u16(nummissiles * w.nummiss)
-    set m.speed = w.dtbl@(0)
+    set m.speed = w.dtbl@0
     set bt.num_missile = bt.num_missile + 1
 }
 
 func game_battle_missile_hit (bt, missile_i, target_x, target_y) {
     val g = bt.g
-    val m = bt.missile@(missile_i)
+    val m = bt.missile@missile_i
     val target_i = m.target
     if target_i == MISSILE_TARGET_NONE {
         return nil
     }
-    val b = bt.item@(target_i)
+    val b = bt.item@target_i
     val w = tbl_shiptech_weap@(m.wpnt)
     var damage
     do {
@@ -284,7 +284,7 @@ func game_battle_missile_hit (bt, missile_i, target_x, target_y) {
             set damagediv = 2
         }
         if w.damagefade {
-            set damage = w.damagemax - (((((w.v24 - m.fuel) * w.dtbl@(0)) + (w.dtbl@(0) - m.speed))) // 2)
+            set damage = w.damagemax - (((((w.v24 - m.fuel) * w.dtbl@0) + (w.dtbl@0 - m.speed))) // 2)
         } else {
             set damage = w.damagemax
         }
@@ -385,12 +385,12 @@ func game_battle_missile_rock_collide (bt, m) {
 }
 
 func game_battle_missile_move (bt, missile_i, target_x, target_y, step0) {
-    val m = bt.missile@(missile_i)
+    val m = bt.missile@missile_i
     var step = step0
     var mx = m.x
     var my = m.y
     val target_i = m.target
-    val b = bt.item@(target_i)
+    val b = bt.item@target_i
     var target_x_hit
     var target_y_hit
     do {
@@ -428,7 +428,7 @@ func game_battle_missile_move (bt, missile_i, target_x, target_y, step0) {
             while dist <= step
             val mx0, my0 = util_math_go_line_dist(m.x, m.y, mx, my, dist)
             loop i in bt.num_rocks {
-                val r = bt.rock@(i)
+                val r = bt.rock@i
                 if (((r.sx * 32) + 2) <= mx0) && (((r.sx * 32) + 30) >= mx0) && (((r.sy * 24) + 2) <= my0) && (((r.sy * 24) + 22) >= my0) {
                     set collisions = collisions + game_battle_missile_rock_collide(bt, m)
                 }
@@ -454,7 +454,7 @@ func game_battle_missile_move (bt, missile_i, target_x, target_y, step0) {
         do {    ;; from ui_battle_draw_missile
             val w = tbl_shiptech_weap@(m.wpnt)
             if w.misstype == 4 {
-                val v = w.damagemax - (((((w.v24 - m.fuel) * w.dtbl@(0)) + (w.dtbl@(0) - m.speed))) // 2)    ;; FIXME check this calc
+                val v = w.damagemax - (((((w.v24 - m.fuel) * w.dtbl@0) + (w.dtbl@0 - m.speed))) // 2)    ;; FIXME check this calc
                 if v < 0 {
                     set m.target = MISSILE_TARGET_NONE
                 }
@@ -475,7 +475,7 @@ func game_battle_missile_move (bt, missile_i, target_x, target_y, step0) {
 func game_battle_item_finish (bt, flag_quick) {
     var flag_done = false
     val itemi = bt.cur_item     ;; uint8_t
-    val b = bt.item@(itemi)
+    val b = bt.item@itemi
     val delay = if flag_quick => 5 => 10
     if b.side == SIDE_NONE {
         return nil
@@ -484,9 +484,9 @@ func game_battle_item_finish (bt, flag_quick) {
         while !flag_done
         set flag_done = true
         loop i in bt.num_missile {
-            val m = bt.missile@(i)
+            val m = bt.missile@i
             if (m.target == itemi) && (m.speed > 0) {
-                var step = tbl_shiptech_weap@(m.wpnt).dtbl@(0) // delay
+                var step = tbl_shiptech_weap@(m.wpnt).dtbl@0 // delay
                 set step = SETMIN(step, m.speed)
                 game_battle_missile_move(bt, i, b.sx * 32, b.sy * 24, step)
                 set flag_done = false
@@ -509,21 +509,21 @@ func game_battle_with_human_init (bt) {
         else => nil     ;; PLANET_ROCKS_NONE: already zeroed
     }
     loop i in NUM_SHIPDESIGNS {
-        set bt.s@(SIDE_L).tbl_ships@(i) = 0
-        set bt.s@(SIDE_R).tbl_ships@(i) = 0
+        set bt.s@SIDE_L.tbl_ships@i = 0
+        set bt.s@SIDE_R.tbl_ships@i = 0
     }
     if (bt.planet_side != SIDE_NONE) && (bt.bases > 0) {
         set bt.s@(bt.planet_side).flag_have_scan = true
     }
-    set bt.item@(0).side = bt.planet_side
+    set bt.item@0.side = bt.planet_side
     game_battle_with_human_init_sub1(bt)
     game_battle_place_items(bt)
     loop i in (1, bt.items_num) {
-        val b = bt.item@(i)
+        val b = bt.item@i
         loop j in WEAPON_SLOT_NUM {
-            if b.wpn@(j).n > 0 {
-                val w = b.wpn@(j).t
-                set b.wpn@(j).numshots = tbl_shiptech_weap@(w).numshots
+            if b.wpn@j.n > 0 {
+                val w = b.wpn@j.t
+                set b.wpn@j.numshots = tbl_shiptech_weap@w.numshots
             }
         }
     }
@@ -545,21 +545,21 @@ func game_battle_get_priority (b, race) {
 
 func game_battle_build_priority (bt) {
     loop i in (0, bt.items_num) {
-        set bt.priority@(i) = bt.items_num - i
+        set bt.priority@i = bt.items_num - i
     }
     loop i in (1, bt.items_num) {
         var j = i - 1
-        val itemi = bt.priority@(i)
-        var b = bt.item@(itemi)
+        val itemi = bt.priority@i
+        var b = bt.item@itemi
         val prio_i = game_battle_get_priority(b, bt_side_race(bt, b.side))
-        set b = bt.item@(bt.priority@(j))
+        set b = bt.item@(bt.priority@j)
         var prio_j = game_battle_get_priority(b, bt_side_race(bt, b.side))
         loop {
             while (j >= 0) && (prio_j < prio_i)
-            set bt.priority@(j + 1) = bt.priority@(j)
+            set bt.priority@(j + 1) = bt.priority@j
             set j = j - 1
             if j >= 0 {
-                set b = bt.item@(bt.priority@(j))
+                set b = bt.item@(bt.priority@j)
                 set prio_j = game_battle_get_priority(b, bt_side_race(bt, b.side))
             }
         }
@@ -579,9 +579,9 @@ func game_battle_item_done (bt) {
 
 func game_battle_missile_turn_done (bt) {
     loop i in bt.num_missile {
-        val m = bt.missile@(i)
+        val m = bt.missile@i
         if m.speed <= 0 {
-            set m.speed = tbl_shiptech_weap@(m.wpnt).dtbl@(0)
+            set m.speed = tbl_shiptech_weap@(m.wpnt).dtbl@0
             set m.fuel = u8(m.fuel - 1)
             if m.fuel == 0 {
                 set m.target = MISSILE_TARGET_NONE
@@ -594,12 +594,12 @@ func game_battle_missile_turn_done (bt) {
 func game_battle_reset_specials (bt) {
     val itemi = bt.cur_item
     loop i in (0, bt.items_num) {
-        val b = bt.item@(i)
+        val b = bt.item@i
         if b.repulsor > 0 {
             set b.repulsor = 1
         }
     }
-    var b = bt.item@(itemi)
+    var b = bt.item@itemi
     if (b.stasis > 0) || (b.pulsar > 0) {
         set bt.special_button = 1
     } else {
@@ -611,7 +611,7 @@ func game_battle_reset_specials (bt) {
     do {
         var flag_no_missiles = true
         loop i in WEAPON_SLOT_NUM {
-            if (b.wpn@(i).numshots > 0) && (!tbl_shiptech_weap@(b.wpn@(i).t).is_bomb) {
+            if (b.wpn@i.numshots > 0) && (!tbl_shiptech_weap@(b.wpn@i.t).is_bomb) {
                 set flag_no_missiles = false
             }
         }
@@ -627,12 +627,12 @@ func game_battle_reset_specials (bt) {
     }
     set b.can_retaliate = true
     loop i in (0, bt.items_num) {
-        val b2 = bt.item@(i)
+        val b2 = bt.item@i
         if b2.stasisby == itemi {
             set b2.stasisby = 0
         }
     }
-    set b = bt.item@(itemi)
+    set b = bt.item@itemi
     if b.warpdis == 2 {
         set b.warpdis = 1
     }
@@ -675,7 +675,7 @@ func game_battle_get_weap_maxrange (bt) {
     val is_planet = bt.cur_item == 0
     var maxrange = 0
     val num_weap = if is_planet => 1 => 4
-    if is_planet && (b.num > 0) && (b.wpn@(0).numfire > 0) {
+    if is_planet && (b.num > 0) && (b.wpn@0.numfire > 0) {
         return 12
     }
     if b.blackhole == 1 {
@@ -694,10 +694,10 @@ func game_battle_get_weap_maxrange (bt) {
         set maxrange = 4
     }
     loop i in num_weap {
-        val w = tbl_shiptech_weap@(b.wpn@(i).t)
-        if (b.wpn@(i).n > 0) && (b.wpn@(i).numfire > 0) && (b.wpn@(i).numshots != 0) && (!w.is_bomb) {
+        val w = tbl_shiptech_weap@(b.wpn@i.t)
+        if (b.wpn@i.n > 0) && (b.wpn@i.numfire > 0) && (b.wpn@i.numshots != 0) && (!w.is_bomb) {
             var range
-            if (b.wpn@(i).numshots == -1) && (w.misstype == 0) {
+            if (b.wpn@i.numshots == -1) && (w.misstype == 0) {
                 set range = w.range + b.extrarange
             } else {
                 set range = w.range
@@ -708,10 +708,10 @@ func game_battle_get_weap_maxrange (bt) {
             set maxrange = SETMAX(maxrange, range)
         }
     }
-    if (maxrange == 0) && ((b.side + bt.item@(0).side) == 1) {
+    if (maxrange == 0) && ((b.side + bt.item@0.side) == 1) {
         loop i in num_weap {
-            val w = tbl_shiptech_weap@(b.wpn@(i).t)
-            if (b.wpn@(i).n > 0) && (b.wpn@(i).numfire > 0) && (b.wpn@(i).numshots != 0) && w.is_bomb {
+            val w = tbl_shiptech_weap@(b.wpn@i.t)
+            if (b.wpn@i.n > 0) && (b.wpn@i.numfire > 0) && (b.wpn@i.numshots != 0) && w.is_bomb {
                 set bt.has_attacked = false
             }
         }
@@ -722,9 +722,9 @@ func game_battle_get_weap_maxrange (bt) {
 func game_battle_set_route_from_tbl (route, tblx, tbly, len) {
     loop i in BATTLE_ROUTE_LEN {
         if i < len {
-            set route@(i) = u8(BATTLE_XY_SET(tblx@(i), tbly@(i)))
+            set route@i = u8(BATTLE_XY_SET(tblx@i, tbly@i))
         } else {
-            set route@(i) = BATTLE_XY_INVALID
+            set route@i = BATTLE_XY_INVALID
         }
     }
 }
@@ -732,21 +732,21 @@ func game_battle_set_route_from_tbl (route, tblx, tbly, len) {
 func game_battle_extend_route_from_tbl (route, tblx, tbly, len) {
     var pos = 0
     loop {
-        while route@(pos) != BATTLE_XY_INVALID
+        while route@pos != BATTLE_XY_INVALID
         set pos = pos + 1
     }
     loop i in (pos, pos + len - 1) {
         val j = i - pos
-        set route@(i) = u8(BATTLE_XY_SET(tblx@(j), tbly@(j)))
+        set route@i = u8(BATTLE_XY_SET(tblx@j, tbly@j))
     }
 }
 
 func game_battle_item_move_find_route (bt, route, itemi, sx, sy) {
-    val b = bt.item@(itemi)
+    val b = bt.item@itemi
     pin tblx = carray(BATTLE_ROUTE_LEN)     ;; int[]
     pin tbly = carray(BATTLE_ROUTE_LEN)     ;; int[]
     loop i in BATTLE_ROUTE_LEN {
-        set route@(i) = BATTLE_XY_INVALID
+        set route@i = BATTLE_XY_INVALID
     }
     var len = util_math_line_plot(b.sx, b.sy, sx, sy, tblx, tbly)
     if game_battle_area_check_line_ok(bt, tblx, tbly, len) == 1 {
@@ -810,7 +810,7 @@ func game_battle_item_move_find_route (bt, route, itemi, sx, sy) {
 }
 
 func game_battle_pulsar_get_dmg (bt, target_i, v0) {
-    val b = bt.item@(target_i)
+    val b = bt.item@target_i
     var v = v0
     var dmg = 0     ;; uint32_t
     val totalhp = u32(b.num * b.hp1)
@@ -838,15 +838,15 @@ func game_battle_pulsar_get_dmg (bt, target_i, v0) {
 }
 
 func game_battle_pulsar (bt, attacker_i, ptype) {
-    val b = bt.item@(attacker_i)
+    val b = bt.item@attacker_i
     pin dmgtbl = carray(BATTLE_ITEM_MAX)    ;; uint32_t[]
     val ndiv = if ptype == 0 => 2 => 1
     val rbase = if ptype == 0 => 5 => 10
     loop i in (0, bt.items_num) {
-        val bd = bt.item@(i)
+        val bd = bt.item@i
         if (bd.stasisby == 0) && (util_math_dist_maxabs(b.sx, b.sy, bd.sx, bd.sy) == 1) {
             val v = rnd_1_n((b.num // ndiv) + rbase, bt.g)
-            set dmgtbl@(i) = game_battle_pulsar_get_dmg(bt, i, v)
+            set dmgtbl@i = game_battle_pulsar_get_dmg(bt, i, v)
         }
     }
     if !bt.autoresolve {
@@ -858,8 +858,8 @@ func game_battle_pulsar (bt, attacker_i, ptype) {
 ;; C leaves it as the caller set it).
 func game_battle_special (bt, attacker_i, target_i, dist0) {
     var dist = dist0
-    val b = bt.item@(attacker_i)
-    val bd = bt.item@(target_i)
+    val b = bt.item@attacker_i
+    val bd = bt.item@target_i
     var belowtarget_out = 0
     var flag_use_stasis = true
     if b.cloak != 0 {
@@ -871,10 +871,10 @@ func game_battle_special (bt, attacker_i, target_i, dist0) {
     ;; 5599e
     if !bt.s@(b.side).flag_human {
         var n = 0
-        val num = bt.s@(SIDE_L).items   ;; AI is always on SIDE_R
+        val num = bt.s@SIDE_L.items   ;; AI is always on SIDE_R
         set flag_use_stasis = false
         loop i in (1, num) {
-            if bt.item@(i).stasisby > 0 {
+            if bt.item@i.stasisby > 0 {
                 set n = n + 1
             }
         }
@@ -885,7 +885,7 @@ func game_battle_special (bt, attacker_i, target_i, dist0) {
     ;; 559f5
     if (b.stasis == 1) && (dist == 1) && (target_i != 0) && flag_use_stasis && (bd.cloak != 1) && (bt.special_button == 1) {
         set b.stasis = 3
-        if (bd.side == SIDE_L) || (bt.s@(SIDE_R).race != RACE_NUM) {
+        if (bd.side == SIDE_L) || (bt.s@SIDE_R.race != RACE_NUM) {
             set bt.special_button = 0
             if !bt.autoresolve {
                 ui_sound_play_sfx(0x15)
@@ -893,7 +893,7 @@ func game_battle_special (bt, attacker_i, target_i, dist0) {
             }
             ;; FIXME BUG? shooting target with stasis removes missiles coming for it?
             loop i in bt.num_missile {
-                val m = bt.missile@(i)
+                val m = bt.missile@i
                 if m.target == target_i {
                     set m.target = MISSILE_TARGET_NONE
                 }
@@ -909,7 +909,7 @@ func game_battle_special (bt, attacker_i, target_i, dist0) {
     if ((b.stream == 1) || (b.stream == 2)) && (dist <= 2) {
         var damage = 0  ;; uint32_t
         var v   ;; uint32_t
-        if (bd.side == SIDE_L) || (bt.s@(SIDE_R).race != RACE_NUM) {
+        if (bd.side == SIDE_L) || (bt.s@SIDE_R.race != RACE_NUM) {
             match b.stream {
                 1 => {
                     set v = (b.num // 2) + 20
@@ -986,7 +986,7 @@ func game_battle_special (bt, attacker_i, target_i, dist0) {
         var belowtarget = 0
         loop {
             while n > -1    ;; FIXME nothing is done on n == 0 loop
-            if (bt.item@(n).num <= 0) && (n != 0) {
+            if (bt.item@n.num <= 0) && (n != 0) {
                 game_battle_item_destroy(bt, n)
                 if target_i > n {
                     set belowtarget = belowtarget + 1
@@ -1008,7 +1008,7 @@ func game_battle_special (bt, attacker_i, target_i, dist0) {
         if (bd.unman >= bd.man) || (dist > 3) || (target_i == 0) {
             set t = -1
             loop i in (1, bt.items_num) {
-                val bi = bt.item@(i)
+                val bi = bt.item@i
                 if ((b.side + bi.side) == 1) && (util_math_dist_maxabs(b.sx, b.sy, bi.sx, bi.sy) <= 3) && (bi.unman < bi.man) {
                     set t = i
                 }
@@ -1018,8 +1018,8 @@ func game_battle_special (bt, attacker_i, target_i, dist0) {
             set t = target_i
         }
         if t > 0 {
-            val bi = bt.item@(t)
-            if (bi.side == SIDE_L) || (bt.s@(SIDE_R).race != RACE_NUM) {
+            val bi = bt.item@t
+            if (bi.side == SIDE_L) || (bt.s@SIDE_R.race != RACE_NUM) {
                 if !bt.autoresolve {
                     ui_sound_play_sfx(0x09)
                     ui_battle_draw_bomb_attack(bt, attacker_i, t, UI_BATTLE_BOMB_WARPDIS)
@@ -1045,7 +1045,7 @@ func game_battle_special (bt, attacker_i, target_i, dist0) {
     }
     ;; 563d5
     if (b.blackhole == 1) && (dist <= 1) {
-        if (bd.side == SIDE_L) || (bt.s@(SIDE_R).race != RACE_NUM) {
+        if (bd.side == SIDE_L) || (bt.s@SIDE_R.race != RACE_NUM) {
             if !bt.autoresolve {
                 ui_sound_play_sfx(0x1d)
                 ui_battle_draw_blackhole(bt, attacker_i, target_i)
@@ -1076,7 +1076,7 @@ func game_battle_special (bt, attacker_i, target_i, dist0) {
     }
     ;; 56762
     if (b.technull == 1) && (dist <= 4) {
-        if (bd.side == SIDE_L) || (bt.s@(SIDE_R).race != RACE_NUM) {
+        if (bd.side == SIDE_L) || (bt.s@SIDE_R.race != RACE_NUM) {
             val r1 = rnd_1_n(3, bt.g)
             var v = bd.complevel - r1 - rnd_1_n(3, bt.g)
             set bd.complevel = i8(v)
@@ -1098,8 +1098,8 @@ func game_battle_special (bt, attacker_i, target_i, dist0) {
 }
 
 func game_battle_repulse_do (bt, target_i, sx, sy, attacker_i) {
-    val b = bt.item@(attacker_i)
-    val bd = bt.item@(target_i)
+    val b = bt.item@attacker_i
+    val bd = bt.item@target_i
     if !bt.autoresolve {
         ui_battle_draw_repulse(bt, attacker_i, target_i, sx, sy)
     }
@@ -1110,11 +1110,11 @@ func game_battle_repulse_do (bt, target_i, sx, sy, attacker_i) {
 }
 
 func game_battle_repulse (bt, attacker_i, target_i) {
-    val b = bt.item@(attacker_i)
-    val bd = bt.item@(target_i)
+    val b = bt.item@attacker_i
+    val bd = bt.item@target_i
     val sx = (bd.sx * 2) - b.sx
     val sy = (bd.sy * 2) - b.sy
-    if (sx >= 0) && (sx < BATTLE_AREA_W) && (sy >= 0) && (sy < BATTLE_AREA_H) && ((bt.area@(sy)@(sx) == 0) || (bt.area@(sy)@(sx) == 1) || (bt.area@(sy)@(sx) == (target_i + 10))) {
+    if (sx >= 0) && (sx < BATTLE_AREA_W) && (sy >= 0) && (sy < BATTLE_AREA_H) && ((bt.area@sy@sx == 0) || (bt.area@sy@sx == 1) || (bt.area@sy@sx == (target_i + 10))) {
         game_battle_repulse_do(bt, target_i, sx, sy, attacker_i)
     } else {
         loop xo in (-1, 1) {
@@ -1127,7 +1127,7 @@ func game_battle_repulse (bt, attacker_i, target_i) {
                 if (y < 0) || (y >= BATTLE_AREA_H) {
                     skip
                 }
-                val a = bt.area@(y)@(x)
+                val a = bt.area@y@x
                 if ((a == 1) || (a == 0) || (a == (target_i + 10))) && (util_math_dist_maxabs(x, y, b.sx, b.sy) == 2) {
                     game_battle_repulse_do(bt, target_i, x, y, attacker_i)
                     return nil
@@ -1138,11 +1138,11 @@ func game_battle_repulse (bt, attacker_i, target_i) {
 }
 
 func game_battle_move_retaliate (bt, itemi) {
-    val b = bt.item@(itemi)
+    val b = bt.item@itemi
     var num_repulsed = 0    ;; uint8_t
     var destroyed = false
     loop i in (1, bt.items_num) {
-        val b2 = bt.item@(i)
+        val b2 = bt.item@i
         if b2.repulsor > 1 {
             set b2.repulsor = 1
         }
@@ -1150,7 +1150,7 @@ func game_battle_move_retaliate (bt, itemi) {
     var i = 1
     loop {
         while i <= bt.items_num
-        val b2 = bt.item@(i)
+        val b2 = bt.item@i
         if (b.side + b2.side) == 1 {
             if (b2.stasisby == 0) && (b2.cloak != 1) {
                 if b2.can_retaliate {
@@ -1175,7 +1175,7 @@ func game_battle_move_retaliate (bt, itemi) {
 
 func game_battle_with_human_do_turn_ai (bt) {
     val itemi = bt.cur_item
-    val b = bt.item@(itemi)
+    val b = bt.item@itemi
     if !bt.autoresolve {
         ui_battle_ai_pre(bt)
     }
@@ -1204,8 +1204,8 @@ func game_battle_with_human_do_turn_ai (bt) {
     ;; 5a96e
     if (!bt.autoresolve) && ui_battle_ai_post(bt) {
         loop i in (SIDE_L, SIDE_R) {
-            if bt.s@(i).flag_human {
-                set bt.s@(i).flag_auto = 0
+            if bt.s@i.flag_human {
+                set bt.s@i.flag_auto = 0
             }
         }
     }
@@ -1219,22 +1219,22 @@ func game_battle_with_human_do_turn_ai (bt) {
 
 ;; Both sides on auto (`bt->s[0].flag_auto && bt->s[1].flag_auto`).
 func bt_quick (bt) {
-    (bt.s@(0).flag_auto != 0) && (bt.s@(1).flag_auto != 0)
+    (bt.s@0.flag_auto != 0) && (bt.s@1.flag_auto != 0)
 }
 
 func game_battle_with_human_do_sub3 (bt) {
     var vc = 0
     var flag_round_done
     loop i in (0, bt.items_num) {
-        val b = bt.item@(i)
+        val b = bt.item@i
         set b.actman = i8(b.man - b.unman)
         set b.can_retaliate = false
         loop j in WEAPON_SLOT_NUM {
-            val n = tbl_shiptech_weap@(b.wpn@(j).t).numfire
-            var m = b.wpn@(j).numfire
+            val n = tbl_shiptech_weap@(b.wpn@j.t).numfire
+            var m = b.wpn@j.numfire
             set m = m + n
             set m = SETMIN(m, n)
-            set b.wpn@(j).numfire = i8(m)
+            set b.wpn@j.numfire = i8(m)
         }
     }
     set bt.num_turn = u16(bt.num_turn + 1)
@@ -1246,7 +1246,7 @@ func game_battle_with_human_do_sub3 (bt) {
         while (bt.priority@(bt.prio_i) >= 0) && (!flag_round_done)
         var itemi = bt.priority@(bt.prio_i)
         set bt.cur_item = itemi
-        var b = bt.item@(itemi)
+        var b = bt.item@itemi
         if itemi == 0 {
             set b.retreat = 0
             ;; with no planet in the battle (SIDE_NONE) C reads past s[], a byte
@@ -1277,7 +1277,7 @@ func game_battle_with_human_do_sub3 (bt) {
                     var flag_no_missiles = true     ;; BUG? uninitialized in MOO1 if b->missile == -1
                     if (b.missile == 1) || (b.missile == 0) {
                         loop i in WEAPON_SLOT_NUM {
-                            if (b.wpn@(i).numshots > 0) && (!tbl_shiptech_weap@(b.wpn@(i).t).is_bomb) {
+                            if (b.wpn@i.numshots > 0) && (!tbl_shiptech_weap@(b.wpn@i.t).is_bomb) {
                                 set flag_no_missiles = false
                             }
                         }
@@ -1320,7 +1320,7 @@ func game_battle_with_human_do_sub3 (bt) {
                         set flag_turn_done = true
                         set b.selected = 0
                         set b.can_retaliate = true  ;; XXX redundant, set by game_battle_reset_specials
-                        set bt.priority@(vc) = itemi
+                        set bt.priority@vc = itemi
                         if vc != bt.prio_i {
                             set bt.priority@(bt.prio_i) = -1
                         }
@@ -1343,9 +1343,9 @@ func game_battle_with_human_do_sub3 (bt) {
                         if itemi == 0 {
                             set bt.bases_using_mirv = !bt.bases_using_mirv
                             set bt.s@(b.side).flag_base_missile = !bt.s@(b.side).flag_base_missile
-                            val t = bt.item@(0).wpn@(0).t
-                            set bt.item@(0).wpn@(0).t = bt.item@(0).wpn@(1).t
-                            set bt.item@(0).wpn@(1).t = t
+                            val t = bt.item@0.wpn@0.t
+                            set bt.item@0.wpn@0.t = bt.item@0.wpn@1.t
+                            set bt.item@0.wpn@1.t = t
                         } else {
                             set b.missile = cint(b.missile == 0)
                         }
@@ -1357,7 +1357,7 @@ func game_battle_with_human_do_sub3 (bt) {
                     ;; 4ef45
                     if act == UI_BATTLE_ACT_SCAN {
                         if bt.s@(b.side ^ 1).items == 0 {
-                            if (bt.item@(0).side + b.side) == 1 {
+                            if (bt.item@0.side + b.side) == 1 {
                                 ui_battle_draw_planetinfo(bt, b.side == SIDE_R)
                             }
                         } else {
@@ -1375,7 +1375,7 @@ func game_battle_with_human_do_sub3 (bt) {
                         val sx = BATTLE_XY_GET_X(act)
                         val sy = BATTLE_XY_GET_Y(act)
                         if sx < BATTLE_AREA_W {
-                            val sa = bt.area@(sy)@(sx)
+                            val sa = bt.area@sy@sx
                             ifs {
                                 sa == 1 => game_battle_item_move(bt, itemi, sx, sy)
                                 sa == 10 => ui_battle_draw_planetinfo(bt, b.side != 0)
@@ -1387,7 +1387,7 @@ func game_battle_with_human_do_sub3 (bt) {
                     }
                     ;; 4f0b6
                     set itemi = bt.cur_item
-                    set b = bt.item@(itemi)
+                    set b = bt.item@itemi
                     if !bt.flag_cur_item_destroyed {
                         game_battle_area_setup(bt)
                         if bt.turn_done || (bt.has_attacked && (b.maxrange == 0) && (b.missile != 0)) {
@@ -1415,11 +1415,11 @@ func game_battle_with_human_do_sub3 (bt) {
             }
         }
         ;; 4f189
-        set b = bt.item@(0)     ;; planet
-        if ((b.side != SIDE_R) || (b.num <= 0)) && (bt.s@(SIDE_R).items == 0) {
+        set b = bt.item@0     ;; planet
+        if ((b.side != SIDE_R) || (b.num <= 0)) && (bt.s@SIDE_R.items == 0) {
             set flag_round_done = true
         }
-        if ((b.side != SIDE_L) || (b.num <= 0)) && (bt.s@(SIDE_L).items == 0) {
+        if ((b.side != SIDE_L) || (b.num <= 0)) && (bt.s@SIDE_L.items == 0) {
             set flag_round_done = true
         }
     }
@@ -1433,24 +1433,24 @@ val BATTLE_TURN_WIN_L = 3       ;; 10
 val BATTLE_TURN_WIN_R = 4       ;; 11
 
 func game_battle_with_human_do_sub2 (bt) {
-    val b = bt.item@(0)     ;; planet
-    pin items = [ bt.s@(SIDE_L).items, bt.s@(SIDE_R).items ]
+    val b = bt.item@0     ;; planet
+    pin items = [ bt.s@SIDE_L.items, bt.s@SIDE_R.items ]
     if b.num > 0 {
         set items@(b.side) = items@(b.side) + 1
     }
-    if items@(SIDE_L) == 0 {
+    if items@SIDE_L == 0 {
         return BATTLE_TURN_WIN_R
     }
-    if items@(SIDE_R) == 0 {
+    if items@SIDE_R == 0 {
         return BATTLE_TURN_WIN_L
     }
     if bt.num_turn > game_num.bt_turn_max {
         return BATTLE_TURN_TIMEOUT
     }
-    if bt.s@(SIDE_R).race == RACE_NUM {     ;; monster
+    if bt.s@SIDE_R.race == RACE_NUM {     ;; monster
         return BATTLE_TURN_CONTINUE
     }
-    if bt.s@(SIDE_R).flag_auto == 0 {
+    if bt.s@SIDE_R.flag_auto == 0 {
         return BATTLE_TURN_CONTINUE
     }
     if game_ai.battle_ai_retreat(bt) {
@@ -1465,18 +1465,18 @@ func game_battle_with_human_do (bt) {
         while winner == SIDE_NONE
         match game_battle_with_human_do_sub2(bt) {
             BATTLE_TURN_RETREAT => {
-                loop i in (bt.s@(SIDE_L).items + 1, bt.items_num) {
-                    val b = bt.item@(i)
+                loop i in (bt.s@SIDE_L.items + 1, bt.items_num) {
+                    val b = bt.item@i
                     set b.retreat = u8(b.retreat + 1)
                 }
             }
             BATTLE_TURN_WIN_L => { set winner = SIDE_L }
             BATTLE_TURN_WIN_R => { set winner = SIDE_R }
             BATTLE_TURN_TIMEOUT => {
-                if bt.item@(0).side == SIDE_NONE {
+                if bt.item@0.side == SIDE_NONE {
                     set winner = SIDE_R
                 } else {
-                    set winner = bt.item@(0).side
+                    set winner = bt.item@0.side
                 }
             }
             else => nil
@@ -1487,7 +1487,7 @@ func game_battle_with_human_do (bt) {
     }
     ;; SETMAX(bt->item[0].num, 0);
     loop i in (1, bt.items_num) {
-        val b = bt.item@(i)
+        val b = bt.item@i
         set bt.s@(b.side).tbl_ships@(b.shiptbli) = b.num
     }
     winner
@@ -1498,7 +1498,7 @@ func game_battle_with_human_do (bt) {
 func game_battle_area_check_line_ok (bt, tblx, tbly, len) {
     var r = 1
     loop i in len {
-        val v = battle_area_get(bt, tbly@(i), tblx@(i))
+        val v = battle_area_get(bt, tbly@i, tblx@i)
         if v == -100 {
             set r = 0
         }
@@ -1511,18 +1511,18 @@ func game_battle_area_check_line_ok (bt, tblx, tbly, len) {
 
 func game_battle_attack (bt, attacker_i, target_i0, retaliate) {
     var target_i = target_i0
-    val b = bt.item@(attacker_i)
-    var bd = bt.item@(target_i)
+    val b = bt.item@attacker_i
+    var bd = bt.item@target_i
     var num_weap
     var numkill = 0
     var planetdamage = 0    ;; uint32_t
     var totalhp     ;; uint32_t
     var destroyed = false
     if attacker_i == 0 {
-        if (bt.s@(b.side).flag_auto == 0) && (b.wpn@(1).t != WEAPON_NONE) && (bt.s@(b.side).flag_base_missile == (tbl_shiptech_weap@(b.wpn@(0).t).nummiss > 1)) {
-            val t = b.wpn@(1).t
-            set b.wpn@(1).t = b.wpn@(0).t
-            set b.wpn@(0).t = t
+        if (bt.s@(b.side).flag_auto == 0) && (b.wpn@1.t != WEAPON_NONE) && (bt.s@(b.side).flag_base_missile == (tbl_shiptech_weap@(b.wpn@0.t).nummiss > 1)) {
+            val t = b.wpn@1.t
+            set b.wpn@1.t = b.wpn@0.t
+            set b.wpn@0.t = t
         }
         set num_weap = 1
     } else {
@@ -1566,7 +1566,7 @@ func game_battle_attack (bt, attacker_i, target_i0, retaliate) {
         if killedbelowtarget > 0 {
             set bt.flag_cur_item_destroyed = false
             set target_i = target_i - killedbelowtarget
-            set bd = bt.item@(target_i)
+            set bd = bt.item@target_i
             ;; FIXME BUG? what about attacker_i ?
         }
         if flag_done1 {
@@ -1576,8 +1576,8 @@ func game_battle_attack (bt, attacker_i, target_i0, retaliate) {
     ;; 573bf
     loop i in num_weap {
         var damage2 = 0     ;; uint32_t
-        if (b.wpn@(i).n > 0) && (b.wpn@(i).numfire > 0) && (b.wpn@(i).numshots != 0) {
-            val w = tbl_shiptech_weap@(b.wpn@(i).t)
+        if (b.wpn@i.n > 0) && (b.wpn@i.numfire > 0) && (b.wpn@i.numshots != 0) {
+            val w = tbl_shiptech_weap@(b.wpn@i.t)
             val damagerange = w.damagemax - w.damagemin
             var range = if attacker_i == 0 => 40 => 0
             if (!w.is_bomb) && (damagerange != 0) {
@@ -1602,7 +1602,7 @@ func game_battle_attack (bt, attacker_i, target_i0, retaliate) {
                     if w.is_bomb {
                         if w.is_bio {
                             var dmgsum = 0
-                            loop in b.wpn@(i).n * b.num {
+                            loop in b.wpn@i.n * b.num {
                                 var dmg = rnd_0_nm1(w.damagemax + 1, bt.g) - bt.antidote
                                 set dmg = SETMAX(dmg, 0)
                                 set dmgsum = dmgsum + dmg
@@ -1624,7 +1624,7 @@ func game_battle_attack (bt, attacker_i, target_i0, retaliate) {
                         set damagediv = 2
                     }
                     var damagemul2 = 1  ;; uint32_t
-                    var damagemul1 = u32(b.num * b.wpn@(i).n)   ;; uint32_t
+                    var damagemul1 = u32(b.num * b.wpn@i.n)   ;; uint32_t
                     loop {
                         while damagemul1 > 1000
                         set damagemul1 = damagemul1 // 2
@@ -1632,17 +1632,17 @@ func game_battle_attack (bt, attacker_i, target_i0, retaliate) {
                     }
                     ;; 576d0
                     loop {
-                        while (b.wpn@(i).numfire > 0) && ((bd.num > 0) || (target_i == 0))
+                        while (b.wpn@i.numfire > 0) && ((bd.num > 0) || (target_i == 0))
                         if (!w.is_bomb) && (!bt.autoresolve) {
                             ui_battle_draw_beam_attack(bt, attacker_i, target_i, i)
                         }
                         ;; 576f1
                         if w.misstype >= 1 {
-                            set b.wpn@(i).numfire = i8(b.wpn@(i).numfire - 1)
+                            set b.wpn@i.numfire = i8(b.wpn@i.numfire - 1)
                         }
-                        set b.wpn@(i).numfire = i8(b.wpn@(i).numfire - 1)
-                        if b.wpn@(i).numshots > 0 {     ;; BUG always dec'd on MOO1
-                            set b.wpn@(i).numshots = b.wpn@(i).numshots - 1
+                        set b.wpn@i.numfire = i8(b.wpn@i.numfire - 1)
+                        if b.wpn@i.numshots > 0 {     ;; BUG always dec'd on MOO1
+                            set b.wpn@i.numshots = b.wpn@i.numshots - 1
                         }
                         var miss_chance = if w.is_bomb => miss_chance_missile => miss_chance_beam
                         if game_num.bt_no_tohit_acc {
@@ -1710,22 +1710,22 @@ func game_battle_attack (bt, attacker_i, target_i0, retaliate) {
                             ui_sound_play_sfx(w.sound)
                         }
                         if w.misstype >= 1 {
-                            set b.wpn@(i).numfire = i8(b.wpn@(i).numfire - 1)
+                            set b.wpn@i.numfire = i8(b.wpn@i.numfire - 1)
                         }
                         if attacker_i == 0 {    ;; planet
-                            set b.wpn@(1).numfire = i8(b.wpn@(1).numfire - 1)
+                            set b.wpn@1.numfire = i8(b.wpn@1.numfire - 1)
                         }
-                        set b.wpn@(i).numfire = i8(b.wpn@(i).numfire - 1)
-                        set b.wpn@(i).numshots = i8(b.wpn@(i).numshots - 1)
+                        set b.wpn@i.numfire = i8(b.wpn@i.numfire - 1)
+                        set b.wpn@i.numshots = i8(b.wpn@i.numshots - 1)
                         var damagemul2 = 1  ;; uint32_t
-                        var damagemul1 = u32(b.num * b.wpn@(i).n)   ;; uint32_t
+                        var damagemul1 = u32(b.num * b.wpn@i.n)   ;; uint32_t
                         loop {
                             while damagemul1 > 1000
                             set damagemul1 = damagemul1 // 2
                             set damagemul2 = damagemul2 * 2
                         }
                         if (damagemul1 > 0) && (!w.is_bomb) {
-                            game_battle_missile_spawn(bt, attacker_i, target_i, damagemul1, b.wpn@(i).t, damagemul2)
+                            game_battle_missile_spawn(bt, attacker_i, target_i, damagemul1, b.wpn@i.t, damagemul2)
                         }
                     }
                 }
@@ -1765,7 +1765,7 @@ func game_battle_attack (bt, attacker_i, target_i0, retaliate) {
 }
 
 func game_battle_item_move (bt, itemi, sx0, sy0) {
-    val b = bt.item@(itemi)
+    val b = bt.item@itemi
     set bt.num_repulsed = 0
     if b.subspace == 1 {
         if ((b.sx != sx0) || (b.sy != sy0)) && (!bt.autoresolve) {
@@ -1776,7 +1776,7 @@ func game_battle_item_move (bt, itemi, sx0, sy0) {
         set b.actman = 0
         set b.subspace = 2
     } else {
-        val flag_quick = (bt.s@(SIDE_L).flag_auto != 0) && (bt.s@(SIDE_R).flag_auto != 0)
+        val flag_quick = (bt.s@SIDE_L.flag_auto != 0) && (bt.s@SIDE_R.flag_auto != 0)
         val stepdiv = if flag_quick => 2 => 8
         pin route = carray(BATTLE_ROUTE_LEN)    ;; uint8_t[]
         var x = b.sx * 32
@@ -1784,9 +1784,9 @@ func game_battle_item_move (bt, itemi, sx0, sy0) {
         game_battle_item_move_find_route(bt, route, itemi, sx0, sy0)
         var i = 0
         loop {
-            while route@(i) != BATTLE_XY_INVALID
-            val sx = BATTLE_XY_GET_X(route@(i))
-            val sy = BATTLE_XY_GET_Y(route@(i))
+            while route@i != BATTLE_XY_INVALID
+            val sx = BATTLE_XY_GET_X(route@i)
+            val sy = BATTLE_XY_GET_Y(route@i)
             if bt.flag_cur_item_destroyed || (bt.num_repulsed != 0) {
                 break
             }
@@ -1809,9 +1809,9 @@ func game_battle_item_move (bt, itemi, sx0, sy0) {
                 }
                 set b.selected = 1
                 loop j in bt.num_missile {
-                    val m = bt.missile@(j)
+                    val m = bt.missile@j
                     if m.target == itemi {
-                        var v = tbl_shiptech_weap@(m.wpnt).dtbl@(0)
+                        var v = tbl_shiptech_weap@(m.wpnt).dtbl@0
                         if (b.man - b.unman) != 0 {
                             set v = v // (b.man - b.unman)
                         }
@@ -1844,8 +1844,8 @@ func game_battle_item_move (bt, itemi, sx0, sy0) {
 
 ;; The `int *x_notsame` of C: given back after the result.
 func game_battle_get_xy_notsame (bt, item1, item2) {
-    val b1 = bt.item@(item1)
-    val b2 = bt.item@(item2)
+    val b1 = bt.item@item1
+    val b2 = bt.item@item2
     var x_ns = 1
     var y_ns = 1
     val dx = b1.sx - b2.sx
@@ -1869,7 +1869,7 @@ func battle_area_corner (bt, b, zx, zy) {
     pin tbly = carray(20)   ;; int[]
     val len = util_math_line_plot(b.sx, b.sy, zx, zy, tblx, tbly)
     if (game_battle_area_check_line_ok(bt, tblx, tbly, len) < 1) && (battle_area_get(bt, zy, zx) == 1) {
-        set bt.area@(zy)@(zx) = 0
+        set bt.area@zy@zx = 0
     }
 }
 
@@ -1882,7 +1882,7 @@ func game_battle_area_setup (bt) {
     set bt.turn_done = true
     loop sy in BATTLE_AREA_H {
         loop sx in BATTLE_AREA_W {
-            set bt.area@(sy)@(sx) = 0
+            set bt.area@sy@sx = 0
         }
     }
     if b.actman > 0 {
@@ -1890,17 +1890,17 @@ func game_battle_area_setup (bt) {
         loop sy in BATTLE_AREA_H {
             loop sx in BATTLE_AREA_W {
                 if (b.subspace == 1) || (b.actman >= util_math_dist_maxabs(b.sx, b.sy, sx, sy)) {
-                    set bt.area@(sy)@(sx) = 1
+                    set bt.area@sy@sx = 1
                 }
             }
         }
     }
     loop i in bt.num_rocks {
-        val r = bt.rock@(i)
+        val r = bt.rock@i
         set bt.area@(r.sy)@(r.sx) = -100
     }
     loop i in (0, bt.items_num) {
-        val b2 = bt.item@(i)
+        val b2 = bt.item@i
         if b2.side != SIDE_NONE {
             var v   ;; int8_t
             if b.side == b2.side {
@@ -1910,18 +1910,18 @@ func game_battle_area_setup (bt) {
                 if i == 0 {
                     set v = -30
                     loop j in num_weap {
-                        val w = tbl_shiptech_weap@(b.wpn@(j).t)
+                        val w = tbl_shiptech_weap@(b.wpn@j.t)
                         val is_missile = (w.damagemax == w.damagemin) && (!w.is_bomb) && (w.misstype == 0)
-                        if (b.actman > 0) || ((w.range >= dist) && (b.wpn@(j).numfire > 0) && (b.wpn@(j).numshots != 0)) {
+                        if (b.actman > 0) || ((w.range >= dist) && (b.wpn@j.numfire > 0) && (b.wpn@j.numshots != 0)) {
                             set bt.turn_done = false
                         }
                         var range
-                        if (b.wpn@(j).numshots == -1) && (w.misstype == 0) {
+                        if (b.wpn@j.numshots == -1) && (w.misstype == 0) {
                             set range = w.range + b.extrarange
                         } else {
                             set range = w.range
                         }
-                        if (range >= dist) && ((b.missile == 1) || (!is_missile)) && (b.wpn@(j).numfire > 0) && (b.wpn@(j).numshots != 0) {
+                        if (range >= dist) && ((b.missile == 1) || (!is_missile)) && (b.wpn@j.numfire > 0) && (b.wpn@j.numshots != 0) {
                             set v = 30
                         }
                     }
@@ -2026,13 +2026,13 @@ func game_battle_with_human (bt) {
     } else {
         set bt.autoresolve = true
         set bt.autoretreat = ar == UI_BATTLE_AUTORESOLVE_RETREAT
-        set bt.s@(SIDE_L).flag_auto = 1
-        set bt.s@(SIDE_R).flag_auto = 1
+        set bt.s@SIDE_L.flag_auto = 1
+        set bt.s@SIDE_R.flag_auto = 1
     }
     val winner = game_battle_with_human_do(bt)
     set p.pop = bt.pop
     set p.factories = i16(bt.fact)
-    set bt.bases = bt.item@(0).num     ;; planet
+    set bt.bases = bt.item@0.num     ;; planet
     game_battle_finish(bt)
     ui_battle_shutdown(bt, (bt.planet_side != SIDE_NONE) && (p.owner == PLAYER_NONE), winner)
     winner == SIDE_R

@@ -450,12 +450,12 @@ pin tbl_monster = [
 ]
 
 func get_best_armor (g, owner) {
-    val e = g.eto@(owner)
-    val srd = g.srd@(owner)
+    val e = g.eto@owner
+    val srd = g.srd@owner
     var best = 0    ;; uint8_t
     ;; (i <= completed: one more than the techs completed, as C does)
-    loop i in (0, e.tech.completed@(TECH_FIELD_CONSTRUCTION)) {
-        match srd.researchcompleted@(TECH_FIELD_CONSTRUCTION)@(i) {
+    loop i in (0, e.tech.completed@TECH_FIELD_CONSTRUCTION) {
+        match srd.researchcompleted@TECH_FIELD_CONSTRUCTION@i {
             TECH_CONS_DURALLOY_ARMOR => { set best = 1 }
             TECH_CONS_ZORTIUM_ARMOR => { set best = 2 }
             TECH_CONS_ANDRIUM_ARMOR => { set best = 3 }
@@ -473,7 +473,7 @@ func get_best_armor (g, owner) {
 func copy_max_special (sd, key) {
     var smax = 0
     loop i in SPECIAL_SLOT_NUM {
-        val v = tbl_shiptech_special@(sd.special@(i))@(key)
+        val v = tbl_shiptech_special@(sd.special@i)@key
         set smax = SETMAX(smax, v)
     }
     smax
@@ -490,12 +490,12 @@ func game_parsed_from_design (sp, sd, num) {
     set sp.armor = sd.armor
     set sp.engine = sd.engine
     loop i in SPECIAL_SLOT_NUM {
-        set sp.special@(i) = sd.special@(i)
+        set sp.special@i = sd.special@i
     }
     set sp.pshield = 0
     loop i in WEAPON_SLOT_NUM {
-        set sp.wpnt@(i) = sd.wpnt@(i)
-        set sp.wpnn@(i) = sd.wpnn@(i)
+        set sp.wpnt@i = sd.wpnt@i
+        set sp.wpnn@i = sd.wpnn@i
     }
     set sp.hp = sd.hp
     set sp.repair = u8(copy_max_special(sd, "repair"))
@@ -514,7 +514,7 @@ func game_parsed_from_design (sp, sd, num) {
     do {
         var m = 0   ;; uint16_t
         loop i in SPECIAL_SLOT_NUM {
-            set m = m | tbl_shiptech_special@(sd.special@(i)).boolmask
+            set m = m | tbl_shiptech_special@(sd.special@i).boolmask
         }
         set sp.sbmask = m
         if (m & (1 << SHIP_SPECIAL_BOOL_SCANNER)) != 0 {
@@ -536,7 +536,7 @@ func game_parsed_from_planet (sp, g, p) {
     set sp.absorb = tbl_shiptech_shield@(e.base_shield).absorb
     set sp.hp = game_num.base_hp@(get_best_armor(g, p.owner))
     set sp.defense = 1
-    set sp.misdefense = u8(game_get_best_jammer(g, p.owner, e.tech.percent@(TECH_FIELD_COMPUTER)) + 1)
+    set sp.misdefense = u8(game_get_best_jammer(g, p.owner, e.tech.percent@TECH_FIELD_COMPUTER) + 1)
     if p.missile_bases > 0 {
         var m = 1 << SHIP_SPECIAL_BOOL_SCANNER  ;; uint16_t
         set sp.num = p.missile_bases
@@ -548,10 +548,10 @@ func game_parsed_from_planet (sp, g, p) {
     set sp.pulsar = e.antidote  ;; HACK
     set sp.look = p.infogfx
     set sp.pshield = p.shield
-    set sp.wpnt@(0) = e.base_weapon
-    set sp.wpnn@(0) = 3
-    set sp.wpnt@(1) = game_get_base_weapon_2(g, p.owner, e.tech.percent@(TECH_FIELD_WEAPON), e.base_weapon)
-    set sp.wpnn@(1) = 3
+    set sp.wpnt@0 = e.base_weapon
+    set sp.wpnn@0 = 3
+    set sp.wpnt@1 = game_get_base_weapon_2(g, p.owner, e.tech.percent@TECH_FIELD_WEAPON, e.base_weapon)
+    set sp.wpnn@1 = 3
     if p.battlebg == 0 {
         set sp.pshield = 0
         set sp.absorb = 0

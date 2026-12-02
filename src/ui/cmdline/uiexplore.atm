@@ -24,10 +24,10 @@ set ui_explore = func (g, pi, planet_i, by_scanner, flag_colony_ship0) {
         val v = ui_input_list(buf, "> ", il_yes_no)
         set flag_colony_ship = v == 1
         if flag_colony_ship {
-            io.write(string.format("%s %i %s %s%s: (%s) ", game_str_la_inyear, g.year + YEAR_BASE, game_str_la_the, game_str_tbl_race@(g.eto@(pi).race), game_str_la_formnew, cstr(g.planet@(planet_i).name)))
+            io.write(string.format("%s %i %s %s%s: (%s) ", game_str_la_inyear, g.year + YEAR_BASE, game_str_la_the, game_str_tbl_race@(g.eto@pi.race), game_str_la_formnew, cstr(g.planet@planet_i.name)))
             val name = ui_input_line_len_trim("> ", PLANET_NAME_LEN)
             if #name > 0 {
-                lib_strcpy(g.planet@(planet_i).name, name, PLANET_NAME_LEN)
+                lib_strcpy(g.planet@planet_i.name, name, PLANET_NAME_LEN)
             }
         }
     } else {

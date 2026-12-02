@@ -13,17 +13,17 @@ include "uiload.atm"
 
 func ui_new_game_choose_race (newopts, pi) {
     pin ng_race_in = [
-        [ value = RACE_HUMAN, key = "1", str = nil, display = game_str_tbl_race@(RACE_HUMAN) ],
-        [ value = RACE_MRRSHAN, key = "2", str = nil, display = game_str_tbl_race@(RACE_MRRSHAN) ],
-        [ value = RACE_SILICOID, key = "3", str = nil, display = game_str_tbl_race@(RACE_SILICOID) ],
-        [ value = RACE_SAKKRA, key = "4", str = nil, display = game_str_tbl_race@(RACE_SAKKRA) ],
-        [ value = RACE_PSILON, key = "5", str = nil, display = game_str_tbl_race@(RACE_PSILON) ],
-        [ value = RACE_ALKARI, key = "6", str = nil, display = game_str_tbl_race@(RACE_ALKARI) ],
-        [ value = RACE_KLACKON, key = "7", str = nil, display = game_str_tbl_race@(RACE_KLACKON) ],
-        [ value = RACE_BULRATHI, key = "8", str = nil, display = game_str_tbl_race@(RACE_BULRATHI) ],
-        [ value = RACE_MEKLAR, key = "9", str = nil, display = game_str_tbl_race@(RACE_MEKLAR) ],
-        [ value = RACE_DARLOK, key = "0", str = nil, display = game_str_tbl_race@(RACE_DARLOK) ],
-        [ value = RACE_RANDOM, key = "R", str = nil, display = game_str_tbl_race@(RACE_RANDOM) ],
+        [ value = RACE_HUMAN, key = "1", str = nil, display = game_str_tbl_race@RACE_HUMAN ],
+        [ value = RACE_MRRSHAN, key = "2", str = nil, display = game_str_tbl_race@RACE_MRRSHAN ],
+        [ value = RACE_SILICOID, key = "3", str = nil, display = game_str_tbl_race@RACE_SILICOID ],
+        [ value = RACE_SAKKRA, key = "4", str = nil, display = game_str_tbl_race@RACE_SAKKRA ],
+        [ value = RACE_PSILON, key = "5", str = nil, display = game_str_tbl_race@RACE_PSILON ],
+        [ value = RACE_ALKARI, key = "6", str = nil, display = game_str_tbl_race@RACE_ALKARI ],
+        [ value = RACE_KLACKON, key = "7", str = nil, display = game_str_tbl_race@RACE_KLACKON ],
+        [ value = RACE_BULRATHI, key = "8", str = nil, display = game_str_tbl_race@RACE_BULRATHI ],
+        [ value = RACE_MEKLAR, key = "9", str = nil, display = game_str_tbl_race@RACE_MEKLAR ],
+        [ value = RACE_DARLOK, key = "0", str = nil, display = game_str_tbl_race@RACE_DARLOK ],
+        [ value = RACE_RANDOM, key = "R", str = nil, display = game_str_tbl_race@RACE_RANDOM ],
         [ value = -1, key = "Q", str = nil, display = "(quit)" ],
         [ value = 0, key = nil, str = nil, display = nil ],
     ]
@@ -31,19 +31,19 @@ func ui_new_game_choose_race (newopts, pi) {
     if v < 0 {
         return -1
     }
-    set newopts.pdata@(pi).race = v
+    set newopts.pdata@pi.race = v
     v
 }
 
 func ui_new_game_choose_banner (newopts, pi) {
     pin ng_banner_in = [
-        [ value = BANNER_BLUE, key = "1", str = nil, display = game_str_tbl_banner@(BANNER_BLUE) ],
-        [ value = BANNER_GREEN, key = "2", str = nil, display = game_str_tbl_banner@(BANNER_GREEN) ],
-        [ value = BANNER_PURPLE, key = "3", str = nil, display = game_str_tbl_banner@(BANNER_PURPLE) ],
-        [ value = BANNER_RED, key = "4", str = nil, display = game_str_tbl_banner@(BANNER_RED) ],
-        [ value = BANNER_WHITE, key = "5", str = nil, display = game_str_tbl_banner@(BANNER_WHITE) ],
-        [ value = BANNER_YELLOW, key = "6", str = nil, display = game_str_tbl_banner@(BANNER_YELLOW) ],
-        [ value = BANNER_RANDOM, key = "7", str = nil, display = game_str_tbl_banner@(BANNER_RANDOM) ],
+        [ value = BANNER_BLUE, key = "1", str = nil, display = game_str_tbl_banner@BANNER_BLUE ],
+        [ value = BANNER_GREEN, key = "2", str = nil, display = game_str_tbl_banner@BANNER_GREEN ],
+        [ value = BANNER_PURPLE, key = "3", str = nil, display = game_str_tbl_banner@BANNER_PURPLE ],
+        [ value = BANNER_RED, key = "4", str = nil, display = game_str_tbl_banner@BANNER_RED ],
+        [ value = BANNER_WHITE, key = "5", str = nil, display = game_str_tbl_banner@BANNER_WHITE ],
+        [ value = BANNER_YELLOW, key = "6", str = nil, display = game_str_tbl_banner@BANNER_YELLOW ],
+        [ value = BANNER_RANDOM, key = "7", str = nil, display = game_str_tbl_banner@BANNER_RANDOM ],
         [ value = -1, key = "Q", str = nil, display = "(quit)" ],
         [ value = 0, key = nil, str = nil, display = nil ],
     ]
@@ -51,7 +51,7 @@ func ui_new_game_choose_banner (newopts, pi) {
     if v < 0 {
         return -1
     }
-    set newopts.pdata@(pi).banner = v
+    set newopts.pdata@pi.banner = v
     v
 }
 
@@ -59,14 +59,14 @@ func ui_new_game_pname (newopts, pi) {
     io.write("Your name\n")
     val p = ui_input_line_len_trim("> ", EMPEROR_NAME_LEN)
     if #p == 0 {
-        val race = newopts.pdata@(pi).race
+        val race = newopts.pdata@pi.race
         if race < RACE_NUM {
-            set newopts.pdata@(pi).playername = game_new_generate_emperor_name(race, EMPEROR_NAME_LEN)
+            set newopts.pdata@pi.playername = game_new_generate_emperor_name(race, EMPEROR_NAME_LEN)
         } else {
-            set newopts.pdata@(pi).playername = ""
+            set newopts.pdata@pi.playername = ""
         }
     } else {
-        set newopts.pdata@(pi).playername = p
+        set newopts.pdata@pi.playername = p
     }
     0
 }
@@ -75,21 +75,21 @@ func ui_new_game_hname (newopts, pi) {
     io.write("Home world\n")
     val p = ui_input_line_len_trim("> ", PLANET_NAME_LEN)
     if #p == 0 {
-        val race = newopts.pdata@(pi).race
+        val race = newopts.pdata@pi.race
         if race < RACE_NUM {
-            set newopts.pdata@(pi).homename = game_str_tbl_home_names@(race)
+            set newopts.pdata@pi.homename = game_str_tbl_home_names@race
         } else {
-            set newopts.pdata@(pi).homename = ""
+            set newopts.pdata@pi.homename = ""
         }
     } else {
-        set newopts.pdata@(pi).homename = p
+        set newopts.pdata@pi.homename = p
     }
     0
 }
 
 func have_human (newopts) {
     loop j in newopts.players {
-        if !newopts.pdata@(j).is_ai {
+        if !newopts.pdata@j.is_ai {
             return true
         }
     }
@@ -98,7 +98,7 @@ func have_human (newopts) {
 
 func ui_new_game_display (newopts) {
     loop i in newopts.players {
-        val d = newopts.pdata@(i)
+        val d = newopts.pdata@i
         io.write(string.format("%s %i: %s, %s", if d.is_ai => game_str_ng_computer => game_str_ng_player, i + 1, game_str_tbl_race@(d.race), game_str_tbl_banner@(d.banner)))
         if #d.playername > 0 {
             io.write(string.format(", Emperor %s", d.playername))
@@ -124,39 +124,39 @@ func cmd_exit (newopts, api, param, num_param, var_) {
 }
 
 func cmd_toggle_computer (newopts, api, param, num_param, var_) {
-    if param@(0).type != INPUT_TOKEN_NUMBER {
+    if param@0.type != INPUT_TOKEN_NUMBER {
         return -1
     }
-    var n = param@(0).data
+    var n = param@0.data
     if (n < 1) || (n > newopts.players) {
         return -1
     }
     set n = n - 1
-    set newopts.pdata@(n).is_ai = !newopts.pdata@(n).is_ai
+    set newopts.pdata@n.is_ai = !newopts.pdata@n.is_ai
     0
 }
 
 func cmd_race (newopts, api, param, num_param, var_) {
-    if param@(0).type != INPUT_TOKEN_NUMBER {
+    if param@0.type != INPUT_TOKEN_NUMBER {
         return -1
     }
-    var n = param@(0).data
+    var n = param@0.data
     if (n < 1) || (n > newopts.players) {
         return -1
     }
     set n = n - 1
-    val old_race = newopts.pdata@(n).race
+    val old_race = newopts.pdata@n.race
     if ui_new_game_choose_race(newopts, n) < 0 {
         return -1
     }
-    val new_race = newopts.pdata@(n).race
+    val new_race = newopts.pdata@n.race
     if new_race != old_race {
         if new_race < RACE_NUM {
-            set newopts.pdata@(n).playername = game_new_generate_emperor_name(new_race, EMPEROR_NAME_LEN)
-            set newopts.pdata@(n).homename = game_str_tbl_home_names@(new_race)
+            set newopts.pdata@n.playername = game_new_generate_emperor_name(new_race, EMPEROR_NAME_LEN)
+            set newopts.pdata@n.homename = game_str_tbl_home_names@new_race
         } else {
-            set newopts.pdata@(n).playername = ""
-            set newopts.pdata@(n).homename = ""
+            set newopts.pdata@n.playername = ""
+            set newopts.pdata@n.homename = ""
         }
     }
     0
@@ -164,10 +164,10 @@ func cmd_race (newopts, api, param, num_param, var_) {
 
 func cmd_choose (newopts, api, param, num_param, var_) {
     val f = var_
-    if param@(0).type != INPUT_TOKEN_NUMBER {
+    if param@0.type != INPUT_TOKEN_NUMBER {
         return -1
     }
-    var n = param@(0).data
+    var n = param@0.data
     if (n < 1) || (n > newopts.players) {
         return -1
     }
@@ -192,14 +192,14 @@ func cmd_ai (newopts, api, param, num_param, var_) {
     var num = 0
     loop {
         while num < GAME_AI_NUM
-        set rl_in@(num).value = num
-        set rl_in@(num).display = game_ais@(num).name
+        set rl_in@num.value = num
+        set rl_in@num.display = game_ais@num.name
         set num = num + 1
     }
-    set rl_in@(num).value = 0
-    set rl_in@(num).key = nil
-    set rl_in@(num).str = nil
-    set rl_in@(num).display = nil
+    set rl_in@num.value = 0
+    set rl_in@num.key = nil
+    set rl_in@num.str = nil
+    set rl_in@num.display = nil
     set newopts.ai_id = ui_input_list(game_str_ng_ai, "> ", rl_in)
     0
 }
@@ -218,15 +218,15 @@ pin cmds_newgame = [
     input_cmd_s(nil, nil, nil, 0, 0, 0, nil, 0),
 ]
 pin cmdsptr_newgame = [ cmds_newgame, nil ]
-set cmds_newgame@(0).var_ = cmdsptr_newgame
+set cmds_newgame@0.var_ = cmdsptr_newgame
 
 func ui_new_game_extra (newopts) {
     ui_new_game_display(newopts)
     loop {
         val input = ui_input_line("> ")
         if (ui_input_tokenize(input, cmdsptr_newgame) == 0) && (ui_data.input.num > 0) {
-            if ui_data.input.tok@(0).type == INPUT_TOKEN_COMMAND {
-                val cmd = ui_data.input.tok@(0).data
+            if ui_data.input.tok@0.type == INPUT_TOKEN_COMMAND {
+                val cmd = ui_data.input.tok@0.data
                 val v = cmd.handle(newopts, 0, ui_input_params(), ui_data.input.num - 1, cmd.var_)
                 if cmd.handle == cmd_exit {
                     if v == 1 {     ;; cancel
@@ -246,28 +246,28 @@ func ui_new_game_extra (newopts) {
 
 func ui_new_game (newopts) {
     pin ng_galaxy_in = [
-        [ value = 0, key = "1", str = nil, display = game_str_tbl_gsize@(0) ],
-        [ value = 1, key = "2", str = nil, display = game_str_tbl_gsize@(1) ],
-        [ value = 2, key = "3", str = nil, display = game_str_tbl_gsize@(2) ],
-        [ value = 3, key = "4", str = nil, display = game_str_tbl_gsize@(3) ],
+        [ value = 0, key = "1", str = nil, display = game_str_tbl_gsize@0 ],
+        [ value = 1, key = "2", str = nil, display = game_str_tbl_gsize@1 ],
+        [ value = 2, key = "3", str = nil, display = game_str_tbl_gsize@2 ],
+        [ value = 3, key = "4", str = nil, display = game_str_tbl_gsize@3 ],
         [ value = -1, key = "Q", str = nil, display = "(quit)" ],
         [ value = 0, key = nil, str = nil, display = nil ],
     ]
     pin ng_diffic_in = [
-        [ value = 0, key = "1", str = nil, display = game_str_tbl_diffic@(0) ],
-        [ value = 1, key = "2", str = nil, display = game_str_tbl_diffic@(1) ],
-        [ value = 2, key = "3", str = nil, display = game_str_tbl_diffic@(2) ],
-        [ value = 3, key = "4", str = nil, display = game_str_tbl_diffic@(3) ],
-        [ value = 4, key = "5", str = nil, display = game_str_tbl_diffic@(4) ],
+        [ value = 0, key = "1", str = nil, display = game_str_tbl_diffic@0 ],
+        [ value = 1, key = "2", str = nil, display = game_str_tbl_diffic@1 ],
+        [ value = 2, key = "3", str = nil, display = game_str_tbl_diffic@2 ],
+        [ value = 3, key = "4", str = nil, display = game_str_tbl_diffic@3 ],
+        [ value = 4, key = "5", str = nil, display = game_str_tbl_diffic@4 ],
         [ value = -1, key = "Q", str = nil, display = "(quit)" ],
         [ value = 0, key = nil, str = nil, display = nil ],
     ]
     pin ng_oppon_in = [
-        [ value = 2, key = "1", str = nil, display = game_str_tbl_oppon@(0) ],
-        [ value = 3, key = "2", str = nil, display = game_str_tbl_oppon@(1) ],
-        [ value = 4, key = "3", str = nil, display = game_str_tbl_oppon@(2) ],
-        [ value = 5, key = "4", str = nil, display = game_str_tbl_oppon@(3) ],
-        [ value = 6, key = "5", str = nil, display = game_str_tbl_oppon@(4) ],
+        [ value = 2, key = "1", str = nil, display = game_str_tbl_oppon@0 ],
+        [ value = 3, key = "2", str = nil, display = game_str_tbl_oppon@1 ],
+        [ value = 4, key = "3", str = nil, display = game_str_tbl_oppon@2 ],
+        [ value = 5, key = "4", str = nil, display = game_str_tbl_oppon@3 ],
+        [ value = 6, key = "5", str = nil, display = game_str_tbl_oppon@4 ],
         [ value = -1, key = "Q", str = nil, display = "(quit)" ],
         [ value = 0, key = nil, str = nil, display = nil ],
     ]

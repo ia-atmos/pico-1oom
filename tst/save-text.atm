@@ -81,7 +81,7 @@ func OUTLINEBV (name, v, num) {
 func OUTTBL (name, num, v) {
     OUTADD(string.format("%s[] = { ", name))
     loop i in num {
-        OUTADD(string.format("%i", ci(v@(i))))
+        OUTADD(string.format("%i", ci(v@i)))
         if i != (num - 1) {
             OUTADD(", ")
         }
@@ -97,7 +97,7 @@ func OUTLINETBL (name, num, v) {
 
 func OUTLINETBLNON0 (name, num, v) {
     loop j in num {
-        if v@(j) != 0 {
+        if v@j != 0 {
             OUTLINETBL(name, num, v)
             break
         }
@@ -163,26 +163,26 @@ func savetype_en_text (g, savename) {
         OUTLINETBL("nebula_y", g.nebula_num, g.nebula_y)
         loop i in g.nebula_num {
             text_dump_prefix_add_tbl("nebula_x0", "", i)
-            OUTLINETBL("", 4, g.nebula_x0@(i))
+            OUTLINETBL("", 4, g.nebula_x0@i)
             text_dump_prefix_del()
             text_dump_prefix_add_tbl("nebula_x1", "", i)
-            OUTLINETBL("", 4, g.nebula_x1@(i))
+            OUTLINETBL("", 4, g.nebula_x1@i)
             text_dump_prefix_del()
             text_dump_prefix_add_tbl("nebula_y0", "", i)
-            OUTLINETBL("", 4, g.nebula_y0@(i))
+            OUTLINETBL("", 4, g.nebula_y0@i)
             text_dump_prefix_del()
             text_dump_prefix_add_tbl("nebula_y1", "", i)
-            OUTLINETBL("", 4, g.nebula_y1@(i))
+            OUTLINETBL("", 4, g.nebula_y1@i)
             text_dump_prefix_del()
         }
     }
     loop i in g.players {
         OUTPRE()
-        OUTADD(string.format("emperor_names[%i] = \"%s\"\n", i, cs(g.emperor_names@(i))))
+        OUTADD(string.format("emperor_names[%i] = \"%s\"\n", i, cs(g.emperor_names@i)))
     }
     OUTLINETBL("planet_focus_i", g.players, g.planet_focus_i)
     loop i in g.galaxy_stars {
-        val p = g.planet@(i)
+        val p = g.planet@i
         text_dump_prefix_add_tbl("planet", ".", i)
         OUTLINES("name", p.name)
         OUTLINEI("x", p.x)
@@ -235,27 +235,27 @@ func savetype_en_text (g, savename) {
     }
     loop j in g.players {
         loop i in g.galaxy_stars {
-            val s = g.seen@(j)@(i)
+            val s = g.seen@j@i
             OUTPRE()
             OUTADD(string.format("seen[%i][%i] = { .owner = %i, .pop = %i, .bases = %i, .factories = %i }\n", j, i, s.owner, s.pop, s.bases, s.factories))
         }
     }
     loop i in g.enroute_num {
-        val r = g.enroute@(i)
+        val r = g.enroute@i
         OUTPRE()
         OUTADD("enroute")
         OUTADD(string.format("[%i] = { .owner = %i, .x = %i, .y = %i, .dest = %i, .speed = %i, ", i, r.owner, r.x, r.y, r.dest, r.speed))
         OUTADD(string.format(".ships[] = { %i, %i, %i, %i, %i, %i } }\n", r.ships@0, r.ships@1, r.ships@2, r.ships@3, r.ships@4, r.ships@5))
     }
     loop i in g.transport_num {
-        val r = g.transport@(i)
+        val r = g.transport@i
         OUTPRE()
         OUTADD("transport")
         OUTADD(string.format("[%i] = { .owner = %i, .x = %i, .y = %i, .dest = %i, .speed = %i, ", i, r.owner, r.x, r.y, r.dest, r.speed))
         OUTADD(string.format(".pop = %i }\n", r.pop))
     }
     loop pl in g.players {
-        val e = g.eto@(pl)
+        val e = g.eto@pl
         text_dump_prefix_add_tbl("eto", ".", pl)
         OUTLINEI("race", e.race)
         OUTLINEI("banner", e.banner)
@@ -316,13 +316,13 @@ func savetype_en_text (g, savename) {
         OUTLINEI("shipdesigns_num", e.shipdesigns_num)
         loop i in g.galaxy_stars {
             text_dump_prefix_add_tbl("orbit", ".", i)
-            OUTLINETBLNON0("ships", e.shipdesigns_num, e.orbit@(i).ships)
+            OUTLINETBLNON0("ships", e.shipdesigns_num, e.orbit@i.ships)
             text_dump_prefix_del()
         }
         loop i in g.players {
             if i != pl {
                 text_dump_prefix_add_tbl("spyreportfield", "", i)
-                OUTLINETBL("", TECH_FIELD_NUM, e.spyreportfield@(i))
+                OUTLINETBL("", TECH_FIELD_NUM, e.spyreportfield@i)
                 text_dump_prefix_del()
             }
         }
@@ -332,26 +332,26 @@ func savetype_en_text (g, savename) {
         text_dump_prefix_del()
     }
     loop pl in g.players {
-        val srd = g.srd@(pl)
-        val e = g.eto@(pl)
+        val srd = g.srd@pl
+        val e = g.eto@pl
         text_dump_prefix_add_tbl("srd", ".", pl)
-        loop i in g.eto@(pl).shipdesigns_num {
+        loop i in g.eto@pl.shipdesigns_num {
             text_dump_prefix_add_tbl("design", ".", i)
-            savetype_en_text_sd(srd.design@(i))
+            savetype_en_text_sd(srd.design@i)
             text_dump_prefix_del()
         }
         loop f in TECH_FIELD_NUM {
             text_dump_prefix_add_tbl("researchlist", "", f)
             loop t in TECH_TIER_NUM {
                 text_dump_prefix_add_tbl("", "", t)
-                OUTLINETBL("", 3, srd.researchlist@(f)@(t))
+                OUTLINETBL("", 3, srd.researchlist@f@t)
                 text_dump_prefix_del()
             }
             text_dump_prefix_del()
         }
         loop f in TECH_FIELD_NUM {
             text_dump_prefix_add_tbl("researchcompleted", "", f)
-            OUTLINETBL("", e.tech.completed@(f), srd.researchcompleted@(f))
+            OUTLINETBL("", e.tech.completed@f, srd.researchcompleted@f)
             text_dump_prefix_del()
         }
         OUTLINETBL("year", e.shipdesigns_num, srd.year)
@@ -360,7 +360,7 @@ func savetype_en_text (g, savename) {
     loop pl in g.players {
         if IS_HUMAN(g, pl) {
             text_dump_prefix_add_tbl("current_design", ".", pl)
-            savetype_en_text_sd(g.current_design@(pl))
+            savetype_en_text_sd(g.current_design@pl)
             text_dump_prefix_del()
         }
     }
@@ -402,23 +402,23 @@ func savetype_en_text (g, savename) {
         OUTLINEI("report_stars", ev.report_stars)
         loop pl in g.players {
             text_dump_prefix_add_tbl("new_ships", "", pl)
-            OUTLINETBL("", NUM_SHIPDESIGNS, ev.new_ships@(pl))
+            OUTLINETBL("", NUM_SHIPDESIGNS, ev.new_ships@pl)
             text_dump_prefix_del()
         }
         loop pl in g.players {
             text_dump_prefix_add_tbl("spies_caught", "", pl)
-            OUTLINETBL("", g.players, ev.spies_caught@(pl))
+            OUTLINETBL("", g.players, ev.spies_caught@pl)
             text_dump_prefix_del()
         }
         loop pl in g.players {
             text_dump_prefix_add_tbl("ceasefire", "", pl)
-            OUTLINETBL("", g.players, ev.ceasefire@(pl))
+            OUTLINETBL("", g.players, ev.ceasefire@pl)
             text_dump_prefix_del()
         }
         loop pl in g.players {
             if IS_HUMAN(g, pl) {
                 text_dump_prefix_add_tbl("help_shown", "", pl)
-                OUTLINEBV("", ev.help_shown@(pl), HELP_SHOWN_NUM)
+                OUTLINEBV("", ev.help_shown@pl, HELP_SHOWN_NUM)
                 text_dump_prefix_del()
             }
         }

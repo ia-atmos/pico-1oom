@@ -49,16 +49,16 @@ func sg_de (conv, v, pos) {
 ;; inferred from the bounding boxes.
 func game_save_nebula_match (x, y, x0, y0, x1, y1, nebula_data) {
     loop i in 4 {
-        if x0@(i) != (x + nebula_data@0@(i)) {
+        if x0@i != (x + nebula_data@0@i) {
             return false
         }
-        if y0@(i) != (y + nebula_data@1@(i)) {
+        if y0@i != (y + nebula_data@1@i) {
             return false
         }
-        if x1@(i) != (x + nebula_data@2@(i)) {
+        if x1@i != (x + nebula_data@2@i) {
             return false
         }
-        if y1@(i) != (y + nebula_data@3@(i)) {
+        if y1@i != (y + nebula_data@3@i) {
             return false
         }
     }
@@ -66,14 +66,14 @@ func game_save_nebula_match (x, y, x0, y0, x1, y1, nebula_data) {
 }
 
 func game_save_infer_nebula_type (g, index) {
-    val x  = g.nebula_x@(index)
-    val y  = g.nebula_y@(index)
-    val x0 = g.nebula_x0@(index)
-    val y0 = g.nebula_y0@(index)
-    val x1 = g.nebula_x1@(index)
-    val y1 = g.nebula_y1@(index)
+    val x  = g.nebula_x@index
+    val y  = g.nebula_y@index
+    val x0 = g.nebula_x0@index
+    val y0 = g.nebula_y0@index
+    val x1 = g.nebula_x1@index
+    val y1 = g.nebula_y1@index
     loop t in NEBULA_TYPE_NUM {
-        if game_save_nebula_match(x, y, x0, y0, x1, y1, tbl_nebula_data@(t)) {
+        if game_save_nebula_match(x, y, x0, y0, x1, y1, tbl_nebula_data@t) {
             return t
         }
     }
@@ -248,14 +248,14 @@ func game_save_encode_orbits (buf, pos, o, planets) {
     loop i in planets {
         var any_ships = false
         loop j in NUM_SHIPDESIGNS {
-            if o@(i).ships@(j) != 0 {
+            if o@i.ships@j != 0 {
                 set any_ships = true
                 break
             }
         }
         if any_ships {
             set q = SG_1OOM_EN_U8(buf, q, i)
-            set q = SG_1OOM_EN_TBL_U16(buf, q, o@(i).ships, NUM_SHIPDESIGNS)
+            set q = SG_1OOM_EN_TBL_U16(buf, q, o@i.ships, NUM_SHIPDESIGNS)
         }
     }
     set q = SG_1OOM_EN_U8(buf, q, PLANET_NONE)
@@ -275,7 +275,7 @@ func game_save_decode_orbits (buf, pos, o, planets) {
                 return -1
             }
         }
-        set q = SG_1OOM_DE_TBL_U16(buf, q, o@(i).ships, NUM_SHIPDESIGNS)
+        set q = SG_1OOM_DE_TBL_U16(buf, q, o@i.ships, NUM_SHIPDESIGNS)
     }
     log_error("Save: decode orbit terminator missing\n")
     return -1
@@ -322,17 +322,17 @@ func game_save_encode_eto (buf, pos, e, pnum, planets, version) {
         loop i in pnum {
             var v
             ifs {
-                e.attack_gift_bc@(i) != 0 => {
-                    set v = u16(e.attack_gift_bc@(i))  ;; multiple of 50, always even
+                e.attack_gift_bc@i != 0 => {
+                    set v = u16(e.attack_gift_bc@i)  ;; multiple of 50, always even
                 }
-                e.attack_gift_tech@(i) != 0 => {
-                    set v = u16((e.attack_gift_tech@(i) << 8) | (e.attack_gift_field@(i) << 1) | 1)
+                e.attack_gift_tech@i != 0 => {
+                    set v = u16((e.attack_gift_tech@i << 8) | (e.attack_gift_field@i << 1) | 1)
                 }
                 else => {
                     set v = 0
                 }
             }
-            set tbl@(i) = v
+            set tbl@i = v
         }
         set q = SG_1OOM_EN_TBL_U16(buf, q, tbl, pnum)
         ;; Old bounty_collect.
@@ -342,7 +342,7 @@ func game_save_encode_eto (buf, pos, e, pnum, planets, version) {
         ;; Old code reading this to bounty_collect will get != PLAYER_NONE and
         ;; reset attack_bounty on next turn.
         loop i in pnum {
-            set tbl@(i) = u16((e.attack_bounty@(i) << 8) | e.bounty_collect@(i))
+            set tbl@i = u16((e.attack_bounty@i << 8) | e.bounty_collect@i)
         }
         set q = SG_1OOM_EN_TBL_U16(buf, q, tbl, pnum)
     }
@@ -418,22 +418,22 @@ func game_save_decode_eto (buf, pos, e, pnum, planets, version) {
             ;; New save, demangle the data.
             loop i in pnum {
                 var v
-                set v = bc@(i)
-                set e.attack_bounty@(i) = (v >> 8) & 0xf
-                set e.bounty_collect@(i) = v & 0xf
-                set v = ab@(i)
+                set v = bc@i
+                set e.attack_bounty@i = (v >> 8) & 0xf
+                set e.bounty_collect@i = v & 0xf
+                set v = ab@i
                 if (v & 1) != 0 {
-                    set e.attack_gift_tech@(i) = (v >> 8) & 0xff
-                    set e.attack_gift_field@(i) = (v >> 1) & 0xf
+                    set e.attack_gift_tech@i = (v >> 8) & 0xff
+                    set e.attack_gift_field@i = (v >> 1) & 0xf
                 } else {
-                    set e.attack_gift_bc@(i) = i16(v)
+                    set e.attack_gift_bc@i = i16(v)
                 }
             }
         } else {
             ;; Old save, simply copy the tables.
             loop i in pnum {
-                set e.attack_bounty@(i) = ab@(i)
-                set e.bounty_collect@(i) = bc@(i)
+                set e.attack_bounty@i = ab@i
+                set e.bounty_collect@i = bc@i
             }
         }
     }
@@ -519,10 +519,10 @@ func game_save_decode_sd (buf, pos, sd) {
 func game_save_encode_srd (buf, pos, srd, sdnum, version) {
     var q = pos
     loop i in sdnum {
-        set q = game_save_encode_sd(buf, q, srd.design@(i))
+        set q = game_save_encode_sd(buf, q, srd.design@i)
     }
     loop f in TECH_FIELD_NUM {
-        set q = SG_1OOM_EN_TBL_TBL_U8(buf, q, srd.researchlist@(f), TECH_TIER_NUM, 3)
+        set q = SG_1OOM_EN_TBL_TBL_U8(buf, q, srd.researchlist@f, TECH_TIER_NUM, 3)
     }
     set q = SG_1OOM_EN_TBL_TBL_U8(buf, q, srd.researchcompleted, TECH_FIELD_NUM, TECH_PER_FIELD)
     set q = SG_1OOM_EN_DUMMY(buf, q, NUM_SHIPDESIGNS)
@@ -534,10 +534,10 @@ func game_save_encode_srd (buf, pos, srd, sdnum, version) {
 func game_save_decode_srd (buf, pos, srd, sdnum, version) {
     var q = pos
     loop i in sdnum {
-        set q = game_save_decode_sd(buf, q, srd.design@(i))
+        set q = game_save_decode_sd(buf, q, srd.design@i)
     }
     loop f in TECH_FIELD_NUM {
-        set q = SG_1OOM_DE_TBL_TBL_U8(buf, q, srd.researchlist@(f), TECH_TIER_NUM, 3)
+        set q = SG_1OOM_DE_TBL_TBL_U8(buf, q, srd.researchlist@f, TECH_TIER_NUM, 3)
     }
     set q = SG_1OOM_DE_TBL_TBL_U8(buf, q, srd.researchcompleted, TECH_FIELD_NUM, TECH_PER_FIELD)
     set q = SG_1OOM_DE_DUMMY(buf, q, NUM_SHIPDESIGNS)
@@ -606,7 +606,7 @@ func game_save_encode_evn (buf, pos, ev, pnum, version) {
     set q = SG_1OOM_EN_TBL_TBL_U16(buf, q, ev.spies_caught, pnum, pnum)
     set q = SG_1OOM_EN_TBL_TBL_U16(buf, q, ev.ceasefire, pnum, pnum)
     loop i in pnum {
-        set q = SG_1OOM_EN_BV(buf, q, ev.help_shown@(i), HELP_SHOWN_NUM)
+        set q = SG_1OOM_EN_BV(buf, q, ev.help_shown@i, HELP_SHOWN_NUM)
         set q = SG_1OOM_EN_DUMMY(buf, q, 14)
     }
     set q = SG_1OOM_EN_TBL_U16(buf, q, ev.build_finished_num, pnum)
@@ -654,7 +654,7 @@ func game_save_decode_evn (buf, pos, ev, pnum, version) {
     set q = SG_1OOM_DE_TBL_TBL_U16(buf, q, ev.spies_caught, pnum, pnum)
     set q = SG_1OOM_DE_TBL_TBL_U16(buf, q, ev.ceasefire, pnum, pnum, i16)
     loop i in pnum {
-        set q = SG_1OOM_DE_BV(buf, q, ev.help_shown@(i), HELP_SHOWN_NUM)
+        set q = SG_1OOM_DE_BV(buf, q, ev.help_shown@i, HELP_SHOWN_NUM)
         set q = SG_1OOM_DE_DUMMY(buf, q, 14)
     }
     set q = SG_1OOM_DE_TBL_U16(buf, q, ev.build_finished_num, pnum)
@@ -699,11 +699,11 @@ func game_save_encode (buf, g, version) {
     set q = SG_1OOM_EN_TBL_TBL_U8(buf, q, g.emperor_names, g.players, EMPEROR_NAME_LEN)
     set q = SG_1OOM_EN_TBL_U8(buf, q, g.planet_focus_i, g.players)
     loop i in g.galaxy_stars {
-        set q = game_save_encode_planet(buf, q, g.planet@(i), g.players, version)
+        set q = game_save_encode_planet(buf, q, g.planet@i, g.players, version)
     }
     loop j in g.players {
         loop i in g.galaxy_stars {
-            val s = g.seen@(j)@(i)
+            val s = g.seen@j@i
             set q = SG_1OOM_EN_U8(buf, q, s.owner)
             set q = SG_1OOM_EN_U16(buf, q, s.pop)
             set q = SG_1OOM_EN_U16(buf, q, s.bases)
@@ -711,19 +711,19 @@ func game_save_encode (buf, g, version) {
         }
     }
     loop i in g.enroute_num {
-        set q = game_save_encode_enroute(buf, q, g.enroute@(i))
+        set q = game_save_encode_enroute(buf, q, g.enroute@i)
     }
     loop i in g.transport_num {
-        set q = game_save_encode_transport(buf, q, g.transport@(i))
+        set q = game_save_encode_transport(buf, q, g.transport@i)
     }
     loop i in g.players {
-        set q = game_save_encode_eto(buf, q, g.eto@(i), g.players, g.galaxy_stars, version)
+        set q = game_save_encode_eto(buf, q, g.eto@i, g.players, g.galaxy_stars, version)
     }
     loop i in g.players {
-        set q = game_save_encode_srd(buf, q, g.srd@(i), g.eto@(i).shipdesigns_num, version)
+        set q = game_save_encode_srd(buf, q, g.srd@i, g.eto@i.shipdesigns_num, version)
     }
     loop i in g.players {
-        set q = game_save_encode_sd(buf, q, g.current_design@(i))
+        set q = game_save_encode_sd(buf, q, g.current_design@i)
     }
     set q = game_save_encode_evn(buf, q, g.evn, g.players, version)
     set q = SG_1OOM_EN_U32(buf, q, GAME_SAVE_END)
@@ -739,7 +739,7 @@ func game_save_decode (buf, buflen, g, version) {
     do {
         val ga = g.gaux
         loop k,v in game_s() {
-            set g@(k) = v
+            set g@k = v
         }
         set g.gaux = ga
     }
@@ -798,8 +798,8 @@ func game_save_decode (buf, buflen, g, version) {
     loop i in g.nebula_num {
         ;; nebula_type is uint8_t: -1 becomes 255 there, and the test below
         ;; is never true in C. Kept as C has it.
-        set g.nebula_type@(i) = u8(game_save_infer_nebula_type(g, i))
-        if g.nebula_type@(i) < 0 {
+        set g.nebula_type@i = u8(game_save_infer_nebula_type(g, i))
+        if g.nebula_type@i < 0 {
             log_error("Save: unknown nebula type for nebula %i\n", i)
             return -1
         }
@@ -808,11 +808,11 @@ func game_save_decode (buf, buflen, g, version) {
     set q = SG_1OOM_DE_TBL_TBL_U8(buf, q, g.emperor_names, g.players, EMPEROR_NAME_LEN)
     set q = SG_1OOM_DE_TBL_U8(buf, q, g.planet_focus_i, g.players)
     loop i in g.galaxy_stars {
-        set q = game_save_decode_planet(buf, q, g.planet@(i), g.players, version)
+        set q = game_save_decode_planet(buf, q, g.planet@i, g.players, version)
     }
     loop j in g.players {
         loop i in g.galaxy_stars {
-            val s = g.seen@(j)@(i)
+            val s = g.seen@j@i
             set s.owner, q = SG_1OOM_DE_U8(buf, q)
             set s.pop, q = SG_1OOM_DE_U16(buf, q)
             set s.bases, q = SG_1OOM_DE_U16(buf, q)
@@ -820,22 +820,22 @@ func game_save_decode (buf, buflen, g, version) {
         }
     }
     loop i in g.enroute_num {
-        set q = game_save_decode_enroute(buf, q, g.enroute@(i))
+        set q = game_save_decode_enroute(buf, q, g.enroute@i)
     }
     loop i in g.transport_num {
-        set q = game_save_decode_transport(buf, q, g.transport@(i))
+        set q = game_save_decode_transport(buf, q, g.transport@i)
     }
     loop i in g.players {
-        set q = game_save_decode_eto(buf, q, g.eto@(i), g.players, g.galaxy_stars, version)
+        set q = game_save_decode_eto(buf, q, g.eto@i, g.players, g.galaxy_stars, version)
         if q < 0 {
             return -1
         }
     }
     loop i in g.players {
-        set q = game_save_decode_srd(buf, q, g.srd@(i), g.eto@(i).shipdesigns_num, version)
+        set q = game_save_decode_srd(buf, q, g.srd@i, g.eto@i.shipdesigns_num, version)
     }
     loop i in g.players {
-        set q = game_save_decode_sd(buf, q, g.current_design@(i))
+        set q = game_save_decode_sd(buf, q, g.current_design@i)
     }
     set q = game_save_decode_evn(buf, q, g.evn, g.players, version)
     do {
@@ -883,10 +883,10 @@ func sg_strncpy (buf, pos, s, n) {
 
 func game_save_make_header (buf, savename, version) {
     loop i in GAME_SAVE_HDR_SIZE {
-        set buf@(i) = 0
+        set buf@i = 0
     }
     loop i in 8 {
-        set buf@(i) = string.byte(GAME_SAVE_MAGIC, i)
+        set buf@i = string.byte(GAME_SAVE_MAGIC, i)
     }
     SET_LE_32(buf, GAME_SAVE_OFFS_VERSION, version)
     sg_strncpy(buf, GAME_SAVE_OFFS_NAME, savename, SAVE_NAME_LEN)
@@ -904,8 +904,8 @@ func game_save_do_save_do (filename, savename, g, savei, version) {
     pin hdr = []
     game_save_make_header(hdr, savename, version)
     if (savei >= 0) && (savei < (NUM_SAVES + 1)) {
-        set game_save_tbl_have_save@(savei) = false
-        set game_save_tbl_name@(savei)@0 = 0
+        set game_save_tbl_have_save@savei = false
+        set game_save_tbl_name@savei@0 = 0
     }
     if !cfile_write(filename, hdr, savebuf) {
         log_error("Save: failed to save '%s'\n", filename)
@@ -913,9 +913,9 @@ func game_save_do_save_do (filename, savename, g, savei, version) {
         return -1
     }
     if (savei >= 0) && (savei < (NUM_SAVES + 1)) {
-        set game_save_tbl_have_save@(savei) = true
+        set game_save_tbl_have_save@savei = true
         loop i in SAVE_NAME_LEN {
-            set game_save_tbl_name@(savei)@(i) = hdr@(GAME_SAVE_OFFS_NAME + i)
+            set game_save_tbl_name@savei@i = hdr@(GAME_SAVE_OFFS_NAME + i)
         }
     }
     log_message("Save: save '%s' '%s'\n", filename, savename)
@@ -930,8 +930,8 @@ func game_save_open_check_header (filename, i, update_table, savename) {
         set upd = false
     }
     if upd {
-        set game_save_tbl_have_save@(i) = false
-        set game_save_tbl_name@(i)@0 = 0
+        set game_save_tbl_have_save@i = false
+        set game_save_tbl_name@i@0 = 0
     }
     if savename {
         set savename@0 = 0
@@ -941,7 +941,7 @@ func game_save_open_check_header (filename, i, update_table, savename) {
         return nil
     }
     loop k in 8 {
-        if bs@(k) != string.byte(GAME_SAVE_MAGIC, k) {
+        if bs@k != string.byte(GAME_SAVE_MAGIC, k) {
             return nil
         }
     }
@@ -950,21 +950,21 @@ func game_save_open_check_header (filename, i, update_table, savename) {
         return nil
     }
     if upd {
-        set game_save_tbl_have_save@(i) = true
+        set game_save_tbl_have_save@i = true
         loop k in SAVE_NAME_LEN {
-            set game_save_tbl_name@(i)@(k) = bs@(GAME_SAVE_OFFS_NAME + k)
+            set game_save_tbl_name@i@k = bs@(GAME_SAVE_OFFS_NAME + k)
         }
-        set game_save_tbl_name@(i)@(SAVE_NAME_LEN - 1) = 0
+        set game_save_tbl_name@i@(SAVE_NAME_LEN - 1) = 0
     }
     if savename {
         loop k in SAVE_NAME_LEN {
-            set savename@(k) = bs@(GAME_SAVE_OFFS_NAME + k)
+            set savename@k = bs@(GAME_SAVE_OFFS_NAME + k)
         }
         set savename@(SAVE_NAME_LEN - 1) = 0
     }
     val rest = []
     loop k in (GAME_SAVE_HDR_SIZE, #bs - 1) {
-        set rest@+ = bs@(k)
+        set rest@+ = bs@k
     }
     return rest, version
 }

@@ -32,7 +32,7 @@ func util_fname_split (path) {
 func util_trim_whitespace (buf, bufsize) {
     var i = 0
     loop {
-        while (buf@(i) == 32) || (buf@(i) == 9)     ;; ' ' '\t'
+        while (buf@i == 32) || (buf@i == 9)     ;; ' ' '\t'
         set i = i + 1
     }
     if i > 0 {
@@ -40,13 +40,13 @@ func util_trim_whitespace (buf, bufsize) {
     }
     set i = 0
     loop {
-        while (i < bufsize) && (buf@(i) != 0)
+        while (i < bufsize) && (buf@i != 0)
         set i = i + 1
     }
     set i = i - 1
     loop {
-        while (i >= 0) && ((buf@(i) == 32) || (buf@(i) == 9))
-        set buf@(i) = 0
+        while (i >= 0) && ((buf@i == 32) || (buf@i == 9))
+        set buf@i = 0
         set i = i - 1
     }
 }
@@ -59,7 +59,7 @@ func util_table_remove_item_any_order (itemi, tbl, itemnum) {
     if (itemi < 0) || (itemi >= (itemnum - 1)) {
         return nil
     }
-    cstruct_copy(tbl@(itemi), tbl@(itemnum - 1))
+    cstruct_copy(tbl@itemi, tbl@(itemnum - 1))
 }
 
 ;; `util_table_remove_item_keep_order(itemi, tbl, itemsz, itemnum)`: the
@@ -69,7 +69,7 @@ func util_table_remove_item_keep_order (itemi, tbl, itemnum) {
         return nil
     }
     loop i in (itemi, itemnum - 2) {
-        cstruct_copy(tbl@(i), tbl@(i + 1))
+        cstruct_copy(tbl@i, tbl@(i + 1))
     }
 }
 
@@ -78,10 +78,10 @@ func util_table_remove_item_keep_order (itemi, tbl, itemnum) {
 func util_str_tolower (buf, offs, bufsize) {
     var i = offs
     loop {
-        while (i < (offs + bufsize)) && (buf@(i) != 0)
-        val c = buf@(i)
+        while (i < (offs + bufsize)) && (buf@i != 0)
+        val c = buf@i
         if (c >= 65) && (c <= 90) {
-            set buf@(i) = c + 32
+            set buf@i = c + 32
         }
         set i = i + 1
     }
@@ -96,7 +96,7 @@ func util_table_remove_item_keep_order_zero (itemi, tbl, itemnum, zero) {
     }
     if itemi < (itemnum - 1) {
         loop i in (itemi, itemnum - 2) {
-            cstruct_copy(tbl@(i), tbl@(i + 1))
+            cstruct_copy(tbl@i, tbl@(i + 1))
         }
     }
     cstruct_copy(tbl@(itemnum - 1), zero())

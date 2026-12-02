@@ -26,10 +26,10 @@ include "game_tech.atm"
 
 func game_ai_classic_new_game_init (g, player, home) {
     var n = 0
-    val p = g.planet@(home)
-    val e = g.eto@(player)
+    val p = g.planet@home
+    val e = g.eto@player
     loop i in g.galaxy_stars {
-        val q = g.planet@(i)
+        val q = g.planet@i
         if (q.type > (PLANET_TYPE_MINIMAL - 1)) && (util_math_dist_fast(q.x, q.y, p.x, p.y) <= 30) {
             set n = n + 1
         }
@@ -37,30 +37,30 @@ func game_ai_classic_new_game_init (g, player, home) {
     set e.ai_p3_countdown = i8(rnd_1_n(6, g) + 14)
     set e.ai_p2_countdown = i8(rnd_1_n(10, g))
     if n > 1 {
-        set p.slider@(PLANET_SLIDER_SHIP) = 10
-        set p.slider@(PLANET_SLIDER_DEF) = 0
-        set p.slider@(PLANET_SLIDER_IND) = 90
-        set p.slider@(PLANET_SLIDER_ECO) = 0
-        set p.slider@(PLANET_SLIDER_TECH) = 0
-        set e.tech.slider@(TECH_FIELD_COMPUTER) = 20
-        set e.tech.slider@(TECH_FIELD_CONSTRUCTION) = 20
-        set e.tech.slider@(TECH_FIELD_FORCE_FIELD) = 0
-        set e.tech.slider@(TECH_FIELD_PLANETOLOGY) = 40
-        set e.tech.slider@(TECH_FIELD_PROPULSION) = 20
-        set e.tech.slider@(TECH_FIELD_WEAPON) = 0
+        set p.slider@PLANET_SLIDER_SHIP = 10
+        set p.slider@PLANET_SLIDER_DEF = 0
+        set p.slider@PLANET_SLIDER_IND = 90
+        set p.slider@PLANET_SLIDER_ECO = 0
+        set p.slider@PLANET_SLIDER_TECH = 0
+        set e.tech.slider@TECH_FIELD_COMPUTER = 20
+        set e.tech.slider@TECH_FIELD_CONSTRUCTION = 20
+        set e.tech.slider@TECH_FIELD_FORCE_FIELD = 0
+        set e.tech.slider@TECH_FIELD_PLANETOLOGY = 40
+        set e.tech.slider@TECH_FIELD_PROPULSION = 20
+        set e.tech.slider@TECH_FIELD_WEAPON = 0
     } else {
         set e.ai_p3_countdown = i8(rnd_1_n(6, g) + 24)
-        set p.slider@(PLANET_SLIDER_SHIP) = 0
-        set p.slider@(PLANET_SLIDER_DEF) = 0
-        set p.slider@(PLANET_SLIDER_IND) = 60
-        set p.slider@(PLANET_SLIDER_ECO) = 10
-        set p.slider@(PLANET_SLIDER_TECH) = 40
-        set e.tech.slider@(TECH_FIELD_COMPUTER) = 0
-        set e.tech.slider@(TECH_FIELD_CONSTRUCTION) = 0
-        set e.tech.slider@(TECH_FIELD_FORCE_FIELD) = 0
-        set e.tech.slider@(TECH_FIELD_PLANETOLOGY) = 0
-        set e.tech.slider@(TECH_FIELD_PROPULSION) = 100
-        set e.tech.slider@(TECH_FIELD_WEAPON) = 0
+        set p.slider@PLANET_SLIDER_SHIP = 0
+        set p.slider@PLANET_SLIDER_DEF = 0
+        set p.slider@PLANET_SLIDER_IND = 60
+        set p.slider@PLANET_SLIDER_ECO = 10
+        set p.slider@PLANET_SLIDER_TECH = 40
+        set e.tech.slider@TECH_FIELD_COMPUTER = 0
+        set e.tech.slider@TECH_FIELD_CONSTRUCTION = 0
+        set e.tech.slider@TECH_FIELD_FORCE_FIELD = 0
+        set e.tech.slider@TECH_FIELD_PLANETOLOGY = 0
+        set e.tech.slider@TECH_FIELD_PROPULSION = 100
+        set e.tech.slider@TECH_FIELD_WEAPON = 0
     }
     ;; XXX these shipi values are wrong, but fixed by first next turn
     set e.shipi_colony = 1
@@ -73,7 +73,7 @@ func game_ai_classic_new_game_tech (g) {
             skip
         }
         loop field in TECH_FIELD_NUM {
-            val rl = g.srd@(pli).researchlist@(field)@0
+            val rl = g.srd@pli.researchlist@field@0
             var tech
             loop {
                 set tech = rl@(rnd_0_nm1(3, g))
@@ -82,9 +82,9 @@ func game_ai_classic_new_game_tech (g) {
             if game_num.ai_first_tech_cost_fix {
                 game_tech_start_next(g, pli, field, tech)
             } else {
-                val e = g.eto@(pli)
-                set e.tech.project@(field) = tech
-                set e.tech.cost@(field) = u32(tech * tech * 50)
+                val e = g.eto@pli
+                set e.tech.project@field = tech
+                set e.tech.cost@field = u32(tech * tech * 50)
             }
         }
     }
@@ -123,33 +123,33 @@ func game_ai_best_speed (g, player_i) {
 }
 
 func game_ai_classic_turn_p1_send_scout (g, ait, pi) {
-    val e = g.eto@(pi)
+    val e = g.eto@pi
     pin tbl_planet_ignore = BOOLVEC_DECLARE(PLANETS_MAX)
     pin tbl_planet_scout = carray(PLANETS_MAX)  ;; uint8_t[]
     pin tbl_ownorbit = carray(PLANETS_MAX)      ;; shipsum_t[]
     var num_to_scout = 0
     BOOLVEC_CLEAR(tbl_planet_ignore, PLANETS_MAX)
     loop i in g.galaxy_stars {
-        val p = g.planet@(i)
+        val p = g.planet@i
         var ships = 0
         loop pi2 in g.players {
-            if (pi != pi2) && (e.treaty@(pi2) != TREATY_ALLIANCE) {
-                val t = g.eto@(pi2).orbit@(i).ships
-                loop j in g.eto@(pi2).shipdesigns_num {
-                    set ships = ships + t@(j)
+            if (pi != pi2) && (e.treaty@pi2 != TREATY_ALLIANCE) {
+                val t = g.eto@pi2.orbit@i.ships
+                loop j in g.eto@pi2.shipdesigns_num {
+                    set ships = ships + t@j
                 }
             }
         }
         if false
           || BOOLVEC_IS1(p.explored, pi)
-          || (p.within_frange@(pi) == 0)
+          || (p.within_frange@pi == 0)
           || ((g.year < 150) && (g.evn.planet_orion_i == i))  ;; XXX Orion is unconditionally ignored below
           || (ships > 0) {
             BOOLVEC_SET1(tbl_planet_ignore, i)
         }
     }
     loop j in g.enroute_num {
-        val r = g.enroute@(j)
+        val r = g.enroute@j
         if r.owner == pi {
             BOOLVEC_SET1(tbl_planet_ignore, r.dest)
         }
@@ -157,10 +157,10 @@ func game_ai_classic_turn_p1_send_scout (g, ait, pi) {
     set ait.have_colonizable = false
     set ait.need_conquer = rnd_0_nm1(8 - g.difficulty, g) == 0
     loop i in g.galaxy_stars {
-        val p = g.planet@(i)
+        val p = g.planet@i
         if p.owner == PLAYER_NONE {
             if BOOLVEC_IS0(tbl_planet_ignore, i) && (g.evn.planet_orion_i != i) {
-                set tbl_planet_scout@(num_to_scout) = i
+                set tbl_planet_scout@num_to_scout = i
                 set num_to_scout = num_to_scout + 1
             }
             if (p.type >= e.have_colony_for) && ((g.evn.planet_orion_i != i) || (!g.evn.have_guardian)) {
@@ -173,21 +173,21 @@ func game_ai_classic_turn_p1_send_scout (g, ait, pi) {
         set ait.need_conquer = false
     }
     loop i in g.galaxy_stars {
-        val t = e.orbit@(i).ships
+        val t = e.orbit@i.ships
         var ships = 0   ;; MOO1 uses uint16_t
         loop j in e.shipdesigns_num {
-            set ships = ships + t@(j)
+            set ships = ships + t@j
         }
-        set tbl_ownorbit@(i) = ships
+        set tbl_ownorbit@i = ships
     }
     loop i in num_to_scout {
         var mindist = 10000
         var mini = PLANET_NONE
-        val pli = tbl_planet_scout@(i)
-        val p = g.planet@(pli)
+        val pli = tbl_planet_scout@i
+        val p = g.planet@pli
         loop j in g.galaxy_stars {
-            if tbl_ownorbit@(j) > 0 {
-                val p2 = g.planet@(j)
+            if tbl_ownorbit@j > 0 {
+                val p2 = g.planet@j
                 val dist = util_math_dist_fast(p.x, p.y, p2.x, p2.y)
                 if dist < mindist {
                     set mindist = dist
@@ -199,36 +199,36 @@ func game_ai_classic_turn_p1_send_scout (g, ait, pi) {
             if g.enroute_num >= FLEET_ENROUTE_AI_MAX {
                 log_warning("fleet enroute table (size %i/%i) too large for AI fleet (%i)!\n", g.enroute_num, FLEET_ENROUTE_MAX, FLEET_ENROUTE_AI_MAX)
             } else {
-                val t = e.orbit@(mini).ships
-                val hrf = g.srd@(pi).have_reserve_fuel
+                val t = e.orbit@mini.ships
+                val hrf = g.srd@pi.have_reserve_fuel
                 var shipi = -1
                 loop j in e.shipdesigns_num {
-                    if (t@(j) != 0) && ((shipi == -1) || (!hrf@(shipi))) {
+                    if (t@j != 0) && ((shipi == -1) || (!hrf@shipi)) {
                         set shipi = j
                     }
                 }
-                if !((p.within_frange@(pi) == 1) || ((p.within_frange@(pi) == 2) && hrf@(shipi))) {
+                if !((p.within_frange@pi == 1) || ((p.within_frange@pi == 2) && hrf@shipi)) {
                     set shipi = -1
                 }
                 if shipi != -1 {
-                    val p2 = g.planet@(mini)
+                    val p2 = g.planet@mini
                     val r = g.enroute@(g.enroute_num)
                     set g.enroute_num = g.enroute_num + 1
-                    val num_send = (t@(shipi) // 4) + 1
+                    val num_send = (t@shipi // 4) + 1
                     set r.dest = pli
                     set r.owner = pi
                     set r.x = p2.x
                     set r.y = p2.y
-                    set r.speed = g.srd@(pi).design@(shipi).engine + 1
+                    set r.speed = g.srd@pi.design@shipi.engine + 1
                     set r.retreat = false
                     loop k in NUM_SHIPDESIGNS {
-                        set r.ships@(k) = 0
+                        set r.ships@k = 0
                     }
-                    set r.ships@(shipi) = num_send
+                    set r.ships@shipi = num_send
                     BOOLVEC_CLEAR(r.visible, PLAYER_NUM)
                     BOOLVEC_SET1(r.visible, pi)
-                    set t@(shipi) = u16(t@(shipi) - num_send)
-                    set tbl_ownorbit@(mini) = u32(tbl_ownorbit@(mini) - num_send)
+                    set t@shipi = u16(t@shipi - num_send)
+                    set tbl_ownorbit@mini = u32(tbl_ownorbit@mini - num_send)
                 }
             }
         }
@@ -236,11 +236,11 @@ func game_ai_classic_turn_p1_send_scout (g, ait, pi) {
 }
 
 func game_ai_classic_turn_p1_front_find_planet (g, ait, pi, x, y) {
-    val e = g.eto@(pi)
+    val e = g.eto@pi
     var mini = 0
     var mindist = 10000
     loop i in g.galaxy_stars {
-        val p = g.planet@(i)
+        val p = g.planet@i
         if p.owner == pi {
             val dist = util_math_dist_fast(p.x, p.y, x, y)
             if dist < mindist {
@@ -251,13 +251,13 @@ func game_ai_classic_turn_p1_front_find_planet (g, ait, pi, x, y) {
     }
     set mindist = 10000
     loop i in g.galaxy_stars {
-        val p = g.planet@(i)
+        val p = g.planet@i
         if p.owner == pi {
             var defense = if p.missile_bases != 0 => 1 => 0
             var j = 0
             loop {
                 while (j < e.shipdesigns_num) && (defense == 0)
-                set defense = defense + e.orbit@(i).ships@(j)
+                set defense = defense + e.orbit@i.ships@j
                 set j = j + 1
             }
             if defense == 1 {
@@ -273,7 +273,7 @@ func game_ai_classic_turn_p1_front_find_planet (g, ait, pi, x, y) {
 }
 
 func game_ai_classic_turn_p1_front (g, ait, pi) {
-    val e = g.eto@(pi)
+    val e = g.eto@pi
     pin tbl_x = carray(PLAYER_NUM)
     pin tbl_y = carray(PLAYER_NUM)
     val bestspeed = (game_ai_best_speed(g, pi) * 10) + 10
@@ -285,33 +285,33 @@ func game_ai_classic_turn_p1_front (g, ait, pi) {
           && BOOLVEC_IS1(e.contact, pi2)
           && ((g.end == GAME_END_NONE) || BOOLVEC_IS1(g.refuse, pi2)) {
             val nf = ait.num_fronts
-            set ait.tbl_front_relation@(nf) = 0
-            set tbl_x@(nf) = ((ait.tbl_xcenter@(pi2) * 4) + (ait.tbl_xcenter@(pi) * 6)) // 10
-            set tbl_y@(nf) = ((ait.tbl_ycenter@(pi2) * 4) + (ait.tbl_ycenter@(pi) * 6)) // 10
+            set ait.tbl_front_relation@nf = 0
+            set tbl_x@nf = ((ait.tbl_xcenter@pi2 * 4) + (ait.tbl_xcenter@pi * 6)) // 10
+            set tbl_y@nf = ((ait.tbl_ycenter@pi2 * 4) + (ait.tbl_ycenter@pi * 6)) // 10
             var vc = 0
             loop i in nf {
-                if util_math_dist_fast(tbl_x@(i), tbl_y@(i), tbl_x@(nf), tbl_y@(nf)) <= bestspeed {
+                if util_math_dist_fast(tbl_x@i, tbl_y@i, tbl_x@nf, tbl_y@nf) <= bestspeed {
                     set vc = i + 1
                 }
             }
-            var v8 = e.relation1@(pi2)
+            var v8 = e.relation1@pi2
             set v8 = SETMIN(v8, 0)
             if vc == 0 {
-                set ait.tbl_front_relation@(nf) = v8
+                set ait.tbl_front_relation@nf = v8
                 set ait.num_fronts = nf + 1
             }   ;; (else: unused before overwritten below)
         }
     }
     if ait.num_fronts == 0 {
-        set tbl_x@(0) = ait.tbl_xcenter@(pi)
-        set tbl_y@(0) = ait.tbl_ycenter@(pi)
+        set tbl_x@0 = ait.tbl_xcenter@pi
+        set tbl_y@0 = ait.tbl_ycenter@pi
         ;; WASBUG: tbs_front_relation could be used uninitialized when there was no real front.
         ;; In case of no real fronts, initialize the dummy front with a peaceful relation
-        set ait.tbl_front_relation@(0) = 80
+        set ait.tbl_front_relation@0 = 80
         set ait.num_fronts = 1
     }
     loop i in ait.num_fronts {
-        set ait.tbl_front_planet@(i) = game_ai_classic_turn_p1_front_find_planet(g, ait, pi, tbl_x@(i), tbl_y@(i))
+        set ait.tbl_front_planet@i = game_ai_classic_turn_p1_front_find_planet(g, ait, pi, tbl_x@i, tbl_y@i)
     }
     loop k in PLAYER_NUM - 1 {
         var i = 0
@@ -319,15 +319,15 @@ func game_ai_classic_turn_p1_front (g, ait, pi) {
             while i < ait.num_fronts
             var m = -1
             loop j in (i + 1, ait.num_fronts - 1) {
-                if ait.tbl_front_planet@(i) == ait.tbl_front_planet@(j) {
+                if ait.tbl_front_planet@i == ait.tbl_front_planet@j {
                     set m = j
                 }
             }
             if m != -1 {
-                set ait.tbl_front_relation@(i) = ait.tbl_front_relation@(i) + ait.tbl_front_relation@(m)
+                set ait.tbl_front_relation@i = ait.tbl_front_relation@i + ait.tbl_front_relation@m
                 loop j in (m, ait.num_fronts - 2) {
-                    set ait.tbl_front_relation@(j) = ait.tbl_front_relation@(j + 1)
-                    set ait.tbl_front_planet@(j) = ait.tbl_front_planet@(j + 1)
+                    set ait.tbl_front_relation@j = ait.tbl_front_relation@(j + 1)
+                    set ait.tbl_front_planet@j = ait.tbl_front_planet@(j + 1)
                 }
                 set ait.num_fronts = ait.num_fronts - 1
             } else {
@@ -338,16 +338,16 @@ func game_ai_classic_turn_p1_front (g, ait, pi) {
     ;; 7ff9d
     var sum = 0     ;; uint64_t
     loop i in g.galaxy_stars {
-        val p = g.planet@(i)
-        set ait.tbl_force_own@(i) = 0
+        val p = g.planet@i
+        set ait.tbl_force_own@i = 0
         if (p.owner == pi) || (p.owner == PLAYER_NONE) {
             loop j in e.shipdesigns_num {
-                val n = e.orbit@(i).ships@(j)
+                val n = e.orbit@i.ships@j
                 if n != 0 {
-                    val v = u32(ait.tbl_shipthreat@(pi)@(j) * n)   ;; (uint32_t * shipcount_t, in uint64_t)
+                    val v = u32(ait.tbl_shipthreat@pi@j * n)   ;; (uint32_t * shipcount_t, in uint64_t)
                     set sum = sum + v
                     ;; (C: v &= 0xffffffff for classic, WASBUG MOO1 uses 32 bit var)
-                    set ait.tbl_force_own@(i) = ait.tbl_force_own@(i) + v
+                    set ait.tbl_force_own@i = ait.tbl_force_own@i + v
                 }
             }
         }
@@ -357,15 +357,15 @@ func game_ai_classic_turn_p1_front (g, ait, pi) {
     }
     if sum != 0 {
         loop i in ait.num_fronts {
-            set ait.tbl_front_relation@(i) = i32(ait.tbl_front_relation@(i) + ((ait.tbl_force_own@(ait.tbl_front_planet@(i)) * 100) // sum))
+            set ait.tbl_front_relation@i = i32(ait.tbl_front_relation@i + ((ait.tbl_force_own@(ait.tbl_front_planet@i) * 100) // sum))
         }
     }
     set ait.force_own_sum = sum // 25
 }
 
 func game_ai_classic_turn_p1_have_colony_ship (g, ait, pi) {
-    val e = g.eto@(pi)
-    val srd = g.srd@(pi)
+    val e = g.eto@pi
+    val srd = g.srd@pi
     val shipi = e.shipi_colony
     if false
       || (ait.num_fronts == 0)  ;; never true?
@@ -373,7 +373,7 @@ func game_ai_classic_turn_p1_have_colony_ship (g, ait, pi) {
       || (e.total_production_bc == 0) {
         return false
     }
-    var shipn = srd.shipcount@(shipi)   ;; shipcount_t
+    var shipn = srd.shipcount@shipi   ;; shipcount_t
     if (!game_num.ai_4_colony_curse_fix) && (shipn > 3) {
         return false
     }
@@ -396,42 +396,42 @@ func game_ai_classic_turn_p1_have_colony_ship (g, ait, pi) {
     }
     ;; spawn a new colony ship by magic
     set shipn = u16(shipn + 1)
-    set srd.shipcount@(shipi) = shipn
-    set e.orbit@(planeti).ships@(shipi) = u16(e.orbit@(planeti).ships@(shipi) + 1)
+    set srd.shipcount@shipi = shipn
+    set e.orbit@planeti.ships@shipi = u16(e.orbit@planeti.ships@shipi + 1)
     true
 }
 
 func game_turn_fleet_send (g, ait, pi, from, dest) {
-    val e = g.eto@(pi)
+    val e = g.eto@pi
     if from == dest {
         return nil
     }
-    set ait.tbl_force_own@(from) = 0
+    set ait.tbl_force_own@from = 0
     if g.enroute_num == FLEET_ENROUTE_MAX {
         log_warning("fleet enroute table (size %i) full, could not leave orbit!\n", FLEET_ENROUTE_MAX)
         return nil
     }
-    val pf = g.planet@(from)
-    val pt = g.planet@(dest)
+    val pf = g.planet@from
+    val pt = g.planet@dest
     val r = g.enroute@(g.enroute_num)
-    val o = e.orbit@(from)
+    val o = e.orbit@from
     loop i in NUM_SHIPDESIGNS {
-        set r.ships@(i) = 0
+        set r.ships@i = 0
     }
     var speed = 50
     var num_shiptypes = 0
     loop i in e.shipdesigns_num {
-        var n = o.ships@(i)
-        if (pt.within_frange@(pi) == 0) || ((pt.within_frange@(pi) == 2) && (!g.srd@(pi).have_reserve_fuel@(i))) {
+        var n = o.ships@i
+        if (pt.within_frange@pi == 0) || ((pt.within_frange@pi == 2) && (!g.srd@pi.have_reserve_fuel@i)) {
             set n = 0
         }
         if n > 0 {
-            set r.ships@(i) = n
+            set r.ships@i = n
             if g.ai_id == GAME_AI_CLASSICPLUS {
-                set o.ships@(i) = 0
+                set o.ships@i = 0
             }
             set num_shiptypes = num_shiptypes + 1
-            val s = g.srd@(pi).design@(i).engine
+            val s = g.srd@pi.design@i.engine
             set speed = SETMIN(speed, s)
         }
     }
@@ -451,14 +451,14 @@ func game_turn_fleet_send (g, ait, pi, from, dest) {
     var all_sent = true
     if g.ai_id == GAME_AI_CLASSICPLUS {
         loop i in NUM_SHIPDESIGNS {
-            if o.ships@(i) != 0 {
+            if o.ships@i != 0 {
                 set all_sent = false
                 break
             }
         }
     } else {
         loop i in NUM_SHIPDESIGNS {
-            set o.ships@(i) = 0     ;; BUG ships removed even if they were not sent due to range == 2 && !reserve_fuel
+            set o.ships@i = 0     ;; BUG ships removed even if they were not sent due to range == 2 && !reserve_fuel
         }
     }
     if all_sent {
@@ -467,7 +467,7 @@ func game_turn_fleet_send (g, ait, pi, from, dest) {
 }
 
 func game_ai_classic_turn_p1_send_colony_ships (g, ait, pi) {
-    val e = g.eto@(pi)
+    val e = g.eto@pi
     var can_colonize = PLANET_TYPE_MINIMAL
     val range = e.fuel_range * 15
     val si = e.shipi_colony
@@ -476,19 +476,19 @@ func game_ai_classic_turn_p1_send_colony_ships (g, ait, pi) {
     pin tbl_orbit = carray(PLANETS_MAX)     ;; shipcount_t[]
     pin tbl_planet_ignore = BOOLVEC_DECLARE(PLANETS_MAX)
     loop i in g.galaxy_stars {
-        val p = g.planet@(i)
-        BOOLVEC_SET(tbl_planet_ignore, i, (p.owner != PLAYER_NONE) || (p.within_frange@(pi) == 0))
+        val p = g.planet@i
+        BOOLVEC_SET(tbl_planet_ignore, i, (p.owner != PLAYER_NONE) || (p.within_frange@pi == 0))
     }
     loop i in g.enroute_num {
-        val r = g.enroute@(i)
-        if (r.owner == pi) && (r.ships@(si) > 0) {
+        val r = g.enroute@i
+        if (r.owner == pi) && (r.ships@si > 0) {
             BOOLVEC_SET1(tbl_planet_ignore, r.dest)
         }
     }
     do {
-        val sd = g.srd@(pi).design@(si)
+        val sd = g.srd@pi.design@si
         loop i in SPECIAL_SLOT_NUM {
-            val s = sd.special@(i)
+            val s = sd.special@i
             if (s >= SHIP_SPECIAL_STANDARD_COLONY_BASE) && (s <= SHIP_SPECIAL_RADIATED_COLONY_BASE) {
                 set can_colonize = PLANET_TYPE_MINIMAL - (s - SHIP_SPECIAL_STANDARD_COLONY_BASE)
             }
@@ -498,28 +498,28 @@ func game_ai_classic_turn_p1_send_colony_ships (g, ait, pi) {
         set can_colonize = PLANET_TYPE_RADIATED
     }
     loop i in g.galaxy_stars {
-        val p = g.planet@(i)
+        val p = g.planet@i
         if true
           && (p.owner == PLAYER_NONE)
           && BOOLVEC_IS0(tbl_planet_ignore, i)
           && ((g.evn.planet_orion_i != i) || (!g.evn.have_guardian))
           && (p.type >= can_colonize) {
-            set tbl_planet_colonize@(num_planet_colonize) = i
+            set tbl_planet_colonize@num_planet_colonize = i
             set num_planet_colonize = num_planet_colonize + 1
         }
     }
     loop i in g.galaxy_stars {
-        set tbl_orbit@(i) = e.orbit@(i).ships@(si)
+        set tbl_orbit@i = e.orbit@i.ships@si
     }
     loop i in num_planet_colonize {
-        val pli = tbl_planet_colonize@(i)
-        val p = g.planet@(pli)
+        val pli = tbl_planet_colonize@i
+        val p = g.planet@pli
         var mini = PLANET_NONE
-        if (p.within_frange@(pi) == 1) || ((p.within_frange@(pi) == 2) && g.srd@(pi).have_reserve_fuel@(si)) {
+        if (p.within_frange@pi == 1) || ((p.within_frange@pi == 2) && g.srd@pi.have_reserve_fuel@si) {
             var mindist = 10000
             loop j in g.galaxy_stars {
-                if tbl_orbit@(j) > 0 {
-                    val p2 = g.planet@(j)
+                if tbl_orbit@j > 0 {
+                    val p2 = g.planet@j
                     val dist = util_math_dist_fast(p.x, p.y, p2.x, p2.y)
                     if dist < mindist {
                         set mindist = dist
@@ -529,7 +529,7 @@ func game_ai_classic_turn_p1_send_colony_ships (g, ait, pi) {
             }
         }
         if mini != PLANET_NONE {
-            val p2 = g.planet@(mini)
+            val p2 = g.planet@mini
             if (g.ai_id == GAME_AI_CLASSICPLUS) || (util_math_dist_fast(p.x, p.y, p2.x, p2.y) <= range) {
                 if g.enroute_num >= FLEET_ENROUTE_AI_MAX {
                     log_warning("fleet enroute table (size %i/%i) too large for AI fleet (%i)!\n", g.enroute_num, FLEET_ENROUTE_MAX, FLEET_ENROUTE_AI_MAX)
@@ -538,7 +538,7 @@ func game_ai_classic_turn_p1_send_colony_ships (g, ait, pi) {
                     if g.ai_id == GAME_AI_CLASSICPLUS {
                         ;; WASBUG MOO1 does not update the local copy and may try to send multiple
                         ;; colony ship fleets from the same planet
-                        set tbl_orbit@(mini) = e.orbit@(mini).ships@(si)
+                        set tbl_orbit@mini = e.orbit@mini.ships@si
                     }
                 }
             }
@@ -550,19 +550,19 @@ func game_ai_classic_turn_p1_planet_w (g, ait, pi) {
     set ait.planet_en_num = 0
     set ait.planet_own_num = 0
     loop i in g.galaxy_stars {
-        val p = g.planet@(i)
+        val p = g.planet@i
         val v4 = ((p.special - 2) * 20) + (p.special * 10) + 20
         var owner = p.owner
         if owner == PLAYER_NONE {
             var pi2 = 0
             loop {
                 while (pi2 < PLAYER_NUM) && (owner == PLAYER_NONE)
-                val e2 = g.eto@(pi2)
+                val e2 = g.eto@pi2
                 if pi2 != pi {
                     var j = 0
                     loop {
                         while (j < e2.shipdesigns_num) && (owner == PLAYER_NONE)
-                        if e2.orbit@(i).ships@(j) != 0 {
+                        if e2.orbit@i.ships@j != 0 {
                             set owner = pi2
                         }
                         set j = j + 1
@@ -578,10 +578,10 @@ func game_ai_classic_turn_p1_planet_w (g, ait, pi) {
                 set ait.planet_own_num = ait.planet_own_num + 1
             }
             owner != PLAYER_NONE => {
-                val e = g.eto@(pi)
+                val e = g.eto@pi
                 if true
-                  && ((e.treaty@(owner) >= TREATY_WAR) || ait.need_conquer || (g.end != GAME_END_NONE))
-                  && (p.within_frange@(pi) == 1) && (p.type >= e.have_colony_for)
+                  && ((e.treaty@owner >= TREATY_WAR) || ait.need_conquer || (g.end != GAME_END_NONE))
+                  && (p.within_frange@pi == 1) && (p.type >= e.have_colony_for)
                   && ((g.year > 120) || (g.evn.planet_orion_i != i)) {
                     set ait.tbl_planet_en_i@(ait.planet_en_num) = i
                     set ait.tbl_planet_en_w@(ait.planet_en_num) = p.pop - (p.missile_bases * 10) + v4
@@ -597,15 +597,15 @@ func game_ai_classic_turn_p1_planet_w (g, ait, pi) {
         while (i < ait.planet_en_num) && work_left
         loop j in ait.planet_en_num - 1 {
             set work_left = false
-            if ait.tbl_planet_en_w@(j) < ait.tbl_planet_en_w@(j + 1) {
+            if ait.tbl_planet_en_w@j < ait.tbl_planet_en_w@(j + 1) {
                 do {
-                    val t = ait.tbl_planet_en_w@(j)
-                    set ait.tbl_planet_en_w@(j) = ait.tbl_planet_en_w@(j + 1)
+                    val t = ait.tbl_planet_en_w@j
+                    set ait.tbl_planet_en_w@j = ait.tbl_planet_en_w@(j + 1)
                     set ait.tbl_planet_en_w@(j + 1) = t
                 }
                 do {
-                    val t = ait.tbl_planet_en_i@(j)
-                    set ait.tbl_planet_en_i@(j) = ait.tbl_planet_en_i@(j + 1)
+                    val t = ait.tbl_planet_en_i@j
+                    set ait.tbl_planet_en_i@j = ait.tbl_planet_en_i@(j + 1)
                     set ait.tbl_planet_en_i@(j + 1) = t
                 }
                 set work_left = true
@@ -616,63 +616,63 @@ func game_ai_classic_turn_p1_planet_w (g, ait, pi) {
 }
 
 func game_ai_classic_turn_p1_send_attack (g, ait, pi) {
-    val e = g.eto@(pi)
+    val e = g.eto@pi
     val range = e.fuel_range * 15
     loop i in ait.num_fronts {
         var pto2 = PLANET_NONE
-        val pfrom = ait.tbl_front_planet@(i)
+        val pfrom = ait.tbl_front_planet@i
         var j = 0
         loop {
             while (j < ait.planet_en_num) && (pto2 == PLANET_NONE)
-            val pto = ait.tbl_planet_en_i@(j)
-            val pt = g.planet@(pto)
+            val pto = ait.tbl_planet_en_i@j
+            val pt = g.planet@pto
             if true
-              && (ait.tbl_planet_en_w@(j) != -1000)
-              && (util_math_dist_fast(pt.x, pt.y, g.planet@(pfrom).x, g.planet@(pfrom).y) < range)
+              && (ait.tbl_planet_en_w@j != -1000)
+              && (util_math_dist_fast(pt.x, pt.y, g.planet@pfrom.x, g.planet@pfrom.y) < range)
               && ((rnd_1_n(100, g) < 40) || (ait.planet_en_num < 2)) {
                 var e2
                 var weight = 0  ;; uint64_t
                 loop pi2 in g.players {
                     if pi2 != pi {
-                        set e2 = g.eto@(pi2)
+                        set e2 = g.eto@pi2
                         loop l in e2.shipdesigns_num {  ;; WASBUG MOO1 uses e->shipdesigns_num
-                            val n = e2.orbit@(pto).ships@(l)
+                            val n = e2.orbit@pto.ships@l
                             if n != 0 {
-                                set weight = weight + u32(n * ait.tbl_shipthreat@(pi2)@(l))
+                                set weight = weight + u32(n * ait.tbl_shipthreat@pi2@l)
                             }
                         }
                     }
                 }
                 if pt.owner != PLAYER_NONE {
                     set e2 = g.eto@(pt.owner)
-                    set weight = weight + (((e2.tech.percent@(TECH_FIELD_WEAPON) * 5) + ((e2.have_planet_shield + 10) * 10)) * pt.missile_bases)
+                    set weight = weight + (((e2.tech.percent@TECH_FIELD_WEAPON * 5) + ((e2.have_planet_shield + 10) * 10)) * pt.missile_bases)
                 }
                 if g.ai_id == GAME_AI_CLASSIC {
                     set weight = weight & 0xffffffff    ;; WASBUG MOO1 uses 32 bit var
                 }
-                if ait.tbl_force_own@(pfrom) > weight {
+                if ait.tbl_force_own@pfrom > weight {
                     set pto2 = pto
                     ifs {
                         pt.owner == PLAYER_NONE => {
                             game_turn_fleet_send(g, ait, pi, pfrom, pto2)
                         }
-                        e2.treaty@(pi) == TREATY_ALLIANCE => {
+                        e2.treaty@pi == TREATY_ALLIANCE => {
                             if (rnd_1_n(4, g) == 1) || ((rnd_1_n(2, g) == 1) && (e.trait2 == TRAIT2_EXPANSIONIST)) {
                                 game_diplo_act(g, -10000, pt.owner, pi, 32, pto2, pto2)     ;; BUG? 2 * pto2??
                                 game_diplo_break_treaty(g, pi, pt.owner)
                                 if e.relation1@(pt.owner) > 30 {
                                     set e.relation1@(pt.owner) = 30
-                                    set e2.relation1@(pi) = 30
+                                    set e2.relation1@pi = 30
                                 }
                             }
                         }
-                        e2.treaty@(pi) == TREATY_NONAGGRESSION => {
+                        e2.treaty@pi == TREATY_NONAGGRESSION => {
                             if (rnd_1_n(2, g) == 1) || (e.trait2 == TRAIT2_EXPANSIONIST) {
                                 game_diplo_act(g, -10000, pt.owner, pi, 32, pto2, pto2)     ;; BUG? 2 * pto2??
                                 game_diplo_break_treaty(g, pi, pt.owner)
                                 if e.relation1@(pt.owner) > 30 {    ;; BUG? should be 20?
                                     set e.relation1@(pt.owner) = 20
-                                    set e2.relation1@(pi) = 20
+                                    set e2.relation1@pi = 20
                                 }
                             }
                         }
@@ -680,35 +680,35 @@ func game_ai_classic_turn_p1_send_attack (g, ait, pi) {
                             game_turn_fleet_send(g, ait, pi, pfrom, pto2)
                         }
                     }
-                    set ait.tbl_planet_en_w@(j) = -1000
+                    set ait.tbl_planet_en_w@j = -1000
                 }
             }
             set j = j + 1
         }
     }
     loop pfrom in g.galaxy_stars {
-        val p = g.planet@(pfrom)
-        if (p.owner != PLAYER_NONE) && (p.owner != pi) && (ait.tbl_force_own@(pfrom) != 0) {
+        val p = g.planet@pfrom
+        if (p.owner != PLAYER_NONE) && (p.owner != pi) && (ait.tbl_force_own@pfrom != 0) {
             loop j in ait.planet_en_num {
-                if ait.tbl_planet_en_w@(j) > -1000 {
-                    val pto = ait.tbl_planet_en_i@(j)
-                    val pt = g.planet@(pto)
+                if ait.tbl_planet_en_w@j > -1000 {
+                    val pto = ait.tbl_planet_en_i@j
+                    val pt = g.planet@pto
                     if true
-                      && (util_math_dist_fast(pt.x, pt.y, g.planet@(pfrom).x, g.planet@(pfrom).y) < range)
+                      && (util_math_dist_fast(pt.x, pt.y, g.planet@pfrom.x, g.planet@pfrom.y) < range)
                       && (rnd_1_n(100, g) < 60) {
                         var weight = 0  ;; uint32_t
                         loop pi2 in g.players {
                             if pi2 != pi {
-                                val e2 = g.eto@(pi2)
-                                val sd = g.srd@(pi2).design
+                                val e2 = g.eto@pi2
+                                val sd = g.srd@pi2.design
                                 loop k in e2.shipdesigns_num {
-                                    set weight = u32(weight + (e2.orbit@(pto).ships@(k) * game_num.tbl_hull_w@(sd@(k).hull)))   ;; FIXME? why not tbl_shipthreat?
+                                    set weight = u32(weight + (e2.orbit@pto.ships@k * game_num.tbl_hull_w@(sd@k.hull)))   ;; FIXME? why not tbl_shipthreat?
                                 }
                             }
                         }
-                        if ((ait.tbl_force_own@(pfrom) * 3) // 2) > weight {
+                        if ((ait.tbl_force_own@pfrom * 3) // 2) > weight {
                             game_turn_fleet_send(g, ait, pi, pfrom, pto)
-                            set ait.tbl_planet_en_w@(j) = -1000
+                            set ait.tbl_planet_en_w@j = -1000
                             break
                         }
                     }
@@ -725,68 +725,68 @@ func game_ai_classic_turn_p1_send_defend (g, ait, pi) {
     pin tbl_defend = carray(PLANETS_MAX)    ;; uint8_t[]
     var num_defend = 0
     loop pi2 in g.players {
-        val e2 = g.eto@(pi2)
-        val sd = g.srd@(pi2).design
+        val e2 = g.eto@pi2
+        val sd = g.srd@pi2.design
         loop i in e2.shipdesigns_num {
-            set tbl_shipw@(pi2)@(i) = game_num.tbl_hull_w@(sd@(i).hull)
+            set tbl_shipw@pi2@i = game_num.tbl_hull_w@(sd@i.hull)
         }
     }
     loop i in g.galaxy_stars {
-        set tbl_planet_threat@(i) = 0
+        set tbl_planet_threat@i = 0
     }
     loop i in g.enroute_num {
-        val r = g.enroute@(i)
+        val r = g.enroute@i
         if (r.owner != pi) && (g.planet@(r.dest).owner == pi) {
             val e2 = g.eto@(r.owner)
             loop j in e2.shipdesigns_num {
-                val n = r.ships@(j)
+                val n = r.ships@j
                 if n != 0 {
-                    set tbl_planet_threat@(r.dest) = tbl_planet_threat@(r.dest) + (n * tbl_shipw@(r.owner)@(j))
+                    set tbl_planet_threat@(r.dest) = tbl_planet_threat@(r.dest) + (n * tbl_shipw@(r.owner)@j)
                 }
             }
         }
     }
     loop i in g.transport_num {
-        val r = g.transport@(i)
+        val r = g.transport@i
         if (r.owner != pi) && (g.planet@(r.dest).owner == pi) {
-            set tbl_planet_threat@(r.dest) = tbl_planet_threat@(r.dest) + (r.pop * game_num.tbl_hull_w@(SHIP_HULL_MEDIUM))
+            set tbl_planet_threat@(r.dest) = tbl_planet_threat@(r.dest) + (r.pop * game_num.tbl_hull_w@SHIP_HULL_MEDIUM)
         }
     }
     loop i in g.galaxy_stars {
-        val p = g.planet@(i)
-        if (p.missile_bases < 5) && (ait.tbl_force_own@(i) == 0) {
-            set tbl_planet_threat@(i) = 50
+        val p = g.planet@i
+        if (p.missile_bases < 5) && (ait.tbl_force_own@i == 0) {
+            set tbl_planet_threat@i = 50
         }
     }
     if g.ai_id == GAME_AI_CLASSIC {
         loop i in g.galaxy_stars {
-            set tbl_planet_threat@(i) = tbl_planet_threat@(i) & 0xffffffff   ;; WASBUG MOO1 uses 32 bit var
+            set tbl_planet_threat@i = tbl_planet_threat@i & 0xffffffff   ;; WASBUG MOO1 uses 32 bit var
         }
     }
     loop i in g.galaxy_stars {
-        val p = g.planet@(i)
-        if (p.owner == pi) && (((ait.tbl_force_own@(i) * 4) // 3) < tbl_planet_threat@(i)) {
-            set tbl_defend@(num_defend) = i
+        val p = g.planet@i
+        if (p.owner == pi) && (((ait.tbl_force_own@i * 4) // 3) < tbl_planet_threat@i) {
+            set tbl_defend@num_defend = i
             set num_defend = num_defend + 1
         }
     }
     loop i in g.galaxy_stars {
-        if (ait.tbl_force_own@(i) > 0) && (tbl_planet_threat@(i) == 0) {
+        if (ait.tbl_force_own@i > 0) && (tbl_planet_threat@i == 0) {
             var pto = PLANET_NONE
-            val pf = g.planet@(i)
+            val pf = g.planet@i
             var j = 0
             loop {
                 while (j < num_defend) && (pto == PLANET_NONE)
-                val pli = tbl_defend@(j)
-                val pt = g.planet@(pli)
+                val pli = tbl_defend@j
+                val pt = g.planet@pli
                 if util_math_dist_fast(pf.x, pf.y, pt.x, pt.y) <= bestspeed {
                     set pto = pli
                 }
                 set j = j + 1
             }
-            if (pto != PLANET_NONE) && (((tbl_planet_threat@(pto) * 5) // 3) < ait.tbl_force_own@(i)) {
+            if (pto != PLANET_NONE) && (((tbl_planet_threat@pto * 5) // 3) < ait.tbl_force_own@i) {
                 game_turn_fleet_send(g, ait, pi, i, pto)
-                set tbl_planet_threat@(pto) = 100000000
+                set tbl_planet_threat@pto = 100000000
             }
         }
     }
@@ -795,12 +795,12 @@ func game_ai_classic_turn_p1_send_defend (g, ait, pi) {
 func game_ai_classic_turn_p1_send_idle (g, ait, pi) {
     val bestspeed = (game_ai_best_speed(g, pi) * 20) + 20
     loop i in ait.num_fronts {
-        set ait.tbl_force_own@(ait.tbl_front_planet@(i)) = 0
+        set ait.tbl_force_own@(ait.tbl_front_planet@i) = 0
     }
     loop i in ait.planet_own_num {
         ;; (C: a uint64_t minus an int is unsigned, never < 0)
         if false {  ;; (ait->tbl_force_own[ait->tbl_planet_own_i[i]] - ait->tbl_planet_own_w[i]) < 0
-            set ait.tbl_force_own@(i) = 0
+            set ait.tbl_force_own@i = 0
         }
     }
     if g.election_held {
@@ -810,19 +810,19 @@ func game_ai_classic_turn_p1_send_idle (g, ait, pi) {
         set ait.force_own_sum = ait.force_own_sum // 2
     }
     loop i in g.galaxy_stars {
-        if ait.tbl_force_own@(i) < ait.force_own_sum {
-            set ait.tbl_force_own@(i) = 0
+        if ait.tbl_force_own@i < ait.force_own_sum {
+            set ait.tbl_force_own@i = 0
         }
     }
     loop i in g.galaxy_stars {
-        if ait.tbl_force_own@(i) > 0 {
-            val pf = g.planet@(i)
+        if ait.tbl_force_own@i > 0 {
+            val pf = g.planet@i
             var pto = PLANET_NONE
             var minv = 10000
             loop j in ait.num_fronts {
-                val pli = ait.tbl_front_planet@(j)
-                val pt = g.planet@(pli)
-                val v = ((util_math_dist_fast(pt.x, pt.y, pf.x, pf.y) * 10) // bestspeed) + ait.tbl_front_relation@(j)
+                val pli = ait.tbl_front_planet@j
+                val pt = g.planet@pli
+                val v = ((util_math_dist_fast(pt.x, pt.y, pf.x, pf.y) * 10) // bestspeed) + ait.tbl_front_relation@j
                 if v < minv {
                     set minv = v
                     set pto = pli
@@ -837,21 +837,21 @@ func game_ai_classic_turn_p1_send_idle (g, ait, pi) {
 
 func game_ai_classic_turn_p1_trans_en (g, ait, pi) {
     val bestspeed = (game_ai_best_speed(g, pi) * 30) + 30
-    val e = g.eto@(pi)
+    val e = g.eto@pi
     pin tbl_trans_from = BOOLVEC_DECLARE(PLANETS_MAX)   ;; NOTE overwrites ait->tbl_planet_own_i
     pin tbl_trans_to = BOOLVEC_DECLARE(PLANETS_MAX)
     loop i in g.galaxy_stars {
-        val p = g.planet@(i)
+        val p = g.planet@i
         var have_orbit = false
         if true
           && (p.owner != PLAYER_NONE) && (p.owner != pi)
-          && (IS_AI(g, p.owner) || (g.evn.ceasefire@(p.owner)@(pi) <= 0))
+          && (IS_AI(g, p.owner) || (g.evn.ceasefire@(p.owner)@pi <= 0))
           && (e.treaty@(p.owner) != TREATY_ALLIANCE)
           && (e.have_colony_for <= p.type)
-          && ((!game_num.ai_trans_range_fix) || (p.within_frange@(pi) == 1)) {
-            val s = e.orbit@(i).ships
+          && ((!game_num.ai_trans_range_fix) || (p.within_frange@pi == 1)) {
+            val s = e.orbit@i.ships
             loop j in e.shipdesigns_num {
-                if s@(j) != 0 {
+                if s@j != 0 {
                     set have_orbit = true
                     break
                 }
@@ -862,7 +862,7 @@ func game_ai_classic_turn_p1_trans_en (g, ait, pi) {
         BOOLVEC_SET(tbl_trans_from, i, from)
     }
     loop i in g.transport_num {
-        val r = g.transport@(i)
+        val r = g.transport@i
         if r.owner == pi {
             BOOLVEC_SET0(tbl_trans_to, r.dest)
         }
@@ -871,10 +871,10 @@ func game_ai_classic_turn_p1_trans_en (g, ait, pi) {
         if BOOLVEC_IS1(tbl_trans_to, i) {
             var mindist = 10000
             var pfrom = PLANET_NONE
-            val pt = g.planet@(i)
+            val pt = g.planet@i
             loop j in g.galaxy_stars {
                 if BOOLVEC_IS1(tbl_trans_from, j) {
-                    val pf = g.planet@(j)
+                    val pf = g.planet@j
                     val dist = util_math_dist_fast(pt.x, pt.y, pf.x, pf.y)
                     if dist < mindist {
                         set mindist = dist
@@ -883,7 +883,7 @@ func game_ai_classic_turn_p1_trans_en (g, ait, pi) {
                 }
             }
             if (pfrom != PLANET_NONE) && (mindist < bestspeed) {
-                val pf = g.planet@(pfrom)
+                val pf = g.planet@pfrom
                 set pf.trans_num = u16(pf.pop // 2)
                 set pf.trans_dest = i
                 BOOLVEC_SET0(tbl_trans_from, pfrom)
@@ -897,7 +897,7 @@ func game_ai_classic_turn_p1_trans_own (g, ait, pi) {
     pin tbl_trans_from = BOOLVEC_DECLARE(PLANETS_MAX)
     pin tbl_trans_to = BOOLVEC_DECLARE(PLANETS_MAX)
     loop i in g.galaxy_stars {
-        val p = g.planet@(i)
+        val p = g.planet@i
         BOOLVEC_SET0(tbl_trans_to, i)
         BOOLVEC_SET0(tbl_trans_from, i)
         if p.owner == pi {
@@ -910,7 +910,7 @@ func game_ai_classic_turn_p1_trans_own (g, ait, pi) {
         }
     }
     loop i in g.transport_num {
-        val r = g.transport@(i)
+        val r = g.transport@i
         if r.owner == pi {
             BOOLVEC_SET0(tbl_trans_to, r.dest)
         }
@@ -918,12 +918,12 @@ func game_ai_classic_turn_p1_trans_own (g, ait, pi) {
     loop i in g.galaxy_stars {
         if BOOLVEC_IS1(tbl_trans_to, i) {
             var pfrom = PLANET_NONE
-            val pt = g.planet@(i)
+            val pt = g.planet@i
             var j = 0
             loop {
                 while (j < g.galaxy_stars) && (pfrom == PLANET_NONE)
                 if BOOLVEC_IS1(tbl_trans_from, j) {
-                    val pf = g.planet@(j)
+                    val pf = g.planet@j
                     if util_math_dist_fast(pt.x, pt.y, pf.x, pf.y) < bestspeed {
                         set pfrom = j
                         set pf.trans_num = u16(pf.pop // 3)
@@ -938,11 +938,11 @@ func game_ai_classic_turn_p1_trans_own (g, ait, pi) {
 }
 
 func game_ai_classic_turn_p1_build_defending_ships (g, pi) {
-    val e = g.eto@(pi)
+    val e = g.eto@pi
     pin tbl_incoming = BOOLVEC_DECLARE(PLANETS_MAX)
     BOOLVEC_CLEAR(tbl_incoming, PLANETS_MAX)
     loop i in g.enroute_num {
-        val r = g.enroute@(i)
+        val r = g.enroute@i
         if true
           && (r.owner != pi)
           && ((g.ai_id == GAME_AI_CLASSIC) || (e.treaty@(r.owner) != TREATY_ALLIANCE))
@@ -952,12 +952,12 @@ func game_ai_classic_turn_p1_build_defending_ships (g, pi) {
     }
     loop i in g.galaxy_stars {
         if BOOLVEC_IS1(tbl_incoming, i) {
-            val p = g.planet@(i)
+            val p = g.planet@i
             val sl = p.slider
-            set sl@(PLANET_SLIDER_SHIP) = i16(sl@(PLANET_SLIDER_SHIP) + sl@(PLANET_SLIDER_DEF) + sl@(PLANET_SLIDER_IND) + sl@(PLANET_SLIDER_TECH))
-            set sl@(PLANET_SLIDER_DEF) = 0
-            set sl@(PLANET_SLIDER_IND) = 0
-            set sl@(PLANET_SLIDER_TECH) = 0
+            set sl@PLANET_SLIDER_SHIP = i16(sl@PLANET_SLIDER_SHIP + sl@PLANET_SLIDER_DEF + sl@PLANET_SLIDER_IND + sl@PLANET_SLIDER_TECH)
+            set sl@PLANET_SLIDER_DEF = 0
+            set sl@PLANET_SLIDER_IND = 0
+            set sl@PLANET_SLIDER_TECH = 0
             val v = e.reserve_bc // 5
             set e.reserve_bc = u32(e.reserve_bc - v)
             set p.reserve = u32(p.reserve + v)
@@ -966,9 +966,9 @@ func game_ai_classic_turn_p1_build_defending_ships (g, pi) {
 }
 
 func game_ai_classic_turn_p1_fund_developing (g, pi) {
-    val e = g.eto@(pi)
+    val e = g.eto@pi
     loop i in g.galaxy_stars {
-        val p = g.planet@(i)
+        val p = g.planet@i
         if (p.owner == pi) && (p.pop < 20) {
             val v = e.reserve_bc // 5
             set e.reserve_bc = u32(e.reserve_bc - v)
@@ -978,29 +978,29 @@ func game_ai_classic_turn_p1_fund_developing (g, pi) {
 }
 
 func game_ai_classic_turn_p1_tax (g, pi) {
-    set g.eto@(pi).tax = if g.year >= 20 => (rnd_1_n(10, g) + g.difficulty + 2) => 0
+    set g.eto@pi.tax = if g.year >= 20 => (rnd_1_n(10, g) + g.difficulty + 2) => 0
 }
 
 func game_ai_classic_turn_p1 (g) {
     pin ait = ai_turn_p1_s()
     loop pi in PLAYER_NUM {
-        val e = g.eto@(pi)
-        val sd = g.srd@(pi).design
+        val e = g.eto@pi
+        val sd = g.srd@pi.design
         loop i in e.shipdesigns_num {
             var v = 0   ;; uint32_t
             loop j in WEAPON_SLOT_NUM {
-                val wt = sd@(i).wpnt@(j)
-                if !tbl_shiptech_weap@(wt).is_bomb {
-                    set v = v + (tbl_shiptech_weap@(wt).tech_i * sd@(i).wpnn@(j))
+                val wt = sd@i.wpnt@j
+                if !tbl_shiptech_weap@wt.is_bomb {
+                    set v = v + (tbl_shiptech_weap@wt.tech_i * sd@i.wpnn@j)
                 }
             }
             if v != 0 {
-                set v = v + (((sd@(i).shield + 10) * sd@(i).hp) // 50)
+                set v = v + (((sd@i.shield + 10) * sd@i.hp) // 50)
             }
             loop j in SPECIAL_SLOT_NUM {
-                val st = sd@(i).special@(j)
+                val st = sd@i.special@j
                 if st >= SHIP_SPECIAL_BATTLE_SCANNER {
-                    set v = v + (tbl_shiptech_special@(st).tech_i * 2)
+                    set v = v + (tbl_shiptech_special@st.tech_i * 2)
                 }
             }
             if IS_AI(g, pi) {
@@ -1014,14 +1014,14 @@ func game_ai_classic_turn_p1 (g) {
             if g.ai_id == GAME_AI_CLASSIC {
                 set v = v & 0xffff  ;; WASBUG the table variables are 16 bit in MOO1
             }
-            set ait.tbl_shipthreat@(pi)@(i) = u32(v)
+            set ait.tbl_shipthreat@pi@i = u32(v)
         }
         loop i in (e.shipdesigns_num, NUM_SHIPDESIGNS - 1) {
-            set ait.tbl_shipthreat@(pi)@(i) = 0
+            set ait.tbl_shipthreat@pi@i = 0
         }
     }
     loop i in NUM_SHIPDESIGNS {
-        set ait.tbl_shipthreat@(PLAYER_NUM)@(i) = 1800
+        set ait.tbl_shipthreat@PLAYER_NUM@i = 1800
     }
     game_update_maint_costs(g)
     loop pi in g.players {
@@ -1031,7 +1031,7 @@ func game_ai_classic_turn_p1 (g) {
             var ysum = 0
             var num_planets = 0
             loop i in g.galaxy_stars {
-                val p = g.planet@(i)
+                val p = g.planet@i
                 if p.owner == pi {
                     set xsum = xsum + p.x
                     set ysum = ysum + p.y
@@ -1039,11 +1039,11 @@ func game_ai_classic_turn_p1 (g) {
                 }
             }
             if num_planets != 0 {
-                set ait.tbl_xcenter@(pi) = u16(xsum // num_planets)
-                set ait.tbl_ycenter@(pi) = u16(ysum // num_planets)
+                set ait.tbl_xcenter@pi = u16(xsum // num_planets)
+                set ait.tbl_ycenter@pi = u16(ysum // num_planets)
             } else {
-                set ait.tbl_xcenter@(pi) = 0
-                set ait.tbl_ycenter@(pi) = 0
+                set ait.tbl_xcenter@pi = 0
+                set ait.tbl_ycenter@pi = 0
             }
         }
     }
@@ -1052,11 +1052,11 @@ func game_ai_classic_turn_p1 (g) {
             skip
         }
         var flag_send_colony = true
-        if g.eto@(pi).trait2 != TRAIT2_EXPANSIONIST {
+        if g.eto@pi.trait2 != TRAIT2_EXPANSIONIST {
             var num_planets = 0
             var num_developing_planets = 0
             loop i in g.galaxy_stars {
-                val p = g.planet@(i)
+                val p = g.planet@i
                 if p.owner == pi {
                     set num_planets = num_planets + 1
                     if (p.missile_bases < (p.max_pop3 // 20)) && (p.pop < ((p.max_pop3 * 2) // 3)) {
@@ -1066,7 +1066,7 @@ func game_ai_classic_turn_p1 (g) {
             }
             if (num_planets // 2) < num_developing_planets {
                 loop pi2 in g.players {
-                    if IS_HUMAN(g, pi2) && BOOLVEC_IS1(g.eto@(pi2).contact, pi) {
+                    if IS_HUMAN(g, pi2) && BOOLVEC_IS1(g.eto@pi2.contact, pi) {
                         set flag_send_colony = false
                         break
                     }
@@ -1089,7 +1089,7 @@ func game_ai_classic_turn_p1 (g) {
         ;; WASBUG moved above to next loop as only the last player affected num_enroute
         var num_enroute = 0
         loop i in g.enroute_num {
-            if g.enroute@(i).owner == pi {
+            if g.enroute@i.owner == pi {
                 set num_enroute = num_enroute + 1
             }
         }
@@ -1119,7 +1119,7 @@ func ai_turn_p2_s () {
 }
 
 func game_ai_classic_design_scrap (g, pi, shipi) {
-    val e = g.eto@(pi)
+    val e = g.eto@pi
     game_design_scrap(g, pi, shipi, false)
     var si = e.shipi_colony
     ifs {
@@ -1138,20 +1138,20 @@ func game_ai_classic_design_scrap (g, pi, shipi) {
 }
 
 func game_ai_classic_design_ship_get_look (g, pi, hull) {
-    val e = g.eto@(pi)
-    val srd = g.srd@(pi)
+    val e = g.eto@pi
+    val srd = g.srd@pi
     pin tbl_in_use = carray(SHIP_LOOK_PER_HULL, false)
     val lookbase = u8((SHIP_LOOK_PER_HULL * hull) + (e.banner * SHIP_LOOK_PER_BANNER))
     val lookmax = u8(lookbase + (SHIP_LOOK_PER_HULL - 1))
     loop i in e.shipdesigns_num {
-        val look = srd.design@(i).look
+        val look = srd.design@i.look
         if (look >= lookbase) && (look <= lookmax) {
             set tbl_in_use@(look - lookbase) = true
         }
     }
     var look = 0
     loop {
-        while (look < SHIP_LOOK_PER_HULL) && tbl_in_use@(look)
+        while (look < SHIP_LOOK_PER_HULL) && tbl_in_use@look
         set look = look + 1
     }
     if look > (SHIP_LOOK_PER_HULL - 1) {
@@ -1163,7 +1163,7 @@ func game_ai_classic_design_ship_get_look (g, pi, hull) {
 func count_havebuf_items (tbl, last) {
     var num = 0
     loop i in last {
-        if tbl@(i) > 0 {
+        if tbl@i > 0 {
             set num = num + 1
         }
     }
@@ -1175,7 +1175,7 @@ func find_havebuf_item (tbl, num0) {
     var i = 0
     loop {
         while num > 0
-        if tbl@(i) > 0 {
+        if tbl@i > 0 {
             set num = num - 1
         }
         set i = i + 1
@@ -1245,14 +1245,14 @@ func game_ai_classic_design_ship_base_special (g, ait, tbl_have, si, hull) {
     var st = SHIP_SPECIAL_NONE
     val v = game_design_build_tbl_fit_special(g, ait.gd, tbl_have, si)
     loop i in (SHIP_SPECIAL_RESERVE_FUEL_TANKS, SHIP_SPECIAL_BATTLE_SCANNER - 1) {
-        set tbl_have@(i) = 0
+        set tbl_have@i = 0
     }
     loop i in (0, v) {
-        if (rnd_1_n(100, g) <= tbl_chance_special@(i)@(hull)) && (tbl_have@(i) > 0) {
+        if (rnd_1_n(100, g) <= tbl_chance_special@i@hull) && (tbl_have@i > 0) {
             set st = i
         }
     }
-    set sd.special@(si) = st
+    set sd.special@si = st
 }
 
 func game_ai_classic_design_ship_base (g, ait, pi) {
@@ -1278,9 +1278,9 @@ func game_ai_classic_design_ship_base (g, ait, pi) {
     val space = game_ai_classic_design_update_engines_space(ait.gd) // 3
     if ait.shiptype == 0 {  ;; colony
         var v = game_design_build_tbl_fit_special(g, ait.gd, tbl_have, 0)
-        set tbl_have@(SHIP_SPECIAL_RESERVE_FUEL_TANKS) = 0
+        set tbl_have@SHIP_SPECIAL_RESERVE_FUEL_TANKS = 0
         loop i in (SHIP_SPECIAL_BATTLE_SCANNER, v) {
-            set tbl_have@(i) = 0
+            set tbl_have@i = 0
         }
         set v = count_havebuf_items(tbl_have, v)
         if v >= 2 {
@@ -1292,16 +1292,16 @@ func game_ai_classic_design_ship_base (g, ait, pi) {
         } else {
             set v = SHIP_SPECIAL_STANDARD_COLONY_BASE
         }
-        set sd.special@(0) = v
-        if ait.gd.percent@(TECH_FIELD_CONSTRUCTION) > 5 {
-            set sd.special@(1) = SHIP_SPECIAL_RESERVE_FUEL_TANKS
+        set sd.special@0 = v
+        if ait.gd.percent@TECH_FIELD_CONSTRUCTION > 5 {
+            set sd.special@1 = SHIP_SPECIAL_RESERVE_FUEL_TANKS
         }
         ;; BUG? no update_engines
     }
     do {
         var v = game_design_build_tbl_fit_comp(g, ait.gd, tbl_have)
         set v = count_havebuf_items(tbl_have, v)
-        set v = game_ai_classic_design_ship_get_item(g, v, tbl_chance_comp@(hull))
+        set v = game_ai_classic_design_ship_get_item(g, v, tbl_chance_comp@hull)
         set sd.comp = find_havebuf_item(tbl_have, v)
     }
     if game_ai_classic_design_update_engines_space(ait.gd) < space {
@@ -1310,7 +1310,7 @@ func game_ai_classic_design_ship_base (g, ait, pi) {
     do {
         var v = game_design_build_tbl_fit_shield(g, ait.gd, tbl_have)
         set v = count_havebuf_items(tbl_have, v)
-        set v = game_ai_classic_design_ship_get_item(g, v, tbl_chance_shield@(hull))
+        set v = game_ai_classic_design_ship_get_item(g, v, tbl_chance_shield@hull)
         set sd.shield = find_havebuf_item(tbl_have, v)
     }
     if game_ai_classic_design_update_engines_space(ait.gd) < space {
@@ -1318,7 +1318,7 @@ func game_ai_classic_design_ship_base (g, ait, pi) {
     }
     do {
         var v = game_design_build_tbl_fit_armor(g, ait.gd, tbl_have)
-        if (rnd_1_n(100, g) <= tbl_chance_armor@(hull)) && ((v & 1) == 1) {
+        if (rnd_1_n(100, g) <= tbl_chance_armor@hull) && ((v & 1) == 1) {
             ;; NOP
         } else {
             set v = v - (v & 1)    ;; v &= ~1
@@ -1340,7 +1340,7 @@ func game_ai_classic_design_ship_base (g, ait, pi) {
     do {
         var v = game_design_build_tbl_fit_man(g, ait.gd, tbl_have)
         set v = count_havebuf_items(tbl_have, v)
-        set v = game_ai_classic_design_ship_get_item(g, v, tbl_chance_man@(hull))
+        set v = game_ai_classic_design_ship_get_item(g, v, tbl_chance_man@hull)
         set sd.man = find_havebuf_item(tbl_have, v)
     }
     if game_ai_classic_design_update_engines_space(ait.gd) < space {
@@ -1349,7 +1349,7 @@ func game_ai_classic_design_ship_base (g, ait, pi) {
     do {
         var v = game_design_build_tbl_fit_jammer(g, ait.gd, tbl_have)
         set v = count_havebuf_items(tbl_have, v)
-        set v = game_ai_classic_design_ship_get_item(g, v, tbl_chance_jammer@(hull))
+        set v = game_ai_classic_design_ship_get_item(g, v, tbl_chance_jammer@hull)
         set sd.jammer = find_havebuf_item(tbl_have, v)
     }
     game_ai_classic_design_ship_base_special(g, ait, tbl_have, 2, hull)
@@ -1359,19 +1359,19 @@ func game_ai_classic_design_ship_sub2 (g, ait, pi) {
     pin tbl_have = carray(SHIP_SPECIAL_NUM)     ;; int8_t[]
     val sd = ait.gd.sd
     val hull = sd.hull
-    if (sd.special@(2) != SHIP_SPECIAL_NONE) || (hull < SHIP_HULL_LARGE) {
+    if (sd.special@2 != SHIP_SPECIAL_NONE) || (hull < SHIP_HULL_LARGE) {
         return nil
     }
     game_design_build_tbl_fit_special(g, ait.gd, tbl_have, 2)
-    if tbl_have@(SHIP_SPECIAL_BATTLE_SCANNER) > 0 {
-        set sd.special@(2) = SHIP_SPECIAL_BATTLE_SCANNER
+    if tbl_have@SHIP_SPECIAL_BATTLE_SCANNER > 0 {
+        set sd.special@2 = SHIP_SPECIAL_BATTLE_SCANNER
     }
-    if (ait.gd.percent@(TECH_FIELD_PROPULSION) < 30) || (sd.special@(1) != SHIP_SPECIAL_NONE) {
+    if (ait.gd.percent@TECH_FIELD_PROPULSION < 30) || (sd.special@1 != SHIP_SPECIAL_NONE) {
         return nil
     }
     game_design_build_tbl_fit_special(g, ait.gd, tbl_have, 2)   ;; BUG should be slot 1
-    if tbl_have@(SHIP_SPECIAL_INERTIAL_STABILIZER) > 0 {
-        set sd.special@(1) = SHIP_SPECIAL_INERTIAL_STABILIZER
+    if tbl_have@SHIP_SPECIAL_INERTIAL_STABILIZER > 0 {
+        set sd.special@1 = SHIP_SPECIAL_INERTIAL_STABILIZER
     }
 }
 
@@ -1379,29 +1379,29 @@ func game_ai_classic_design_ship_weapon (g, ait, pi, sloti, numshots_ignore, c1,
     pin tbl_have = carray(WEAPON_NUM)   ;; int8_t[]
     val sd = ait.gd.sd
     var v = game_design_build_tbl_fit_weapon(g, ait.gd, tbl_have, sloti, WEAPON_GROUP_ALL)
-    if (sloti == 0) && tbl_shiptech_weap@(v).is_bomb && (ait.shiptype != 2) {  ;; bomber
+    if (sloti == 0) && tbl_shiptech_weap@v.is_bomb && (ait.shiptype != 2) {  ;; bomber
         set v = v - 1
     }
     set v = SETMAX(v, 1)
     loop i in v {   ;; FIXME <= v ?
-        if tbl_have@(i) > 0 {
+        if tbl_have@i > 0 {
             if false
-              || (tbl_shiptech_weap@(i).numshots == numshots_ignore)
-              || (ait.have_repulwarp && (tbl_shiptech_weap@(i).range == 1)) {
-                set tbl_have@(i) = 0
+              || (tbl_shiptech_weap@i.numshots == numshots_ignore)
+              || (ait.have_repulwarp && (tbl_shiptech_weap@i.range == 1)) {
+                set tbl_have@i = 0
             }
         }
     }
     loop i in sloti {
-        set tbl_have@(sd.wpnt@(i)) = 0
+        set tbl_have@(sd.wpnt@i) = 0
     }
     set v = count_havebuf_items(tbl_have, v)
     if v > 1 {
         set v = find_havebuf_item(tbl_have, v)
-        set sd.wpnt@(sloti) = v
-        val w = tbl_shiptech_weap@(v)
+        set sd.wpnt@sloti = v
+        val w = tbl_shiptech_weap@v
         val r = if (w.numfire > 0) || (w.nummiss > 0) => 41 => 11
-        set sd.wpnn@(sloti) = u8((tbl_have@(v) * (rnd_1_n((c2 - c1) + r, g) + c1)) // 100)
+        set sd.wpnn@sloti = u8((tbl_have@v * (rnd_1_n((c2 - c1) + r, g) + c1)) // 100)
     }
 }
 
@@ -1426,18 +1426,18 @@ func game_ai_classic_design_ship_weapons (g, ait, pi) {
     val numshots_ignore = if rnd_0_nm1(2, g) != 0 => 2 => 5
     do {
         val hull = ait.gd.sd.hull
-        if rnd_1_n(100, g) <= tbl_chance_2@(hull) {
+        if rnd_1_n(100, g) <= tbl_chance_2@hull {
             set weapnum = 2
-            if rnd_1_n(100, g) <= tbl_chance_3@(hull) {
+            if rnd_1_n(100, g) <= tbl_chance_3@hull {
                 set weapnum = 3
-                if rnd_1_n(100, g) <= tbl_chance_4@(hull) {
+                if rnd_1_n(100, g) <= tbl_chance_4@hull {
                     set weapnum = 4
                 }
             }
         }
     }
     loop i in weapnum {
-        game_ai_classic_design_ship_weapon(g, ait, pi, i, numshots_ignore, tbl_c1@(weapnum - 1)@(i), tbl_c2@(weapnum - 1)@(i))
+        game_ai_classic_design_ship_weapon(g, ait, pi, i, numshots_ignore, tbl_c1@(weapnum - 1)@i, tbl_c2@(weapnum - 1)@i)
     }
 }
 
@@ -1446,7 +1446,7 @@ pin tbl_hull = [ 0, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3 ]   ;; ship_hull_t[12]
 
 func game_ai_classic_design_ship (g, ait, pi) {
     val sd = ait.gd.sd
-    val e = g.eto@(pi)
+    val e = g.eto@pi
     val temp_repulwarp = ait.have_repulwarp
     var loops = 0
     loop {  ;; again:
@@ -1461,15 +1461,15 @@ func game_ai_classic_design_ship (g, ait, pi) {
                 set v = v + 1
             }
             set v = SETMIN(v, 11)
-            set ait.hull = tbl_hull@(v)
+            set ait.hull = tbl_hull@v
         } else {
             set ait.hull = SHIP_HULL_LARGE
         }
         set ait.shiplook = game_ai_classic_design_ship_get_look(g, pi, ait.hull)
-        set sd.wpnn@(0) = 0
+        set sd.wpnn@0 = 0
         var loops2 = 0
         loop {
-            while (sd.wpnn@(0) == 0) && (loops2 < 100000)
+            while (sd.wpnn@0 == 0) && (loops2 < 100000)
             game_design_prepare_ai(g, ait.gd, pi, ait.hull, ait.shiplook)
             game_ai_classic_design_ship_base(g, ait, pi)
             game_ai_classic_design_ship_sub2(g, ait, pi)
@@ -1478,15 +1478,15 @@ func game_ai_classic_design_ship (g, ait, pi) {
             game_design_compact_slots(sd)
             if ait.shiptype == 0 {  ;; colony
                 lib_strcpy(sd.name, game_str_ai_colonyship, SHIP_NAME_LEN)
-                if sd.wpnn@(0) == 0 {
-                    set sd.wpnt@(0) = WEAPON_LASER
-                    set sd.wpnn@(0) = 1
+                if sd.wpnn@0 == 0 {
+                    set sd.wpnt@0 = WEAPON_LASER
+                    set sd.wpnn@0 = 1
                 }
             }
             set sd.cost = u16(game_design_calc_cost(ait.gd))
             set loops2 = loops2 + 1
         }
-        if sd.wpnn@(0) == 0 {
+        if sd.wpnn@0 == 0 {
             if ait.have_repulwarp {
                 log_warning("%s: failure to design against repulsor/warpdis (hull %i)\n", "game_ai_classic_design_ship", ait.hull)
                 if ait.hull == SHIP_HULL_SMALL {
@@ -1501,18 +1501,18 @@ func game_ai_classic_design_ship (g, ait, pi) {
             }
         }
         var flag_again = false
-        val wt = sd.wpnt@(0)
-        val is_missile = tbl_shiptech_weap@(wt).damagemin == tbl_shiptech_weap@(wt).damagemax
-        if is_missile || tbl_shiptech_weap@(wt).is_bomb {
+        val wt = sd.wpnt@0
+        val is_missile = tbl_shiptech_weap@wt.damagemin == tbl_shiptech_weap@wt.damagemax
+        if is_missile || tbl_shiptech_weap@wt.is_bomb {
             loop i in SPECIAL_SLOT_NUM {
-                if sd.special@(i) == SHIP_SPECIAL_HIGH_ENERGY_FOCUS {
+                if sd.special@i == SHIP_SPECIAL_HIGH_ENERGY_FOCUS {
                     set flag_again = true
                 }
             }
         }
         if is_missile {
             loop i in SPECIAL_SLOT_NUM {
-                if sd.special@(i) == SHIP_SPECIAL_ORACLE_INTERFACE {
+                if sd.special@i == SHIP_SPECIAL_ORACLE_INTERFACE {
                     set flag_again = true
                 }
             }
@@ -1526,17 +1526,17 @@ func game_ai_classic_design_ship (g, ait, pi) {
 }
 
 func game_ai_classic_turn_p2_shipi (g, pi) {
-    val e = g.eto@(pi)
-    val srd = g.srd@(pi)
+    val e = g.eto@pi
+    val srd = g.srd@pi
     loop i in e.shipdesigns_num {
-        val sd = srd.design@(i)
+        val sd = srd.design@i
         loop j in SPECIAL_SLOT_NUM {
-            val s = sd.special@(j)
+            val s = sd.special@j
             if (s >= SHIP_SPECIAL_STANDARD_COLONY_BASE) && (s <= SHIP_SPECIAL_RADIATED_COLONY_BASE) {
                 set e.shipi_colony = i
             }
         }
-        if tbl_shiptech_weap@(sd.wpnt@(0)).is_bomb {
+        if tbl_shiptech_weap@(sd.wpnt@0).is_bomb {
             set e.shipi_bomber = i
         }
     }
@@ -1544,8 +1544,8 @@ func game_ai_classic_turn_p2_shipi (g, pi) {
 
 func game_ai_classic_turn_p2_do (g, pi) {
     pin ait = ai_turn_p2_s()
-    val e = g.eto@(pi)
-    val srd = g.srd@(pi)
+    val e = g.eto@pi
+    val srd = g.srd@pi
     var num_non0 = 0
     set ait.have_pulsar = false
     set ait.have_repulwarp = false
@@ -1553,11 +1553,11 @@ func game_ai_classic_turn_p2_do (g, pi) {
         if IS_AI(g, p2) || (!IS_ALIVE(g, p2)) {
             skip
         }
-        val sn = g.eto@(p2).shipdesigns_num
+        val sn = g.eto@p2.shipdesigns_num
         loop i in sn {
-            val ss = g.srd@(p2).design@(i).special
+            val ss = g.srd@p2.design@i.special
             loop j in SPECIAL_SLOT_NUM {
-                val s = ss@(j)
+                val s = ss@j
                 if (s == SHIP_SPECIAL_ENERGY_PULSAR) || (s == SHIP_SPECIAL_IONIC_PULSAR) {
                     set ait.have_pulsar = true
                 }
@@ -1572,7 +1572,7 @@ func game_ai_classic_turn_p2_do (g, pi) {
     set e.shipi_colony = -1
     set e.shipi_bomber = -1
     loop i in e.shipdesigns_num {
-        if srd.shipcount@(i) != 0 {
+        if srd.shipcount@i != 0 {
             set num_non0 = num_non0 + 1
         }
     }
@@ -1581,8 +1581,8 @@ func game_ai_classic_turn_p2_do (g, pi) {
     loop {
         while (i < e.shipdesigns_num) && (num_non0 > 1)
         if false
-          || ((g.year < 100) && ((g.year - srd.year@(i)) > 50))
-          || ((g.year >= 100) && ((g.year - srd.year@(i)) > 100)) {
+          || ((g.year < 100) && ((g.year - srd.year@i) > 50))
+          || ((g.year >= 100) && ((g.year - srd.year@i) > 100)) {
             game_ai_classic_design_scrap(g, pi, i)
             set num_non0 = num_non0 - 1     ;; BUG this could be a non-non0 ship design
         }
@@ -1590,7 +1590,7 @@ func game_ai_classic_turn_p2_do (g, pi) {
     }
     set num_non0 = 0
     loop i in e.shipdesigns_num {
-        if srd.shipcount@(i) != 0 {
+        if srd.shipcount@i != 0 {
             set num_non0 = num_non0 + 1
         }
     }
@@ -1600,7 +1600,7 @@ func game_ai_classic_turn_p2_do (g, pi) {
             num_non0 > 4 => {
                 var year_oldest = 0xffff
                 loop i in e.shipdesigns_num {
-                    val sy = srd.year@(i)
+                    val sy = srd.year@i
                     if sy < year_oldest {
                         set year_oldest = sy
                         set shipi_remove = i
@@ -1609,7 +1609,7 @@ func game_ai_classic_turn_p2_do (g, pi) {
             }
             e.shipdesigns_num > 1 => {
                 loop i in e.shipdesigns_num {
-                    if srd.shipcount@(i) == 0 {
+                    if srd.shipcount@i == 0 {
                         set shipi_remove = i
                         break
                     }
@@ -1648,27 +1648,27 @@ func game_ai_classic_turn_p2_do (g, pi) {
     pin tbl_i = carray(NUM_SHIPDESIGNS)     ;; uint8_t[]
     pin tbl_year = carray(NUM_SHIPDESIGNS)  ;; uint16_t[]
     loop i in NUM_SHIPDESIGNS {
-        set tbl_i@(i) = i
-        set tbl_year@(i) = srd.year@(i)
+        set tbl_i@i = i
+        set tbl_year@i = srd.year@i
         if i == e.shipi_colony {
-            set tbl_year@(i) = 0
+            set tbl_year@i = 0
         }
     }
     loop j in NUM_SHIPDESIGNS - 1 {
         loop i in NUM_SHIPDESIGNS - 1 {
             val y1 = tbl_year@(i + 1)
-            val y = tbl_year@(i)
+            val y = tbl_year@i
             if y1 > y {
                 set tbl_year@(i + 1) = y
-                set tbl_year@(i) = y1
-                val t = tbl_i@(i)
-                set tbl_i@(i) = tbl_i@(i + 1)
+                set tbl_year@i = y1
+                val t = tbl_i@i
+                set tbl_i@i = tbl_i@(i + 1)
                 set tbl_i@(i + 1) = t
             }
         }
     }
     loop i in g.galaxy_stars {
-        val p = g.planet@(i)
+        val p = g.planet@i
         if p.owner == pi {
             var n
             if (!p.have_stargate) && e.have_stargates && (rnd_0_nm1(2, g) != 0) {
@@ -1684,7 +1684,7 @@ func game_ai_classic_turn_p2_do (g, pi) {
 func game_ai_classic_turn_p2 (g) {
     loop pi in g.players {
         if IS_AI(g, pi) && IS_ALIVE(g, pi) {
-            val e = g.eto@(pi)
+            val e = g.eto@pi
             set e.ai_p2_countdown = i8(e.ai_p2_countdown - 1)
             if e.ai_p2_countdown <= 0 {
                 game_ai_classic_turn_p2_do(g, pi)
@@ -1697,30 +1697,30 @@ func game_ai_classic_turn_p2 (g) {
 ;; The sliders and spies (turn p3).
 
 func game_ai_classic_turn_p3_sub1 (g, pi) {
-    val e = g.eto@(pi)
+    val e = g.eto@pi
     loop pi2 in g.players {
-        set e.spymode_next@(pi2) = SPYMODE_HIDE
+        set e.spymode_next@pi2 = SPYMODE_HIDE
         ifs {
-            IS_HUMAN(g, pi2) && (g.evn.ceasefire@(pi2)@(pi2) > 0) => {   ;; FIXME BUG should be [pi2][pi]
-                set e.spymode_next@(pi2) = SPYMODE_HIDE     ;; FIXME redundant
+            IS_HUMAN(g, pi2) && (g.evn.ceasefire@pi2@pi2 > 0) => {   ;; FIXME BUG should be [pi2][pi]
+                set e.spymode_next@pi2 = SPYMODE_HIDE     ;; FIXME redundant
             }
             (pi != pi2) && BOOLVEC_IS1(e.contact, pi2) => {
                 ifs {
-                    e.treaty@(pi2) >= TREATY_WAR => {
-                        set e.spymode_next@(pi2) = SPYMODE_SABOTAGE
+                    e.treaty@pi2 >= TREATY_WAR => {
+                        set e.spymode_next@pi2 = SPYMODE_SABOTAGE
                     }
-                    e.spymode_next@(pi2) == SPYMODE_HIDE => {   ;; FIXME BUG always true
+                    e.spymode_next@pi2 == SPYMODE_HIDE => {   ;; FIXME BUG always true
                         if (e.race == RACE_DARLOK) || (rnd_0_nm1(2, g) != 0) {
-                            if rnd_1_n(200, g) > ((e.relation1@(pi2) * 2) + 200) {
-                                set e.spymode_next@(pi2) = SPYMODE_ESPIONAGE
+                            if rnd_1_n(200, g) > ((e.relation1@pi2 * 2) + 200) {
+                                set e.spymode_next@pi2 = SPYMODE_ESPIONAGE
                             }
                         } else {
-                            set e.spymode_next@(pi2) = SPYMODE_HIDE     ;; FIXME redundant
+                            set e.spymode_next@pi2 = SPYMODE_HIDE     ;; FIXME redundant
                         }
                     }
                     else => {
-                        if rnd_1_n(100, g) > (e.relation1@(pi2) + 100) {
-                            set e.spymode_next@(pi2) = SPYMODE_SABOTAGE
+                        if rnd_1_n(100, g) > (e.relation1@pi2 + 100) {
+                            set e.spymode_next@pi2 = SPYMODE_SABOTAGE
                         }
                     }
                 }
@@ -1745,7 +1745,7 @@ pin ai_p3_tbl_w = [     ;; int8_t[TRAIT2_NUM + 1 (war)][9]
 
 func game_ai_classic_turn_p3 (g) {
     loop pi in g.players {
-        val e = g.eto@(pi)
+        val e = g.eto@pi
         if IS_HUMAN(g, pi) {
             skip
         }
@@ -1753,65 +1753,65 @@ func game_ai_classic_turn_p3 (g) {
         ;; BUG this was inside the if (--countdown) and ti is used later outside it
         var ti = e.trait2
         loop pi2 in g.players {
-            if e.treaty@(pi2) >= TREATY_WAR {
+            if e.treaty@pi2 >= TREATY_WAR {
                 set ti = TRAIT2_NUM     ;; war
             }
         }
-        val tw = ai_p3_tbl_w@(ti)
+        val tw = ai_p3_tbl_w@ti
         set e.ai_p3_countdown = i8(e.ai_p3_countdown - 1)
         if e.ai_p3_countdown <= 0 {
             set e.ai_p3_countdown = i8(rnd_1_n(5, g) + 1)
             game_update_eco_on_waste(g, pi, true)
-            val w_ship = tw@(0)
-            val w_def = w_ship + tw@(1)
-            val w_ind = w_def + tw@(2)
-            val w_eco = w_ind + tw@(2)
+            val w_ship = tw@0
+            val w_def = w_ship + tw@1
+            val w_ind = w_def + tw@2
+            val w_eco = w_ind + tw@2
             loop i in g.galaxy_stars {
-                val p = g.planet@(i)
+                val p = g.planet@i
                 if p.owner == pi {
                     val sl = p.slider
-                    set sl@(PLANET_SLIDER_SHIP) = 0
-                    set sl@(PLANET_SLIDER_DEF) = 0
-                    set sl@(PLANET_SLIDER_IND) = 0
-                    set sl@(PLANET_SLIDER_TECH) = 0
-                    if sl@(PLANET_SLIDER_ECO) < 96 {
-                        set sl@(PLANET_SLIDER_SHIP) = 5
+                    set sl@PLANET_SLIDER_SHIP = 0
+                    set sl@PLANET_SLIDER_DEF = 0
+                    set sl@PLANET_SLIDER_IND = 0
+                    set sl@PLANET_SLIDER_TECH = 0
+                    if sl@PLANET_SLIDER_ECO < 96 {
+                        set sl@PLANET_SLIDER_SHIP = 5
                     }
-                    if sl@(PLANET_SLIDER_ECO) < 91 {
-                        set sl@(PLANET_SLIDER_DEF) = 5
+                    if sl@PLANET_SLIDER_ECO < 91 {
+                        set sl@PLANET_SLIDER_DEF = 5
                     }
-                    if sl@(PLANET_SLIDER_ECO) < 81 {
-                        set sl@(PLANET_SLIDER_IND) = 10
+                    if sl@PLANET_SLIDER_ECO < 81 {
+                        set sl@PLANET_SLIDER_IND = 10
                     }
-                    if sl@(PLANET_SLIDER_ECO) < 71 {
-                        set sl@(PLANET_SLIDER_TECH) = 25
+                    if sl@PLANET_SLIDER_ECO < 71 {
+                        set sl@PLANET_SLIDER_TECH = 25
                     }
                     if p.pop < ((p.max_pop3 * 3) // 4) {
-                        set sl@(PLANET_SLIDER_IND) = 50
+                        set sl@PLANET_SLIDER_IND = 50
                     }
                     if ((race == RACE_BULRATHI) || (race == RACE_SAKKRA)) && (p.pop < p.max_pop2) {
-                        set sl@(PLANET_SLIDER_ECO) = i16(sl@(PLANET_SLIDER_ECO) + 10)
+                        set sl@PLANET_SLIDER_ECO = i16(sl@PLANET_SLIDER_ECO + 10)
                     }
                     if (race == RACE_KLACKON) && (p.pop < p.max_pop2) {
-                        set sl@(PLANET_SLIDER_ECO) = i16(sl@(PLANET_SLIDER_ECO) + 15)
+                        set sl@PLANET_SLIDER_ECO = i16(sl@PLANET_SLIDER_ECO + 15)
                     }
                     if race == RACE_MEKLAR {
-                        set sl@(PLANET_SLIDER_IND) = i16(sl@(PLANET_SLIDER_IND) + 20)
+                        set sl@PLANET_SLIDER_IND = i16(sl@PLANET_SLIDER_IND + 20)
                     }
                     if race == RACE_PSILON {
-                        set sl@(PLANET_SLIDER_TECH) = i16(sl@(PLANET_SLIDER_TECH) + 20)
+                        set sl@PLANET_SLIDER_TECH = i16(sl@PLANET_SLIDER_TECH + 20)
                     }
                     if race == RACE_MRRSHAN {
-                        set sl@(PLANET_SLIDER_SHIP) = i16(sl@(PLANET_SLIDER_SHIP) + 15)
+                        set sl@PLANET_SLIDER_SHIP = i16(sl@PLANET_SLIDER_SHIP + 15)
                     }
                     if (p.special == PLANET_SPECIAL_ARTIFACTS) || (p.special == PLANET_SPECIAL_4XTECH) {
-                        set sl@(PLANET_SLIDER_TECH) = i16(sl@(PLANET_SLIDER_TECH) + 20)
+                        set sl@PLANET_SLIDER_TECH = i16(sl@PLANET_SLIDER_TECH + 20)
                     }
                     if p.special >= PLANET_SPECIAL_RICH {
-                        set sl@(PLANET_SLIDER_IND) = i16(sl@(PLANET_SLIDER_IND) + 20)
-                        set sl@(PLANET_SLIDER_SHIP) = i16(sl@(PLANET_SLIDER_SHIP) + 10)
+                        set sl@PLANET_SLIDER_IND = i16(sl@PLANET_SLIDER_IND + 20)
+                        set sl@PLANET_SLIDER_SHIP = i16(sl@PLANET_SLIDER_SHIP + 10)
                     }
-                    var left = 100 - sl@(PLANET_SLIDER_SHIP) - sl@(PLANET_SLIDER_DEF) - sl@(PLANET_SLIDER_IND) - sl@(PLANET_SLIDER_ECO) - sl@(PLANET_SLIDER_TECH)
+                    var left = 100 - sl@PLANET_SLIDER_SHIP - sl@PLANET_SLIDER_DEF - sl@PLANET_SLIDER_IND - sl@PLANET_SLIDER_ECO - sl@PLANET_SLIDER_TECH
                     loop {
                         while left > 0
                         val r1 = rnd_1_n(13, g)
@@ -1825,20 +1825,20 @@ func game_ai_classic_turn_p3 (g) {
                             r1 <= w_eco => PLANET_SLIDER_ECO
                             else => PLANET_SLIDER_TECH
                         }
-                        set sl@(k) = i16(sl@(k) + r2)
+                        set sl@k = i16(sl@k + r2)
                     }
                 }
             }
         }
         loop i in g.galaxy_stars {
-            val p = g.planet@(i)
+            val p = g.planet@i
             if p.owner == pi {
                 val sl = p.slider
                 if p.factories >= (p.pop * e.colonist_oper_factories) {
-                    val si = u8(sl@(PLANET_SLIDER_IND))
-                    set sl@(PLANET_SLIDER_DEF) = i16(sl@(PLANET_SLIDER_DEF) + (si // 2))
-                    set sl@(PLANET_SLIDER_TECH) = i16(sl@(PLANET_SLIDER_TECH) + ((si // 2) + (si % 2)))
-                    set sl@(PLANET_SLIDER_IND) = 0
+                    val si = u8(sl@PLANET_SLIDER_IND)
+                    set sl@PLANET_SLIDER_DEF = i16(sl@PLANET_SLIDER_DEF + (si // 2))
+                    set sl@PLANET_SLIDER_TECH = i16(sl@PLANET_SLIDER_TECH + ((si // 2) + (si % 2)))
+                    set sl@PLANET_SLIDER_IND = 0
                 }
                 if true
                   && (p.missile_bases > 4)
@@ -1846,49 +1846,49 @@ func game_ai_classic_turn_p3 (g) {
                   && (p.shield >= e.have_planet_shield) {
                     var v   ;; uint16_t
                     if game_num.ai_fleet_cheating_fix {
-                        set v = u16(sl@(PLANET_SLIDER_DEF))
+                        set v = u16(sl@PLANET_SLIDER_DEF)
                     } else {
-                        set v = u16(sl@(PLANET_SLIDER_SHIP))    ;; BUG creates very large fleets
+                        set v = u16(sl@PLANET_SLIDER_SHIP)    ;; BUG creates very large fleets
                     }
-                    set sl@(PLANET_SLIDER_SHIP) = i16(sl@(PLANET_SLIDER_SHIP) + v)
-                    set sl@(PLANET_SLIDER_DEF) = 0
+                    set sl@PLANET_SLIDER_SHIP = i16(sl@PLANET_SLIDER_SHIP + v)
+                    set sl@PLANET_SLIDER_DEF = 0
                 }
             }
         }
         if (g.year % 10) == pi {
             val sl = e.tech.slider
-            set sl@(TECH_FIELD_COMPUTER) = 5
-            set sl@(TECH_FIELD_CONSTRUCTION) = 5
-            set sl@(TECH_FIELD_FORCE_FIELD) = 5
-            set sl@(TECH_FIELD_PLANETOLOGY) = 5
-            set sl@(TECH_FIELD_PROPULSION) = 5
-            set sl@(TECH_FIELD_WEAPON) = 5
+            set sl@TECH_FIELD_COMPUTER = 5
+            set sl@TECH_FIELD_CONSTRUCTION = 5
+            set sl@TECH_FIELD_FORCE_FIELD = 5
+            set sl@TECH_FIELD_PLANETOLOGY = 5
+            set sl@TECH_FIELD_PROPULSION = 5
+            set sl@TECH_FIELD_WEAPON = 5
             if (g.year < 30) && (rnd_0_nm1(2, g) != 0) {
-                set sl@(TECH_FIELD_PROPULSION) = 75
+                set sl@TECH_FIELD_PROPULSION = 75
             } else {
                 val flag_focus_own = rnd_0_nm1(4, g) == 0
                 ifs {
-                    ((race == RACE_BULRATHI) || (race == RACE_MRRSHAN)) && flag_focus_own => { set sl@(TECH_FIELD_WEAPON) = 75 }
-                    (race == RACE_DARLOK) && flag_focus_own => { set sl@(TECH_FIELD_COMPUTER) = 75 }
+                    ((race == RACE_BULRATHI) || (race == RACE_MRRSHAN)) && flag_focus_own => { set sl@TECH_FIELD_WEAPON = 75 }
+                    (race == RACE_DARLOK) && flag_focus_own => { set sl@TECH_FIELD_COMPUTER = 75 }
                     (race == RACE_MEKLAR) && flag_focus_own => {
                         set sl@(if rnd_0_nm1(2, g) != 0 => TECH_FIELD_CONSTRUCTION => TECH_FIELD_PLANETOLOGY) = 75
                     }
-                    (race == RACE_ALKARI) && flag_focus_own => { set sl@(TECH_FIELD_PROPULSION) = 75 }
-                    (race == RACE_SAKKRA) && flag_focus_own => { set sl@(TECH_FIELD_PLANETOLOGY) = 75 }
+                    (race == RACE_ALKARI) && flag_focus_own => { set sl@TECH_FIELD_PROPULSION = 75 }
+                    (race == RACE_SAKKRA) && flag_focus_own => { set sl@TECH_FIELD_PLANETOLOGY = 75 }
                     else => {
                         val r1 = rnd_1_n(16, g)
-                        val w_comp = tw@(4)
-                        val w_cons = w_comp + tw@(5)
-                        val w_ff = w_cons + tw@(6)
-                        val w_prop = w_ff + tw@(8)
-                        val w_plan = w_prop + tw@(7)
+                        val w_comp = tw@4
+                        val w_cons = w_comp + tw@5
+                        val w_ff = w_cons + tw@6
+                        val w_prop = w_ff + tw@8
+                        val w_plan = w_prop + tw@7
                         ifs {
-                            r1 <= w_comp => { set sl@(TECH_FIELD_COMPUTER) = 75 }
-                            r1 <= w_cons => { set sl@(TECH_FIELD_CONSTRUCTION) = 75 }
-                            r1 <= w_ff => { set sl@(TECH_FIELD_FORCE_FIELD) = 75 }
-                            r1 <= w_prop => { set sl@(TECH_FIELD_PROPULSION) = 75 }
-                            r1 <= w_plan => { set sl@(TECH_FIELD_PLANETOLOGY) = 75 }
-                            else => { set sl@(TECH_FIELD_WEAPON) = 75 }
+                            r1 <= w_comp => { set sl@TECH_FIELD_COMPUTER = 75 }
+                            r1 <= w_cons => { set sl@TECH_FIELD_CONSTRUCTION = 75 }
+                            r1 <= w_ff => { set sl@TECH_FIELD_FORCE_FIELD = 75 }
+                            r1 <= w_prop => { set sl@TECH_FIELD_PROPULSION = 75 }
+                            r1 <= w_plan => { set sl@TECH_FIELD_PLANETOLOGY = 75 }
+                            else => { set sl@TECH_FIELD_WEAPON = 75 }
                         }
                     }
                 }
@@ -1899,7 +1899,7 @@ func game_ai_classic_turn_p3 (g) {
             var sec     ;; int16_t
             loop pi2 in g.players {
                 if BOOLVEC_IS1(e.contact, pi2) {
-                    set totalspies = totalspies + g.eto@(pi2).spies@(pi)
+                    set totalspies = totalspies + g.eto@pi2.spies@pi
                 }
             }
             if totalspies == 0 {
@@ -1912,13 +1912,13 @@ func game_ai_classic_turn_p3 (g) {
             set e.security = sec
             game_ai_classic_turn_p3_sub1(g, pi)
             loop pi2 in g.players {
-                set e.spying@(pi2) = 0
-                set e.spymode@(pi2) = SPYMODE_HIDE
+                set e.spying@pi2 = 0
+                set e.spymode@pi2 = SPYMODE_HIDE
                 if true
-                  && (pi != pi2) && BOOLVEC_IS1(e.contact, pi2) && (e.spymode_next@(pi2) != SPYMODE_HIDE)
+                  && (pi != pi2) && BOOLVEC_IS1(e.contact, pi2) && (e.spymode_next@pi2 != SPYMODE_HIDE)
                   && (BOOLVEC_IS0(g.is_ai, pi2) || (rnd_0_nm1(3, g) == 0)) {
-                    set e.spymode@(pi2) = e.spymode_next@(pi2)
-                    set e.spying@(pi2) = rnd_1_n(5, g) + 5
+                    set e.spymode@pi2 = e.spymode_next@pi2
+                    set e.spying@pi2 = rnd_1_n(5, g) + 5
                 }
             }
         }
@@ -1929,21 +1929,21 @@ func game_ai_classic_turn_p3 (g) {
 ;; The battle (`bt` is a `struct battle_s`).
 
 func game_ai_classic_battle_ai_ai_get_weights (g, pi, tbl) {
-    val e = g.eto@(pi)
+    val e = g.eto@pi
     loop i in e.shipdesigns_num {
-        val sd = g.srd@(pi).design@(i)
-        set tbl@(i) = tbl@(i) + (sd.shield * 5)
-        set tbl@(i) = tbl@(i) + (sd.comp * 5)
-        set tbl@(i) = tbl@(i) + sd.wpnt@(0)
-        set tbl@(i) = tbl@(i) + (sd.armor * 10)
-        set tbl@(i) = tbl@(i) + (sd.special@(0) * 2)
-        set tbl@(i) = tbl@(i) + (sd.special@(1) * 2)
-        set tbl@(i) = tbl@(i) + (sd.special@(2) * 2)
-        set tbl@(i) = tbl@(i) + (e.tech.percent@(TECH_FIELD_CONSTRUCTION) // 2)
+        val sd = g.srd@pi.design@i
+        set tbl@i = tbl@i + (sd.shield * 5)
+        set tbl@i = tbl@i + (sd.comp * 5)
+        set tbl@i = tbl@i + sd.wpnt@0
+        set tbl@i = tbl@i + (sd.armor * 10)
+        set tbl@i = tbl@i + (sd.special@0 * 2)
+        set tbl@i = tbl@i + (sd.special@1 * 2)
+        set tbl@i = tbl@i + (sd.special@2 * 2)
+        set tbl@i = tbl@i + (e.tech.percent@TECH_FIELD_CONSTRUCTION // 2)
         if (e.race == RACE_MRRSHAN) || (e.race == RACE_ALKARI) {
-            set tbl@(i) = tbl@(i) + (if g.ai_id == GAME_AI_CLASSIC => 15 => 20)
+            set tbl@i = tbl@i + (if g.ai_id == GAME_AI_CLASSIC => 15 => 20)
         }
-        set tbl@(i) = tbl@(i) * game_num.tbl_hull_w@(sd.hull)
+        set tbl@i = tbl@i * game_num.tbl_hull_w@(sd.hull)
     }
 }
 
@@ -1956,36 +1956,36 @@ func game_ai_classic_battle_ai_ai_resolve_do (bt) {
     var wl = 0
     var wr = 0
     set bt.biodamage = 0
-    if bt.s@(SIDE_L).party < PLAYER_NUM {
-        game_ai_classic_battle_ai_ai_get_weights(g, bt.s@(SIDE_L).party, tbl_weight_l)
+    if bt.s@SIDE_L.party < PLAYER_NUM {
+        game_ai_classic_battle_ai_ai_get_weights(g, bt.s@SIDE_L.party, tbl_weight_l)
     }
-    if bt.s@(SIDE_R).party < PLAYER_NUM {
-        game_ai_classic_battle_ai_ai_get_weights(g, bt.s@(SIDE_R).party, tbl_weight_r)
+    if bt.s@SIDE_R.party < PLAYER_NUM {
+        game_ai_classic_battle_ai_ai_get_weights(g, bt.s@SIDE_R.party, tbl_weight_r)
     }
     match bt.planet_side {
         SIDE_L => {
-            val e = g.eto@(bt.s@(SIDE_L).party)
-            set base_l = e.tech.percent@(TECH_FIELD_WEAPON) + e.tech.percent@(TECH_FIELD_FORCE_FIELD)
+            val e = g.eto@(bt.s@SIDE_L.party)
+            set base_l = e.tech.percent@TECH_FIELD_WEAPON + e.tech.percent@TECH_FIELD_FORCE_FIELD
         }
         SIDE_R => {
-            val e = g.eto@(bt.s@(SIDE_R).party)
-            set base_r = e.tech.percent@(TECH_FIELD_WEAPON) + e.tech.percent@(TECH_FIELD_FORCE_FIELD)
+            val e = g.eto@(bt.s@SIDE_R.party)
+            set base_r = e.tech.percent@TECH_FIELD_WEAPON + e.tech.percent@TECH_FIELD_FORCE_FIELD
         }
         else => nil
     }
-    loop i in bt.s@(SIDE_L).num_types {
-        set wl = wl + (bt.s@(SIDE_L).tbl_ships@(i) * tbl_weight_l@(bt.s@(SIDE_L).tbl_shiptype@(i)))
+    loop i in bt.s@SIDE_L.num_types {
+        set wl = wl + (bt.s@SIDE_L.tbl_ships@i * tbl_weight_l@(bt.s@SIDE_L.tbl_shiptype@i))
     }
-    loop i in bt.s@(SIDE_R).num_types {
-        set wr = wr + (bt.s@(SIDE_R).tbl_ships@(i) * tbl_weight_r@(bt.s@(SIDE_R).tbl_shiptype@(i)))
+    loop i in bt.s@SIDE_R.num_types {
+        set wr = wr + (bt.s@SIDE_R.tbl_ships@i * tbl_weight_r@(bt.s@SIDE_R.tbl_shiptype@i))
     }
     set wl = wl + (base_l * 75 * bt.bases)
     set wr = wr + (base_r * 75 * bt.bases)
-    if bt.s@(SIDE_L).party >= PLAYER_NUM {
-        set wl = if (bt.s@(SIDE_L).party - PLAYER_NUM) == MONSTER_GUARDIAN => 100000 => 30000
+    if bt.s@SIDE_L.party >= PLAYER_NUM {
+        set wl = if (bt.s@SIDE_L.party - PLAYER_NUM) == MONSTER_GUARDIAN => 100000 => 30000
     }
-    if bt.s@(SIDE_R).party >= PLAYER_NUM {
-        set wr = if (bt.s@(SIDE_R).party - PLAYER_NUM) == MONSTER_GUARDIAN => 100000 => 30000
+    if bt.s@SIDE_R.party >= PLAYER_NUM {
+        set wr = if (bt.s@SIDE_R.party - PLAYER_NUM) == MONSTER_GUARDIAN => 100000 => 30000
     }
     var wl2 = wl
     var wr2 = wr
@@ -2002,22 +2002,22 @@ func game_ai_classic_battle_ai_ai_resolve_do (bt) {
     set wr2 = SETMAX(wr2, 0)
     val r_won = wr2 > 0
     loop s in (SIDE_L, SIDE_R) {
-        if bt.s@(s).party < PLAYER_NUM {
+        if bt.s@s.party < PLAYER_NUM {
             val ws2 = if s == SIDE_L => wl2 => wr2
             val ws = if s == SIDE_L => wl => wr
-            val ships = bt.s@(s).tbl_ships
+            val ships = bt.s@s.tbl_ships
             if ws == 0 {
                 loop i in NUM_SHIPDESIGNS {
-                    set ships@(i) = 0
+                    set ships@i = 0
                 }
             } else {
                 loop i in NUM_SHIPDESIGNS {
                     if game_num.doom_stack_fix {
-                        set ships@(i) = u16((ships@(i) * ws2) // ws)
+                        set ships@i = u16((ships@i * ws2) // ws)
                     } else {
                         ;; WASBUG MOO1 uses 32bit math which results in negative overflows with large ws2,
                         ;; giving negative ship counts which get limited to 32000 later.
-                        set ships@(i) = u16(i32(ships@(i) * ws2) // ws)
+                        set ships@i = u16(i32(ships@i * ws2) // ws)
                     }
                 }
             }
@@ -2046,7 +2046,7 @@ func game_ai_classic_battle_ai_ai_resolve (bt) {
 ;; ---------------------------------------------------------------------------
 
 func game_ai_battle_missile_dmg (bt, missile_i) {
-    val m = bt.missile@(missile_i)
+    val m = bt.missile@missile_i
     val b = bt.item@(m.target)
     val bs = bt.item@(m.source)
     val w = tbl_shiptech_weap@(m.wpnt)
@@ -2082,9 +2082,9 @@ func game_ai_battle_incoming_missiles_dmg (bt, itemi) {
     if itemi == 0 {     ;; planet
         return 0
     }
-    val hp = bt.item@(itemi).hp1
+    val hp = bt.item@itemi.hp1
     loop i in bt.num_missile {
-        val m = bt.missile@(i)
+        val m = bt.missile@i
         if m.target == itemi {
             set v = v + (game_ai_battle_missile_dmg(bt, i) // hp)
         }
@@ -2093,32 +2093,32 @@ func game_ai_battle_incoming_missiles_dmg (bt, itemi) {
 }
 
 func game_ai_battle_dmgmax (bt, itemi) {
-    val b = bt.item@(itemi)
+    val b = bt.item@itemi
     var v = 0
     val num_weap = if itemi == 0 => 1 => 4  ;; planet
     var flag_planet_opponent = false
-    if (b.side + bt.item@(0).side) == 1 {
+    if (b.side + bt.item@0.side) == 1 {
         set flag_planet_opponent = true
     }
     ;; (MOO1 also computes an unused v8, #if 0 in C)
     loop i in num_weap {
-        val w = tbl_shiptech_weap@(b.wpn@(i).t)
-        if b.wpn@(i).numshots != 0 {
+        val w = tbl_shiptech_weap@(b.wpn@i.t)
+        if b.wpn@i.numshots != 0 {
             if w.is_bomb {
                 if flag_planet_opponent {
-                    var dmg = w.damagemax - bt.item@(0).absorb
+                    var dmg = w.damagemax - bt.item@0.absorb
                     if dmg > 0 {
-                        set v = v + (dmg * b.wpn@(i).n * w.numfire)
+                        set v = v + (dmg * b.wpn@i.n * w.numfire)
                     }
                     if w.is_bio {
                         set dmg = w.damagemax - bt.antidote
                         if dmg > 0 {
-                            set v = v + (dmg * b.wpn@(i).n * w.numfire * 50)
+                            set v = v + (dmg * b.wpn@i.n * w.numfire * 50)
                         }
                     }
                 }
             } else {
-                set v = v + (w.damagemax * b.wpn@(i).n * w.numfire)
+                set v = v + (w.damagemax * b.wpn@i.n * w.numfire)
             }
         }
     }
@@ -2129,8 +2129,8 @@ func game_ai_battle_dmgmax (bt, itemi) {
 }
 
 func game_ai_battle_dmggive (bt, itemi1, itemi2, a2) {
-    val b = bt.item@(itemi1)
-    val bd = bt.item@(itemi2)
+    val b = bt.item@itemi1
+    val bd = bt.item@itemi2
     var v = 0
     val num_weap = if itemi1 == 0 => 1 => 4     ;; planet
     var damagediv = 1
@@ -2150,7 +2150,7 @@ func game_ai_battle_dmggive (bt, itemi1, itemi2, a2) {
     }
     val dist = util_math_dist_maxabs(b.sx, b.sy, bd.sx, bd.sy)
     loop i in num_weap {
-        val w = tbl_shiptech_weap@(b.wpn@(i).t)
+        val w = tbl_shiptech_weap@(b.wpn@i.t)
         ;; (classic: WASBUG checks target's oracle)
         val absorbdiv = if bt.g.ai_id == GAME_AI_CLASSIC => game_battle_get_absorbdiv(bd, w, true) => game_battle_get_absorbdiv(b, w, false)
         if itemi2 == 0 {    ;; planet
@@ -2171,9 +2171,9 @@ func game_ai_battle_dmggive (bt, itemi1, itemi2, a2) {
         }
         if true
           && ((!w.is_bomb) || (itemi2 == 0))
-          && (b.wpn@(i).numshots != 0)
+          && (b.wpn@i.numshots != 0)
           && (((w.range + range) >= dist) || (a2 > 0))
-          && ((b.wpn@(i).numfire > 0) || (a2 > 0)) {
+          && ((b.wpn@i.numfire > 0) || (a2 > 0)) {
             if w.damagemin == w.damagemax {
                 ;; 584de
                 var miss_chance = miss_chance_missile - (w.extraacc * 10)
@@ -2215,7 +2215,7 @@ func game_ai_battle_dmggive (bt, itemi1, itemi2, a2) {
                 }
             }
             ;; 58729
-            if w.is_bio && (b.wpn@(i).numshots != 0) {
+            if w.is_bio && (b.wpn@i.numshots != 0) {
                 set dmg = 500 * w.damagemax
             }
             ;; 58785
@@ -2223,10 +2223,10 @@ func game_ai_battle_dmggive (bt, itemi1, itemi2, a2) {
                 set dmg = cint((w.damagemax // damagediv) > (bd.absorb // absorbdiv))
             }
             if a2 > 0 {
-                set v = v + (b.wpn@(i).n * dmg * w.numfire)
+                set v = v + (b.wpn@i.n * dmg * w.numfire)
             } else {
                 ;; 5882d
-                set v = v + (b.wpn@(i).n * dmg * b.wpn@(i).numfire)
+                set v = v + (b.wpn@i.n * dmg * b.wpn@i.numfire)
             }
             ;; 58873
         }
@@ -2268,11 +2268,11 @@ func game_ai_battle_dmggive (bt, itemi1, itemi2, a2) {
 }
 
 func game_ai_battle_rival (bt, itemi, a2) {
-    val b = bt.item@(itemi)
+    val b = bt.item@itemi
     var rival = -1
     var maxw = 0
     loop i in (0, bt.items_num) {
-        val b2 = bt.item@(i)
+        val b2 = bt.item@i
         if ((b.side + b2.side) == 1) && (b.num > 0) {
             var w
             val dmgmissile = game_ai_battle_incoming_missiles_dmg(bt, i)
@@ -2280,16 +2280,16 @@ func game_ai_battle_rival (bt, itemi, a2) {
             var dmggive = game_ai_battle_dmggive(bt, itemi, i, a2)
             val repair = (b2.repair * b2.hp2) // 100
             if itemi == 0 {     ;; planet
-                var t = b.wpn@(0).t
-                set b.wpn@(0).t = b.wpn@(1).t
-                set b.wpn@(1).t = t
+                var t = b.wpn@0.t
+                set b.wpn@0.t = b.wpn@1.t
+                set b.wpn@1.t = t
                 val dmgother = game_ai_battle_dmggive(bt, itemi, i, a2)
                 if dmgother > dmggive {
                     set dmggive = dmgother
                 } else {
-                    set t = b.wpn@(0).t
-                    set b.wpn@(0).t = b.wpn@(1).t
-                    set b.wpn@(1).t = t
+                    set t = b.wpn@0.t
+                    set b.wpn@0.t = b.wpn@1.t
+                    set b.wpn@1.t = t
                 }
             }
             ;; 58fc7
@@ -2330,11 +2330,11 @@ func game_ai_battle_rival (bt, itemi, a2) {
             ;; 59221
             if (i == 0) && (w == 1) {
                 loop j in WEAPON_SLOT_NUM {
-                    val wpnt = b.wpn@(j).t
-                    if tbl_shiptech_weap@(wpnt).is_bio && (b.wpn@(j).numshots != 0) {
-                        set dmggive = tbl_shiptech_weap@(wpnt).damagemax - bt.antidote
+                    val wpnt = b.wpn@j.t
+                    if tbl_shiptech_weap@wpnt.is_bio && (b.wpn@j.numshots != 0) {
+                        set dmggive = tbl_shiptech_weap@wpnt.damagemax - bt.antidote
                         if dmggive > 0 {
-                            set w = w + (dmggive * b.wpn@(j).n * 100)
+                            set w = w + (dmggive * b.wpn@j.n * 100)
                         }
                     }
                 }
@@ -2343,17 +2343,17 @@ func game_ai_battle_rival (bt, itemi, a2) {
             if w > maxw {
                 set rival = i
                 set maxw = w
-                set bt.bases_using_mirv = tbl_shiptech_weap@(bt.item@(0).wpn@(0).t).nummiss > 1
+                set bt.bases_using_mirv = tbl_shiptech_weap@(bt.item@0.wpn@0.t).nummiss > 1
             }
         }
     }
     ;; 59354
     if itemi == 0 {     ;; planet
-        val t = b.wpn@(0).t
-        val is_mirv = tbl_shiptech_weap@(t).nummiss > 1
+        val t = b.wpn@0.t
+        val is_mirv = tbl_shiptech_weap@t.nummiss > 1
         if bt.bases_using_mirv != is_mirv {
-            set b.wpn@(0).t = b.wpn@(1).t
-            set b.wpn@(1).t = t
+            set b.wpn@0.t = b.wpn@1.t
+            set b.wpn@1.t = t
         }
     }
     rival
@@ -2361,7 +2361,7 @@ func game_ai_battle_rival (bt, itemi, a2) {
 
 func game_battle_missile_none_fired_by (bt, itemi) {
     loop i in bt.num_missile {
-        if bt.missile@(i).source == itemi {
+        if bt.missile@i.source == itemi {
             return false
         }
     }
@@ -2370,12 +2370,12 @@ func game_battle_missile_none_fired_by (bt, itemi) {
 
 func game_battle_stasis_target (bt) {
     val itemi = bt.cur_item
-    val b = bt.item@(itemi)
+    val b = bt.item@itemi
     var target_i = -1
     var flag_have_unstasis = false
     do {
         var n = 0
-        val itembase = if b.side == SIDE_R => 1 => (bt.s@(SIDE_L).items + 1)
+        val itembase = if b.side == SIDE_R => 1 => (bt.s@SIDE_L.items + 1)
         val itemnum = bt.s@(b.side ^ 1).items
         loop i in itemnum {
             if bt.item@(itembase + i).stasisby > 0 {
@@ -2390,7 +2390,7 @@ func game_battle_stasis_target (bt) {
         var vmax = 0
         set b.stasis = 1
         loop i in (1, bt.items_num) {
-            val bd = bt.item@(i)
+            val bd = bt.item@i
             if (b.side != bd.side) && (bd.stasisby == 0) && (bd.cloak != 1) {
                 val v = game_ai_battle_dmgmax(bt, i) * bd.num
                 if v > vmax {
@@ -2407,7 +2407,7 @@ func game_battle_stasis_target (bt) {
 
 func game_battle_ai_missile_evade (bt) {
     val itemi = bt.cur_item
-    val b = bt.item@(itemi)
+    val b = bt.item@itemi
     var evade = 0
     if b.unman == b.man {
         return 0
@@ -2415,7 +2415,7 @@ func game_battle_ai_missile_evade (bt) {
     var i = 0
     loop {
         while (i < bt.num_missile) && (evade <= 1)
-        val m = bt.missile@(i)
+        val m = bt.missile@i
         if m.target == itemi {
             var roomx
             var sx = m.x // 32
@@ -2435,7 +2435,7 @@ func game_battle_ai_missile_evade (bt) {
                 set movex = roomx
             }
             var dist = util_math_dist_fast((b.sx * 32) + 16, (b.sy * 24) + 12, m.x, m.y)
-            val dangerdist = (tbl_shiptech_weap@(m.wpnt).dtbl@(0) * m.fuel) + 13
+            val dangerdist = (tbl_shiptech_weap@(m.wpnt).dtbl@0 * m.fuel) + 13
             if dist > dangerdist {
                 set evade = 1
             }
@@ -2452,7 +2452,7 @@ func game_battle_ai_missile_evade (bt) {
 ;; Tries to approximate by how much enemy ship can increase distance in 2 turns.
 func get_possible_distance_increase (bt, target_i) {
     val b = bt.item@(bt.cur_item)
-    val bd = bt.item@(target_i)
+    val bd = bt.item@target_i
     val si = if b.sx < bd.sx => (BATTLE_AREA_W - bd.sx - 1) => bd.sx
     val t = (bd.man - bd.unman) * 2
     set b.maxrange = i8(-MIN(si, t))
@@ -2460,14 +2460,14 @@ func get_possible_distance_increase (bt, target_i) {
 
 func game_battle_ai_best_range (bt, target_i) {
     val itemi = bt.cur_item
-    val b = bt.item@(itemi)
+    val b = bt.item@itemi
     var bestrange = 1
     var damagediv = 1
     var weight1 = 0
     if target_i <= 0 {  ;; planet, or no target (C read bt->item[-1]: #13, fixed)
         return 1
     }
-    val bd = bt.item@(target_i)
+    val bd = bt.item@target_i
     loop i in (1, 9) {
         var weight = 0
         if (b.blackhole > 0) && (i <= 1) {
@@ -2501,7 +2501,7 @@ func game_battle_ai_best_range (bt, target_i) {
             }
         }
         loop j in WEAPON_SLOT_NUM {
-            val w = tbl_shiptech_weap@(b.wpn@(j).t)
+            val w = tbl_shiptech_weap@(b.wpn@j.t)
             var absorbdiv
             if bt.g.ai_id == GAME_AI_CLASSIC {
                 set absorbdiv = game_battle_get_absorbdiv(bd, w, true)  ;; WASBUG checks target's oracle
@@ -2525,8 +2525,8 @@ func game_battle_ai_best_range (bt, target_i) {
                 }
                 else => nil
             }
-            if ((w.range + range) >= i) && (b.wpn@(j).numshots != 0) && ((!w.damagefade) || (i == 1)) {
-                var dmg = ((w.damagemax // damagediv) - (bd.absorb // absorbdiv)) * w.damagemul * b.wpn@(j).n * w.numfire
+            if ((w.range + range) >= i) && (b.wpn@j.numshots != 0) && ((!w.damagefade) || (i == 1)) {
+                var dmg = ((w.damagemax // damagediv) - (bd.absorb // absorbdiv)) * w.damagemul * b.wpn@j.n * w.numfire
                 if w.is_bio {
                     set dmg = w.damagemax * 100
                 }
@@ -2566,7 +2566,7 @@ func eval_pos_for_pulsar_use (bt, sx, sy) {
     val rbase = if b.pulsar == 1 => 5 => 10
     val dmg = rbase + (b.num // ndiv)
     loop i in (0, bt.items_num) {
-        val bd = bt.item@(i)
+        val bd = bt.item@i
         if util_math_dist_maxabs(b.sx, b.sy, bd.sx, bd.sy) == 1 {
             if b.side == bd.side {
                 if bd.absorb < dmg {
@@ -2584,8 +2584,8 @@ func eval_pos_for_pulsar_use (bt, sx, sy) {
 
 func game_battle_ai_target1_sub3 (bt, sx, sy, target_i, bestrange) {
     val itemi = bt.cur_item
-    val b = bt.item@(itemi)
-    val bd = bt.item@(target_i)
+    val b = bt.item@itemi
+    val bd = bt.item@target_i
     var si = 0
     pin tblx = carray(20)
     pin tbly = carray(20)
@@ -2602,7 +2602,7 @@ func game_battle_ai_target1_sub3 (bt, sx, sy, target_i, bestrange) {
     if game_battle_area_check_line_ok(bt, tblx, tbly, len) < 1 {
         set si = si - 2
     }
-    if bt.area@(sy)@(sx) == (itemi + 10) {
+    if bt.area@sy@sx == (itemi + 10) {
         set si = si + (if dist == bestrange => 1 => -1)
     }
     si
@@ -2610,7 +2610,7 @@ func game_battle_ai_target1_sub3 (bt, sx, sy, target_i, bestrange) {
 
 func game_battle_ai_target1_sub4 (bt) {
     val itemi = bt.cur_item
-    val b = bt.item@(itemi)
+    val b = bt.item@itemi
     var dist = 0
     var mindist
     var n = 0
@@ -2623,9 +2623,9 @@ func game_battle_ai_target1_sub4 (bt) {
         set oppdist = 0
         loop sy in BATTLE_AREA_H {
             loop sx in BATTLE_AREA_W {
-                if bt.area@(sy)@(sx) == 1 {
+                if bt.area@sy@sx == 1 {
                     loop i in (0, bt.items_num) {
-                        val bd = bt.item@(i)
+                        val bd = bt.item@i
                         set mindist = 10    ;; FIXME BUG this results in always setting to last enemy dist
                         if (b.side + bd.side) == 1 {
                             set dist = util_math_dist_maxabs(sx, sy, bd.sx, bd.sy)
@@ -2637,7 +2637,7 @@ func game_battle_ai_target1_sub4 (bt) {
                             set n = 0
                         }
                         set oppdist = dist
-                        set tblxy@(n) = BATTLE_XY_SET(sx, sy)
+                        set tblxy@n = BATTLE_XY_SET(sx, sy)
                         set n = n + 1
                         set n = SETMIN(n, #tblxy - 1)   ;; WASBUG? not limited in MOO1
                     }
@@ -2645,12 +2645,12 @@ func game_battle_ai_target1_sub4 (bt) {
             }
         }
         ;; 59d70
-        game_battle_item_move(bt, itemi, BATTLE_XY_GET_X(tblxy@(0)), BATTLE_XY_GET_Y(tblxy@(0)))
+        game_battle_item_move(bt, itemi, BATTLE_XY_GET_X(tblxy@0), BATTLE_XY_GET_Y(tblxy@0))
     } else {
         ;; 59d85
         set oppdist = 10
         loop i in (0, bt.items_num) {
-            val bd = bt.item@(i)
+            val bd = bt.item@i
             if (b.side + bd.side) == 1 {
                 set dist = util_math_dist_maxabs(b.sx, b.sy, bd.sx, bd.sy)
                 set oppdist = SETMIN(oppdist, dist)
@@ -2663,10 +2663,10 @@ func game_battle_ai_target1_sub4 (bt) {
                 if (sx >= 0) && (sx < BATTLE_AREA_W) {
                     loop sy in (b.sy - 1, b.sy) {   ;; (C: sy < (b->sy + 1))
                         if (sy >= 0) && (sy < BATTLE_AREA_H) {
-                            if bt.area@(sy)@(sx) == 1 {
+                            if bt.area@sy@sx == 1 {
                                 set mindist = 10
                                 loop i in (0, bt.items_num) {
-                                    val bd = bt.item@(i)
+                                    val bd = bt.item@i
                                     if (b.side + bd.side) == 1 {
                                         set dist = util_math_dist_maxabs(sx, sy, bd.sx, bd.sy)
                                         set mindist = SETMIN(mindist, dist)
@@ -2675,7 +2675,7 @@ func game_battle_ai_target1_sub4 (bt) {
                                 if mindist > oppdist {
                                     set oppdist = mindist
                                     set n = 1
-                                    set tblxy@(0) = BATTLE_XY_SET(sx, sy)
+                                    set tblxy@0 = BATTLE_XY_SET(sx, sy)
                                 }
                             }
                         }
@@ -2683,7 +2683,7 @@ func game_battle_ai_target1_sub4 (bt) {
                 }
             }
             if n > 0 {
-                game_battle_item_move(bt, itemi, BATTLE_XY_GET_X(tblxy@(0)), BATTLE_XY_GET_Y(tblxy@(0)))
+                game_battle_item_move(bt, itemi, BATTLE_XY_GET_X(tblxy@0), BATTLE_XY_GET_Y(tblxy@0))
             } else {
                 set b.actman = 0
             }
@@ -2693,7 +2693,7 @@ func game_battle_ai_target1_sub4 (bt) {
 
 func game_battle_ai_target1_sub5 (bt) {
     val itemi = bt.cur_item
-    val b = bt.item@(itemi)
+    val b = bt.item@itemi
     var dist = 0
     var mindist = 10
     var missdist = 0
@@ -2704,9 +2704,9 @@ func game_battle_ai_target1_sub5 (bt) {
     if b.subspace == 1 {
         loop sy in BATTLE_AREA_H {
             loop sx in BATTLE_AREA_W {
-                if bt.area@(sy)@(sx) == 1 {
+                if bt.area@sy@sx == 1 {
                     loop i in bt.num_missile {
-                        val m = bt.missile@(i)
+                        val m = bt.missile@i
                         if (m.target == itemi) && (m.fuel < 8) {
                             set mindist = 10    ;; FIXME BUG this results in always setting to last missile dist
                             set dist = util_math_dist_maxabs(sx, sy, m.x // 32, m.y // 24)
@@ -2731,7 +2731,7 @@ func game_battle_ai_target1_sub5 (bt) {
             while b.actman > 0
             set missdist = 10
             loop i in bt.num_missile {
-                val m = bt.missile@(i)
+                val m = bt.missile@i
                 if (m.target == itemi) && (m.fuel < 8) {
                     set dist = util_math_dist_maxabs(b.sx, b.sy, m.x // 32, m.y // 24)
                     set missdist = SETMIN(missdist, dist)
@@ -2742,10 +2742,10 @@ func game_battle_ai_target1_sub5 (bt) {
                 if (sx >= 0) && (sx < BATTLE_AREA_W) {
                     loop sy in (b.sy - 1, b.sy) {   ;; (C: sy < (b->sy + 1))
                         if (sy >= 0) && (sy < BATTLE_AREA_H) {
-                            if (bt.area@(sy)@(sx) == 1) && ((b.sx != sx) || (b.sy != sy)) {
+                            if (bt.area@sy@sx == 1) && ((b.sx != sx) || (b.sy != sy)) {
                                 set mindist = 10
                                 loop i in bt.num_missile {
-                                    val m = bt.missile@(i)
+                                    val m = bt.missile@i
                                     if (m.target == itemi) && (m.fuel < 8) {
                                         set dist = util_math_dist_maxabs(sx, sy, m.x // 32, m.y // 24)
                                         set mindist = SETMIN(mindist, dist)
@@ -2771,7 +2771,7 @@ func game_battle_ai_target1_sub5 (bt) {
 
 func game_battle_ai_target1 (bt, target_i) {
     val itemi = bt.cur_item
-    val b = bt.item@(itemi)
+    val b = bt.item@itemi
     val bestrange = game_battle_ai_best_range(bt, target_i)
     if (b.actman > 0) || (b.subspace == 1) {
         ifs {
@@ -2781,17 +2781,17 @@ func game_battle_ai_target1 (bt, target_i) {
                 pin tblxy = carray(20)  ;; uint8_t[]
                 loop sy in BATTLE_AREA_H {
                     loop sx in BATTLE_AREA_W {
-                        if (bt.area@(sy)@(sx) == 1) || ((b.sx == sx) && (b.sy == sy)) {
+                        if (bt.area@sy@sx == 1) || ((b.sx == sx) && (b.sy == sy)) {
                             ;; 5a3dc
                             val v = game_battle_ai_target1_sub3(bt, sx, sy, target_i, bestrange)
                             ifs {
                                 v > vmax => {
                                     set n = 1
-                                    set tblxy@(0) = BATTLE_XY_SET(sx, sy)
+                                    set tblxy@0 = BATTLE_XY_SET(sx, sy)
                                     set vmax = v
                                 }
                                 (v == vmax) && (n < #tblxy) => {
-                                    set tblxy@(n) = BATTLE_XY_SET(sx, sy)
+                                    set tblxy@n = BATTLE_XY_SET(sx, sy)
                                     set n = n + 1
                                 }
                                 else => nil
@@ -2802,7 +2802,7 @@ func game_battle_ai_target1 (bt, target_i) {
                 ;; 5a449
                 val i = if n < 2 => 0 => rnd_0_nm1(n, bt.g)
                 if itemi != 0 {     ;; planet
-                    game_battle_item_move(bt, itemi, BATTLE_XY_GET_X(tblxy@(i)), BATTLE_XY_GET_Y(tblxy@(i)))
+                    game_battle_item_move(bt, itemi, BATTLE_XY_GET_X(tblxy@i), BATTLE_XY_GET_Y(tblxy@i))
                 }
             }
             target_i == -1 => {
@@ -2820,7 +2820,7 @@ func game_battle_ai_target1 (bt, target_i) {
 
 func game_ai_classic_battle_ai_turn (bt) {
     val itemi = bt.cur_item
-    val b = bt.item@(itemi)
+    val b = bt.item@itemi
     ;; 5a581
     var target_i = 0    ;; FIXME WASBUG used uninitialized later ; proper value ?
     var v4
@@ -2842,7 +2842,7 @@ func game_ai_classic_battle_ai_turn (bt) {
             game_battle_ai_target1(bt, target_i)
             game_battle_area_setup(bt)
             if !bt.flag_cur_item_destroyed {
-                val bd = bt.item@(target_i)
+                val bd = bt.item@target_i
                 if util_math_dist_maxabs(b.sx, b.sy, bd.sx, bd.sy) <= 1 {
                     get_possible_distance_increase(bt, target_i)
                     game_battle_attack(bt, itemi, target_i, false)
@@ -2886,8 +2886,8 @@ func game_ai_classic_battle_ai_turn (bt) {
         }
         set target_i = game_ai_battle_rival(bt, itemi, 0)
         if (target_i == -1) && (itemi == 0) && (b.num > 0) {    ;; planet
-            val ii = if b.side == SIDE_R => 1 => (bt.s@(SIDE_L).items + 1)
-            if bt.item@(ii).side != b.side {
+            val ii = if b.side == SIDE_R => 1 => (bt.s@SIDE_L.items + 1)
+            if bt.item@ii.side != b.side {
                 game_battle_attack(bt, itemi, ii, false)
             }
         }
@@ -2898,7 +2898,7 @@ func game_ai_classic_battle_ai_turn (bt) {
             set target_i = game_ai_battle_rival(bt, itemi, 0)
             set loops = loops + 1
             if (b.cloak == 1) && (target_i != -1) {     ;; WASBUG no test for -1
-                val bd = bt.item@(target_i)
+                val bd = bt.item@target_i
                 if util_math_dist_maxabs(b.sx, b.sy, bd.sx, bd.sy) != v4 {  ;; WASBUG bd at index -1
                     set target_i = -1
                 }
@@ -2931,55 +2931,55 @@ func game_ai_classic_battle_ai_retreat (bt) {
     pin dmg = carray(2)     ;; int64_t[]
     pin hp = carray(2)      ;; uint32_t[]
     loop i in BATTLE_ITEM_MAX {
-        val b = bt.item@(i)
-        set missile@(i) = 0
-        set repair@(i) = (b.hp1 * b.repair) // 5
+        val b = bt.item@i
+        set missile@i = 0
+        set repair@i = (b.hp1 * b.repair) // 5
     }
     loop i in bt.num_missile {
-        val m = bt.missile@(i)
+        val m = bt.missile@i
         if m.target != MISSILE_TARGET_NONE {
             val s = bt.item@(m.target).side
             set missile@(m.source) = missile@(m.source) + 2
-            set dmg@(s) = dmg@(s) + (game_ai_battle_missile_dmg(bt, i) // (missile@(m.source) + 1))
-            set dmg@(s) = dmg@(s) - repair@(m.target)
+            set dmg@s = dmg@s + (game_ai_battle_missile_dmg(bt, i) // (missile@(m.source) + 1))
+            set dmg@s = dmg@s - repair@(m.target)
             set repair@(m.target) = 0
         }
     }
     loop i in (1, bt.items_num) {
-        val s = if i <= bt.s@(SIDE_L).items => SIDE_R => SIDE_L
+        val s = if i <= bt.s@SIDE_L.items => SIDE_R => SIDE_L
         val j = game_ai_battle_rival(bt, i, 1)
         if j >= 0 {
-            val b = bt.item@(i)
+            val b = bt.item@i
             set hp@(s ^ 1) = u32(hp@(s ^ 1) + (b.hp1 * b.num))
-            set dmg@(s) = dmg@(s) + (game_ai_battle_dmggive(bt, i, j, 1) * b.num)
-            set dmg@(s) = dmg@(s) - repair@(j)
-            set repair@(j) = 0
+            set dmg@s = dmg@s + (game_ai_battle_dmggive(bt, i, j, 1) * b.num)
+            set dmg@s = dmg@s - repair@j
+            set repair@j = 0
         } else {
             set hp@(s ^ 1) = u32(hp@(s ^ 1) + 1)
         }
     }
-    if bt.item@(0).num > 0 {    ;; planet
-        val b = bt.item@(0)
+    if bt.item@0.num > 0 {    ;; planet
+        val b = bt.item@0
         val s = if b.side == SIDE_L => SIDE_R => SIDE_L
         set hp@(s ^ 1) = u32(hp@(s ^ 1) + ((b.hp1 * b.num * 7) // 10))
         val j = game_ai_battle_rival(bt, 0, 1)
         if j > 0 {
-            set dmg@(s) = dmg@(s) + ((game_ai_battle_dmggive(bt, 0, j, 1) * b.num * 7) // 10)
-            set dmg@(s) = dmg@(s) - ((repair@(j) * 7) // 10)
-            set repair@(j) = 0
+            set dmg@s = dmg@s + ((game_ai_battle_dmggive(bt, 0, j, 1) * b.num * 7) // 10)
+            set dmg@s = dmg@s - ((repair@j * 7) // 10)
+            set repair@j = 0
         }
     }
-    if hp@(SIDE_L) == 0 {
+    if hp@SIDE_L == 0 {
         return false
     }
-    if hp@(SIDE_R) == 0 {
+    if hp@SIDE_R == 0 {
         return false
     }
-    if dmg@(SIDE_L) == 0 {
+    if dmg@SIDE_L == 0 {
         return true
     }
     var v = ((5 - bt.g.difficulty) * 5) + 5
-    match bt.item@(0).side {
+    match bt.item@0.side {
         SIDE_L => { set v = v + 10 }
         SIDE_R => { set v = v + 20 }
         else => nil
@@ -2988,12 +2988,12 @@ func game_ai_classic_battle_ai_retreat (bt) {
     var wr
     var wl
     if bt.g.ai_id == GAME_AI_CLASSICPLUS {
-        set wr = (dmg@(SIDE_R) * 100) // hp@(SIDE_R)
-        set wl = (dmg@(SIDE_L) * 100 * v) // hp@(SIDE_L)
+        set wr = (dmg@SIDE_R * 100) // hp@SIDE_R
+        set wl = (dmg@SIDE_L * 100 * v) // hp@SIDE_L
     } else {    ;; WASBUG MOO1 uses 32b vars which can overflow on extreme cases
         ;; (an int32_t divided by the uint32_t hp: an unsigned division)
-        set wr = i32(u32(i32(dmg@(SIDE_R)) * 100) // hp@(SIDE_R))
-        set wl = i32(u32(i32(i32(dmg@(SIDE_L)) * 100) * v) // hp@(SIDE_L))
+        set wr = i32(u32(i32(dmg@SIDE_R) * 100) // hp@SIDE_R)
+        set wl = i32(u32(i32(i32(dmg@SIDE_L) * 100) * v) // hp@SIDE_L)
     }
     wr > wl
 }
@@ -3014,8 +3014,8 @@ func game_ai_classic_tech_next (g, player, field, tbl, num) {
 
 func game_ai_classic_bomb (g, player, planet, pop_inbound0) {
     var pop_inbound = pop_inbound0
-    val p = g.planet@(planet)
-    if g.eto@(player).race == RACE_BULRATHI {
+    val p = g.planet@planet
+    if g.eto@player.race == RACE_BULRATHI {
         if g.ai_id == GAME_AI_CLASSICPLUS {
             ;; OSG states 2.15:1 average kill:death ratio for +20 (+Bulrathi -Defense) advantage
             set pop_inbound = (pop_inbound * 215) // 100
@@ -3024,7 +3024,7 @@ func game_ai_classic_bomb (g, player, planet, pop_inbound0) {
         }
     }
     var flag_do_bomb = p.pop > pop_inbound
-    if IS_HUMAN(g, p.owner) && (g.evn.ceasefire@(p.owner)@(player) > 0) {
+    if IS_HUMAN(g, p.owner) && (g.evn.ceasefire@(p.owner)@player > 0) {
         set flag_do_bomb = false
     }
     flag_do_bomb
@@ -3044,7 +3044,7 @@ func game_ai_classic_ground (g, def, att, planet, pop_killed0, owner_changed) {
         game_diplo_act(g, -((rnd_1_n(4, g) + 4) * pop_killed), att, def, 0xa, planet, 0)
     } else {
         if owner_changed && IS_HUMAN(g, att) {
-            if g.eto@(att).treaty@(def) < TREATY_WAR {
+            if g.eto@att.treaty@def < TREATY_WAR {
                 game_diplo_act(g, -50 - rnd_1_n(50, g), att, def, 0xd, planet, 0)
                 game_diplo_start_war_swap(g, def, att)
             } else {
@@ -3068,32 +3068,32 @@ func game_ai_classic_add_reserve (g, p) {
 }
 
 func game_ai_classic_crank_tech (g, planet) {
-    val p = g.planet@(planet)
+    val p = g.planet@planet
     if (p.owner == PLAYER_NONE) || IS_HUMAN(g, p.owner) {
         return nil
     }
-    var v = p.slider@(PLANET_SLIDER_SHIP)
-    set v = v + p.slider@(PLANET_SLIDER_IND)
-    set v = v + p.slider@(PLANET_SLIDER_DEF)
-    set p.slider@(PLANET_SLIDER_TECH) = i16(p.slider@(PLANET_SLIDER_TECH) + v)
-    set p.slider@(PLANET_SLIDER_SHIP) = 0
-    set p.slider@(PLANET_SLIDER_IND) = 0
-    set p.slider@(PLANET_SLIDER_DEF) = 0
+    var v = p.slider@PLANET_SLIDER_SHIP
+    set v = v + p.slider@PLANET_SLIDER_IND
+    set v = v + p.slider@PLANET_SLIDER_DEF
+    set p.slider@PLANET_SLIDER_TECH = i16(p.slider@PLANET_SLIDER_TECH + v)
+    set p.slider@PLANET_SLIDER_SHIP = 0
+    set p.slider@PLANET_SLIDER_IND = 0
+    set p.slider@PLANET_SLIDER_DEF = 0
     game_ai_classic_add_reserve(g, p)
 }
 
 func game_ai_classic_crank_ship (g, planet) {
-    val p = g.planet@(planet)
+    val p = g.planet@planet
     if (p.owner == PLAYER_NONE) || IS_HUMAN(g, p.owner) {
         return nil
     }
-    var v = p.slider@(PLANET_SLIDER_TECH)
-    set v = v + p.slider@(PLANET_SLIDER_IND)
-    set v = v + p.slider@(PLANET_SLIDER_DEF)
-    set p.slider@(PLANET_SLIDER_SHIP) = i16(p.slider@(PLANET_SLIDER_SHIP) + v)
-    set p.slider@(PLANET_SLIDER_TECH) = 0
-    set p.slider@(PLANET_SLIDER_IND) = 0
-    set p.slider@(PLANET_SLIDER_DEF) = 0
+    var v = p.slider@PLANET_SLIDER_TECH
+    set v = v + p.slider@PLANET_SLIDER_IND
+    set v = v + p.slider@PLANET_SLIDER_DEF
+    set p.slider@PLANET_SLIDER_SHIP = i16(p.slider@PLANET_SLIDER_SHIP + v)
+    set p.slider@PLANET_SLIDER_TECH = 0
+    set p.slider@PLANET_SLIDER_IND = 0
+    set p.slider@PLANET_SLIDER_DEF = 0
     game_ai_classic_add_reserve(g, p)
 }
 
@@ -3104,51 +3104,51 @@ func game_ai_classic_vote_w (g, player, cand) {
     if g.planet@(g.evn.planet_orion_i).owner == cand {
         set v = v + 20
     }
-    if g.eto@(cand).race == RACE_HUMAN {
+    if g.eto@cand.race == RACE_HUMAN {
         set v = v + 20
     }
-    if g.evn.voted@(player) == cand {
+    if g.evn.voted@player == cand {
         set v = v + 40
     }
     v
 }
 
 func game_ai_classic_vote_like (g, player, cand) {
-    var v = g.eto@(player).relation1@(cand) // 4
+    var v = g.eto@player.relation1@cand // 4
     set v = v + game_ai_classic_vote_w(g, player, cand)
     rnd_1_n(100, g) < v
 }
 
 func game_ai_classic_vote_hate (g, player, c1, c2) {
-    var v = (-g.eto@(player).relation1@(c1)) // 4
+    var v = (-g.eto@player.relation1@c1) // 4
     set v = v + game_ai_classic_vote_w(g, player, c2)
     rnd_1_n(100, g) < v
 }
 
 func game_ai_classic_vote (el, player) {
     val g = el.g
-    val e = g.eto@(player)
-    val c1 = el.candidate@(0)
-    val c2 = el.candidate@(1)
+    val e = g.eto@player
+    val c1 = el.candidate@0
+    val c2 = el.candidate@1
     if player == c1 {
         return 1
     }
     if player == c2 {
         return 2
     }
-    if e.treaty@(c1) == TREATY_ALLIANCE {
+    if e.treaty@c1 == TREATY_ALLIANCE {
         return 1
     }
-    if e.treaty@(c2) == TREATY_ALLIANCE {
+    if e.treaty@c2 == TREATY_ALLIANCE {
         return 2
     }
-    if e.treaty@(c1) == TREATY_WAR {
+    if e.treaty@c1 == TREATY_WAR {
         return 2
     }
-    if e.treaty@(c2) == TREATY_WAR {
+    if e.treaty@c2 == TREATY_WAR {
         return 1
     }
-    if e.relation1@(c1) >= 0 {
+    if e.relation1@c1 >= 0 {
         if game_ai_classic_vote_like(g, player, c1) {
             return 1
         }
@@ -3157,12 +3157,12 @@ func game_ai_classic_vote (el, player) {
             return 2
         }
     }
-    if e.relation1@(c2) >= 0 {
+    if e.relation1@c2 >= 0 {
         if game_ai_classic_vote_like(g, player, c2) {
             return 2
         }
     } else {
-        var v = (-g.eto@(player).relation1@(c2)) // 5     ;; FIXME BUG? the other case uses / 4
+        var v = (-g.eto@player.relation1@c2) // 5     ;; FIXME BUG? the other case uses / 4
         set v = v + game_ai_classic_vote_w(g, player, c1)
         if rnd_1_n(100, g) < v {
             return 1
@@ -3178,16 +3178,16 @@ func game_ai_classic_diplo_wage_war_fleet_w (g, p1, p2) {
     pin fleetw = carray(2)  ;; int[2]
     loop i in 2 {
         val player = if i == 0 => p1 => p2
-        val e = g.eto@(player)
-        val srd = g.srd@(player)
-        set fleetw@(i) = 0
+        val e = g.eto@player
+        val srd = g.srd@player
+        set fleetw@i = 0
         loop j in e.shipdesigns_num {
-            val v = u32(srd.shipcount@(j) * game_num.tbl_hull_w@(srd.design@(j).hull))
-            set fleetw@(i) = ADDSATT(fleetw@(i), v, 3250000)
+            val v = u32(srd.shipcount@j * game_num.tbl_hull_w@(srd.design@j.hull))
+            set fleetw@i = ADDSATT(fleetw@i, v, 3250000)
         }
-        set fleetw@(i) = SETMAX(fleetw@(i), 1)
+        set fleetw@i = SETMAX(fleetw@i, 1)
     }
-    var ratio = ((fleetw@(0) - fleetw@(1)) * 100) // fleetw@(1)
+    var ratio = ((fleetw@0 - fleetw@1) * 100) // fleetw@1
     set ratio = SETRANGE(ratio, -300, 300)
     ifs {
         ratio == 0 => 0
@@ -3197,33 +3197,33 @@ func game_ai_classic_diplo_wage_war_fleet_w (g, p1, p2) {
 }
 
 func game_ai_classic_diplo_wage_war_do (g, p1, p2) {
-    val e1 = g.eto@(p1)
-    val e2 = g.eto@(p2)
-    if (e1.treaty@(p2) == TREATY_ALLIANCE) || (e1.treaty@(p2) == TREATY_NONAGGRESSION) {
+    val e1 = g.eto@p1
+    val e2 = g.eto@p2
+    if (e1.treaty@p2 == TREATY_ALLIANCE) || (e1.treaty@p2 == TREATY_NONAGGRESSION) {
         if g.difficulty < DIFFICULTY_AVERAGE {
             return nil
         }
         if false
-          || ((e1.treaty@(p2) == TREATY_ALLIANCE) && ((rnd_0_nm1(4, g) == 0) || ((rnd_0_nm1(2, g) == 0) && (e2.trait2 == TRAIT2_EXPANSIONIST))))
-          || ((e1.treaty@(p2) == TREATY_NONAGGRESSION) && ((rnd_0_nm1(2, g) == 0) || (e2.trait2 == TRAIT2_EXPANSIONIST))) {
+          || ((e1.treaty@p2 == TREATY_ALLIANCE) && ((rnd_0_nm1(4, g) == 0) || ((rnd_0_nm1(2, g) == 0) && (e2.trait2 == TRAIT2_EXPANSIONIST))))
+          || ((e1.treaty@p2 == TREATY_NONAGGRESSION) && ((rnd_0_nm1(2, g) == 0) || (e2.trait2 == TRAIT2_EXPANSIONIST))) {
             game_diplo_act(g, -10000, p1, p2, 32, 0, 0)
             game_diplo_break_treaty(g, p2, p1)
-            if e1.relation1@(p2) > 30 {
-                set e1.relation1@(p2) = 30
-                set e2.relation1@(p1) = 30
+            if e1.relation1@p2 > 30 {
+                set e1.relation1@p2 = 30
+                set e2.relation1@p1 = 30
             }
         }
     } else {
-        if g.evn.ceasefire@(p1)@(p2) <= 0 {
-            game_diplo_act(g, -10000, p1, p2, if e1.relation1@(p2) < 0 => 13 => 60, 0, 0)
+        if g.evn.ceasefire@p1@p2 <= 0 {
+            game_diplo_act(g, -10000, p1, p2, if e1.relation1@p2 < 0 => 13 => 60, 0, 0)
             game_diplo_start_war(g, p2, p1)
         }
     }
 }
 
 func game_ai_classic_diplo_wage_war_prod_w (g, p1, p2) {
-    val prod0 = i32(g.eto@(p1).total_production_bc)
-    val prod1 = SETRANGE(i32(g.eto@(p2).total_production_bc), 1, 3250000)  ;; FIXME BUG? only p2 prod limited
+    val prod0 = i32(g.eto@p1.total_production_bc)
+    val prod1 = SETRANGE(i32(g.eto@p2.total_production_bc), 1, 3250000)  ;; FIXME BUG? only p2 prod limited
     var ratio = ((prod0 - prod1) * 100) // prod1
     set ratio = SETRANGE(ratio, -300, 300)
     ifs {
@@ -3236,34 +3236,34 @@ func game_ai_classic_diplo_wage_war_prod_w (g, p1, p2) {
 func game_ai_classic_diplo_wage_war (g, p1, p2) {
     if g.end != GAME_END_NONE {
         loop q1 in g.players {
-            val e1 = g.eto@(q1)
+            val e1 = g.eto@q1
             loop q2 in g.players {
                 if (q1 != q2) && (BOOLVEC_IS1(g.refuse, q1) == BOOLVEC_IS1(g.refuse, q2)) {
-                    set e1.treaty@(q2) = TREATY_ALLIANCE
+                    set e1.treaty@q2 = TREATY_ALLIANCE
                 }
             }
         }
     } else {
-        val e1 = g.eto@(p1)
-        val e2 = g.eto@(p2)
-        if (e1.treaty@(p2) >= TREATY_WAR) || BOOLVEC_IS0(e1.contact, p2) || (!IS_ALIVE(g, p1)) {
+        val e1 = g.eto@p1
+        val e2 = g.eto@p2
+        if (e1.treaty@p2 >= TREATY_WAR) || BOOLVEC_IS0(e1.contact, p2) || (!IS_ALIVE(g, p1)) {
             return nil
         }
         if true
           && (e2.trait1 == TRAIT1_ERRATIC)
           && (rnd_1_n(300, g) <= g.difficulty)
-          && (IS_AI(g, p1) || (g.evn.ceasefire@(p1)@(p2) < 1)) {
-            set e1.diplo_type@(p2) = 61
-            set e1.diplo_val@(p2) = 2000
+          && (IS_AI(g, p1) || (g.evn.ceasefire@p1@p2 < 1)) {
+            set e1.diplo_type@p2 = 61
+            set e1.diplo_val@p2 = 2000
             game_diplo_start_war(g, p2, p1)
         } else {
             if true
               && (rnd_0_nm1(20, g) == 0)
               && ((e2.trait2 == TRAIT2_MILITARIST) || (e2.trait2 == TRAIT2_EXPANSIONIST))
               && (e2.trait1 != TRAIT1_HONORABLE)
-              && (IS_AI(g, p1) || (g.evn.ceasefire@(p1)@(p2) < 1)) {
+              && (IS_AI(g, p1) || (g.evn.ceasefire@p1@p2 < 1)) {
                 var v = game_ai_classic_diplo_wage_war_fleet_w(g, p1, p2)
-                set v = e1.relation1@(p2) - v + game_diplo_tbl_reldiff@(e2.trait1) + e1.trust@(p2)
+                set v = e1.relation1@p2 - v + game_diplo_tbl_reldiff@(e2.trait1) + e1.trust@p2
                 if v < -150 {
                     game_ai_classic_diplo_wage_war_do(g, p1, p2)
                 }
@@ -3271,9 +3271,9 @@ func game_ai_classic_diplo_wage_war (g, p1, p2) {
             ;; 1679f
             if true
               && (rnd_0_nm1(20, g) == 0)
-              && (IS_AI(g, p1) || (g.evn.ceasefire@(p1)@(p2) < 1)) {
+              && (IS_AI(g, p1) || (g.evn.ceasefire@p1@p2 < 1)) {
                 var v = game_ai_classic_diplo_wage_war_prod_w(g, p1, p2)
-                set v = e1.relation1@(p2) - v + game_diplo_tbl_reldiff@(e2.trait1) + e1.trust@(p2)
+                set v = e1.relation1@p2 - v + game_diplo_tbl_reldiff@(e2.trait1) + e1.trust@p2
                 if v < -150 {
                     game_ai_classic_diplo_wage_war_do(g, p1, p2)
                 }
@@ -3283,14 +3283,14 @@ func game_ai_classic_diplo_wage_war (g, p1, p2) {
         loop p3 in g.players {
             if !IS_HUMAN(g, p3) {
                 loop p4 in g.players {
-                    val e4 = g.eto@(p4)
+                    val e4 = g.eto@p4
                     if !IS_AI(g, p4) {
                         if true
-                          && (e4.treaty@(p3) == TREATY_WAR)
-                          && (e2.treaty@(p3) == TREATY_ALLIANCE)
-                          && (g.evn.ceasefire@(p4)@(p2) <= 0)
+                          && (e4.treaty@p3 == TREATY_WAR)
+                          && (e2.treaty@p3 == TREATY_ALLIANCE)
+                          && (g.evn.ceasefire@p4@p2 <= 0)
                           && (rnd_0_nm1(10, g) == 0)
-                          && (e2.treaty@(p1) == TREATY_ALLIANCE) {
+                          && (e2.treaty@p1 == TREATY_ALLIANCE) {
                             game_ai_classic_diplo_wage_war_do(g, p1, p2)
                         }
                     }
@@ -3300,13 +3300,13 @@ func game_ai_classic_diplo_wage_war (g, p1, p2) {
         if IS_HUMAN(g, p1) && (g.difficulty >= DIFFICULTY_AVERAGE) {
             var num = 0
             loop p3 in g.players {
-                if e1.treaty@(p3) >= TREATY_WAR {
+                if e1.treaty@p3 >= TREATY_WAR {
                     set num = num + 1
                 }
             }
             if num < g.difficulty {
                 ;; MOO1 does unused buggy count of planets ; overwrites local variable at tbl[-1] (which is also unused)
-                var v = e1.relation1@(p2)
+                var v = e1.relation1@p2
                 if v < -30 {
                     set v = (-v) // 10
                     if rnd_1_n(10, g) <= v {
@@ -3320,12 +3320,12 @@ func game_ai_classic_diplo_wage_war (g, p1, p2) {
 
 func game_ai_classic_turn_diplo_p1_sub1 (g) {
     loop p1 in g.players {
-        val e1 = g.eto@(p1)
+        val e1 = g.eto@p1
         if !IS_HUMAN(g, p1) {
             var p2 = p1 + 1
             loop {
                 while p2 < g.players
-                val e2 = g.eto@(p2)
+                val e2 = g.eto@p2
                 if !IS_HUMAN(g, p2) {
                     ;; FIXME BUG? p2 + 1 ; BUG p3 < ; BUG ++p3
                     ;; (C loops on p2, the variable of the outer loop, with p3 fixed)
@@ -3333,7 +3333,7 @@ func game_ai_classic_turn_diplo_p1_sub1 (g) {
                     loop {
                         while p2 < g.players
                         if !IS_HUMAN(g, p3) {
-                            if (e2.treaty@(p3) == TREATY_WAR) && (e1.treaty@(p2) == TREATY_ALLIANCE) && (e1.treaty@(p3) == TREATY_ALLIANCE) {
+                            if (e2.treaty@p3 == TREATY_WAR) && (e1.treaty@p2 == TREATY_ALLIANCE) && (e1.treaty@p3 == TREATY_ALLIANCE) {
                                 game_diplo_break_treaty(g, p1, p2)
                                 game_diplo_break_treaty(g, p1, p3)
                             }
@@ -3362,10 +3362,10 @@ func game_ai_classic_turn_diplo_p1_get_ai_trade_tech (g, p1, p2) {
     if num > 0 {
         var i = (g.year ^ r) % num  ;; "random" value without advancing the rng
         loop f in TECH_FIELD_NUM {
-            val n = s.tbl_num@(f)
+            val n = s.tbl_num@f
             if i < n {
                 set field = f
-                set tech = s.tbl_techi@(f)@(i)
+                set tech = s.tbl_techi@f@i
                 break
             }
             set i = i - n
@@ -3376,32 +3376,32 @@ func game_ai_classic_turn_diplo_p1_get_ai_trade_tech (g, p1, p2) {
 
 func game_ai_classic_turn_diplo_p1 (g) {
     loop p1 in g.players {
-        val e1 = g.eto@(p1)
+        val e1 = g.eto@p1
         if !IS_HUMAN(g, p1) {
             loop p2 in g.players {
-                val e2 = g.eto@(p2)
+                val e2 = g.eto@p2
                 if (p1 != p2) && !IS_HUMAN(g, p2) {
                     if (rnd_0_nm1(15 - (g.difficulty * 2), g) == 0) && BOOLVEC_IS1(e1.contact, p2) {
-                        var v = e1.trust@(p2) + e1.relation1@(p2) + game_diplo_tbl_reldiff@(e2.trait1) + rnd_1_n(100, g)
-                        if e1.treaty@(p2) == TREATY_NONAGGRESSION {
+                        var v = e1.trust@p2 + e1.relation1@p2 + game_diplo_tbl_reldiff@(e2.trait1) + rnd_1_n(100, g)
+                        if e1.treaty@p2 == TREATY_NONAGGRESSION {
                             set v = v + 10
                         }
-                        if e1.treaty@(p2) == TREATY_ALLIANCE {
+                        if e1.treaty@p2 == TREATY_ALLIANCE {
                             set v = v + 20
                         }
-                        if e1.trade_bc@(p2) != 0 {
+                        if e1.trade_bc@p2 != 0 {
                             set v = v + 10
                         }
                         ifs {
-                            ((v + e1.mood_treaty@(p2)) > 150) && (e1.treaty@(p2) != TREATY_ALLIANCE) => {
+                            ((v + e1.mood_treaty@p2) > 150) && (e1.treaty@p2 != TREATY_ALLIANCE) => {
                                 game_diplo_set_treaty(g, p1, p2, TREATY_ALLIANCE)
                             }
-                            ((v + e1.mood_treaty@(p2)) > 150) && (e1.treaty@(p2) != TREATY_NONAGGRESSION) => {    ;; BUG ignores Alliance, results in NAP/Alliance oscillation
+                            ((v + e1.mood_treaty@p2) > 150) && (e1.treaty@p2 != TREATY_NONAGGRESSION) => {    ;; BUG ignores Alliance, results in NAP/Alliance oscillation
                                 game_diplo_set_treaty(g, p1, p2, TREATY_NONAGGRESSION)
                             }
                             else => {
                                 ifs {
-                                    (e1.mood_tech@(p2) + 80) < v => {
+                                    (e1.mood_tech@p2 + 80) < v => {
                                         val num0, field0, tech0 = game_ai_classic_turn_diplo_p1_get_ai_trade_tech(g, p1, p2)
                                         val num1, field1, tech1 = game_ai_classic_turn_diplo_p1_get_ai_trade_tech(g, p2, p1)
                                         if (num0 > 0) && (num1 > 0) {
@@ -3430,7 +3430,7 @@ func game_ai_classic_turn_diplo_p1 (g) {
                         if g.ai_id == GAME_AI_CLASSIC {
                             set v = g.evn.diplo_msg_subtype
                         }
-                        if (e1.treaty@(p2) == TREATY_WAR) && ((v + e1.mood_peace@(p2)) > 100) {
+                        if (e1.treaty@p2 == TREATY_WAR) && ((v + e1.mood_peace@p2) > 100) {
                             game_diplo_stop_war(g, p1, p2)
                         }
                         game_diplo_annoy(g, p1, p2, 3)
@@ -3442,14 +3442,14 @@ func game_ai_classic_turn_diplo_p1 (g) {
         }
     }
     loop p1 in g.players {
-        val e1 = g.eto@(p1)
+        val e1 = g.eto@p1
         if !IS_HUMAN(g, p1) {
             loop p2 in g.players {
                 if (p1 != p2) && !IS_HUMAN(g, p2) {
-                    if e1.treaty@(p2) == TREATY_ALLIANCE {
+                    if e1.treaty@p2 == TREATY_ALLIANCE {
                         loop p3 in g.players {
-                            val e3 = g.eto@(p3)
-                            if (p1 != p3) && (p2 != p3) && IS_AI(g, p3) && (e3.treaty@(p1) == TREATY_WAR) && (e3.treaty@(p2) != TREATY_WAR) {
+                            val e3 = g.eto@p3
+                            if (p1 != p3) && (p2 != p3) && IS_AI(g, p3) && (e3.treaty@p1 == TREATY_WAR) && (e3.treaty@p2 != TREATY_WAR) {
                                 game_diplo_start_war(g, p2, p3)
                             }
                         }
@@ -3463,55 +3463,55 @@ func game_ai_classic_turn_diplo_p1 (g) {
 ;; ---------------------------------------------------------------------------
 
 func game_ai_classic_turn_diplo_p2_offer (g, p1, p2) {
-    val e1 = g.eto@(p1)
-    val e2 = g.eto@(p2)
+    val e1 = g.eto@p1
+    val e2 = g.eto@p2
     if rnd_0_nm1(4, g) != 0 {
-        set e1.offer_bc@(p2) = u16((((e2.total_production_bc // (rnd_1_n(3, g) + 1)) + g.year) // 25) * 25)
+        set e1.offer_bc@p2 = u16((((e2.total_production_bc // (rnd_1_n(3, g) + 1)) + g.year) // 25) * 25)
     } else {
         pin s = spy_esp_s()
         set s.spy = p1
         set s.target = p2
         if game_spy_esp_sub1(g, s, 0, 2) > 0 {
-            set e1.offer_field@(p2) = s.tbl_field@(0)
-            set e1.offer_tech@(p2) = s.tbl_tech2@(0)
+            set e1.offer_field@p2 = s.tbl_field@0
+            set e1.offer_tech@p2 = s.tbl_tech2@0
         }
     }
 }
 
 func game_ai_classic_turn_diplo_p2_sub1 (g, p1, p2) {
-    val e1 = g.eto@(p1)
-    val e2 = g.eto@(p2)
-    if BOOLVEC_IS0(e1.contact, p2) || (e1.treaty@(p2) >= TREATY_WAR) {  ;; WASBUG? MOO1 also tests for "|| (e1->diplo_val == 0)" ; note the missing [p2]
-        set e1.diplo_type@(p2) = 0
+    val e1 = g.eto@p1
+    val e2 = g.eto@p2
+    if BOOLVEC_IS0(e1.contact, p2) || (e1.treaty@p2 >= TREATY_WAR) {  ;; WASBUG? MOO1 also tests for "|| (e1->diplo_val == 0)" ; note the missing [p2]
+        set e1.diplo_type@p2 = 0
         return nil
     }
     if game_fleet_any_dest_player(g, p2, p1) {
-        set e1.diplo_type@(p2) = 0
+        set e1.diplo_type@p2 = 0
         return nil
     }
-    if (e1.diplo_type@(p2) != 0) && (rnd_0_nm1(2, g) == 0) {
+    if (e1.diplo_type@p2 != 0) && (rnd_0_nm1(2, g) == 0) {
         return nil
     }
     var v4 = 0
-    var v = e1.trust@(p2) + e1.relation1@(p2) + (if e1.race == RACE_HUMAN => 50 => 0) + game_diplo_tbl_reldiff@(e2.trait1)
-    if (e1.treaty@(p2) == TREATY_NONE) && (e1.relation1@(p2) > 15) {
-        val v8 = v + rnd_1_n(100, g) + e1.mood_treaty@(p2)
+    var v = e1.trust@p2 + e1.relation1@p2 + (if e1.race == RACE_HUMAN => 50 => 0) + game_diplo_tbl_reldiff@(e2.trait1)
+    if (e1.treaty@p2 == TREATY_NONE) && (e1.relation1@p2 > 15) {
+        val v8 = v + rnd_1_n(100, g) + e1.mood_treaty@p2
         if v8 > 50 {
             set v4 = 1
-            set e1.diplo_type@(p2) = 24
+            set e1.diplo_type@p2 = 24
         }
     }
     ;; 41684
-    if ((e1.treaty@(p2) == TREATY_NONAGGRESSION) || (v4 == 1)) && (e1.relation1@(p2) > 50) {
-        val v8 = v + rnd_1_n(100, g) + e1.mood_treaty@(p2)
+    if ((e1.treaty@p2 == TREATY_NONAGGRESSION) || (v4 == 1)) && (e1.relation1@p2 > 50) {
+        val v8 = v + rnd_1_n(100, g) + e1.mood_treaty@p2
         if v8 > 100 {
             set v4 = 2
-            set e1.diplo_type@(p2) = 25
+            set e1.diplo_type@p2 = 25
         }
     }
     ;; 416e8
     if v4 == 0 {
-        val v8 = v + rnd_1_n(150, g) + e1.mood_trade@(p2)
+        val v8 = v + rnd_1_n(150, g) + e1.mood_trade@p2
         if v8 > 50 {
             var prod = i32(MIN(e1.total_production_bc, e2.total_production_bc) // 4)
             set prod = SETMIN(prod, 32000)
@@ -3519,10 +3519,10 @@ func game_ai_classic_turn_diplo_p2_sub1 (g, p1, p2) {
             if want_trade != 0 {
                 set want_trade = rnd_1_n(want_trade, g) * 25
             }
-            if e1.trade_bc@(p2) < want_trade {
+            if e1.trade_bc@p2 < want_trade {
                 set v4 = 3
-                set e1.diplo_type@(p2) = 26
-                set e1.au_want_trade@(p2) = u16(want_trade)
+                set e1.diplo_type@p2 = 26
+                set e1.au_want_trade@p2 = u16(want_trade)
             }
         }
     }
@@ -3530,11 +3530,11 @@ func game_ai_classic_turn_diplo_p2_sub1 (g, p1, p2) {
     if v4 == 0 {
         var pa = PLAYER_NONE
         loop p3 in g.players {
-            if (p3 != p1) && (p3 != p2) && (e2.treaty@(p3) >= TREATY_WAR) && BOOLVEC_IS1(e1.contact, p3) {
+            if (p3 != p1) && (p3 != p2) && (e2.treaty@p3 >= TREATY_WAR) && BOOLVEC_IS1(e1.contact, p3) {
                 set pa = p3
             }
         }
-        if (pa != PLAYER_NONE) && (rnd_0_nm1(10, g) == 0) && (e1.attack_bounty@(p2) == PLAYER_NONE) {
+        if (pa != PLAYER_NONE) && (rnd_0_nm1(10, g) == 0) && (e1.attack_bounty@p2 == PLAYER_NONE) {
             pin s = spy_esp_s()
             set s.spy = p1
             set s.target = p2
@@ -3543,33 +3543,33 @@ func game_ai_classic_turn_diplo_p2_sub1 (g, p1, p2) {
             var bc = 0
             if num == 0 {
                 set bc = (((rnd_1_n(3, g) + 1) * g.year) // 50) * 50
-                set s.tbl_tech2@(0) = 0
+                set s.tbl_tech2@0 = 0
             }
             if (bc != 0) || (num != 0) {
                 set v4 = 4
-                set e1.diplo_type@(p2) = 28
-                set e1.attack_bounty@(p2) = pa
-                set e1.attack_gift_field@(p2) = s.tbl_field@(0)
-                set e1.attack_gift_tech@(p2) = s.tbl_tech2@(0)
-                set e1.attack_gift_bc@(p2) = i16(bc)
-                set e1.bounty_collect@(p2) = PLAYER_NONE
+                set e1.diplo_type@p2 = 28
+                set e1.attack_bounty@p2 = pa
+                set e1.attack_gift_field@p2 = s.tbl_field@0
+                set e1.attack_gift_tech@p2 = s.tbl_tech2@0
+                set e1.attack_gift_bc@p2 = i16(bc)
+                set e1.bounty_collect@p2 = PLAYER_NONE
             }
         }
     }
     ;; 418d2
     if v4 == 0 {
-        var v8 = v + rnd_1_n(100, g) + e1.mood_trade@(p2)
+        var v8 = v + rnd_1_n(100, g) + e1.mood_trade@p2
         if v8 > 25 {
             pin s = spy_esp_s()
-            var v1c = e1.mood_tech@(p2)
+            var v1c = e1.mood_tech@p2
             if v1c > 0 {
                 set v1c = v1c // 5
             }
             set v1c = SETMIN(v1c, 30)
-            if e1.treaty@(p2) == TREATY_ALLIANCE {
+            if e1.treaty@p2 == TREATY_ALLIANCE {
                 set v1c = v1c + 25
             }
-            set v = e1.trust@(p2) + (e1.relation1@(p2) // 2) + (if e2.race == RACE_HUMAN => 50 => 0) + game_diplo_tbl_reldiff@(e2.trait1) + v1c - 125
+            set v = e1.trust@p2 + (e1.relation1@p2 // 2) + (if e2.race == RACE_HUMAN => 50 => 0) + game_diplo_tbl_reldiff@(e2.trait1) + v1c - 125
             set v8 = v + rnd_1_n(100, g) + v1c - 125
             var v14 = if v8 < 0 => (math.abs(v8) + 100) => (20000 // (v8 + 200))
             set v14 = SETMIN(v14, 50)
@@ -3577,15 +3577,15 @@ func game_ai_classic_turn_diplo_p2_sub1 (g, p1, p2) {
             set s.target = p1
             var num = game_spy_esp_sub1(g, s, 0, 0)
             if num > 0 {
-                val zfield = s.tbl_field@(0)
-                val ztech = s.tbl_tech2@(0)
-                val zvalue = (s.tbl_value@(0) * 100) // v14
+                val zfield = s.tbl_field@0
+                val ztech = s.tbl_tech2@0
+                val zvalue = (s.tbl_value@0 * 100) // v14
                 set s.spy = p1
                 set s.target = p2
                 set num = game_spy_esp_sub1(g, s, zvalue, 1)
                 var found = false
                 loop i in num {
-                    if s.tbl_value@(i) <= zvalue {
+                    if s.tbl_value@i <= zvalue {
                         set found = true
                         break
                     }
@@ -3593,28 +3593,28 @@ func game_ai_classic_turn_diplo_p2_sub1 (g, p1, p2) {
                 if found {
                     var n = 0
                     set v4 = 5
-                    set e1.diplo_type@(p2) = 29
-                    set e1.au_want_field@(p2) = zfield
-                    set e1.au_want_tech@(p2) = ztech
+                    set e1.diplo_type@p2 = 29
+                    set e1.au_want_field@p2 = zfield
+                    set e1.au_want_tech@p2 = ztech
                     loop i in num {
-                        if s.tbl_value@(i) <= zvalue {
-                            set e1.au_tech_trade_field@(p2)@(n) = s.tbl_field@(i)
-                            set e1.au_tech_trade_tech@(p2)@(n) = s.tbl_tech2@(i)
+                        if s.tbl_value@i <= zvalue {
+                            set e1.au_tech_trade_field@p2@n = s.tbl_field@i
+                            set e1.au_tech_trade_tech@p2@n = s.tbl_tech2@i
                             set n = n + 1
                         }
                     }
-                    set e1.au_tech_trade_num@(p2) = n
-                    set e1.mood_tech@(p2) = 0
-                    set e2.mood_tech@(p1) = 0
+                    set e1.au_tech_trade_num@p2 = n
+                    set e1.mood_tech@p2 = 0
+                    set e2.mood_tech@p1 = 0
                 }
             }
         }
     }
     ;; 41aa2
     if v4 == 0 {
-        if (e1.relation1@(p2) < 0) && (e1.total_production_bc > e2.total_production_bc) && (e1.treaty@(p2) == TREATY_NONE) {
+        if (e1.relation1@p2 < 0) && (e1.total_production_bc > e2.total_production_bc) && (e1.treaty@p2 == TREATY_NONE) {
             set v4 = 1
-            set e1.diplo_type@(p2) = 24
+            set e1.diplo_type@p2 = 24
         }
     }
     ;; 41ae2
@@ -3630,64 +3630,64 @@ func game_ai_classic_turn_diplo_p2_sub1 (g, p1, p2) {
 }
 
 func game_ai_classic_turn_diplo_p2_sub2 (g, p1, p2) {
-    val e1 = g.eto@(p1)
-    if (e1.treaty@(p2) == TREATY_ALLIANCE) && (rnd_0_nm1(10, g) == 0) {
+    val e1 = g.eto@p1
+    if (e1.treaty@p2 == TREATY_ALLIANCE) && (rnd_0_nm1(10, g) == 0) {
         var pa = PLAYER_NONE
         loop p3 in g.players {
-            val e3 = g.eto@(p3)
+            val e3 = g.eto@p3
             if true
-              && (p3 != p1) && (p3 != p2) && (e3.treaty@(p2) == TREATY_WAR)
+              && (p3 != p1) && (p3 != p2) && (e3.treaty@p2 == TREATY_WAR)
               && BOOLVEC_IS1(e1.contact, p3)
-              && (e1.treaty@(p3) != TREATY_WAR) {
+              && (e1.treaty@p3 != TREATY_WAR) {
                 set pa = p3
             }
         }
-        set e1.au_ally_attacker@(p2) = pa
-        set e1.diplo_type@(p2) = if pa == PLAYER_NONE => 0 => 76
+        set e1.au_ally_attacker@p2 = pa
+        set e1.diplo_type@p2 = if pa == PLAYER_NONE => 0 => 76
     } else {
-        set e1.diplo_type@(p2) = 0
+        set e1.diplo_type@p2 = 0
     }
 }
 
 func game_ai_classic_turn_diplo_p2_sub3 (g, p1, p2) {
-    val e1 = g.eto@(p1)
-    val e2 = g.eto@(p2)
+    val e1 = g.eto@p1
+    val e2 = g.eto@p2
     if BOOLVEC_IS0(e1.contact, p2) {    ;; WASBUG? MOO1 also tests for "|| (e1->diplo_val == 0)" ; note the missing [p2]
-        set e1.diplo_type@(p2) = 0
+        set e1.diplo_type@p2 = 0
         return nil
     }
-    val v = e1.trust@(p2) + e1.relation1@(p2) + (if e1.race == RACE_HUMAN => 50 => 0) + game_diplo_tbl_reldiff@(e2.trait1)
-    if e1.treaty@(p2) < TREATY_WAR {
+    val v = e1.trust@p2 + e1.relation1@p2 + (if e1.race == RACE_HUMAN => 50 => 0) + game_diplo_tbl_reldiff@(e2.trait1)
+    if e1.treaty@p2 < TREATY_WAR {
         ifs {
-            e1.relation1@(p2) <= -95 => {
+            e1.relation1@p2 <= -95 => {
                 game_diplo_start_war(g, p2, p1)
-                set e1.diplo_type@(p2) = 13
+                set e1.diplo_type@p2 = 13
             }
-            ((v - rnd_1_n(100, g)) + e1.mood_treaty@(p2)) <= -100 => {
-                if e1.hatred@(p2) > 0 {
-                    set e1.hatred@(p2) = i16(e1.hatred@(p2) + 1)
-                    if (e1.hatred@(p2) > 2) || (e1.treaty@(p2) == TREATY_NONE) {
-                        if rnd_1_n(100, g) < (-((game_diplo_tbl_reldiff@(e2.trait1) // 2) + e1.diplo_val@(p2))) {
+            ((v - rnd_1_n(100, g)) + e1.mood_treaty@p2) <= -100 => {
+                if e1.hatred@p2 > 0 {
+                    set e1.hatred@p2 = i16(e1.hatred@p2 + 1)
+                    if (e1.hatred@p2 > 2) || (e1.treaty@p2 == TREATY_NONE) {
+                        if rnd_1_n(100, g) < (-((game_diplo_tbl_reldiff@(e2.trait1) // 2) + e1.diplo_val@p2)) {
                             game_diplo_start_war(g, p2, p1)
-                            set e1.diplo_type@(p2) = 13
-                            set e1.hatred@(p2) = 1
+                            set e1.diplo_type@p2 = 13
+                            set e1.hatred@p2 = 1
                         }
                     } else {
-                        set e1.diplo_type@(p2) = u8(e1.diplo_type@(p2) + 46)
+                        set e1.diplo_type@p2 = u8(e1.diplo_type@p2 + 46)
                         game_diplo_break_treaty(g, p2, p1)
                     }
                 } else {
-                    set e1.hatred@(p2) = 1
-                    if (e1.treaty@(p2) == TREATY_NONAGGRESSION) || (e1.treaty@(p2) == TREATY_ALLIANCE) || (e1.trade_bc@(p2) != 0) {
-                        set e1.diplo_type@(p2) = u8(e1.diplo_type@(p2) + 38)
+                    set e1.hatred@p2 = 1
+                    if (e1.treaty@p2 == TREATY_NONAGGRESSION) || (e1.treaty@p2 == TREATY_ALLIANCE) || (e1.trade_bc@p2 != 0) {
+                        set e1.diplo_type@p2 = u8(e1.diplo_type@p2 + 38)
                     }
                 }
             }
             else => nil
         }
     } else {
-        if (((v + rnd_1_n(100, g)) + e1.mood_peace@(p2)) >= 50) && (rnd_0_nm1(8, g) == 0) {
-            set e1.diplo_type@(p2) = 30
+        if (((v + rnd_1_n(100, g)) + e1.mood_peace@p2) >= 50) && (rnd_0_nm1(8, g) == 0) {
+            set e1.diplo_type@p2 = 30
             if rnd_1_n(100, g) <= (u32(e2.total_production_bc * 30) // e1.total_production_bc) {
                 game_ai_classic_turn_diplo_p2_offer(g, p1, p2)
             }
@@ -3698,61 +3698,61 @@ func game_ai_classic_turn_diplo_p2_sub3 (g, p1, p2) {
 func game_ai_classic_turn_diplo_p2 (g) {
     game_diplo_limit_mood_treaty(g)
     loop p1 in g.players {
-        val e1 = g.eto@(p1)
+        val e1 = g.eto@p1
         ifs {
             IS_AI(g, p1) => nil
             !IS_ALIVE(g, p1) => {
                 loop i in PLAYER_NUM {
-                    set e1.diplo_type@(i) = 0
+                    set e1.diplo_type@i = 0
                 }
             }
             else => {
                 loop p2 in g.players {
-                    val e2 = g.eto@(p2)
+                    val e2 = g.eto@p2
                     ifs {
                         IS_HUMAN(g, p2) => nil
                         !IS_ALIVE(g, p2) => {
-                            set e1.diplo_type@(p2) = 0
+                            set e1.diplo_type@p2 = 0
                         }
                         else => {
                             ifs {
-                                (e1.treaty@(p2) == TREATY_FINAL_WAR) || (e1.diplo_type@(p2) == 59) => {
-                                    if e1.diplo_type@(p2) != 59 {
-                                        set e1.diplo_type@(p2) = 0
+                                (e1.treaty@p2 == TREATY_FINAL_WAR) || (e1.diplo_type@p2 == 59) => {
+                                    if e1.diplo_type@p2 != 59 {
+                                        set e1.diplo_type@p2 = 0
                                     }
                                 }
-                                e1.have_met@(p2) == 1 => {
-                                    set e1.have_met@(p2) = 2
-                                    set e1.diplo_type@(p2) = u8(e2.trait1 + 14)
+                                e1.have_met@p2 == 1 => {
+                                    set e1.have_met@p2 = 2
+                                    set e1.diplo_type@p2 = u8(e2.trait1 + 14)
                                 }
-                                e1.bounty_collect@(p2) != PLAYER_NONE => {
-                                    set e1.diplo_type@(p2) = 58
+                                e1.bounty_collect@p2 != PLAYER_NONE => {
+                                    set e1.diplo_type@p2 = 58
                                 }
-                                (e1.diplo_type@(p2) == 13) || (e1.diplo_type@(p2) == 32) || (e1.diplo_type@(p2) == 61) || (e1.diplo_type@(p2) == 60) => {
+                                (e1.diplo_type@p2 == 13) || (e1.diplo_type@p2 == 32) || (e1.diplo_type@p2 == 61) || (e1.diplo_type@p2 == 60) => {
                                     ;; v8 = 0; unused
                                 }
                                 else => {
                                     ;; 16441
                                     val v = i16(game_diplo_get_mood(g, p1, p2))
-                                    val v2 = i16(v + e1.trust@(p2) + game_diplo_tbl_reldiff@(e2.trait1))
-                                    val dv2 = i16(e1.diplo_val@(p2) * 2)
+                                    val v2 = i16(v + e1.trust@p2 + game_diplo_tbl_reldiff@(e2.trait1))
+                                    val dv2 = i16(e1.diplo_val@p2 * 2)
                                     ifs {
                                         (v2 <= -100) || (v <= -100) => {
-                                            set e1.diplo_type@(p2) = 0
+                                            set e1.diplo_type@p2 = 0
                                         }
-                                        e1.diplo_val@(p2) < 0 => {
-                                            if (e1.hatred@(p2) > 0) || (rnd_1_n(100, g) < math.abs(dv2)) {
+                                        e1.diplo_val@p2 < 0 => {
+                                            if (e1.hatred@p2 > 0) || (rnd_1_n(100, g) < math.abs(dv2)) {
                                                 game_ai_classic_turn_diplo_p2_sub3(g, p1, p2)
                                             } else {
-                                                set e1.diplo_type@(p2) = 0
+                                                set e1.diplo_type@p2 = 0
                                             }
                                         }
-                                        (e1.treaty@(p2) == TREATY_WAR) && ((rnd_1_n(100, g) + 30) < e1.mood_peace@(p2)) => {
+                                        (e1.treaty@p2 == TREATY_WAR) && ((rnd_1_n(100, g) + 30) < e1.mood_peace@p2) => {
                                             game_ai_classic_turn_diplo_p2_sub3(g, p1, p2)
                                         }
-                                        (rnd_1_n(100, g) < (dv2 + (if e1.hatred@(p2) == 0 => 3 => 0))) && (rnd_0_nm1(4, g) == 0) => {
-                                            if e1.hatred@(p2) > 0 {
-                                                set e1.hatred@(p2) = 0
+                                        (rnd_1_n(100, g) < (dv2 + (if e1.hatred@p2 == 0 => 3 => 0))) && (rnd_0_nm1(4, g) == 0) => {
+                                            if e1.hatred@p2 > 0 {
+                                                set e1.hatred@p2 = 0
                                             } else {
                                                 game_ai_classic_turn_diplo_p2_sub1(g, p1, p2)
                                             }
@@ -3765,11 +3765,11 @@ func game_ai_classic_turn_diplo_p2 (g) {
                                 }
                             }
                             ;; 16576
-                            if e1.diplo_type@(p2) == 0 {
+                            if e1.diplo_type@p2 == 0 {
                                 game_ai_classic_diplo_wage_war(g, p1, p2)
                             }
-                            if (e1.diplo_type@(p2) == 2) && (rnd_0_nm1(10, g) != 0) {
-                                set e1.diplo_type@(p2) = 0
+                            if (e1.diplo_type@p2 == 2) && (rnd_0_nm1(10, g) != 0) {
+                                set e1.diplo_type@p2 = 0
                             }
                         }
                     }
@@ -3786,26 +3786,26 @@ func game_ai_classic_aud_check_mood (au, a0, a2) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
-    val eh = g.eto@(ph)
-    val ea = g.eto@(pa)
+    val eh = g.eto@ph
+    val ea = g.eto@pa
     var v = match a2 {
-        1 => eh.mood_trade@(pa)
-        2 => eh.mood_peace@(pa)
-        3 => eh.mood_tech@(pa)
-        else => eh.mood_treaty@(pa)
+        1 => eh.mood_trade@pa
+        2 => eh.mood_peace@pa
+        3 => eh.mood_tech@pa
+        else => eh.mood_treaty@pa
     }
-    set v = v + eh.trust@(pa) + eh.relation1@(pa) + (if eh.race == RACE_HUMAN => 50 => 0) + game_diplo_tbl_reldiff@(ea.trait1)
+    set v = v + eh.trust@pa + eh.relation1@pa + (if eh.race == RACE_HUMAN => 50 => 0) + game_diplo_tbl_reldiff@(ea.trait1)
     set v = v + rnd_1_n(100, g)
     set v = v - a0
-    if eh.treaty@(pa) == TREATY_ALLIANCE {
+    if eh.treaty@pa == TREATY_ALLIANCE {
         set v = v + 40
     }
     game_diplo_annoy(g, ph, pa, 1)
     match a2 {
-        1 => { set eh.mood_trade@(pa) = i16(eh.mood_trade@(pa) - (rnd_1_n(30, g) + 20)) }
-        2 => { set eh.mood_peace@(pa) = i16(eh.mood_peace@(pa) - (rnd_1_n(50, g) + 50)) }
-        3 => { set eh.mood_tech@(pa) = i16(eh.mood_tech@(pa) - (rnd_1_n(50, g) + 20)) }
-        else => { set eh.mood_treaty@(pa) = i16(eh.mood_treaty@(pa) - (rnd_1_n(30, g) + 20)) }
+        1 => { set eh.mood_trade@pa = i16(eh.mood_trade@pa - (rnd_1_n(30, g) + 20)) }
+        2 => { set eh.mood_peace@pa = i16(eh.mood_peace@pa - (rnd_1_n(50, g) + 50)) }
+        3 => { set eh.mood_tech@pa = i16(eh.mood_tech@pa - (rnd_1_n(50, g) + 20)) }
+        else => { set eh.mood_treaty@pa = i16(eh.mood_treaty@pa - (rnd_1_n(30, g) + 20)) }
     }
     ifs {
         v < -75 => 0
@@ -3819,14 +3819,14 @@ func game_ai_classic_aud_start_human (au) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
-    val eh = g.eto@(ph)
-    val ea = g.eto@(pa)
-    var v = eh.trust@(pa) + game_diplo_get_mood(g, ph, pa) + game_diplo_tbl_reldiff@(ea.trait1)
+    val eh = g.eto@ph
+    val ea = g.eto@pa
+    var v = eh.trust@pa + game_diplo_get_mood(g, ph, pa) + game_diplo_tbl_reldiff@(ea.trait1)
     if v < -100 {
-        set au.dtype = if eh.treaty@(pa) >= TREATY_WAR => 20 => 21
+        set au.dtype = if eh.treaty@pa >= TREATY_WAR => 20 => 21
         set au.mode = 1
     } else {
-        set v = v + eh.relation1@(pa)
+        set v = v + eh.relation1@pa
         set au.dtype = if v > -50 => 22 => 23
         set au.mode = 0
     }
@@ -3851,9 +3851,9 @@ func game_ai_classic_aud_treaty_declare_war (au) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
-    val eh = g.eto@(ph)
-    val ea = g.eto@(pa)
-    if (eh.treaty@(pa) == TREATY_ALLIANCE) && (eh.treaty@(au.pstartwar) == TREATY_WAR) {
+    val eh = g.eto@ph
+    val ea = g.eto@pa
+    if (eh.treaty@pa == TREATY_ALLIANCE) && (eh.treaty@(au.pstartwar) == TREATY_WAR) {
         if rnd_0_nm1(8, g) == 0 => 2 => 3
     } else {
         var v = ea.relation1@(au.pstartwar) + 150
@@ -3883,7 +3883,7 @@ func game_ai_classic_aud_sweeten (au) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
-    val eh = g.eto@(ph)
+    val eh = g.eto@ph
     var field = 0
     var tech    ;; uint8_t
     var bc = (((rnd_1_n(8, g) + rnd_1_n(8, g)) * g.year) // 25) * 25
@@ -3895,8 +3895,8 @@ func game_ai_classic_aud_sweeten (au) {
         set s.spy = pa
         set s.target = ph
         if game_spy_esp_sub1(g, s, g.year, 1) > 0 {
-            set field = s.tbl_field@(0)
-            set tech = s.tbl_tech2@(0)
+            set field = s.tbl_field@0
+            set tech = s.tbl_tech2@0
         } else {
             set tech = 0
         }
@@ -3911,19 +3911,19 @@ func game_ai_classic_aud_threaten (au) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
-    val eh = g.eto@(ph)
-    val ea = g.eto@(pa)
+    val eh = g.eto@ph
+    val ea = g.eto@pa
     var dtype   ;; uint8_t
-    var v = rnd_1_n(200, g) + (eh.mood_treaty@(pa) // 2)
+    var v = rnd_1_n(200, g) + (eh.mood_treaty@pa // 2)
     set v = v + (game_diplo_tbl_reldiff@(ea.trait1) * 2)
     if ea.total_production_bc > 0 {
         set v = v + (u32(eh.total_production_bc * 100) // ea.total_production_bc)
     } else {
         set v = v + 100
     }
-    set eh.relation1@(pa) = i16(SUBSATT(eh.relation1@(pa), rnd_1_n(15, g), -100))
-    set ea.relation1@(ph) = eh.relation1@(pa)
-    set eh.mood_treaty@(pa) = -120
+    set eh.relation1@pa = i16(SUBSATT(eh.relation1@pa, rnd_1_n(15, g), -100))
+    set ea.relation1@ph = eh.relation1@pa
+    set eh.mood_treaty@pa = -120
     if v < 170 {
         if (rnd_1_n(15, g) - game_diplo_tbl_reldiff@(ea.trait1)) > rnd_1_n(100, g) {
             game_diplo_start_war(g, ph, pa)
@@ -3933,21 +3933,21 @@ func game_ai_classic_aud_threaten (au) {
         }
     } else {
         if g.ai_id == GAME_AI_CLASSICPLUS {
-            set ea.spymode_next@(ph) = SPYMODE_HIDE
-            set ea.spymode@(ph) = SPYMODE_HIDE
+            set ea.spymode_next@ph = SPYMODE_HIDE
+            set ea.spymode@ph = SPYMODE_HIDE
         } else {    ;; WASBUG MOO1 hides your spies
-            set eh.spymode_next@(pa) = SPYMODE_HIDE
-            set eh.spymode@(pa) = SPYMODE_HIDE
+            set eh.spymode_next@pa = SPYMODE_HIDE
+            set eh.spymode@pa = SPYMODE_HIDE
         }
-        set g.evn.ceasefire@(ph)@(pa) = i16(rnd_1_n(15, g) + 5)
+        set g.evn.ceasefire@ph@pa = i16(rnd_1_n(15, g) + 5)
         set dtype = 70
         if v >= 275 {
             pin s = spy_esp_s()
             set s.spy = ph
             set s.target = pa
             if game_spy_esp_sub1(g, s, 0, 1) > 0 {
-                set au.tribute_field = s.tbl_field@(0)
-                set au.tribute_tech = s.tbl_tech2@(0)
+                set au.tribute_field = s.tbl_field@0
+                set au.tribute_tech = s.tbl_tech2@0
                 game_tech_get_new(g, ph, au.tribute_field, au.tribute_tech, TECHSOURCE_TRADE, pa, PLAYER_NONE, false)   ;; WASBUG? pa was 0
             }
         } else {
@@ -3968,8 +3968,8 @@ func game_ai_classic_aud_tribute_bc (au, selected, bc) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
-    val eh = g.eto@(ph)
-    val ea = g.eto@(pa)
+    val eh = g.eto@ph
+    val ea = g.eto@pa
     var v
     if ea.total_production_bc != 0 {
         ;; WASBUG MOO1 uses the value
@@ -3989,17 +3989,17 @@ func game_ai_classic_aud_tribute_bc (au, selected, bc) {
     if eh.race == RACE_HUMAN {
         set v = v * 2
     }
-    set eh.relation1@(pa) = i16(ADDSATT(eh.relation1@(pa), v, 100))
-    set ea.relation1@(ph) = eh.relation1@(pa)
-    if eh.treaty@(pa) >= TREATY_WAR {
-        set ea.relation1@(ph) = SETMIN(ea.relation1@(ph), -25)
+    set eh.relation1@pa = i16(ADDSATT(eh.relation1@pa, v, 100))
+    set ea.relation1@ph = eh.relation1@pa
+    if eh.treaty@pa >= TREATY_WAR {
+        set ea.relation1@ph = SETMIN(ea.relation1@ph, -25)
     }
-    if eh.treaty@(pa) != TREATY_ALLIANCE {
-        set ea.relation1@(ph) = SETMIN(ea.relation1@(ph), 65)
+    if eh.treaty@pa != TREATY_ALLIANCE {
+        set ea.relation1@ph = SETMIN(ea.relation1@ph, 65)
     }
     ;; BUG? eh->relation1[pa] = ea->relation1[ph]; is missing
     if g.ai_id == GAME_AI_CLASSICPLUS {
-        set eh.relation1@(pa) = ea.relation1@(ph)
+        set eh.relation1@pa = ea.relation1@ph
     }
 }
 
@@ -4007,31 +4007,31 @@ func game_ai_classic_aud_tribute_tech (au, selected, field, tech) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
-    val eh = g.eto@(ph)
-    val ea = g.eto@(pa)
+    val eh = g.eto@ph
+    val ea = g.eto@pa
     var v
-    if eh.relation1@(pa) < 0 {
+    if eh.relation1@pa < 0 {
         set v = 20
     } else {
-        set v = (100 - eh.relation1@(pa)) // 10
+        set v = (100 - eh.relation1@pa) // 10
     }
     set v = ((rnd_1_n(8, g) + rnd_1_n(8, g) + (tech // 4)) * v) // 10
     if eh.race == RACE_HUMAN {
         set v = v * 2
     }
-    set eh.relation1@(pa) = i16(ADDSATT(eh.relation1@(pa), v, 100))
-    set ea.relation1@(ph) = eh.relation1@(pa)
-    set eh.mood_peace@(pa) = i16(ADDSATT(eh.mood_peace@(pa), v, 200))
-    set eh.trust@(pa) = i16(ADDSATT(eh.trust@(pa), rnd_1_n(8, g) + 2, 30))
-    if eh.treaty@(pa) >= TREATY_WAR {
-        set ea.relation1@(ph) = SETMIN(ea.relation1@(ph), -25)
+    set eh.relation1@pa = i16(ADDSATT(eh.relation1@pa, v, 100))
+    set ea.relation1@ph = eh.relation1@pa
+    set eh.mood_peace@pa = i16(ADDSATT(eh.mood_peace@pa, v, 200))
+    set eh.trust@pa = i16(ADDSATT(eh.trust@pa, rnd_1_n(8, g) + 2, 30))
+    if eh.treaty@pa >= TREATY_WAR {
+        set ea.relation1@ph = SETMIN(ea.relation1@ph, -25)
     }
-    if eh.treaty@(pa) != TREATY_ALLIANCE {
-        set ea.relation1@(ph) = SETMIN(ea.relation1@(ph), 70)
+    if eh.treaty@pa != TREATY_ALLIANCE {
+        set ea.relation1@ph = SETMIN(ea.relation1@ph, 70)
     }
     ;; BUG? eh->relation1[pa] = ea->relation1[ph]; is missing
     if g.ai_id == GAME_AI_CLASSICPLUS {
-        set eh.relation1@(pa) = ea.relation1@(ph)
+        set eh.relation1@pa = ea.relation1@ph
     }
 }
 
@@ -4039,17 +4039,17 @@ func game_ai_classic_aud_tech_scale (au) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
-    val eh = g.eto@(ph)
-    val ea = g.eto@(pa)
-    var di = eh.mood_tech@(pa)
+    val eh = g.eto@ph
+    val ea = g.eto@pa
+    var di = eh.mood_tech@pa
     if di > 0 {
         set di = di // 5
     }
     set di = SETMIN(di, 30)
-    if eh.treaty@(pa) == TREATY_ALLIANCE {
+    if eh.treaty@pa == TREATY_ALLIANCE {
         set di = di + 25
     }
-    var v = eh.trust@(pa) + (eh.relation1@(pa) // 2) + (if eh.race == RACE_HUMAN => 50 => 0)
+    var v = eh.trust@pa + (eh.relation1@pa // 2) + (if eh.race == RACE_HUMAN => 50 => 0)
     set v = v + (game_diplo_tbl_reldiff@(ea.trait1) * 2) + di + rnd_1_n(100, g) - 125
     if v < 0 {
         set v = math.abs(v) + 100
@@ -4064,28 +4064,28 @@ func game_ai_classic_aud_get_dtype (au, dtype0, a2) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
-    val eh = g.eto@(ph)
+    val eh = g.eto@ph
     var dtype = dtype0  ;; uint8_t
     if (dtype == 31) || ((dtype >= 33) && (dtype <= 41)) || ((dtype >= 62) && (dtype <= 68)) {
         ifs {
             (a2 >= 0) && (a2 <= 2) => {
-                if (eh.blunder@(pa) != 0) && (rnd_0_nm1(2, g) == 0) {
-                    set dtype = u8(eh.blunder@(pa) + 30)
-                    set eh.blunder@(pa) = 0
+                if (eh.blunder@pa != 0) && (rnd_0_nm1(2, g) == 0) {
+                    set dtype = u8(eh.blunder@pa + 30)
+                    set eh.blunder@pa = 0
                 } else {
-                    if (eh.broken_treaty@(pa) != TREATY_NONE) && (rnd_0_nm1(4, g) == 0) {
+                    if (eh.broken_treaty@pa != TREATY_NONE) && (rnd_0_nm1(4, g) == 0) {
                         set dtype = 33
-                        set eh.broken_treaty@(pa) = TREATY_NONE
+                        set eh.broken_treaty@pa = TREATY_NONE
                     } else {
                         set dtype = 31
                     }
                 }
             }
             a2 == 3 => {
-                if (rnd_0_nm1(4, g) == 0) && (eh.tribute_tech@(pa) != 0) {
-                    set au.tribute_field = eh.tribute_field@(pa)
-                    set au.tribute_tech = eh.tribute_tech@(pa)
-                    set eh.tribute_tech@(pa) = 0
+                if (rnd_0_nm1(4, g) == 0) && (eh.tribute_tech@pa != 0) {
+                    set au.tribute_field = eh.tribute_field@pa
+                    set au.tribute_tech = eh.tribute_tech@pa
+                    set eh.tribute_tech@pa = 0
                     set dtype = 66
                 }
             }
@@ -4179,5 +4179,5 @@ pin game_ai_classicplus = [
 ;; Of game_ai.c (see game_ai.atm).
 set game_ai = game_ai_classic
 
-set game_ais@(GAME_AI_CLASSIC) = game_ai_classic
-set game_ais@(GAME_AI_CLASSICPLUS) = game_ai_classicplus
+set game_ais@GAME_AI_CLASSIC = game_ai_classic
+set game_ais@GAME_AI_CLASSICPLUS = game_ai_classicplus

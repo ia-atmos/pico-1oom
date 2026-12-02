@@ -25,7 +25,7 @@ func UI_SPY_SAB_PLANET (v) {
 func cmd_look_sab (g, api, param, num_param, var_) {
     val sabdata = var_
     loop i in g.galaxy_stars {
-        val p = g.planet@(i)
+        val p = g.planet@i
         if p.owner == sabdata.target {
             ui_planet_look(g, api, i, true)
         }
@@ -39,13 +39,13 @@ func cmd_sab (g, api, param, num_param, var_) {
     val act = sabdata.act
     val target = sabdata.target
     if act != UI_SABOTAGE_NONE {
-        set planet = ui_planet_from_param(g, api, param@(0))
+        set planet = ui_planet_from_param(g, api, param@0)
         if planet == PLANET_NONE {
             return -1
         }
-        val p = g.planet@(planet)
+        val p = g.planet@planet
         if p.owner != target {
-            io.write(string.format("The planet does not belong to the %s\n", game_str_tbl_race@(g.eto@(target).race)))
+            io.write(string.format("The planet does not belong to the %s\n", game_str_tbl_race@(g.eto@target.race)))
             return -1
         }
     }
@@ -62,18 +62,18 @@ pin cmds_sab = [
     input_cmd_s(nil, nil, nil, 0, 0, 0, nil, 0),
 ]
 pin cmdsptr_sab = [ cmds_sab, nil ]
-set cmds_sab@(0).var_ = cmdsptr_sab
+set cmds_sab@0.var_ = cmdsptr_sab
 
 ;; Gives (act, planet): the `*planetptr` of C.
 set ui_spy_sabotage_ask = func (g, spy, target) {
     pin sabdata = [ target = target, act = 0 ]
     ui_switch_1(g, spy)
-    io.write(string.format("Sabotage | %s | %s\n", game_str_tbl_race@(g.eto@(target).race), game_str_sb_choose))
+    io.write(string.format("Sabotage | %s | %s\n", game_str_tbl_race@(g.eto@target.race), game_str_sb_choose))
     loop {
         val input = ui_input_line("> ")
         if (ui_input_tokenize(input, cmdsptr_sab) == 0) && (ui_data.input.num > 0) {
-            if ui_data.input.tok@(0).type == INPUT_TOKEN_COMMAND {
-                val cmd = ui_data.input.tok@(0).data
+            if ui_data.input.tok@0.type == INPUT_TOKEN_COMMAND {
+                val cmd = ui_data.input.tok@0.data
                 var var_
                 if cmd.handle == ui_cmd_help {
                     set var_ = cmd.var_
@@ -93,13 +93,13 @@ set ui_spy_sabotage_ask = func (g, spy, target) {
 }
 
 set ui_spy_sabotage_done = func (g, pi, spy, target, act, other1, other2, planet, snum) {
-    val p = g.planet@(planet)
+    val p = g.planet@planet
     ui_switch_1(g, pi)
     io.write(string.format("Sabotage | %s | ", cstr(p.name)))
     if spy == PLAYER_NONE {
         io.write(string.format("%s ", game_str_sb_unkn))
     } else {
-        io.write(string.format("%s %s ", if spy == pi => game_str_sb_your => game_str_tbl_race@(g.eto@(spy).race), game_str_sb_spies))
+        io.write(string.format("%s %s ", if spy == pi => game_str_sb_your => game_str_tbl_race@(g.eto@spy.race), game_str_sb_spies))
     }
     if snum > 0 {
         match act {
@@ -148,10 +148,10 @@ set ui_spy_sabotage_done = func (g, pi, spy, target, act, other1, other2, planet
         [ value = 0, key = nil, str = nil, display = nil ],
     ]
     ;; (C sets the first entry twice: the second stays with no display)
-    set rl_in@(0).value = other1
-    set rl_in@(0).display = game_str_tbl_races@(g.eto@(other1).race)
-    set rl_in@(0).value = other2
-    set rl_in@(0).display = game_str_tbl_races@(g.eto@(other2).race)
+    set rl_in@0.value = other1
+    set rl_in@0.display = game_str_tbl_races@(g.eto@other1.race)
+    set rl_in@0.value = other2
+    set rl_in@0.display = game_str_tbl_races@(g.eto@other2.race)
     io.write(string.format("Sabotage | %s | %s\n", cstr(p.name), game_str_sb_frame))
     ui_input_list(game_str_nt_victim, "> ", rl_in)
 }

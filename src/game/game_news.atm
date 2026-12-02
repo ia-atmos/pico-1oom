@@ -103,11 +103,11 @@ func game_news_get_msg (g, ns, buf, buf_size) {
         pin tbl_player = carray(PLAYER_NUM)     ;; int[]
         pin tbl_stat = carray(PLAYER_NUM)       ;; int[]
         loop k in PLAYER_NUM {
-            set ns.stats@(k) = false
+            set ns.stats@k = false
         }
         loop k in g.players {
-            if g.evn.home@(k) != PLANET_NONE {
-                set tbl_player@(num) = k
+            if g.evn.home@k != PLANET_NONE {
+                set tbl_player@num = k
                 val v = match ns.subtype {
                     0 => SETMAX(game_stat_prod(g, k), 1)
                     1 => SETMAX(game_stat_pop(g, k), 1)
@@ -115,7 +115,7 @@ func game_news_get_msg (g, ns, buf, buf_size) {
                     3 => SETMAX(game_stat_fleet(g, k), 1)
                     else => 0
                 }
-                set tbl_stat@(num) = v
+                set tbl_stat@num = v
                 if v != 0 {
                     set num = num + 1
                 }
@@ -124,19 +124,19 @@ func game_news_get_msg (g, ns, buf, buf_size) {
         set ns.statsnum = num
         loop in num {
             loop k in num - 1 {
-                val v0 = tbl_stat@(k)
+                val v0 = tbl_stat@k
                 val v1 = tbl_stat@(k + 1)
                 if v0 < v1 {
-                    set tbl_stat@(k) = v1
+                    set tbl_stat@k = v1
                     set tbl_stat@(k + 1) = v0
-                    val p0 = tbl_player@(k)
-                    set tbl_player@(k) = tbl_player@(k + 1)
+                    val p0 = tbl_player@k
+                    set tbl_player@k = tbl_player@(k + 1)
                     set tbl_player@(k + 1) = p0
                 }
             }
         }
         loop k in num {
-            set ns.stats@(k) = game_str_tbl_race@(g.eto@(tbl_player@(k)).race)
+            set ns.stats@k = game_str_tbl_race@(g.eto@(tbl_player@k).race)
         }
     } else {
         set ns.statsnum = 0

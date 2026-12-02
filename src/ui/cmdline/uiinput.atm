@@ -83,7 +83,7 @@ func ui_input_line_len_trim (prompt, maxlen) {
     val line = ui_input_line(prompt)
     pin buf = carray(1024)
     loop i in #line {
-        set buf@(i) = string.byte(line, i)
+        set buf@i = string.byte(line, i)
     }
     util_trim_whitespace(buf, 1024)
     if #cstr(buf) > maxlen {
@@ -98,21 +98,21 @@ func ui_input_list (title, prompt, list) {
 
 func ui_input_list_dynamic (title, prompt, ld) {
     val list = ld.list
-    func display (l) {
+    val func display (l) {
         if ld.get_display != nil => ld.get_display(ld.ctx, l) => l.display
     }
     var num_shortcuts = 0
     loop {
-        while display(list@(num_shortcuts)) != nil
+        while display(list@num_shortcuts) != nil
         set num_shortcuts = num_shortcuts + 1
     }
     pin shortcuts = []
     loop i in num_shortcuts {
-        var s = display(list@(i))
+        var s = display(list@i)
         if string.byte(s, 0) == 40 {   ;; '('
             set s = string.sub(s, 1, #s - 1)
         }
-        set shortcuts@(i) = str_tolower(s)
+        set shortcuts@i = str_tolower(s)
     }
     loop i in num_shortcuts {
         var is_unique = false
@@ -120,25 +120,25 @@ func ui_input_list_dynamic (title, prompt, ld) {
         loop {
             while !is_unique
             set len = len + 1
-            while len < #shortcuts@(i)
+            while len < #shortcuts@i
             set is_unique = true
             loop j in num_shortcuts {
-                if (i != j) && (string.sub(shortcuts@(i), 0, len - 1) == string.sub(shortcuts@(j), 0, len - 1)) {
+                if (i != j) && (string.sub(shortcuts@i, 0, len - 1) == string.sub(shortcuts@j, 0, len - 1)) {
                     set is_unique = false
                     break
                 }
             }
             if is_unique && (len == 1) {
-                val c = c_toupper(string.byte(shortcuts@(i), 0))
+                val c = c_toupper(string.byte(shortcuts@i, 0))
                 loop j in num_shortcuts {
-                    if (i != j) && (list@(j).key != nil) && (string.byte(list@(j).key, 0) == c) {
+                    if (i != j) && (list@j.key != nil) && (string.byte(list@j.key, 0) == c) {
                         set is_unique = false
                         break
                     }
                 }
             }
         }
-        set shortcuts@(i) = string.sub(shortcuts@(i), 0, len - 1)
+        set shortcuts@i = string.sub(shortcuts@i, 0, len - 1)
     }
     loop {
         io.write("\n")
@@ -147,7 +147,7 @@ func ui_input_list_dynamic (title, prompt, ld) {
         }
         var k = 0
         loop {
-            val l = list@(k)
+            val l = list@k
             while (l.str != nil) || (l.key != nil)
             var s
             var is_ok
@@ -174,9 +174,9 @@ func ui_input_list_dynamic (title, prompt, ld) {
         val in_ = ui_input_line(prompt)
         set k = 0
         loop {
-            val l = list@(k)
+            val l = list@k
             while (l.str != nil) || (l.key != nil)
-            if ui_input_match_input(in_, l.key, if l.str != nil => l.str => shortcuts@(k)) {
+            if ui_input_match_input(in_, l.key, if l.str != nil => l.str => shortcuts@k) {
                 if (ld.is_ok != nil) && (!ld.is_ok(ld.ctx, l)) {
                     break
                 }
@@ -195,10 +195,10 @@ func ui_input_tokenize (inputbuf, cmdsptr) {
     var num = 0
     set ui_data.input.num = 0
     val n = #inputbuf
-    func at (i) {
+    val func at (i) {
         if i < n => string.byte(inputbuf, i) => 0
     }
-    func is_ws (c) {
+    val func is_ws (c) {
         (c == 32) || (c == 9)
     }
     var p = 0
@@ -239,7 +239,7 @@ func ui_input_tokenize (inputbuf, cmdsptr) {
         if num >= UI_INPUT_TOKEN_MAX {
             return -1   ;; (C writes one token past the table first)
         }
-        val tok = ui_data.input.tok@(num)
+        val tok = ui_data.input.tok@num
         set tok.str = string.sub(inputbuf, start, p - 1)
         set tok.data = nil
         set tok.type = INPUT_TOKEN_UNKNOWN
@@ -253,7 +253,7 @@ func ui_input_tokenize (inputbuf, cmdsptr) {
         }
     }
     loop i in num {
-        val tok = ui_data.input.tok@(i)
+        val tok = ui_data.input.tok@i
         val s = tok.str
         if string.byte(s, 0) != 34 {
             val ok, v = util_parse_signed_number(s)
@@ -266,24 +266,24 @@ func ui_input_tokenize (inputbuf, cmdsptr) {
             set tok.str = string.sub(s, 1, #s - 1)
         }
     }
-    if (num > 0) && (cmdsptr != nil) && (ui_data.input.tok@(0).type == INPUT_TOKEN_UNKNOWN) {
-        val p0 = ui_data.input.tok@(0).str
+    if (num > 0) && (cmdsptr != nil) && (ui_data.input.tok@0.type == INPUT_TOKEN_UNKNOWN) {
+        val p0 = ui_data.input.tok@0.str
         loop ci in #cmdsptr {
-            val cmds = cmdsptr@(ci)
+            val cmds = cmdsptr@ci
             if cmds == nil {
                 break
             }
             var k = 0
             loop {
-                while cmds@(k).str_cmd != nil
-                val cmd = cmds@(k)
+                while cmds@k.str_cmd != nil
+                val cmd = cmds@k
                 if (cmd.handle != nil) && (cmd.str_cmd == p0) {
                     if ((num - 1) < cmd.num_param_min) || ((num - 1) > cmd.num_param_max) {
                         log_error("Input: wrong number of parameters %i for '%s' (min %i, max %i)\n", num - 1, cmd.str_cmd, cmd.num_param_min, cmd.num_param_max)
                         set num = 0
                     }
-                    set ui_data.input.tok@(0).type = INPUT_TOKEN_COMMAND
-                    set ui_data.input.tok@(0).data = cmd
+                    set ui_data.input.tok@0.type = INPUT_TOKEN_COMMAND
+                    set ui_data.input.tok@0.data = cmd
                     set ui_data.input.num = num
                     return 0
                 }
@@ -299,7 +299,7 @@ func ui_input_tokenize (inputbuf, cmdsptr) {
 func ui_input_params () {
     val v = []
     loop i in (1, ui_data.input.num - 1) {
-        set v@(i - 1) = ui_data.input.tok@(i)
+        set v@(i - 1) = ui_data.input.tok@i
     }
     v
 }

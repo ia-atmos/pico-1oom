@@ -75,9 +75,9 @@ func carrayf (n, f) {
 func cstruct_copy (dst, src) {
     loop k,v in src {
         if type(v) == "table" {
-            cstruct_copy(dst@(k), v)
+            cstruct_copy(dst@k, v)
         } else {
-            set dst@(k) = v
+            set dst@k = v
         }
     }
 }

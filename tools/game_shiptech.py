@@ -5,6 +5,13 @@
 #        python3 tools/game_shiptech.py c/src/game src/game/game_shiptech.atm \
 #            tst/c/game_shiptech.c tst/game_shiptech.atm ENUMS.atm
 import re, sys
+
+# The Atmos written uses the idiom of the index (atmos-lang#131): `t@k`,
+# `t@0`, `t@:x`; `t@(e)` only for an expression or a keyword.
+def atidx(s):
+    import re as _re
+    return _re.sub(r'@\(([A-Za-z_][A-Za-z_0-9]*|[0-9]+|:[A-Za-z_][\w.]*)\)',
+                   lambda m: m.group(0) if m.group(1) in ('true', 'false', 'nil', 'task', 'pub') else '@' + m.group(1), s)
 d = sys.argv[1]
 hdr = re.sub(r'/\*.*?\*/', '', open(d + '/game_shiptech.h').read(), flags=re.S)
 src = re.sub(r'/\*.*?\*/', '', open(d + '/game_shiptech.c').read(), flags=re.S)
@@ -107,6 +114,6 @@ for sname, tname, size, init in re.findall(r'struct (shiptech_\w+_s) (\w+)\[(\w+
     ad.append('}')
 cd += ['    return 0;', '}']
 ad += ['io.write(string.join(out, ""))']
-open(sys.argv[2], 'w').write('\n'.join(atm) + '\n')
+open(sys.argv[2], 'w').write(atidx('\n'.join(atm) + '\n'))
 open(sys.argv[3], 'w').write('\n'.join(cd) + '\n')
-open(sys.argv[4], 'w').write('\n'.join(ad) + '\n')
+open(sys.argv[4], 'w').write(atidx('\n'.join(ad) + '\n'))

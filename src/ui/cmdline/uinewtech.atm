@@ -40,23 +40,23 @@ func ui_newtech_choose_next (d) {
     pin rl_in = []
     val keys = "123456789ABC"
     loop k in #keys {
-        set rl_in@(k) = [ value = -1, key = string.sub(keys, k, k), str = nil, display = nil ]
+        set rl_in@k = [ value = -1, key = string.sub(keys, k, k), str = nil, display = nil ]
     }
     set rl_in@(#keys) = [ value = 0, key = nil, str = nil, display = nil ]
     pin tname = carray2(TECH_NEXT_MAX, 35)
     var i = 0
     loop {
         while i < d.num_next
-        val tech = d.tech_next@(i)
-        game_tech_get_name(d.g.gaux, d.nt.field, tech, tname@(i), 35)
-        set rl_in@(i).value = tech
-        set rl_in@(i).display = cstr(tname@(i))
+        val tech = d.tech_next@i
+        game_tech_get_name(d.g.gaux, d.nt.field, tech, tname@i, 35)
+        set rl_in@i.value = tech
+        set rl_in@i.display = cstr(tname@i)
         set i = i + 1
     }
-    set rl_in@(i).value = 0
-    set rl_in@(i).key = nil
-    set rl_in@(i).str = nil
-    set rl_in@(i).display = nil
+    set rl_in@i.value = 0
+    set rl_in@i.key = nil
+    set rl_in@i.str = nil
+    set rl_in@i.display = nil
     set i = ui_input_list(game_str_nt_choose, "> ", rl_in)
     game_tech_start_next(d.g, d.api, d.nt.field, i)
 }
@@ -99,14 +99,14 @@ func ui_newtech_adjust (d) {
             [ value = 0, key = nil, str = nil, display = nil ],
         ]
         loop i in 4 {
-            set rl_in@(i).display = game_str_tbl_nt_adj@(i)
+            set rl_in@i.display = game_str_tbl_nt_adj@i
         }
         val v = ui_input_list(buf, "> ", rl_in)
         game_update_tech_util(d.g)
         if !game_num.newtech_adjust_fix {
             game_update_eco_on_waste(d.g, d.api, true)
         }
-        game_planet_adjust_percent(d.g, d.api, tbl_a0@(d.dialog_type - 1), game_num.tbl_tech_autoadj@(v), tbl_a2@(d.dialog_type - 1))
+        game_planet_adjust_percent(d.g, d.api, tbl_a0@(d.dialog_type - 1), game_num.tbl_tech_autoadj@v, tbl_a2@(d.dialog_type - 1))
     }
 }
 
@@ -169,7 +169,7 @@ func ui_newtech_do (d) {
                 return nil
             }
             loop k in d.num_next {
-                set d.tech_next@(k) = xt.tech@(k)
+                set d.tech_next@k = xt.tech@k
             }
             set d.nt.frame = false
             set d.nt.source = TECHSOURCE_CHOOSE
@@ -183,10 +183,10 @@ func ui_newtech_do (d) {
                     [ value = -1, key = "0", str = nil, display = "(none)" ],
                     [ value = 0, key = nil, str = nil, display = nil ],
                 ]
-                set rl_in@(0).value = d.nt.other1
-                set rl_in@(0).display = game_str_tbl_races@(g.eto@(d.nt.other1).race)
-                set rl_in@(1).value = d.nt.other2
-                set rl_in@(1).display = game_str_tbl_races@(g.eto@(d.nt.other2).race)
+                set rl_in@0.value = d.nt.other1
+                set rl_in@0.display = game_str_tbl_races@(g.eto@(d.nt.other1).race)
+                set rl_in@1.value = d.nt.other2
+                set rl_in@1.display = game_str_tbl_races@(g.eto@(d.nt.other2).race)
                 io.write(game_str_nt_frame ++ "\n")
                 val frame = ui_input_list(game_str_nt_victim, "> ", rl_in)
                 if frame >= 0 {
@@ -213,15 +213,15 @@ set ui_newtech = func (g, pi) {
     var flag_switch = false
     set d.g = g
     set d.api = pi
-    loop i in g.evn.newtech@(pi).num {
-        cstruct_copy(d.nt, g.evn.newtech@(pi).d@(i))
+    loop i in g.evn.newtech@pi.num {
+        cstruct_copy(d.nt, g.evn.newtech@pi.d@i)
         if !flag_switch {
             set flag_switch = true
             ui_switch_1(g, pi)
         }
         set d.flag_is_current = false
         set d.flag_choose_next = false
-        if g.eto@(pi).tech.project@(d.nt.field) == d.nt.tech {
+        if g.eto@pi.tech.project@(d.nt.field) == d.nt.tech {
             set d.flag_is_current = true
         }
         ui_newtech_do(d)
@@ -243,5 +243,5 @@ set ui_newtech = func (g, pi) {
     if flag_switch {
         ui_switch_wait(g)
     }
-    set g.evn.newtech@(pi).num = 0
+    set g.evn.newtech@pi.num = 0
 }

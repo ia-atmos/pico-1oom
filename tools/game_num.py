@@ -2,6 +2,13 @@
 # tables) into Atmos, and writes the two dumps that check it.
 # usage: python3 tools/game_num.py c/src/game/game_num.c src/game/game_num.atm tst/c/game_num.c tst/game_num.atm
 import re, sys
+
+# The Atmos written uses the idiom of the index (atmos-lang#131): `t@k`,
+# `t@0`, `t@:x`; `t@(e)` only for an expression or a keyword.
+def atidx(s):
+    import re as _re
+    return _re.sub(r'@\(([A-Za-z_][A-Za-z_0-9]*|[0-9]+|:[A-Za-z_][\w.]*)\)',
+                   lambda m: m.group(0) if m.group(1) in ('true', 'false', 'nil', 'task', 'pub') else '@' + m.group(1), s)
 src = open(sys.argv[1]).read()
 src = re.sub(r'/\*.*?\*/', '', src, flags=re.S)
 macros = dict(re.findall(r'#define (\w+) (\{[^\n]*\})', src))
@@ -58,7 +65,7 @@ for ctype, name, dims, init in decls:
 atm.append(']')
 cd += ['    return 0;', '}']
 ad += ['io.write(string.join(out, ""))']
-open(sys.argv[2], 'w').write('\n'.join(atm) + '\n')
+open(sys.argv[2], 'w').write(atidx('\n'.join(atm) + '\n'))
 open(sys.argv[3], 'w').write('\n'.join(cd) + '\n')
-open(sys.argv[4], 'w').write('\n'.join(ad) + '\n')
+open(sys.argv[4], 'w').write(atidx('\n'.join(ad) + '\n'))
 print(len(decls), 'declarations')

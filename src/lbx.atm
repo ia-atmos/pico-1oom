@@ -166,7 +166,7 @@ func lbxfile_open (p, filename) {
 }
 
 func lbxfile_close (i) {
-    val p = lbxtbl@(i)
+    val p = lbxtbl@i
     match p.mode {
         LBX_MODE_FILE_OPEN => {
             set p.fd = nil
@@ -182,11 +182,11 @@ func lbxfile_close (i) {
 }
 
 func lbxfile_load (i) {
-    val p = lbxtbl@(i)
-    if lbxfile_open(p, lbxinfo@(i).filename) != 0 {
+    val p = lbxtbl@i
+    if lbxfile_open(p, lbxinfo@i.filename) != 0 {
         os.exit(1)      ;; EXIT_FAILURE
     }
-    if lbxinfo@(i).in_memory {
+    if lbxinfo@i.in_memory {
         set p.data = p.fd
         set p.fd = nil
         set p.header = p.data
@@ -252,7 +252,7 @@ func lbxfile_apply_overwrites (lbx, i, data, offs, len, lbxname) {
                 return false
             }
             loop k in p.len {
-                set data@(offs + p.offs + k) = p.data@(k)
+                set data@(offs + p.offs + k) = p.data@k
             }
         }
     }
@@ -261,7 +261,7 @@ func lbxfile_apply_overwrites (lbx, i, data, offs, len, lbxname) {
 
 ;; The item as a buffer, a position, and a length; or nil.
 func lbxfile_item_get_do (file_id, entry_id) {
-    val lbx = lbxtbl@(file_id)
+    val lbx = lbxtbl@file_id
     var p, offs, len = lbxfile_get_patch(lbx, entry_id)
     if p == nil {
         if lbx.mode == LBX_MODE_NONE {
@@ -269,12 +269,12 @@ func lbxfile_item_get_do (file_id, entry_id) {
                 return nil
             }
         }
-        set p, offs, len = lbx_extract(lbx, entry_id, lbxinfo@(file_id).filename)
+        set p, offs, len = lbx_extract(lbx, entry_id, lbxinfo@file_id.filename)
         if p == nil {
             return nil
         }
     }
-    if !lbxfile_apply_overwrites(lbx, entry_id, p, offs, len, lbxinfo@(file_id).filename) {
+    if !lbxfile_apply_overwrites(lbx, entry_id, p, offs, len, lbxinfo@file_id.filename) {
         return nil
     }
     set lbx.num_in_use = lbx.num_in_use + 1
@@ -293,7 +293,7 @@ func lbxfile_shutdown_patches (lbx) {
 
 func lbxfile_init () {
     loop i in LBXFILE_NUM {
-        set lbxtbl@(i) = lbx_s()
+        set lbxtbl@i = lbx_s()
     }
     0
 }
@@ -301,7 +301,7 @@ func lbxfile_init () {
 func lbxfile_shutdown () {
     loop i in LBXFILE_NUM {
         lbxfile_close(i)
-        lbxfile_shutdown_patches(lbxtbl@(i))
+        lbxfile_shutdown_patches(lbxtbl@i)
     }
 }
 
@@ -332,9 +332,9 @@ func lbxfile_item_get_with_len (file_id, entry_id) {
 }
 
 func lbxfile_item_release (file_id, ptr, offs) {
-    val lbx = lbxtbl@(file_id)
+    val lbx = lbxtbl@file_id
     if lbx.num_in_use <= 0 {
-        log_error("%s: release without use\n", lbxinfo@(file_id).filename)
+        log_error("%s: release without use\n", lbxinfo@file_id.filename)
         return nil
     }
     if lbx.mode == LBX_MODE_MEMORY {
@@ -355,15 +355,15 @@ func lbxfile_item_release_file (file_id) {
 }
 
 func lbxfile_exists (file_id) {
-    if lbxtbl@(file_id).mode != LBX_MODE_NONE {
+    if lbxtbl@file_id.mode != LBX_MODE_NONE {
         true
     } else {
-        lbxfile_try_fopen(os_get_path_data(), lbxinfo@(file_id).filename) != nil
+        lbxfile_try_fopen(os_get_path_data(), lbxinfo@file_id.filename) != nil
     }
 }
 
 func lbxfile_name (file_id) {
-    lbxinfo@(file_id).filename
+    lbxinfo@file_id.filename
 }
 
 func lbxfile_id (filename) {
@@ -376,25 +376,25 @@ func lbxfile_id (filename) {
 }
 
 func lbxfile_type (file_id) {
-    if (lbxtbl@(file_id).mode == LBX_MODE_NONE) && (lbxfile_load(file_id) != 0) {
+    if (lbxtbl@file_id.mode == LBX_MODE_NONE) && (lbxfile_load(file_id) != 0) {
         return -1
     }
-    lbxtbl@(file_id).type
+    lbxtbl@file_id.type
 }
 
 func lbxfile_num_items (file_id) {
-    if (lbxtbl@(file_id).mode == LBX_MODE_NONE) && (lbxfile_load(file_id) != 0) {
+    if (lbxtbl@file_id.mode == LBX_MODE_NONE) && (lbxfile_load(file_id) != 0) {
         return -1
     }
-    lbxtbl@(file_id).entries
+    lbxtbl@file_id.entries
 }
 
 ;; The name of an item, up to its first zero (32 bytes at most).
 func lbxfile_item_name (file_id, entry_id) {
-    if (lbxtbl@(file_id).mode == LBX_MODE_NONE) && (lbxfile_load(file_id) != 0) {
+    if (lbxtbl@file_id.mode == LBX_MODE_NONE) && (lbxfile_load(file_id) != 0) {
         return nil
     }
-    val p = lbxtbl@(file_id)
+    val p = lbxtbl@file_id
     val bs = p.header
     pin cs = []
     loop k in 32 {
@@ -408,35 +408,35 @@ func lbxfile_item_name (file_id, entry_id) {
 }
 
 func lbxfile_item_len (file_id, entry_id) {
-    if (lbxtbl@(file_id).mode == LBX_MODE_NONE) && (lbxfile_load(file_id) != 0) {
+    if (lbxtbl@file_id.mode == LBX_MODE_NONE) && (lbxfile_load(file_id) != 0) {
         return -1
     }
-    val p = lbxtbl@(file_id)
+    val p = lbxtbl@file_id
     val offs0 = GET_LE_32(p.header, 8 + (entry_id * 4))
     val offs1 = GET_LE_32(p.header, 8 + (entry_id * 4) + 4)
     i32(offs1 - offs0)
 }
 
 func lbxfile_item_offs (file_id, entry_id) {
-    if (lbxtbl@(file_id).mode == LBX_MODE_NONE) && (lbxfile_load(file_id) != 0) {
+    if (lbxtbl@file_id.mode == LBX_MODE_NONE) && (lbxfile_load(file_id) != 0) {
         return -1
     }
-    i32(GET_LE_32(lbxtbl@(file_id).header, 8 + (entry_id * 4)))
+    i32(GET_LE_32(lbxtbl@file_id.header, 8 + (entry_id * 4)))
 }
 
 ;; The list of patches is sorted by item; a new one replaces the one of the
 ;; same item.
 func lbxfile_add_patch (file_id, i, data, len, patchfilename) {
-    val lbx = lbxtbl@(file_id)
+    val lbx = lbxtbl@file_id
     val pnew = lbxpatch_s(data, len, 0, i)
     var k = 0
     loop {
-        while (k < #lbx.patches) && (i > lbx.patches@(k).i)
+        while (k < #lbx.patches) && (i > lbx.patches@k.i)
         set k = k + 1
     }
-    if (k < #lbx.patches) && (i == lbx.patches@(k).i) {
-        log_warning("replacing patch on %s item %i with one from '%s'\n", lbxinfo@(file_id).filename, i, patchfilename)
-        set lbx.patches@(k) = pnew
+    if (k < #lbx.patches) && (i == lbx.patches@k.i) {
+        log_warning("replacing patch on %s item %i with one from '%s'\n", lbxinfo@file_id.filename, i, patchfilename)
+        set lbx.patches@k = pnew
     } else {
         vector.insert(lbx.patches, k, pnew)
     }
@@ -444,11 +444,11 @@ func lbxfile_add_patch (file_id, i, data, len, patchfilename) {
 
 ;; The overwrites are sorted by item, in the order they came for an item.
 func lbxfile_add_overwrite (file_id, i, itemoffs, data, len, patchfilename) {
-    val lbx = lbxtbl@(file_id)
+    val lbx = lbxtbl@file_id
     val pnew = lbxpatch_s(data, len, itemoffs, i)
     var k = 0
     loop {
-        while (k < #lbx.overwrites) && (i >= lbx.overwrites@(k).i)
+        while (k < #lbx.overwrites) && (i >= lbx.overwrites@k.i)
         set k = k + 1
     }
     vector.insert(lbx.overwrites, k, pnew)

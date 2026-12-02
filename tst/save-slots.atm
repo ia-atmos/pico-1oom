@@ -12,7 +12,7 @@ val udir, odir = ...
 os_set_path_user(udir)
 game_save_check_saves()
 loop i in NUM_ALL_SAVES {
-    print(i, game_save_tbl_have_save@(i))
+    print(i, game_save_tbl_have_save@i)
 }
 pin g = game_s()
 assert(game_save_do_load_i(6, g) == 0)
@@ -27,7 +27,7 @@ val s2 = cfile_read(game_save_get_slot_fname(1))
 assert(#c7 == #y)
 assert(#c7 == #s2)
 loop i in (GAME_SAVE_HDR_SIZE, #c7 - 1) {
-    assert(c7@(i) == y@(i))
-    assert(c7@(i) == s2@(i))
+    assert(c7@i == y@i)
+    assert(c7@i == s2@i)
 }
 print("ok", game_save_get_year_fname(g.year + YEAR_BASE))

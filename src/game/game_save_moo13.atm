@@ -34,7 +34,7 @@ func m13_bool (v) {
 
 func m13_memcpy (dst, offs, n) {
     loop k in n {
-        set dst@(k) = savebuf@(offs + k)
+        set dst@k = savebuf@(offs + k)
     }
 }
 
@@ -48,7 +48,7 @@ func util_file_load (fname) {
 func m13_clear_game (g) {
     val ga = g.gaux
     loop k, v in game_s() {
-        set g@(k) = v
+        set g@k = v
     }
     set g.gaux = ga
 }
@@ -60,15 +60,15 @@ func savetype_de_moo13_sd (sd, sb) {
     set sd.hull = u32(GET_LE_16(savebuf, sb + 0x18))
     set sd.look = u8(GET_LE_16(savebuf, sb + 0x1a))
     loop i_ in 4 {
-        set sd.wpnt@(i_) = u32(GET_LE_16(savebuf, (sb + 0x1c) + (i_ * 2)))
+        set sd.wpnt@i_ = u32(GET_LE_16(savebuf, (sb + 0x1c) + (i_ * 2)))
     }
     loop i_ in 4 {
-        set sd.wpnn@(i_) = u8(GET_LE_16(savebuf, (sb + 0x24) + (i_ * 2)))
+        set sd.wpnn@i_ = u8(GET_LE_16(savebuf, (sb + 0x24) + (i_ * 2)))
     }
     set sd.engine = u32(GET_LE_16(savebuf, sb + 0x2c))
     set sd.engines = u32(GET_LE_32(savebuf, sb + 0x2e))
     loop i_ in 3 {
-        set sd.special@(i_) = u32(GET_LE_16(savebuf, (sb + 0x32) + (i_ * 2)))
+        set sd.special@i_ = u32(GET_LE_16(savebuf, (sb + 0x32) + (i_ * 2)))
     }
     set sd.shield = u32(GET_LE_16(savebuf, sb + 0x38))
     set sd.jammer = u32(GET_LE_16(savebuf, sb + 0x3a))
@@ -99,7 +99,7 @@ func game_save_de_moo13 (g, fname) {
         }
         set g.players = u8(t_)
     }
-    set g.is_ai@(0) = u8(((1 << g.players) - 1) & (~1))
+    set g.is_ai@0 = u8(((1 << g.players) - 1) & (~1))
     set g.active_player = PLAYER_0
     do {
         val t_ = GET_LE_16(savebuf, 0xe2d4)
@@ -155,26 +155,26 @@ func game_save_de_moo13 (g, fname) {
         set g.transport_num = u16(t_)
     }
     set g.end = u32(GET_LE_16(savebuf, 0xe686))
-    set g.refuse@(0) = u8(if g.end == 0 => 0 => 1)
+    set g.refuse@0 = u8(if g.end == 0 => 0 => 1)
     set g.winner = u32(m13_owner(GET_LE_16(savebuf, 0xe688)))
     set g.election_held = m13_bool(GET_LE_16(savebuf, 0xe68c))
     loop i in g.nebula_num {
-        set g.nebula_type@(i) = u8(GET_LE_16(savebuf, 0xe23a + i * 2))
-        set g.nebula_x@(i) = u16(GET_LE_16(savebuf, 0xe242 + i * 2))
-        set g.nebula_y@(i) = u16(GET_LE_16(savebuf, 0xe24a + i * 2))
+        set g.nebula_type@i = u8(GET_LE_16(savebuf, 0xe23a + i * 2))
+        set g.nebula_x@i = u16(GET_LE_16(savebuf, 0xe242 + i * 2))
+        set g.nebula_y@i = u16(GET_LE_16(savebuf, 0xe24a + i * 2))
         loop j in 4 {
-            set g.nebula_x0@(i)@(j) = u16(GET_LE_16(savebuf, 0xe252 + (i * 4 + j) * 2))
-            set g.nebula_x1@(i)@(j) = u16(GET_LE_16(savebuf, 0xe272 + (i * 4 + j) * 2))
-            set g.nebula_y0@(i)@(j) = u16(GET_LE_16(savebuf, 0xe292 + (i * 4 + j) * 2))
-            set g.nebula_y1@(i)@(j) = u16(GET_LE_16(savebuf, 0xe2b2 + (i * 4 + j) * 2))
+            set g.nebula_x0@i@j = u16(GET_LE_16(savebuf, 0xe252 + (i * 4 + j) * 2))
+            set g.nebula_x1@i@j = u16(GET_LE_16(savebuf, 0xe272 + (i * 4 + j) * 2))
+            set g.nebula_y0@i@j = u16(GET_LE_16(savebuf, 0xe292 + (i * 4 + j) * 2))
+            set g.nebula_y1@i@j = u16(GET_LE_16(savebuf, 0xe2b2 + (i * 4 + j) * 2))
         }
     }
     loop i in g.players {
-        m13_memcpy(g.emperor_names@(i), 0xe1ba + i * 15, EMPEROR_NAME_LEN - 1)
+        m13_memcpy(g.emperor_names@i, 0xe1ba + i * 15, EMPEROR_NAME_LEN - 1)
     }
-    set g.planet_focus_i@(0) = u8(GET_LE_16(savebuf, 0xe236))
+    set g.planet_focus_i@0 = u8(GET_LE_16(savebuf, 0xe236))
     loop i in g.galaxy_stars {
-        var p = g.planet@(i)
+        var p = g.planet@i
         var pb = 0
         set pb = i * 0xb8
         m13_memcpy(p.name, pb, PLANET_NAME_LEN - 1)
@@ -204,10 +204,10 @@ func game_save_de_moo13 (g, fname) {
         set p.pop_prev = i16(GET_LE_16(savebuf, pb + 0x3c))
         set p.factories = i16(GET_LE_16(savebuf, pb + 0x3e))
         loop i_ in 5 {
-            set p.slider@(i_) = i16(GET_LE_16(savebuf, (pb + 0x50) + (i_ * 2)))
+            set p.slider@i_ = i16(GET_LE_16(savebuf, (pb + 0x50) + (i_ * 2)))
         }
         loop i_ in 5 {
-            set p.slider_lock@(i_) = u16(GET_LE_16(savebuf, (pb + 0x72) + (i_ * 2)))
+            set p.slider_lock@i_ = u16(GET_LE_16(savebuf, (pb + 0x72) + (i_ * 2)))
         }
         set p.buildship = u8(GET_LE_16(savebuf, pb + 0x5a))
         set p.reloc = u8(GET_LE_16(savebuf, pb + 0x5c))
@@ -232,7 +232,7 @@ func game_save_de_moo13 (g, fname) {
         set p.unrest_reported = m13_bool(GET_LE_16(savebuf, pb + 0xb6))
     }
     loop i in g.galaxy_stars {
-        var s = g.seen@(PLAYER_0)@(i)
+        var s = g.seen@PLAYER_0@i
         set s.owner = u32(m13_owner(GET_LE_16(savebuf, 0xe2e2 + i * 2)))
         set s.pop = u16(GET_LE_16(savebuf, 0xe3ba + i * 2))
         set s.bases = u16(GET_LE_16(savebuf, 0xe492 + i * 2))
@@ -240,12 +240,12 @@ func game_save_de_moo13 (g, fname) {
     }
     loop j in (PLAYER_1, (g.players) - 1) {
         loop i in g.galaxy_stars {
-            var s = g.seen@(j)@(i)
+            var s = g.seen@j@i
             set s.owner = PLAYER_NONE
         }
     }
     loop i in g.enroute_num {
-        var r = g.enroute@(i)
+        var r = g.enroute@i
         var rb = 0
         set rb = 0x4da0 + i * 0x1c
         set r.owner = u32(m13_owner(GET_LE_16(savebuf, rb + 0x00)))
@@ -254,11 +254,11 @@ func game_save_de_moo13 (g, fname) {
         set r.dest = u8(GET_LE_16(savebuf, rb + 0x06))
         set r.speed = u8(savebuf@(rb + 0x08))
         loop i_ in 6 {
-            set r.ships@(i_) = u16(GET_LE_16(savebuf, (rb + 0x0a) + (i_ * 2)))
+            set r.ships@i_ = u16(GET_LE_16(savebuf, (rb + 0x0a) + (i_ * 2)))
         }
     }
     loop i in g.transport_num {
-        var r = g.transport@(i)
+        var r = g.transport@i
         var rb = 0
         set rb = 0x6a10 + i * 0x12
         set r.owner = u32(m13_owner(GET_LE_16(savebuf, rb + 0x00)))
@@ -269,7 +269,7 @@ func game_save_de_moo13 (g, fname) {
         set r.pop = u16(GET_LE_16(savebuf, rb + 0x08))
     }
     loop i in g.players {
-        var e = g.eto@(i)
+        var e = g.eto@i
         var eb = 0
         set eb = 0x7118 + i * 0xdd4
         set e.race = u32(savebuf@(eb + 0x000))
@@ -284,107 +284,107 @@ func game_save_de_moo13 (g, fname) {
             }
         }
         loop i_ in 6 {
-            set e.relation1@(i_) = i16(GET_LE_16(savebuf, (eb + 0x018) + (i_ * 2)))
+            set e.relation1@i_ = i16(GET_LE_16(savebuf, (eb + 0x018) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.relation2@(i_) = i16(GET_LE_16(savebuf, (eb + 0x024) + (i_ * 2)))
+            set e.relation2@i_ = i16(GET_LE_16(savebuf, (eb + 0x024) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.diplo_type@(i_) = u8(GET_LE_16(savebuf, (eb + 0x030) + (i_ * 2)))
+            set e.diplo_type@i_ = u8(GET_LE_16(savebuf, (eb + 0x030) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.diplo_val@(i_) = i16(GET_LE_16(savebuf, (eb + 0x03c) + (i_ * 2)))
+            set e.diplo_val@i_ = i16(GET_LE_16(savebuf, (eb + 0x03c) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.diplo_p1@(i_) = u16(GET_LE_16(savebuf, (eb + 0x048) + (i_ * 2)))
+            set e.diplo_p1@i_ = u16(GET_LE_16(savebuf, (eb + 0x048) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.diplo_p2@(i_) = i16(GET_LE_16(savebuf, (eb + 0x054) + (i_ * 2)))
+            set e.diplo_p2@i_ = i16(GET_LE_16(savebuf, (eb + 0x054) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.trust@(i_) = i16(GET_LE_16(savebuf, (eb + 0x06c) + (i_ * 2)))
+            set e.trust@i_ = i16(GET_LE_16(savebuf, (eb + 0x06c) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.broken_treaty@(i_) = u32(GET_LE_16(savebuf, (eb + 0x078) + (i_ * 2)))
+            set e.broken_treaty@i_ = u32(GET_LE_16(savebuf, (eb + 0x078) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.blunder@(i_) = i16(GET_LE_16(savebuf, (eb + 0x084) + (i_ * 2)))
+            set e.blunder@i_ = i16(GET_LE_16(savebuf, (eb + 0x084) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.tribute_field@(i_) = u32(GET_LE_16(savebuf, (eb + 0x090) + (i_ * 2)))
+            set e.tribute_field@i_ = u32(GET_LE_16(savebuf, (eb + 0x090) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.tribute_tech@(i_) = u8(GET_LE_16(savebuf, (eb + 0x09c) + (i_ * 2)))
+            set e.tribute_tech@i_ = u8(GET_LE_16(savebuf, (eb + 0x09c) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.mood_treaty@(i_) = i16(GET_LE_16(savebuf, (eb + 0x0a8) + (i_ * 2)))
+            set e.mood_treaty@i_ = i16(GET_LE_16(savebuf, (eb + 0x0a8) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.mood_trade@(i_) = i16(GET_LE_16(savebuf, (eb + 0x0b4) + (i_ * 2)))
+            set e.mood_trade@i_ = i16(GET_LE_16(savebuf, (eb + 0x0b4) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.mood_tech@(i_) = i16(GET_LE_16(savebuf, (eb + 0x0c0) + (i_ * 2)))
+            set e.mood_tech@i_ = i16(GET_LE_16(savebuf, (eb + 0x0c0) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.mood_peace@(i_) = i16(GET_LE_16(savebuf, (eb + 0x0cc) + (i_ * 2)))
+            set e.mood_peace@i_ = i16(GET_LE_16(savebuf, (eb + 0x0cc) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.treaty@(i_) = u32(GET_LE_16(savebuf, (eb + 0x0d8) + (i_ * 2)))
+            set e.treaty@i_ = u32(GET_LE_16(savebuf, (eb + 0x0d8) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.trade_bc@(i_) = u16(GET_LE_16(savebuf, (eb + 0x0e4) + (i_ * 2)))
+            set e.trade_bc@i_ = u16(GET_LE_16(savebuf, (eb + 0x0e4) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.trade_percent@(i_) = i16(GET_LE_16(savebuf, (eb + 0x0f0) + (i_ * 2)))
+            set e.trade_percent@i_ = i16(GET_LE_16(savebuf, (eb + 0x0f0) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.spymode_next@(i_) = u32(GET_LE_16(savebuf, (eb + 0x0fc) + (i_ * 2)))
+            set e.spymode_next@i_ = u32(GET_LE_16(savebuf, (eb + 0x0fc) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.offer_field@(i_) = u32(GET_LE_16(savebuf, (eb + 0x1d4) + (i_ * 2)))
+            set e.offer_field@i_ = u32(GET_LE_16(savebuf, (eb + 0x1d4) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.offer_tech@(i_) = u8(GET_LE_16(savebuf, (eb + 0x1e0) + (i_ * 2)))
+            set e.offer_tech@i_ = u8(GET_LE_16(savebuf, (eb + 0x1e0) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.offer_bc@(i_) = u16(GET_LE_16(savebuf, (eb + 0x1ec) + (i_ * 2)))
+            set e.offer_bc@i_ = u16(GET_LE_16(savebuf, (eb + 0x1ec) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.attack_bounty@(i_) = u32(m13_hated(GET_LE_16(savebuf, (eb + 0x21c) + (i_ * 2))))
+            set e.attack_bounty@i_ = u32(m13_hated(GET_LE_16(savebuf, (eb + 0x21c) + (i_ * 2))))
         }
         loop i_ in 6 {
-            set e.bounty_collect@(i_) = u32(m13_hated(GET_LE_16(savebuf, (eb + 0x228) + (i_ * 2))))
+            set e.bounty_collect@i_ = u32(m13_hated(GET_LE_16(savebuf, (eb + 0x228) + (i_ * 2))))
         }
         loop i_ in 6 {
-            set e.attack_gift_field@(i_) = u32(GET_LE_16(savebuf, (eb + 0x234) + (i_ * 2)))
+            set e.attack_gift_field@i_ = u32(GET_LE_16(savebuf, (eb + 0x234) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.attack_gift_tech@(i_) = u8(GET_LE_16(savebuf, (eb + 0x240) + (i_ * 2)))
+            set e.attack_gift_tech@i_ = u8(GET_LE_16(savebuf, (eb + 0x240) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.attack_gift_bc@(i_) = i16(GET_LE_16(savebuf, (eb + 0x24c) + (i_ * 2)))
+            set e.attack_gift_bc@i_ = i16(GET_LE_16(savebuf, (eb + 0x24c) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.hatred@(i_) = i16(GET_LE_16(savebuf, (eb + 0x270) + (i_ * 2)))
+            set e.hatred@i_ = i16(GET_LE_16(savebuf, (eb + 0x270) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.have_met@(i_) = u16(GET_LE_16(savebuf, (eb + 0x27c) + (i_ * 2)))
+            set e.have_met@i_ = u16(GET_LE_16(savebuf, (eb + 0x27c) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.trade_established_bc@(i_) = u16(GET_LE_16(savebuf, (eb + 0x288) + (i_ * 2)))
+            set e.trade_established_bc@i_ = u16(GET_LE_16(savebuf, (eb + 0x288) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.spying@(i_) = i16(GET_LE_16(savebuf, (eb + 0x2a4) + (i_ * 2)))
+            set e.spying@i_ = i16(GET_LE_16(savebuf, (eb + 0x2a4) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.spyfund@(i_) = u16(GET_LE_16(savebuf, (eb + 0x2b0) + (i_ * 2)))
+            set e.spyfund@i_ = u16(GET_LE_16(savebuf, (eb + 0x2b0) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.spymode@(i_) = u32(GET_LE_16(savebuf, (eb + 0x2c8) + (i_ * 2)))
+            set e.spymode@i_ = u32(GET_LE_16(savebuf, (eb + 0x2c8) + (i_ * 2)))
         }
         set e.security = i16(GET_LE_16(savebuf, eb + 0x2d4))
         loop i_ in 6 {
-            set e.spies@(i_) = u16(GET_LE_16(savebuf, (eb + 0x2d6) + (i_ * 2)))
+            set e.spies@i_ = u16(GET_LE_16(savebuf, (eb + 0x2d6) + (i_ * 2)))
         }
         set e.reserve_bc = u32(GET_LE_32(savebuf, eb + 0x2fc))
         set e.tax = i16(GET_LE_16(savebuf, eb + 0x300))
@@ -393,25 +393,25 @@ func game_save_de_moo13 (g, fname) {
         set e.base_weapon = u8(GET_LE_16(savebuf, eb + 0x306))
         set e.colonist_oper_factories = u8(GET_LE_16(savebuf, eb + 0x326))
         loop i_ in 6 {
-            set e.tech.percent@(i_) = u8(GET_LE_16(savebuf, (eb + 0x332 + 0x00) + (i_ * 2)))
+            set e.tech.percent@i_ = u8(GET_LE_16(savebuf, (eb + 0x332 + 0x00) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.tech.slider@(i_) = i16(GET_LE_16(savebuf, (eb + 0x332 + 0x0c) + (i_ * 2)))
+            set e.tech.slider@i_ = i16(GET_LE_16(savebuf, (eb + 0x332 + 0x0c) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.tech.slider_lock@(i_) = u16(GET_LE_16(savebuf, (eb + 0x332 + 0x60) + (i_ * 2)))
+            set e.tech.slider_lock@i_ = u16(GET_LE_16(savebuf, (eb + 0x332 + 0x60) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.tech.investment@(i_) = u32(GET_LE_32(savebuf, (eb + 0x332 + 0x18) + (i_ * 4)))
+            set e.tech.investment@i_ = u32(GET_LE_32(savebuf, (eb + 0x332 + 0x18) + (i_ * 4)))
         }
         loop i_ in 6 {
-            set e.tech.project@(i_) = u8(GET_LE_16(savebuf, (eb + 0x332 + 0x30) + (i_ * 2)))
+            set e.tech.project@i_ = u8(GET_LE_16(savebuf, (eb + 0x332 + 0x30) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set e.tech.cost@(i_) = u32(GET_LE_32(savebuf, (eb + 0x332 + 0x3c) + (i_ * 4)))
+            set e.tech.cost@i_ = u32(GET_LE_32(savebuf, (eb + 0x332 + 0x3c) + (i_ * 4)))
         }
         loop i_ in 6 {
-            set e.tech.completed@(i_) = u16(GET_LE_16(savebuf, (eb + 0x332 + 0x54) + (i_ * 2)))
+            set e.tech.completed@i_ = u16(GET_LE_16(savebuf, (eb + 0x332 + 0x54) + (i_ * 2)))
         }
         do {
             val t_ = GET_LE_16(savebuf, eb + 0x3a0)
@@ -422,27 +422,27 @@ func game_save_de_moo13 (g, fname) {
             set e.shipdesigns_num = u8(t_)
         }
         loop j in g.galaxy_stars {
-            var r = e.orbit@(j)
+            var r = e.orbit@j
             var ob = 0
             set ob = eb + 0x3a2 + j * 0x18
             loop i_ in 6 {
-                set r.ships@(i_) = u16(GET_LE_16(savebuf, (ob + 0x0c) + (i_ * 2)))
+                set r.ships@i_ = u16(GET_LE_16(savebuf, (ob + 0x0c) + (i_ * 2)))
             }
         }
         loop i_ in 6 {
-            set g.eto@(PLAYER_0).spyreportfield@(i)@(i_) = u8(GET_LE_16(savebuf, (eb + 0xdc2) + (i_ * 2)))
+            set g.eto@PLAYER_0.spyreportfield@i@i_ = u8(GET_LE_16(savebuf, (eb + 0xdc2) + (i_ * 2)))
         }
-        set g.eto@(PLAYER_0).spyreportyear@(i) = u16(GET_LE_16(savebuf, eb + 0xdce))
+        set g.eto@PLAYER_0.spyreportyear@i = u16(GET_LE_16(savebuf, eb + 0xdce))
         set e.shipi_colony = i8(GET_LE_16(savebuf, eb + 0xdd0))
         set e.shipi_bomber = i8(GET_LE_16(savebuf, eb + 0xdd2))
     }
     loop i in g.players {
-        var srd = g.srd@(i)
+        var srd = g.srd@i
         var srdb = 0
         var pos = 0
         set srdb = 0xc410 + i * 0x468
-        loop j in g.eto@(i).shipdesigns_num {
-            if savetype_de_moo13_sd(srd.design@(j), srdb + j * 0x44) != 0 {
+        loop j in g.eto@i.shipdesigns_num {
+            if savetype_de_moo13_sd(srd.design@j, srdb + j * 0x44) != 0 {
                 if savebuf != nil {
                     set savebuf = nil
                 }
@@ -453,7 +453,7 @@ func game_save_de_moo13 (g, fname) {
         loop f in TECH_FIELD_NUM {
             loop t in TECH_TIER_NUM {
                 loop j in 3 {
-                    set srd.researchlist@(f)@(t)@(j) = u8(savebuf@(pos))
+                    set srd.researchlist@f@t@j = u8(savebuf@pos)
                     set pos = pos + 1
                 }
             }
@@ -461,15 +461,15 @@ func game_save_de_moo13 (g, fname) {
         set pos = srdb + 0x2dc
         loop f in TECH_FIELD_NUM {
             loop j in TECH_PER_FIELD {
-                set srd.researchcompleted@(f)@(j) = u8(savebuf@(pos))
+                set srd.researchcompleted@f@j = u8(savebuf@pos)
                 set pos = pos + 1
             }
         }
         loop i_ in 6 {
-            set srd.year@(i_) = u16(GET_LE_16(savebuf, (srdb + 0x450) + (i_ * 2)))
+            set srd.year@i_ = u16(GET_LE_16(savebuf, (srdb + 0x450) + (i_ * 2)))
         }
     }
-    if savetype_de_moo13_sd(g.current_design@(PLAYER_0), 0xe642) != 0 {
+    if savetype_de_moo13_sd(g.current_design@PLAYER_0, 0xe642) != 0 {
         if savebuf != nil {
             set savebuf = nil
         }
@@ -521,41 +521,41 @@ func game_save_de_moo13 (g, fname) {
         set ev.planet_orion_i = u8(savebuf@(evb + 0x09c))
         set ev.have_guardian = m13_bool(savebuf@(evb + 0x09e))
         loop i_ in 6 {
-            set ev.home@(i_) = u8(GET_LE_16(savebuf, (evb + 0x0a0) + (i_ * 2)))
+            set ev.home@i_ = u8(GET_LE_16(savebuf, (evb + 0x0a0) + (i_ * 2)))
         }
         set ev.report_stars = u8(savebuf@(evb + 0x0ac))
         loop i in (1, (g.players) - 1) {
-            set ev.spies_caught@(i)@(PLAYER_0) = u16(GET_LE_16(savebuf, evb + 0x1f2 + i * 2))
+            set ev.spies_caught@i@PLAYER_0 = u16(GET_LE_16(savebuf, evb + 0x1f2 + i * 2))
         }
         loop i_ in 6 {
-            set ev.spies_caught@(PLAYER_0)@(i_) = u16(GET_LE_16(savebuf, (evb + 0x1fe) + (i_ * 2)))
+            set ev.spies_caught@PLAYER_0@i_ = u16(GET_LE_16(savebuf, (evb + 0x1fe) + (i_ * 2)))
         }
         loop i_ in 6 {
-            set ev.ceasefire@(PLAYER_0)@(i_) = i16(GET_LE_16(savebuf, (evb + 0x28e) + (i_ * 2)))
+            set ev.ceasefire@PLAYER_0@i_ = i16(GET_LE_16(savebuf, (evb + 0x28e) + (i_ * 2)))
         }
         loop i_ in 16 {
             if savebuf@((evb + 0x2e2) + i_) != 0 {
-                BOOLVEC_SET1(ev.help_shown@(PLAYER_0), i_)
+                BOOLVEC_SET1(ev.help_shown@PLAYER_0, i_)
             }
         }
         loop i_ in 6 {
-            set ev.voted@(i_) = u32(m13_owner(GET_LE_16(savebuf, (evb + 0x320) + (i_ * 2))))
+            set ev.voted@i_ = u32(m13_owner(GET_LE_16(savebuf, (evb + 0x320) + (i_ * 2))))
         }
-        set ev.best_ecorestore@(PLAYER_0) = u8(GET_LE_16(savebuf, evb + 0x32c))
-        set ev.best_wastereduce@(PLAYER_0) = u8(GET_LE_16(savebuf, evb + 0x32e))
-        set ev.best_roboctrl@(PLAYER_0) = u8(GET_LE_16(savebuf, evb + 0x332))
-        set ev.best_terraform@(PLAYER_0) = u8(GET_LE_16(savebuf, evb + 0x334))
+        set ev.best_ecorestore@PLAYER_0 = u8(GET_LE_16(savebuf, evb + 0x32c))
+        set ev.best_wastereduce@PLAYER_0 = u8(GET_LE_16(savebuf, evb + 0x32e))
+        set ev.best_roboctrl@PLAYER_0 = u8(GET_LE_16(savebuf, evb + 0x332))
+        set ev.best_terraform@PLAYER_0 = u8(GET_LE_16(savebuf, evb + 0x334))
     }
     do {
         var v = 0
         var a = 0xe68e
         loop i in g.galaxy_stars {
             if (i & 7) == 0 {
-                set v = u8(savebuf@(a))
+                set v = u8(savebuf@a)
                 set a = a + 1
             }
             if (v & (1 << (i & 7))) != 0 {
-                BOOLVEC_SET1(g.planet@(i).finished, FINISHED_SHIP)
+                BOOLVEC_SET1(g.planet@i.finished, FINISHED_SHIP)
             }
         }
     }

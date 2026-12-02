@@ -16,7 +16,7 @@ func cstr (src, offs) {
     val cs = []
     var i = o
     loop {
-        val b = src@(i)
+        val b = src@i
         while (b != nil) && (b != 0)
         set cs@+ = string.char(b)
         set i = i + 1
@@ -32,7 +32,7 @@ func lib_strcpy (dst, src, dst_bufsize) {
         log_fatal_and_die("lib_strcpy: destination buffer too small, need %d, have %d\n", #s + 1, dst_bufsize)
     }
     loop i in #s {
-        set dst@(i) = string.byte(s, i)
+        set dst@i = string.byte(s, i)
     }
     set dst@(#s) = 0
     dst
@@ -60,7 +60,7 @@ func lib_sprintf (buf, bufsize, fmt, ...) {
         log_fatal_and_die("lib_sprintf: buffer too small, need %d, have %d", #s, bufsize)
     }
     loop i in #s {
-        set buf@(i) = string.byte(s, i)
+        set buf@i = string.byte(s, i)
     }
     set buf@(#s) = 0
     #s
@@ -78,7 +78,7 @@ func lib_strcat (dst, src, dst_bufsize) {
     loop i in #s {
         set dst@(#d + i) = string.byte(s, i)
     }
-    set dst@(combined_len) = 0
+    set dst@combined_len = 0
     dst
 }
 
@@ -93,7 +93,7 @@ func strbuild_fatal_too_small (str) {
 
 func strbuild_init (buf, bufsize) {
     if bufsize > 0 {
-        set buf@(0) = 0
+        set buf@0 = 0
     }
     [ buf = buf, str_start = 0, str_end = 0, remaining = bufsize ]
 }

@@ -14,8 +14,8 @@ func ui_switch (g, tbl_pi, num_pi, allow_opts) {
     }
     io.write(string.format("*** %i\n", g.year + YEAR_BASE))
     loop i in num_pi {
-        val pi = tbl_pi@(i)
-        io.write(string.format("* %s %i: %s\n", game_str_player, pi + 1, cstr(g.emperor_names@(pi))))
+        val pi = tbl_pi@i
+        io.write(string.format("* %s %i: %s\n", game_str_player, pi + 1, cstr(g.emperor_names@pi)))
     }
     ;; TODO if (allow_opts) { save, load, quit ... }
     ui_input_wait_enter()
@@ -59,17 +59,17 @@ func ui_switch_2 (g, pi1, pi2) {
     BOOLVEC_CLEAR(viewing, PLAYER_NUM)
     if IS_HUMAN(g, pi1) && IS_ALIVE(g, pi1) {
         BOOLVEC_SET1(viewing, pi1)
-        set tbl@(n) = pi1
+        set tbl@n = pi1
         set n = n + 1
     }
     if IS_HUMAN(g, pi2) && IS_ALIVE(g, pi2) {
         BOOLVEC_SET1(viewing, pi2)
-        set tbl@(n) = pi2
+        set tbl@n = pi2
         set n = n + 1
     }
     if (n == 2) && (pi1 > pi2) {
-        set tbl@(0) = pi2
-        set tbl@(1) = pi1
+        set tbl@0 = pi2
+        set tbl@1 = pi1
     }
     if !BOOLVEC_COMP(ui_data.players_viewing, viewing, PLAYER_NUM) {
         BOOLVEC_COPY(ui_data.players_viewing, viewing, PLAYER_NUM)
@@ -89,7 +89,7 @@ func ui_switch_all (g) {
     BOOLVEC_CLEAR(viewing, PLAYER_NUM)
     loop pi in g.players {
         if IS_HUMAN(g, pi) && IS_ALIVE(g, pi) {
-            set tbl@(n) = pi
+            set tbl@n = pi
             set n = n + 1
         }
     }

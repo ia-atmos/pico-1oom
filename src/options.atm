@@ -44,19 +44,19 @@ pin opt_cfg_items_audio = [
 ;; ---------------------------------------------------------------------------
 
 func options_set_userdir (argv, var_) {
-    log_message("Setting user directory to '%s'\n", argv@(1))
-    os_set_path_user(argv@(1))
+    log_message("Setting user directory to '%s'\n", argv@1)
+    os_set_path_user(argv@1)
     0
 }
 
 func options_set_datadir (argv, var_) {
-    log_message("Setting data directory to '%s'\n", argv@(1))
-    os_set_path_data(argv@(1))
+    log_message("Setting data directory to '%s'\n", argv@1)
+    os_set_path_data(argv@1)
     0
 }
 
 func options_add_patchfile (argv, var_) {
-    if pbx_queue_file(argv@(1)) < 0 {
+    if pbx_queue_file(argv@1) < 0 {
         log_error("too many patchfiles")
         return -1
     }
@@ -246,13 +246,13 @@ func find_option (name, early) {
 ;; ---------------------------------------------------------------------------
 
 ;; `argv` is the vector of the arguments, without the program name: C
-;; starts at `argv[1]`, the port at `argv@(0)`.
+;; starts at `argv[1]`, the port at `argv@0`.
 func options_parse_do (argv, early) {
     val argc = #argv
     var i = 0
     loop {
         while i < argc
-        val a = argv@(i)
+        val a = argv@i
         val c = string.sub(a, 0, 0)
         if (c == "+") || (c == "-") {
             val o, was_early = find_option(a, early)

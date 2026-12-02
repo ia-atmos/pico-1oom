@@ -13,8 +13,8 @@ func ui_player_from_param (g, param) {
     pin shortcuts = []
     var player = PLAYER_NONE
     loop i in g.players {
-        set shortcuts@((i * 2) + 0) = str_tolower(game_str_tbl_race@(g.eto@(i).race))
-        set shortcuts@((i * 2) + 1) = str_tolower(cstr(g.emperor_names@(i)))
+        set shortcuts@((i * 2) + 0) = str_tolower(game_str_tbl_race@(g.eto@i.race))
+        set shortcuts@((i * 2) + 1) = str_tolower(cstr(g.emperor_names@i))
     }
     val n = g.players * 2
     loop i in n {
@@ -23,20 +23,20 @@ func ui_player_from_param (g, param) {
         loop {
             while !is_unique
             set len = len + 1
-            while len < #shortcuts@(i)
+            while len < #shortcuts@i
             set is_unique = true
             loop j in n {
-                if (i != j) && (string.sub(shortcuts@(i), 0, len - 1) == string.sub(shortcuts@(j), 0, len - 1)) {
+                if (i != j) && (string.sub(shortcuts@i, 0, len - 1) == string.sub(shortcuts@j, 0, len - 1)) {
                     set is_unique = false
                     break
                 }
             }
         }
-        set shortcuts@(i) = string.sub(shortcuts@(i), 0, len - 1)
+        set shortcuts@i = string.sub(shortcuts@i, 0, len - 1)
     }
     ;; TODO check if over 1 len shortcuts point to same player, for example Klackon Klaquan
     loop i in n {
-        if ui_input_match_input(param.str, nil, shortcuts@(i)) {
+        if ui_input_match_input(param.str, nil, shortcuts@i) {
             set player = i // 2
             break
         }
@@ -54,7 +54,7 @@ func ui_cmd_audience (g, api, param, num_param, var_) {
         [ value = 0, key = nil, str = nil, display = nil ],
         [ value = 0, key = nil, str = nil, display = nil ],
     ]
-    val e = g.eto@(api)
+    val e = g.eto@api
     var num = 0
     if g.end != GAME_END_NONE {
         return 0
@@ -62,22 +62,22 @@ func ui_cmd_audience (g, api, param, num_param, var_) {
     loop pi in g.players {
         if (pi != api) && BOOLVEC_IS1(e.contact, pi) && IS_ALIVE(g, pi) {
             if !game_diplo_is_gone(g, api, pi) {
-                set rl_in@(num).value = pi
-                set rl_in@(num).display = game_str_tbl_race@(g.eto@(pi).race)
+                set rl_in@num.value = pi
+                set rl_in@num.display = game_str_tbl_race@(g.eto@pi.race)
                 set num = num + 1
             }
         }
     }
     if num > 0 {
-        set rl_in@(num).value = -1
-        set rl_in@(num).key = "Q"
-        set rl_in@(num).str = "q"
-        set rl_in@(num).display = "(quit)"
+        set rl_in@num.value = -1
+        set rl_in@num.key = "Q"
+        set rl_in@num.str = "q"
+        set rl_in@num.display = "(quit)"
         set num = num + 1
-        set rl_in@(num).value = 0
-        set rl_in@(num).key = nil
-        set rl_in@(num).str = nil
-        set rl_in@(num).display = nil
+        set rl_in@num.value = 0
+        set rl_in@num.key = nil
+        set rl_in@num.str = nil
+        set rl_in@num.display = nil
         val v = ui_input_list("Choose race to have an audience with", "> ", rl_in)
         if v >= 0 {
             game_audience(g, api, v)
@@ -89,20 +89,20 @@ func ui_cmd_audience (g, api, param, num_param, var_) {
 }
 
 func ui_cmd_races (g, api, param, num_param, var_) {
-    val e = g.eto@(api)
+    val e = g.eto@api
     loop pi in g.players {
         if (pi != api) && BOOLVEC_IS1(e.contact, pi) && IS_ALIVE(g, pi) {
-            val eo = g.eto@(pi)
-            io.write(string.format("- %s, %s", game_str_tbl_race@(eo.race), cstr(g.emperor_names@(pi))))
+            val eo = g.eto@pi
+            io.write(string.format("- %s, %s", game_str_tbl_race@(eo.race), cstr(g.emperor_names@pi)))
             do {
-                var rel = e.relation1@(pi)
+                var rel = e.relation1@pi
                 var reltxti = (rel // 12) + 8
                 set reltxti = SETRANGE(reltxti, 0, 16)
                 set rel = SETRANGE(rel, -100, 100)
-                io.write(string.format(", %+3i %s, %s, ", rel, game_str_tbl_ra_relat@(reltxti), game_str_tbl_ra_treaty@(e.treaty@(pi))))
+                io.write(string.format(", %+3i %s, %s, ", rel, game_str_tbl_ra_relat@reltxti, game_str_tbl_ra_treaty@(e.treaty@pi)))
             }
-            if e.trade_bc@(pi) != 0 {
-                io.write(string.format("%s: %i %s/%s", game_str_ra_trade, e.trade_bc@(pi), game_str_bc, game_str_year))
+            if e.trade_bc@pi != 0 {
+                io.write(string.format("%s: %i %s/%s", game_str_ra_trade, e.trade_bc@pi, game_str_bc, game_str_year))
             } else {
                 io.write(game_str_ra_notrade)
             }
@@ -110,17 +110,17 @@ func ui_cmd_races (g, api, param, num_param, var_) {
                 io.write(string.format(", %s %s", game_str_ra_diplo, game_str_ra_gone))
             }
             do {
-                var spies = e.spies@(pi)
+                var spies = e.spies@pi
                 if spies == 0 {
                     io.write(string.format(", %s", game_str_ra_nospies))
                 } else {
                     io.write(string.format(", %i %s", spies, if spies == 1 => game_str_ra_spy => game_str_ra_spies))
                 }
-                val spying = e.spying@(pi)
+                val spying = e.spying@pi
                 io.write(string.format(", %i.%i%%, ", spying // 10, spying % 10))
                 val spyprod = i32((e.total_production_bc * spying) // 1000)
-                var spyspend = spyprod + e.spyfund@(pi)
-                var spycost = (e.tech.percent@(TECH_FIELD_COMPUTER) * 2) + 25
+                var spyspend = spyprod + e.spyfund@pi
+                var spycost = (e.tech.percent@TECH_FIELD_COMPUTER * 2) + 25
                 if e.race == RACE_DARLOK {
                     set spycost = spycost // 2
                 }
@@ -146,7 +146,7 @@ func ui_cmd_races (g, api, param, num_param, var_) {
                     }
                 }
             }
-            match e.spymode@(pi) {
+            match e.spymode@pi {
                 SPYMODE_HIDE => io.write(", hide.\n")
                 SPYMODE_ESPIONAGE => io.write(", espionage.\n")
                 SPYMODE_SABOTAGE => io.write(", sabotage.\n")
@@ -158,8 +158,8 @@ func ui_cmd_races (g, api, param, num_param, var_) {
 }
 
 func ui_cmd_spy (g, api, param, num_param, var_) {
-    val e = g.eto@(api)
-    val pi = ui_player_from_param(g, param@(0))
+    val e = g.eto@api
+    val pi = ui_player_from_param(g, param@0)
     if pi == PLAYER_NONE {
         io.write("Unknown player\n")
         return -1
@@ -169,18 +169,18 @@ func ui_cmd_spy (g, api, param, num_param, var_) {
         return -1
     }
     ifs {
-        param@(1).type == INPUT_TOKEN_NUMBER => {
-            set e.spying@(pi) = SETRANGE(param@(1).data, 0, 100)
+        param@1.type == INPUT_TOKEN_NUMBER => {
+            set e.spying@pi = SETRANGE(param@1.data, 0, 100)
         }
-        param@(1).type == INPUT_TOKEN_RELNUMBER => {
-            set e.spying@(pi) = SETRANGE(param@(1).data + e.spying@(pi), 0, 100)
+        param@1.type == INPUT_TOKEN_RELNUMBER => {
+            set e.spying@pi = SETRANGE(param@1.data + e.spying@pi, 0, 100)
         }
         else => {
-            val c = c_tolower(string.byte(param@(1).str, 0) || 0)
+            val c = c_tolower(string.byte(param@1.str, 0) || 0)
             ifs {
-                c == 104 => { set e.spymode@(pi) = SPYMODE_HIDE }       ;; 'h'
-                c == 101 => { set e.spymode@(pi) = SPYMODE_ESPIONAGE }  ;; 'e'
-                c == 115 => { set e.spymode@(pi) = SPYMODE_SABOTAGE }   ;; 's'
+                c == 104 => { set e.spymode@pi = SPYMODE_HIDE }       ;; 'h'
+                c == 101 => { set e.spymode@pi = SPYMODE_ESPIONAGE }  ;; 'e'
+                c == 115 => { set e.spymode@pi = SPYMODE_SABOTAGE }   ;; 's'
                 else => {
                     io.write("Invalid spy mode\n")
                     return -1

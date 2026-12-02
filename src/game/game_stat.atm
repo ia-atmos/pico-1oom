@@ -18,14 +18,14 @@ func game_stats_s () {
 ;; ---------------------------------------------------------------------------
 
 func game_stat_fleet (g, pi) {
-    val e = g.eto@(pi)
-    val srd = g.srd@(pi)
+    val e = g.eto@pi
+    val srd = g.srd@pi
     var v4
     var va
     var ve = 0
     var sum = 0
     loop i in e.shipdesigns_num {
-        set sum = sum + (srd.shipcount@(i) * game_num.tbl_hull_w@(srd.design@(i).hull))
+        set sum = sum + (srd.shipcount@i * game_num.tbl_hull_w@(srd.design@i.hull))
     }
     set sum = SETMIN(sum, 0x319750)
     set v4 = 0
@@ -43,17 +43,17 @@ func game_stat_fleet (g, pi) {
 }
 
 func game_stat_tech (g, pi) {
-    val p = g.eto@(pi).tech.percent
+    val p = g.eto@pi.tech.percent
     var sum = 0
     loop f in TECH_FIELD_NUM {
-        set sum = sum + p@(f)
+        set sum = sum + p@f
     }
     sum
 }
 
 func game_stat_prod (g, pi) {
     var ve = 0      ;; uint32_t
-    var prod = g.eto@(pi).total_production_bc   ;; uint32_t
+    var prod = g.eto@pi.total_production_bc   ;; uint32_t
     var si = 0
     var va = 100    ;; uint32_t
     loop {
@@ -70,7 +70,7 @@ func game_stat_pop (g, pi) {
     var sum = 0
     val num = g.galaxy_stars
     loop i in num {
-        val p = g.planet@(i)
+        val p = g.planet@i
         if p.owner == pi {
             set sum = sum + p.pop
         }
@@ -82,7 +82,7 @@ func game_stat_planets (g, pi) {
     var sum = 0
     val num = g.galaxy_stars
     loop i in num {
-        val p = g.planet@(i)
+        val p = g.planet@i
         if p.owner == pi {
             set sum = sum + 1
         }
@@ -98,19 +98,19 @@ func game_stats_all (g, api, d) {
     game_update_maint_costs(g)
 
     set d.num = 1
-    set d.p@(0) = api
+    set d.p@0 = api
     loop pi in g.players {
-        if (pi != api) && BOOLVEC_IS1(g.eto@(api).contact, pi) {
+        if (pi != api) && BOOLVEC_IS1(g.eto@api.contact, pi) {
             set d.p@(d.num) = pi
             set d.num = d.num + 1
         }
     }
     loop i in d.num {
-        set sum@(i) = 0
+        set sum@i = 0
     }
     loop s in 5 {
         loop i in d.num {
-            val pi = d.p@(i)
+            val pi = d.p@i
             var v = match s {
                 0 => game_stat_fleet(g, pi)
                 1 => game_stat_tech(g, pi) // 3
@@ -119,17 +119,17 @@ func game_stats_all (g, api, d) {
                 4 => game_stat_planets(g, pi)
             }
             set v = SETRANGE(v, 0, 100)
-            set d.v@(s)@(i) = v
-            set sum@(i) = sum@(i) + v
+            set d.v@s@i = v
+            set sum@i = sum@i + v
         }
     }
     do {
         var maxstats = 0
         loop i in d.num {
-            set maxstats = SETMAX(maxstats, sum@(i))
+            set maxstats = SETMAX(maxstats, sum@i)
         }
         loop i in d.num {
-            set d.v@(5)@(i) = if maxstats != 0 => ((sum@(i) * 100) // maxstats) => 100
+            set d.v@5@i = if maxstats != 0 => ((sum@i * 100) // maxstats) => 100
         }
     }
 }

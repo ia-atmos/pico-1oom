@@ -186,7 +186,7 @@ func game_battle_item_from_parsed (b, sp) {
     lib_strcpy(b.name, sp.name, SHIP_NAME_LEN)
     set b.hull = sp.hull
     loop i in SPECIAL_SLOT_NUM {
-        set b.special@(i) = sp.special@(i)
+        set b.special@i = sp.special@i
     }
     set b.repair = sp.repair
     set b.misshield = sp.misshield
@@ -205,8 +205,8 @@ func game_battle_item_from_parsed (b, sp) {
     set b.absorb = sp.absorb
     set b.man = sp.man
     loop i in WEAPON_SLOT_NUM {
-        set b.wpn@(i).t = sp.wpnt@(i)
-        set b.wpn@(i).n = sp.wpnn@(i)
+        set b.wpn@i.t = sp.wpnt@i
+        set b.wpn@i.n = sp.wpnn@i
     }
     set b.stasis = battle_sbmask_int(b, SHIP_SPECIAL_BOOL_STASIS)
     set b.subspace = battle_sbmask_int(b, SHIP_SPECIAL_BOOL_SUBSPACE)
@@ -223,28 +223,28 @@ func game_battle_item_add (bt, sp, side) {
     var shiptbli
     match side {
         SIDE_L => {
-            set bt.s@(SIDE_L).items = u8(bt.s@(SIDE_L).items + 1)
-            set itemi = bt.s@(SIDE_L).items
-            set b = bt.item@(itemi)
+            set bt.s@SIDE_L.items = u8(bt.s@SIDE_L.items + 1)
+            set itemi = bt.s@SIDE_L.items
+            set b = bt.item@itemi
             set shiptbli = itemi - 1
         }
         SIDE_R => {
-            set bt.s@(SIDE_R).items = u8(bt.s@(SIDE_R).items + 1)
-            set itemi = bt.s@(SIDE_R).items + bt.s@(SIDE_L).items
-            set b = bt.item@(itemi)
-            set shiptbli = bt.s@(SIDE_R).items - 1
+            set bt.s@SIDE_R.items = u8(bt.s@SIDE_R.items + 1)
+            set itemi = bt.s@SIDE_R.items + bt.s@SIDE_L.items
+            set b = bt.item@itemi
+            set shiptbli = bt.s@SIDE_R.items - 1
         }
         else => {   ;; SIDE_NONE: planet
             set itemi = 0
             set shiptbli = 0
-            set b = bt.item@(itemi)
+            set b = bt.item@itemi
             game_battle_item_from_parsed(b, sp)
             set b.absorb = u8(b.absorb + b.pshield)
-            set b.wpn@(0).numshots = -1
-            set b.wpn@(1).numshots = -1
+            set b.wpn@0.numshots = -1
+            set b.wpn@1.numshots = -1
             if bt.bases == 0 {
-                set b.wpn@(0).t = 0
-                set b.wpn@(0).n = 0
+                set b.wpn@0.t = 0
+                set b.wpn@0.n = 0
             }
             set b.gfx = ui_gfx_get_planet(b.look)
         }
@@ -252,7 +252,7 @@ func game_battle_item_add (bt, sp, side) {
     if side != SIDE_NONE {
         game_battle_item_from_parsed(b, sp)
         if (b.sbmask & (1 << SHIP_SPECIAL_BOOL_SCANNER)) != 0 {
-            set bt.s@(side).flag_have_scan = true
+            set bt.s@side.flag_have_scan = true
         }
         set b.side = side
         set b.gfx = ui_gfx_get_ship(b.look)
@@ -272,20 +272,20 @@ func game_battle_post (g, loser, winner, from) {
             else => nil
         }
     } else {
-        val e = g.eto@(loser)
-        val o = e.orbit@(from)
-        val pf = g.planet@(from)
+        val e = g.eto@loser
+        val o = e.orbit@from
+        val pf = g.planet@from
         var dest = PLANET_NONE  ;; uint8_t
         var mindist = 10000
         pin ships = carray(NUM_SHIPDESIGNS)     ;; shipcount_t[]
         pin shiptypes = carray(NUM_SHIPDESIGNS) ;; uint8_t[]
         val numtypes = e.shipdesigns_num
         loop i in numtypes {
-            set shiptypes@(i) = i
-            set ships@(i) = o.ships@(i)
+            set shiptypes@i = i
+            set ships@i = o.ships@i
         }
         loop i in g.galaxy_stars {
-            val pt = g.planet@(i)
+            val pt = g.planet@i
             if (i != from) && (pt.owner == loser) {
                 val dist = util_math_dist_fast(pf.x, pf.y, pt.x, pt.y)
                 if dist < mindist {
@@ -298,39 +298,39 @@ func game_battle_post (g, loser, winner, from) {
             game_send_fleet_retreat(g, loser, from, dest, ships, shiptypes, numtypes)
         }
         loop i in NUM_SHIPDESIGNS {
-            set o.ships@(i) = 0
+            set o.ships@i = 0
         }
     }
 }
 
 func game_battle_prepare_p1 (bt, side, planet_i) {
     val g = bt.g
-    val e = g.eto@(bt.s@(side).party)
-    val sd = g.srd@(bt.s@(side).party).design
-    set bt.s@(side).apparent_force = 0
+    val e = g.eto@(bt.s@side.party)
+    val sd = g.srd@(bt.s@side.party).design
+    set bt.s@side.apparent_force = 0
     loop i in e.shipdesigns_num {
-        set bt.s@(side).apparent_force = u32(bt.s@(side).apparent_force + ((sd@(i).hull + 1) * e.orbit@(planet_i).ships@(i)))
+        set bt.s@side.apparent_force = u32(bt.s@side.apparent_force + ((sd@i.hull + 1) * e.orbit@planet_i.ships@i))
     }
-    set bt.s@(side).race = e.race
+    set bt.s@side.race = e.race
 }
 
 func game_battle_prepare_add_ships (bt, side, planet_i) {
     val g = bt.g
-    val e = g.eto@(bt.s@(side).party)
-    val sd = g.srd@(bt.s@(side).party).design
-    val flag_shield_disable = g.planet@(planet_i).battlebg == 0
+    val e = g.eto@(bt.s@side.party)
+    val sd = g.srd@(bt.s@side.party).design
+    val flag_shield_disable = g.planet@planet_i.battlebg == 0
     pin sp = shipparsed_t()
     var num_types = 0
     loop i in e.shipdesigns_num {
-        val s = e.orbit@(planet_i).ships@(i)
+        val s = e.orbit@planet_i.ships@i
         if s > 0 {
-            set bt.s@(side).tbl_ships@(num_types) = s
-            set bt.s@(side).tbl_shiptype@(num_types) = i
-            game_parsed_from_design(sp, sd@(i), s)
-            if bt.s@(side).race == RACE_MRRSHAN {
+            set bt.s@side.tbl_ships@num_types = s
+            set bt.s@side.tbl_shiptype@num_types = i
+            game_parsed_from_design(sp, sd@i, s)
+            if bt.s@side.race == RACE_MRRSHAN {
                 set sp.complevel = u8(sp.complevel + 4)
             }
-            if bt.s@(side).race == RACE_ALKARI {
+            if bt.s@side.race == RACE_ALKARI {
                 set sp.defense = u8(sp.defense + 3)
                 set sp.misdefense = u8(sp.misdefense + 3)
             }
@@ -343,16 +343,16 @@ func game_battle_prepare_add_ships (bt, side, planet_i) {
             set num_types = num_types + 1
         }
     }
-    set bt.s@(side).num_types = num_types
-    set bt.s@(side).flag_human = IS_HUMAN(g, bt.s@(side).party)
-    set bt.s@(side).flag_auto = cint(!bt.s@(side).flag_human)
+    set bt.s@side.num_types = num_types
+    set bt.s@side.flag_human = IS_HUMAN(g, bt.s@side.party)
+    set bt.s@side.flag_auto = cint(!bt.s@side.flag_human)
 }
 
 ;; ---------------------------------------------------------------------------
 
 func game_battle_prepare (bt, party_r, party_l, planet_i) {
     val g = bt.g
-    val p = g.planet@(planet_i)
+    val p = g.planet@planet_i
     pin sp = shipparsed_t()
     do {
         val t = bt.flag_human_att
@@ -360,8 +360,8 @@ func game_battle_prepare (bt, party_r, party_l, planet_i) {
         set bt.flag_human_att = t
     }
     set bt.g = g
-    set bt.s@(SIDE_R).party = party_r
-    set bt.s@(SIDE_L).party = party_l
+    set bt.s@SIDE_R.party = party_r
+    set bt.s@SIDE_L.party = party_l
     set bt.planet_i = planet_i
     set bt.pop = p.pop
     set bt.fact = u16(p.factories)
@@ -369,10 +369,10 @@ func game_battle_prepare (bt, party_r, party_l, planet_i) {
     if party_r < PLAYER_NUM {
         game_battle_prepare_p1(bt, SIDE_R, planet_i)
     } else {
-        set bt.s@(SIDE_R).apparent_force = 1
-        set bt.s@(SIDE_R).race = RACE_NUM   ;; monster
-        set bt.s@(SIDE_R).flag_human = false
-        set bt.s@(SIDE_R).flag_auto = 1
+        set bt.s@SIDE_R.apparent_force = 1
+        set bt.s@SIDE_R.race = RACE_NUM   ;; monster
+        set bt.s@SIDE_R.flag_human = false
+        set bt.s@SIDE_R.flag_auto = 1
     }
     do {
         val owner = p.owner
@@ -388,18 +388,18 @@ func game_battle_prepare (bt, party_r, party_l, planet_i) {
     game_battle_prepare_add_ships(bt, SIDE_L, planet_i)
     if party_r >= PLAYER_NUM {
         val mi = party_r - PLAYER_NUM
-        cstruct_copy(sp, tbl_monster@(mi)@(g.difficulty))
+        cstruct_copy(sp, tbl_monster@mi@(g.difficulty))
         ;; strncpy of the name, its last byte 0
-        val nm = game_str_tbl_monsh_names@(mi)
+        val nm = game_str_tbl_monsh_names@mi
         loop k in SHIP_NAME_LEN {
-            set sp.name@(k) = if k < #nm => string.byte(nm, k) => 0
+            set sp.name@k = if k < #nm => string.byte(nm, k) => 0
         }
         set sp.name@(SHIP_NAME_LEN - 1) = 0
         game_battle_item_add(bt, sp, SIDE_R)
-        set bt.s@(SIDE_R).num_types = 1
+        set bt.s@SIDE_R.num_types = 1
         ;; BUG? these were uninitialized
-        set bt.s@(SIDE_R).tbl_ships@(0) = 1
-        set bt.s@(SIDE_R).tbl_shiptype@(0) = 0
+        set bt.s@SIDE_R.tbl_ships@0 = 1
+        set bt.s@SIDE_R.tbl_shiptype@0 = 0
     } else {
         game_battle_prepare_add_ships(bt, SIDE_R, planet_i)
     }
@@ -412,46 +412,46 @@ func game_battle_finish (bt) {
         set p.max_pop3 = i16(p.max_pop3 - bt.biodamage)
         set p.max_pop3 = SETMAX(p.max_pop3, 10)
         set p.missile_bases = bt.bases
-        if (p.pop == 0) && (bt.s@(SIDE_R).party < PLAYER_NUM) {
-            game_planet_destroy(g, bt.planet_i, bt.s@(SIDE_R).party)
+        if (p.pop == 0) && (bt.s@SIDE_R.party < PLAYER_NUM) {
+            game_planet_destroy(g, bt.planet_i, bt.s@SIDE_R.party)
         }
     }
     loop side in (SIDE_L, SIDE_R) {
-        if bt.s@(side).party < PLAYER_NUM {
-            val e = g.eto@(bt.s@(side).party)
-            val sd = g.srd@(bt.s@(side).party).design
+        if bt.s@side.party < PLAYER_NUM {
+            val e = g.eto@(bt.s@side.party)
+            val sd = g.srd@(bt.s@side.party).design
             val os = e.orbit@(bt.planet_i).ships
-            loop i in bt.s@(side).num_types {
-                val st = bt.s@(side).tbl_shiptype@(i)
-                val n = bt.s@(side).tbl_ships@(i)
-                set os@(st) = n
-                set bt.s@(side).apparent_force = u32(bt.s@(side).apparent_force - ((sd@(st).hull + 1) * n))
+            loop i in bt.s@side.num_types {
+                val st = bt.s@side.tbl_shiptype@i
+                val n = bt.s@side.tbl_ships@i
+                set os@st = n
+                set bt.s@side.apparent_force = u32(bt.s@side.apparent_force - ((sd@st.hull + 1) * n))
             }
         }
     }
-    game_diplo_battle_finish(g, bt.s@(SIDE_L).party, bt.s@(SIDE_R).party, bt.pop - p.pop, bt.s@(SIDE_L).apparent_force, bt.biodamage, bt.s@(SIDE_R).apparent_force, bt.planet_i)
+    game_diplo_battle_finish(g, bt.s@SIDE_L.party, bt.s@SIDE_R.party, bt.pop - p.pop, bt.s@SIDE_L.apparent_force, bt.biodamage, bt.s@SIDE_R.apparent_force, bt.planet_i)
 }
 
 ;; `shipsum_t force[2][SHIP_HULL_NUM]` of C: here it is given back.
 func game_battle_count_hulls (bt, force) {
     val g = bt.g
     loop s in 2 {
-        val party = bt.s@(s).party
+        val party = bt.s@s.party
         loop h in SHIP_HULL_NUM {
-            set force@(s)@(h) = 0
+            set force@s@h = 0
         }
         if party < PLAYER_NUM {
-            val sd = g.srd@(party).design
-            val ships = g.eto@(party).orbit@(bt.planet_i).ships
+            val sd = g.srd@party.design
+            val ships = g.eto@party.orbit@(bt.planet_i).ships
             loop i in NUM_SHIPDESIGNS {
-                val n = ships@(i)
+                val n = ships@i
                 if n != 0 {
-                    set force@(s)@(sd@(i).hull) = u32(force@(s)@(sd@(i).hull) + n)
+                    set force@s@(sd@i.hull) = u32(force@s@(sd@i.hull) + n)
                 }
             }
         } else {
-            val b = bt.item@(bt.s@(SIDE_L).items + 1)
-            set force@(s)@(b.hull) = u32(force@(s)@(b.hull) + b.num)
+            val b = bt.item@(bt.s@SIDE_L.items + 1)
+            set force@s@(b.hull) = u32(force@s@(b.hull) + b.num)
         }
     }
 }
@@ -467,26 +467,26 @@ func game_battle_handle_all (g) {
         if m.exists != 0 {
             val p = g.planet@(m.dest)
             if (m.x == p.x) && (m.y == p.y) {
-                set monster_planet@(i) = m.dest
+                set monster_planet@i = m.dest
             }
         }
     }
     if g.evn.have_guardian {
-        set monster_planet@(MONSTER_GUARDIAN) = g.evn.planet_orion_i
+        set monster_planet@MONSTER_GUARDIAN = g.evn.planet_orion_i
     }
     ;; FIXME refactor this so that human/AI conflicts can be resolved in parallel in (non-local) multiplayer
     loop pli in g.galaxy_stars {
-        val p = g.planet@(pli)
+        val p = g.planet@pli
         pin tbl_have_force = BOOLVEC_DECLARE(PARTY_NUM)
         BOOLVEC_CLEAR(tbl_have_force, PARTY_NUM)
         val owner = p.owner
         loop i in g.players {
-            val e = g.eto@(i)
+            val e = g.eto@i
             if (owner == i) && (p.missile_bases > 0) {
                 BOOLVEC_SET1(tbl_have_force, i)
             } else {
                 loop j in e.shipdesigns_num {
-                    if e.orbit@(pli).ships@(j) > 0 {
+                    if e.orbit@pli.ships@j > 0 {
                         BOOLVEC_SET1(tbl_have_force, i)
                         break
                     }
@@ -494,7 +494,7 @@ func game_battle_handle_all (g) {
             }
         }
         loop i in MONSTER_NUM {
-            if pli == monster_planet@(i) {
+            if pli == monster_planet@i {
                 BOOLVEC_SET1(tbl_have_force, PLAYER_NUM + i)
             } else {
                 if game_num.monster_rest_att && (i != MONSTER_GUARDIAN) {
@@ -516,24 +516,24 @@ func game_battle_handle_all (g) {
             while sum_forces > 1
             pin tbl_party = carray(PARTY_NUM)   ;; int[]
             var num_party = 0
-            set tbl_party@(0) = -1
+            set tbl_party@0 = -1
             if (owner != PLAYER_NONE) && BOOLVEC_IS1(tbl_have_force, owner) {
-                set tbl_party@(0) = owner
+                set tbl_party@0 = owner
                 set num_party = 1
             }
             loop i in PARTY_NUM {
-                if (i != tbl_party@(0)) && BOOLVEC_IS1(tbl_have_force, i) {
-                    set tbl_party@(num_party) = i
+                if (i != tbl_party@0) && BOOLVEC_IS1(tbl_have_force, i) {
+                    set tbl_party@num_party = i
                     set num_party = num_party + 1
                 }
             }
-            var party_def = tbl_party@(0)
+            var party_def = tbl_party@0
             if (num_party < 2) || (party_def >= PLAYER_NUM) {
                 break
             }
-            val e = g.eto@(party_def)
-            var party_att = tbl_party@(1)
-            if (party_att < PLAYER_NUM) && ((e.treaty@(party_att) == TREATY_ALLIANCE) || ((e.treaty@(party_att) == TREATY_NONAGGRESSION) && (party_def != owner))) {
+            val e = g.eto@party_def
+            var party_att = tbl_party@1
+            if (party_att < PLAYER_NUM) && ((e.treaty@party_att == TREATY_ALLIANCE) || ((e.treaty@party_att == TREATY_NONAGGRESSION) && (party_def != owner))) {
                 ;; TODO BUG? the scenario of owner dying to attacker and an alliance partner not doing anything
                 ;; afterwards on the same turn could be fixed
                 BOOLVEC_SET0(tbl_have_force, party_att)
@@ -552,7 +552,7 @@ func game_battle_handle_all (g) {
                 } else {
                     ;; 11926
                     ;; BUG? first check not in MOO1, reads past table if monster
-                    if (party_att < PLAYER_NUM) && IS_AI(g, party_att) && (g.evn.ceasefire@(party_def)@(party_att) > 0) {
+                    if (party_att < PLAYER_NUM) && IS_AI(g, party_att) && (g.evn.ceasefire@party_def@party_att > 0) {
                         BOOLVEC_SET0(tbl_have_force, party_att)
                         game_battle_post(g, party_att, party_def, pli)
                     } else {

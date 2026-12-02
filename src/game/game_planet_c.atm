@@ -15,8 +15,8 @@ func game_planet_get_random (g, owner) {
     pin tbl = carray(PLANETS_MAX)
     var num = 0
     loop i in g.galaxy_stars {
-        if g.planet@(i).owner == owner {
-            set tbl@(num) = i
+        if g.planet@i.owner == owner {
+            set tbl@num = i
             set num = num + 1
         }
     }
@@ -49,14 +49,14 @@ func game_planet_get_waste_percent (r_waste, g, p, subtract_transports) {
 }
 
 func game_planet_destroy (g, planet_i, attacker) {
-    var p = g.planet@(planet_i)
+    var p = g.planet@planet_i
     val owner = p.owner
     if IS_PLAYER(g, owner) {
         ;; g->seen is not used by classical AI, so the original skips this for AI.
-        set g.seen@(owner)@(planet_i).owner = PLAYER_NONE
-        set g.seen@(owner)@(planet_i).pop = 0
-        set g.seen@(owner)@(planet_i).bases = 0
-        set g.seen@(owner)@(planet_i).factories = 0
+        set g.seen@owner@planet_i.owner = PLAYER_NONE
+        set g.seen@owner@planet_i.pop = 0
+        set g.seen@owner@planet_i.bases = 0
+        set g.seen@owner@planet_i.factories = 0
     }
     if IS_HUMAN(g, owner) {
         ;; WASBUG there was an unreliable mess here
@@ -73,14 +73,14 @@ func game_planet_destroy (g, planet_i, attacker) {
     set p.prod_after_maint = 0
     set p.bc_to_ship = 0
     loop i in PLAYER_NUM {
-        set p.inbound@(i) = 0
+        set p.inbound@i = 0
     }
     set p.buildship = 0
     loop i in PLANET_SLIDER_NUM {
-        set p.slider@(i) = 0
-        set p.slider_lock@(i) = 0
+        set p.slider@i = 0
+        set p.slider_lock@i = 0
     }
-    set p.slider@(PLANET_SLIDER_IND) = 100
+    set p.slider@PLANET_SLIDER_IND = 100
     set p.reloc = planet_i
     set p.missile_bases = 0
     set p.bc_upgrade_base = 0
@@ -96,7 +96,7 @@ func game_planet_destroy (g, planet_i, attacker) {
         return nil
     }
     loop i in g.galaxy_stars {
-        set p = g.planet@(i)
+        set p = g.planet@i
         if p.reloc == planet_i {
             set p.reloc = i
         }
@@ -104,12 +104,12 @@ func game_planet_destroy (g, planet_i, attacker) {
 }
 
 func game_planet_adjust_percent2 (g, planet_i, si, percent, respect_locks) {
-    val p = g.planet@(planet_i)
-    if respect_locks && (p.slider_lock@(si) != 0) {
+    val p = g.planet@planet_i
+    if respect_locks && (p.slider_lock@si != 0) {
         return nil
     }
     loop j in PLANET_SLIDER_NUM {
-        if respect_locks && (p.slider_lock@(j) != 0) {
+        if respect_locks && (p.slider_lock@j != 0) {
             skip
         }
         if si == j {
@@ -118,63 +118,63 @@ func game_planet_adjust_percent2 (g, planet_i, si, percent, respect_locks) {
         var diff = 0
         if j == PLANET_SLIDER_ECO {
             val w = game_planet_get_waste_percent(nil, g, p, true)
-            if w < p.slider@(j) {
-                set diff = ((p.slider@(j) - w) * percent) // 100
+            if w < p.slider@j {
+                set diff = ((p.slider@j - w) * percent) // 100
             }
         } else {
-            set diff = (p.slider@(j) * percent) // 100
+            set diff = (p.slider@j * percent) // 100
         }
-        set p.slider@(si) = i16(p.slider@(si) + diff)
-        set p.slider@(j) = i16(p.slider@(j) - diff)
+        set p.slider@si = i16(p.slider@si + diff)
+        set p.slider@j = i16(p.slider@j - diff)
     }
 }
 
 func game_planet_adjust_percent (g, owner, si, percent, growth) {
     loop i in g.galaxy_stars {
-        val p = g.planet@(i)
+        val p = g.planet@i
         if p.owner == owner {
             if (growth == 0) || ((growth == 1) && (p.growth > PLANET_GROWTH_HOSTILE)) || ((growth == 2) && (p.growth == PLANET_GROWTH_HOSTILE)) {
                 ;; Summing up all sliders except for the one that is going to be
                 ;; increased and ECO, because ECO is set to the minimum for waste
                 ;; cleanup before this function is called. SHIP and TECH are never
                 ;; increased in this function.
-                var sum = p.slider@(PLANET_SLIDER_SHIP) + p.slider@(PLANET_SLIDER_TECH)
+                var sum = p.slider@PLANET_SLIDER_SHIP + p.slider@PLANET_SLIDER_TECH
                 if si != PLANET_SLIDER_DEF {
-                    set sum = sum + p.slider@(PLANET_SLIDER_DEF)
+                    set sum = sum + p.slider@PLANET_SLIDER_DEF
                 }
                 if si != PLANET_SLIDER_IND {
-                    set sum = sum + p.slider@(PLANET_SLIDER_IND)
+                    set sum = sum + p.slider@PLANET_SLIDER_IND
                 }
                 if game_num.newtech_adjust_fix && (si != PLANET_SLIDER_ECO) {
-                    var eco = p.slider@(PLANET_SLIDER_ECO) - game_planet_get_waste_percent(nil, g, p, false)
+                    var eco = p.slider@PLANET_SLIDER_ECO - game_planet_get_waste_percent(nil, g, p, false)
                     set eco = SETMAX(eco, 0)
                     set sum = sum + eco
-                    set p.slider@(PLANET_SLIDER_ECO) = i16(p.slider@(PLANET_SLIDER_ECO) - ((eco * percent) // 100))
+                    set p.slider@PLANET_SLIDER_ECO = i16(p.slider@PLANET_SLIDER_ECO - ((eco * percent) // 100))
                 }
                 val slider_increase = (sum * percent) // 100
-                set p.slider@(PLANET_SLIDER_SHIP) = i16((p.slider@(PLANET_SLIDER_SHIP) * (100 - percent)) // 100)
+                set p.slider@PLANET_SLIDER_SHIP = i16((p.slider@PLANET_SLIDER_SHIP * (100 - percent)) // 100)
                 if si == PLANET_SLIDER_DEF {
-                    set p.slider@(PLANET_SLIDER_DEF) = i16(p.slider@(PLANET_SLIDER_DEF) + slider_increase)
+                    set p.slider@PLANET_SLIDER_DEF = i16(p.slider@PLANET_SLIDER_DEF + slider_increase)
                 } else {
-                    set p.slider@(PLANET_SLIDER_DEF) = i16((p.slider@(PLANET_SLIDER_DEF) * (100 - percent)) // 100)
+                    set p.slider@PLANET_SLIDER_DEF = i16((p.slider@PLANET_SLIDER_DEF * (100 - percent)) // 100)
                 }
                 if si == PLANET_SLIDER_IND {
-                    set p.slider@(PLANET_SLIDER_IND) = i16(p.slider@(PLANET_SLIDER_IND) + slider_increase)
+                    set p.slider@PLANET_SLIDER_IND = i16(p.slider@PLANET_SLIDER_IND + slider_increase)
                 } else {
-                    set p.slider@(PLANET_SLIDER_IND) = i16((p.slider@(PLANET_SLIDER_IND) * (100 - percent)) // 100)
+                    set p.slider@PLANET_SLIDER_IND = i16((p.slider@PLANET_SLIDER_IND * (100 - percent)) // 100)
                 }
                 if si == PLANET_SLIDER_ECO {
-                    set p.slider@(PLANET_SLIDER_ECO) = i16(p.slider@(PLANET_SLIDER_ECO) + slider_increase)
+                    set p.slider@PLANET_SLIDER_ECO = i16(p.slider@PLANET_SLIDER_ECO + slider_increase)
                 }
-                set p.slider@(PLANET_SLIDER_TECH) = i16(100 - p.slider@(PLANET_SLIDER_SHIP) - p.slider@(PLANET_SLIDER_ECO) - p.slider@(PLANET_SLIDER_DEF) - p.slider@(PLANET_SLIDER_IND))
-                set p.slider@(PLANET_SLIDER_TECH) = SETMAX(p.slider@(PLANET_SLIDER_TECH), 0)
+                set p.slider@PLANET_SLIDER_TECH = i16(100 - p.slider@PLANET_SLIDER_SHIP - p.slider@PLANET_SLIDER_ECO - p.slider@PLANET_SLIDER_DEF - p.slider@PLANET_SLIDER_IND)
+                set p.slider@PLANET_SLIDER_TECH = SETMAX(p.slider@PLANET_SLIDER_TECH, 0)
             }
         }
     }
 }
 
 func game_planet_can_terraform (g, p, active_player, soilatmos) {
-    val e = g.eto@(active_player)
+    val e = g.eto@active_player
     if soilatmos {
         if e.have_atmos_terra && (p.growth == PLANET_GROWTH_HOSTILE) {
             return true
@@ -191,9 +191,9 @@ func game_planet_can_terraform (g, p, active_player, soilatmos) {
 
 func game_planet_update_home (g) {
     loop i in g.galaxy_stars {
-        val pi = g.planet@(i).owner
-        if (pi != PLAYER_NONE) && (g.evn.home@(pi) == PLANET_NONE) {
-            set g.evn.home@(pi) = i    ;; WASBUG? MOO1 sets to 0 which affects rebellion event check
+        val pi = g.planet@i.owner
+        if (pi != PLAYER_NONE) && (g.evn.home@pi == PLANET_NONE) {
+            set g.evn.home@pi = i    ;; WASBUG? MOO1 sets to 0 which affects rebellion event check
         }
     }
 }
@@ -238,13 +238,13 @@ func game_planet_get_finished_text (g, p, type, buf, bufsize) {
 
 func game_planet_get_slider_text (g, p, si, buf, bufsize) {
     val player = p.owner
-    val e = g.eto@(player)
+    val e = g.eto@player
     var retval = -1
     match si {
         PLANET_SLIDER_SHIP => {
-            val vthis = game_adjust_prod_by_special((p.prod_after_maint * p.slider@(PLANET_SLIDER_SHIP)) // 100, p.special)
+            val vthis = game_adjust_prod_by_special((p.prod_after_maint * p.slider@PLANET_SLIDER_SHIP) // 100, p.special)
             val vtotal = vthis + p.bc_to_ship
-            var cost = if p.buildship == BUILDSHIP_STARGATE => game_num.stargate_cost => g.srd@(player).design@(p.buildship).cost
+            var cost = if p.buildship == BUILDSHIP_STARGATE => game_num.stargate_cost => g.srd@player.design@(p.buildship).cost
             if (vtotal < cost) || (p.buildship == BUILDSHIP_STARGATE) {
                 if vthis < 1 {
                     lib_strcpy(buf, game_str_sm_prodnone, bufsize)
@@ -273,7 +273,7 @@ func game_planet_get_slider_text (g, p, si, buf, bufsize) {
         }
         PLANET_SLIDER_DEF => {
             val cost = game_get_base_cost(g, player)
-            val vthis = game_adjust_prod_by_special((p.prod_after_maint * p.slider@(PLANET_SLIDER_DEF)) // 100, p.special)
+            val vthis = game_adjust_prod_by_special((p.prod_after_maint * p.slider@PLANET_SLIDER_DEF) // 100, p.special)
             var vtotal = vthis + p.bc_to_base
             val v8 = p.bc_upgrade_base
             ifs {
@@ -312,7 +312,7 @@ func game_planet_get_slider_text (g, p, si, buf, bufsize) {
         PLANET_SLIDER_IND => {
             var str = nil
             val cost = game_planet_get_fact_adj_cost(g, p)
-            val vthis = game_adjust_prod_by_special((p.prod_after_maint * p.slider@(PLANET_SLIDER_IND)) // 100, p.special)
+            val vthis = game_adjust_prod_by_special((p.prod_after_maint * p.slider@PLANET_SLIDER_IND) // 100, p.special)
             if vthis != 0 {
                 val v20 = (vthis * 10) // cost
                 if ((v20 // 10) + p.factories) >= ((p.pop - p.trans_num) * p.pop_oper_fact) {
@@ -350,12 +350,12 @@ func game_planet_get_slider_text (g, p, si, buf, bufsize) {
             set retval = game_planet_get_slider_text_eco(g, p, false, buf, bufsize)
         }
         PLANET_SLIDER_TECH => {
-            val v = game_get_tech_prod(p.prod_after_maint, p.slider@(PLANET_SLIDER_TECH), e.race, p.special)
+            val v = game_get_tech_prod(p.prod_after_maint, p.slider@PLANET_SLIDER_TECH, e.race, p.special)
             lib_sprintf(buf, bufsize, "%i", v)
             set retval = v
         }
         else => {
-            set buf@(0) = 0
+            set buf@0 = 0
         }
     }
     retval
@@ -363,11 +363,11 @@ func game_planet_get_slider_text (g, p, si, buf, bufsize) {
 
 func game_planet_get_slider_text_eco (g, p, flag_tenths, buf, bufsize) {
     val player = p.owner
-    val e = g.eto@(player)
+    val e = g.eto@player
     var retval = -1
     var str = nil
     var flag_ecoproj = false
-    var vthis = (p.prod_after_maint * p.slider@(PLANET_SLIDER_ECO)) // 100
+    var vthis = (p.prod_after_maint * p.slider@PLANET_SLIDER_ECO) // 100
     pin rw = [ waste = 0 ]
     game_planet_get_waste_percent(rw, g, p, true)
     val adjwaste = rw.waste

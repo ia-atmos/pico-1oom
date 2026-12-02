@@ -14,15 +14,15 @@ func ui_specs_print (sp, shipcount, cost) {
     io.write("\n")
     io.write(string.format("  bdef %i, mdef %i, att %i, hits %i, shield %i, warp %i, speed %i\n", sp.defense, sp.misdefense, sp.complevel, sp.hp, sp.absorb, sp.engine + 1, sp.man))
     loop wi in WEAPON_SLOT_NUM {
-        val wn = sp.wpnn@(wi)
+        val wn = sp.wpnn@wi
         if wn != 0 {
-            val wt = sp.wpnt@(wi)
-            io.write(string.format("  %2i %s", wn, tbl_shiptech_weap@(wt).nameptr()))
+            val wt = sp.wpnt@wi
+            io.write(string.format("  %2i %s", wn, tbl_shiptech_weap@wt.nameptr()))
             ;; FIXME make plural form somehow modifiable
             if (wn != 1) && (wt != WEAPON_DEATH_SPORES) {
                 io.write("S")
             }
-            val ns = tbl_shiptech_weap@(wt).numshots
+            val ns = tbl_shiptech_weap@wt.numshots
             if ns > 0 {
                 io.write(string.format(" x%i", ns))
             }
@@ -30,20 +30,20 @@ func ui_specs_print (sp, shipcount, cost) {
         }
     }
     loop i in SPECIAL_SLOT_NUM {
-        if sp.special@(i) != 0 {
-            io.write(string.format(" %s\n", game_str_tbl_st_specsh@(sp.special@(i))))
+        if sp.special@i != 0 {
+            io.write(string.format(" %s\n", game_str_tbl_st_specsh@(sp.special@i)))
         }
     }
 }
 
 func ui_cmd_fleet_specs (g, api, param, num_param, var_) {
-    val e = g.eto@(api)
-    val srd = g.srd@(api)
+    val e = g.eto@api
+    val srd = g.srd@api
     loop si in e.shipdesigns_num {
         pin sp = shipparsed_t()
-        val sd = srd.design@(si)
+        val sd = srd.design@si
         game_parsed_from_design(sp, sd, 1)
-        ui_specs_print(sp, srd.shipcount@(si), sd.cost)
+        ui_specs_print(sp, srd.shipcount@si, sd.cost)
     }
     0
 }

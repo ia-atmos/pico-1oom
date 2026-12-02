@@ -30,12 +30,12 @@ func cmd_design_look (g, api, param, num_param, var_) {
     val sd = gd.sd
     var extraman = 0
     loop i in SPECIAL_SLOT_NUM {
-        set extraman = SETMAX(extraman, tbl_shiptech_special@(sd.special@(i)).extraman)
+        set extraman = SETMAX(extraman, tbl_shiptech_special@(sd.special@i).extraman)
     }
     do {
         var v = 0
         loop i in SPECIAL_SLOT_NUM {
-            set v = v | tbl_shiptech_special@(sd.special@(i)).boolmask
+            set v = v | tbl_shiptech_special@(sd.special@i).boolmask
         }
         set v = u16(tbl_shiptech_comp@(sd.comp).level + (if (v & (1 << SHIP_SPECIAL_BOOL_SCANNER)) != 0 => 1 => 0))
         io.write(string.format("%c%s: %s, %s %u\n", flag_c(d.flag_disable_comp), game_str_sd_comp, tbl_shiptech_comp@(sd.comp).nameptr(), game_str_sd_att, u32(v)))
@@ -62,13 +62,13 @@ func cmd_design_look (g, api, param, num_param, var_) {
         io.write(string.format("%c%s: %u, %s %u\n", flag_c(d.flag_disable_cspeed), game_str_sd_man, u32(man), game_str_sd_cspeed, u32(cspeed)))
     }
     loop i in WEAPON_SLOT_NUM {
-        val wi = sd.wpnt@(i)
-        io.write(string.format("%c%s:", flag_c(d.flag_tbl_weapon@(i)), game_str_tbl_sd_weap@(i)))
+        val wi = sd.wpnt@i
+        io.write(string.format("%c%s:", flag_c(d.flag_tbl_weapon@i), game_str_tbl_sd_weap@i))
         if wi != WEAPON_NONE {
-            val w = tbl_shiptech_weap@(wi)
+            val w = tbl_shiptech_weap@wi
             val dmin = w.damagemin
             val dmax = w.damagemax
-            io.write(string.format(" %c%c %2i x %s, %s ", if d.flag_tbl_weap_dn@(i) != 0 => 32 => 45, if d.flag_tbl_weap_up@(i) != 0 => 32 => 43, sd.wpnn@(i), w.nameptr(), game_str_sd_damage))
+            io.write(string.format(" %c%c %2i x %s, %s ", if d.flag_tbl_weap_dn@i != 0 => 32 => 45, if d.flag_tbl_weap_up@i != 0 => 32 => 43, sd.wpnn@i, w.nameptr(), game_str_sd_damage))
             if dmin != dmax {
                 io.write(string.format("%i-", dmin))
             }
@@ -81,10 +81,10 @@ func cmd_design_look (g, api, param, num_param, var_) {
         io.write("\n")
     }
     loop i in SPECIAL_SLOT_NUM {
-        val si = sd.special@(i)
-        io.write(string.format("%c%s:", flag_c(d.flag_tbl_special@(i)), game_str_tbl_sd_spec@(i)))
+        val si = sd.special@i
+        io.write(string.format("%c%s:", flag_c(d.flag_tbl_special@i), game_str_tbl_sd_spec@i))
         if si != SHIP_SPECIAL_NONE {
-            io.write(string.format(" %s", tbl_shiptech_special@(si).nameptr()))
+            io.write(string.format(" %s", tbl_shiptech_special@si.nameptr()))
         }
         io.write("\n")
     }
@@ -112,33 +112,33 @@ pin selstrs = [
 func sel_build_il (il, flag_enable, havebuf, havelast, offs) {
     var n = 0
     loop i in (0, havelast) {
-        set flag_enable@(i) = havebuf@(i) > 0
+        set flag_enable@i = havebuf@i > 0
     }
     var i = offs
     loop {
         while (i <= havelast) && (n < SEL_LIST_MAX)
-        if havebuf@(i) >= 0 {
-            set il@(n) = [ value = i, key = selstrs@(n), str = nil, display = nil ]
+        if havebuf@i >= 0 {
+            set il@n = [ value = i, key = selstrs@n, str = nil, display = nil ]
             set n = n + 1
         }
         set i = i + 1
     }
     if offs > 0 {
-        set il@(n) = [ value = -2, key = "Y", str = nil, display = "(prev)" ]
+        set il@n = [ value = -2, key = "Y", str = nil, display = "(prev)" ]
         set n = n + 1
     }
     if i <= havelast {
-        set il@(n) = [ value = -3, key = "Z", str = nil, display = "(next)" ]
+        set il@n = [ value = -3, key = "Z", str = nil, display = "(next)" ]
         set n = n + 1
     }
-    set il@(n) = [ value = -1, key = "Q", str = nil, display = "(quit)" ]
+    set il@n = [ value = -1, key = "Q", str = nil, display = "(quit)" ]
     set n = n + 1
-    set il@(n) = [ value = -4, key = nil, str = nil, display = nil ]
+    set il@n = [ value = -4, key = nil, str = nil, display = nil ]
 }
 
 func sel_is_ok (ctx, l) {
     val v = l.value
-    (v < 0) || ctx.flag_enable@(v)
+    (v < 0) || ctx.flag_enable@v
 }
 
 ;; The common part of the selections of one item (comp, shield, jammer):
@@ -148,17 +148,17 @@ func sel_item_get_display (sel, l, key, tbl, slot) {
     val gd = d.gd
     val sd = gd.sd
     val i = l.value
-    set sd@(key) = 0
+    set sd@key = 0
     game_design_update_engines(sd)
     val space = game_design_calc_space(gd)
     val cost = game_design_calc_cost(gd)
-    set sd@(key) = i
+    set sd@key = i
     game_design_update_engines(sd)
     val space2 = space - game_design_calc_space(gd)
-    val power = tbl@(i).power@(sd.hull)
+    val power = tbl@i.power@(sd.hull)
     val cost2 = game_design_calc_cost(gd) - cost
     val sizei = game_design_calc_space_item(gd, slot, i)
-    lib_sprintf(ui_data.strbuf, UI_STRBUF_SIZE, "%s%s, %s %i, %s %i, %s %i, %s %i", if i == sel.oldv => "*" => "", tbl@(i).nameptr(), game_str_sd_cost, cost2, game_str_sd_size, sizei, game_str_sd_power, power, game_str_sd_space, space2)
+    lib_sprintf(ui_data.strbuf, UI_STRBUF_SIZE, "%s%s, %s %i, %s %i, %s %i, %s %i", if i == sel.oldv => "*" => "", tbl@i.nameptr(), game_str_sd_cost, cost2, game_str_sd_size, sizei, game_str_sd_power, power, game_str_sd_space, space2)
     cstr(ui_data.strbuf)
 }
 
@@ -184,14 +184,14 @@ func cmd_sel_one (d, key, num, title, get_display, build) {
     val sd = gd.sd
     pin il = []
     pin flag_enable = carray(num, false)
-    val oldv = sd@(key)
+    val oldv = sd@key
     pin havebuf = carray(num)   ;; int8_t[]
     val havelast = build(havebuf)
     sel_build_il(il, flag_enable, havebuf, havelast, 0)
     pin sel = [ d = d, flag_enable = flag_enable, havebuf = nil, oldv = oldv, slot = 0 ]
     pin ld = [ list = il, ctx = sel, is_ok = sel_is_ok, get_display = get_display ]
     val v = ui_input_list_dynamic(title, "> ", ld)
-    set sd@(key) = if v < 0 => oldv => v
+    set sd@key = if v < 0 => oldv => v
     0
 }
 
@@ -233,7 +233,7 @@ func sel_armor_get_display (sel, l) {
     game_design_update_engines(sd)
     val cost2 = game_design_calc_cost_item(d.gd, DESIGN_SLOT_ARMOR, i)
     val sizei = game_design_calc_space_item(d.gd, DESIGN_SLOT_ARMOR, i)
-    lib_sprintf(ui_data.strbuf, UI_STRBUF_SIZE, "%s%s, %s %i, %s %i", if i == sel.oldv => "*" => "", tbl_shiptech_armor@(i).nameptr(), game_str_sd_cost, cost2, game_str_sd_size, sizei)
+    lib_sprintf(ui_data.strbuf, UI_STRBUF_SIZE, "%s%s, %s %i, %s %i", if i == sel.oldv => "*" => "", tbl_shiptech_armor@i.nameptr(), game_str_sd_cost, cost2, game_str_sd_size, sizei)
     cstr(ui_data.strbuf)
 }
 
@@ -259,7 +259,7 @@ func sel_engine_get_display (sel, l) {
     val sizet = (sizei * ne) // 10
     val cost2 = game_design_calc_cost_item(d.gd, DESIGN_SLOT_ENGINE, i)
     set sizei = game_design_calc_space_item(gd, DESIGN_SLOT_JAMMER, i)
-    lib_sprintf(ui_data.strbuf, UI_STRBUF_SIZE, "%s%s, %s %i, %s %i, %s %i.%i, %s %i", if i == sel.oldv => "*" => "", tbl_shiptech_engine@(i).nameptr(), game_str_sd_cost, cost2, game_str_sd_size, sizei, game_str_sd_numengs, ne // 10, ne % 10, game_str_sd_space, sizet)
+    lib_sprintf(ui_data.strbuf, UI_STRBUF_SIZE, "%s%s, %s %i, %s %i, %s %i.%i, %s %i", if i == sel.oldv => "*" => "", tbl_shiptech_engine@i.nameptr(), game_str_sd_cost, cost2, game_str_sd_size, sizei, game_str_sd_numengs, ne // 10, ne % 10, game_str_sd_space, sizet)
     cstr(ui_data.strbuf)
 }
 
@@ -308,7 +308,7 @@ func cmd_sel_man (g, api, param, num_param, var_) {
             set sd.man = i
             game_design_update_engines(sd)
             val spacet = game_design_calc_space(d.gd)
-            set havebuf@(i) = if spacet >= 0 => 1 => 0
+            set havebuf@i = if spacet >= 0 => 1 => 0
         }
         havelast
     })
@@ -324,25 +324,25 @@ func sel_wpnt_get_display (sel, l) {
         return l.display
     }
     if i == 0 {
-        return tbl_shiptech_weap@(0).nameptr()
+        return tbl_shiptech_weap@0.nameptr()
     }
-    set sd.wpnt@(wslot) = 0
-    set sd.wpnn@(wslot) = 0
+    set sd.wpnt@wslot = 0
+    set sd.wpnn@wslot = 0
     game_design_update_engines(sd)
     val space = game_design_calc_space(gd)
     val cost = game_design_calc_cost(gd)
-    set sd.wpnt@(wslot) = i
-    set sd.wpnn@(wslot) = 1
+    set sd.wpnt@wslot = i
+    set sd.wpnn@wslot = 1
     game_design_update_engines(sd)
     val space2 = space - game_design_calc_space(gd)
-    val w = tbl_shiptech_weap@(i)
+    val w = tbl_shiptech_weap@i
     val power = w.power
     val cost2 = game_design_calc_cost(gd) - cost
     val sizei = game_design_calc_space_item(gd, DESIGN_SLOT_WEAPON1, i)
     val dmin = w.damagemin
     val dmax = w.damagemax
     val str = strbuild_init(ui_data.strbuf, UI_STRBUF_SIZE)
-    strbuild_catf(str, "%s%i x %s", if i == sel.oldv => "*" => "", sel.havebuf@(i), w.nameptr())
+    strbuild_catf(str, "%s%i x %s", if i == sel.oldv => "*" => "", sel.havebuf@i, w.nameptr())
     if string.byte(w.extratextptr(), 0) != 32 {
         strbuild_catf(str, ": %s", w.extratextptr())
     }
@@ -361,28 +361,28 @@ func cmd_sel_wpnt (d, wslot) {
     pin havebuf = carray(WEAPON_NUM)    ;; int8_t[]
     pin flag_enable = carray(WEAPON_NUM, false)
     var offs = 0
-    val oldv = sd.wpnt@(wslot)
-    val oldn = sd.wpnn@(wslot)
+    val oldv = sd.wpnt@wslot
+    val oldn = sd.wpnn@wslot
     pin sel = [ d = d, havebuf = havebuf, flag_enable = flag_enable, oldv = oldv, slot = wslot ]
     pin ld = [ list = il, ctx = sel, is_ok = sel_is_ok, get_display = sel_wpnt_get_display ]
-    set sd.wpnt@(wslot) = 0
+    set sd.wpnt@wslot = 0
     game_design_update_engines(sd)
     val havelast = game_design_build_tbl_fit_weapon(d.g, gd, havebuf, wslot, WEAPON_GROUP_ALL)
     loop {
         sel_build_il(il, flag_enable, havebuf, havelast, offs)
-        val v = ui_input_list_dynamic(game_str_tbl_sd_weap@(wslot), "> ", ld)
+        val v = ui_input_list_dynamic(game_str_tbl_sd_weap@wslot, "> ", ld)
         ifs {
             v >= 0 => {
-                set sd.wpnt@(wslot) = v
-                var wn = u8(havebuf@(v))
+                set sd.wpnt@wslot = v
+                var wn = u8(havebuf@v)
                 set wn = SETMIN(wn, oldn)
                 set wn = SETMAX(wn, 1)
-                set sd.wpnn@(wslot) = wn
+                set sd.wpnn@wslot = wn
                 return 0
             }
             v == -1 => {   ;; quit
-                set sd.wpnt@(wslot) = oldv
-                set sd.wpnn@(wslot) = oldn
+                set sd.wpnt@wslot = oldv
+                set sd.wpnn@wslot = oldn
                 return 0
             }
             v == -2 => {   ;; prev
@@ -404,18 +404,18 @@ func cmd_set_wpnn (d, wslot, param) {
     val gd = d.gd
     val sd = gd.sd
     var v
-    if sd.wpnt@(wslot) == 0 {
+    if sd.wpnt@wslot == 0 {
         io.write(string.format("No weapon in slot %i\n", wslot))
         return -1
     }
     ifs {
-        param@(0).type == INPUT_TOKEN_NUMBER => { set v = param@(0).data }
-        param@(0).type == INPUT_TOKEN_RELNUMBER => { set v = sd.wpnn@(wslot) + param@(0).data }
+        param@0.type == INPUT_TOKEN_NUMBER => { set v = param@0.data }
+        param@0.type == INPUT_TOKEN_RELNUMBER => { set v = sd.wpnn@wslot + param@0.data }
         else => { return -1 }
     }
     set v = SETRANGE(v, 0, 99)
     loop {
-        set sd.wpnn@(wslot) = v
+        set sd.wpnn@wslot = v
         game_design_update_engines(sd)
         set v = v - 1
         while (v >= 0) && (game_design_calc_space(gd) < 0)
@@ -437,14 +437,14 @@ func sel_spec_get_display (sel, l) {
     if i < 0 {
         return l.display
     }
-    set sd.special@(sslot) = 0
+    set sd.special@sslot = 0
     game_design_update_engines(sd)
     val space = game_design_calc_space(gd)
     val cost = game_design_calc_cost(gd)
-    set sd.special@(sslot) = i
+    set sd.special@sslot = i
     game_design_update_engines(sd)
     val space2 = space - game_design_calc_space(gd)
-    val s = tbl_shiptech_special@(i)
+    val s = tbl_shiptech_special@i
     val power = s.power@(sd.hull)
     val cost2 = game_design_calc_cost(gd) - cost
     val sizei = game_design_calc_space_item(gd, DESIGN_SLOT_SPECIAL1, i)
@@ -457,16 +457,16 @@ func cmd_sel_spec (d, sslot) {
     val sd = gd.sd
     pin il = []
     pin flag_enable = carray(SHIP_SPECIAL_NUM, false)
-    val oldv = sd.special@(sslot)
+    val oldv = sd.special@sslot
     pin havebuf = carray(SHIP_SPECIAL_NUM)  ;; int8_t[]
-    set sd.special@(sslot) = 0
+    set sd.special@sslot = 0
     game_design_update_engines(sd)
     val havelast = game_design_build_tbl_fit_special(d.g, gd, havebuf, sslot)
     sel_build_il(il, flag_enable, havebuf, havelast, 0)
     pin sel = [ d = d, flag_enable = flag_enable, havebuf = nil, oldv = oldv, slot = sslot ]
     pin ld = [ list = il, ctx = sel, is_ok = sel_is_ok, get_display = sel_spec_get_display ]
-    val v = ui_input_list_dynamic(game_str_tbl_sd_spec@(sslot), "> ", ld)
-    set sd.special@(sslot) = if v < 0 => oldv => v
+    val v = ui_input_list_dynamic(game_str_tbl_sd_spec@sslot, "> ", ld)
+    set sd.special@sslot = if v < 0 => oldv => v
     0
 }
 
@@ -479,7 +479,7 @@ func sel_hull_get_display (sel, l) {
     if i < 0 {
         return l.display
     }
-    lib_sprintf(ui_data.strbuf, UI_STRBUF_SIZE, "%s%s", if i == sel.oldv => "*" => "", tbl_shiptech_hull@(i).nameptr())
+    lib_sprintf(ui_data.strbuf, UI_STRBUF_SIZE, "%s%s", if i == sel.oldv => "*" => "", tbl_shiptech_hull@i.nameptr())
     cstr(ui_data.strbuf)
 }
 
@@ -491,9 +491,9 @@ func cmd_sel_hull (g, api, param, num_param, var_) {
     val oldv = sd.hull
     pin havebuf = carray(SHIP_HULL_NUM)
     loop i in SHIP_HULL_NUM {
-        val flag_no = d.flag_tbl_hull@(i)
-        set havebuf@(i) = if flag_no => 0 => 1
-        set flag_enable@(i) = !flag_no
+        val flag_no = d.flag_tbl_hull@i
+        set havebuf@i = if flag_no => 0 => 1
+        set flag_enable@i = !flag_no
     }
     sel_build_il(il, flag_enable, havebuf, SHIP_HULL_NUM - 1, 0)
     pin sel = [ d = d, flag_enable = flag_enable, havebuf = nil, oldv = oldv, slot = 0 ]
@@ -508,12 +508,12 @@ func cmd_set_name (g, api, param, num_param, var_) {
     val gd = d.gd
     val sd = gd.sd
     if num_param == 0 {
-        set sd.name@(0) = 0
+        set sd.name@0 = 0
     } else {
         pin name = carray(64)   ;; BUFLEN
-        val s = param@(0).str
+        val s = param@0.str
         loop i in SETMIN(#s, 63) {
-            set name@(i) = string.byte(s, i)
+            set name@i = string.byte(s, i)
         }
         util_trim_whitespace(name, #name)
         val len = #cstr(name)
@@ -522,10 +522,10 @@ func cmd_set_name (g, api, param, num_param, var_) {
             return -1
         }
         loop i in SHIP_NAME_LEN {
-            set sd.name@(i) = if i < len => name@(i) => 0
+            set sd.name@i = if i < len => name@i => 0
         }
     }
-    if sd.name@(0) == 0 {
+    if sd.name@0 == 0 {
         lib_strcpy(sd.name, gd.names@(sd.hull), SHIP_NAME_LEN)
     }
     0
@@ -561,7 +561,7 @@ pin cmds_design = [
     input_cmd_s(nil, nil, nil, 0, 0, 0, nil, 0),
 ]
 pin cmdsptr_design = [ cmds_design, nil ]
-set cmds_design@(0).var_ = cmdsptr_design
+set cmds_design@0.var_ = cmdsptr_design
 
 func ui_design (g, gd, pi) {
     pin d = design_data_s()
@@ -575,8 +575,8 @@ func ui_design (g, gd, pi) {
     loop {
         val input = ui_input_line("Ship design > ")
         if (ui_input_tokenize(input, cmdsptr_design) == 0) && (ui_data.input.num > 0) {
-            if ui_data.input.tok@(0).type == INPUT_TOKEN_COMMAND {
-                val cmd = ui_data.input.tok@(0).data
+            if ui_data.input.tok@0.type == INPUT_TOKEN_COMMAND {
+                val cmd = ui_data.input.tok@0.data
                 val var_ = if (cmd.var_ != 0) && (cmd.var_ != nil) => cmd.var_ => d
                 val v = cmd.handle(g, pi, ui_input_params(), ui_data.input.num - 1, var_)
                 if cmd.handle == cmd_design_exit {
@@ -597,13 +597,13 @@ func ui_design (g, gd, pi) {
 
 func ui_cmd_design (g, api, param, num_param, var_) {
     pin gd = game_design_s()
-    var sd_num = g.eto@(api).shipdesigns_num
-    game_design_prepare(g, gd, api, g.current_design@(api))
+    var sd_num = g.eto@api.shipdesigns_num
+    game_design_prepare(g, gd, api, g.current_design@api)
     var ok = ui_design(g, gd, api)
     if ok && (sd_num == NUM_SHIPDESIGNS) {
         ui_cmd_fleet_specs(g, api, nil, 0, nil)
         ui_cmd_fleet_scrap(g, api, nil, 0, 0)
-        set sd_num = g.eto@(api).shipdesigns_num
+        set sd_num = g.eto@api.shipdesigns_num
         set ok = sd_num < NUM_SHIPDESIGNS
         if ok {
             game_design_look_fix(g, api, gd.sd)
@@ -612,6 +612,6 @@ func ui_cmd_design (g, api, param, num_param, var_) {
     if ok {
         game_design_add(g, api, gd.sd, true)
     }
-    cstruct_copy(g.current_design@(api), gd.sd)
+    cstruct_copy(g.current_design@api, gd.sd)
     0
 }

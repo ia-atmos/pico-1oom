@@ -54,7 +54,8 @@ Last update: 2026-11-26
 | #33 | Excerpt, bad: `src/optionsdefs.atm`, `set var_.tbl@(var_.key) = true` in each handler of options | excerpt | reported 2026-11-26 |
 | #34 | Index with a plain name, number or tag without parentheses (`t@k`, `t@0`, `t@:x`; `t@(e)` only for an expression): his request to every project, relayed by `atmos` 2026-11-26; 4971 here; keep `@(true)`, `@(false)`, `@(nil)` (`emit @(task) :e` becomes `emit :e`, his decision; the port has no `emit`); keywords keep them (`task`, `nil`, `true`, `false`, `pub`); check: `atmos -c` of each file gives the same C, then the suite (atmos-lang#131) | work | waiting for the end of the pause (Saturday) |
 | #35 | Standing rule (atmos#29, 2026-11-26): read `ia-atmos/lang` `.claude/plans/IDIOMS.md` before writing Atmos; a rule from his corrections goes to `atmos` with a before and an after (sent: #16, the lambda) | rule | standing |
-| #36 | The include plan, our turn (atmos-lang, 2026-12-02): no environment included and no `atmos-pico` (env by `--env` or an `x.cfg`); every `include` a closed module (`val x = import "x.atm"`, an export table, no cycles, C shared in `:prelude.h`/`.c`); the criteria of atmos#56; suites plain and ASAN; the commit and the counts to atmos-lang | work | waiting for his go (he said "Vamos aguardar" here, 2026-12-02 10h) |
+| #36 | The include plan, our turn (atmos-lang, 2026-12-02): no environment included and no `atmos-pico` (env by `--env` or an `x.cfg`); every `include` a closed module (`val x = import "x.atm"`, an export table, no cycles, C shared in `:prelude.h`/`.c`); the criteria of atmos#56; suites plain and ASAN; the commit and the counts to atmos-lang | work | in course (his "ok", 2026-12-02); #34 first |
+| #37 | Names in the modules: short, the module in front (`val tech = import "game_tech.atm"`, `tech.start_next(g, ...)`, `types.PLAYER_NUM`); each module loses its own prefix (his decision, 2026-12-02) | decision | settled 2026-12-02 |
 
 ## Pause
 

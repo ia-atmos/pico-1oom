@@ -51,10 +51,10 @@ func design_fit (op) {
     pin d = design_data_s()
     pin buf = carray(WEAPON_NUM)
     val pi = arg(op, 0)
-    game_design_prepare(g, gd, pi, g.srd@(pi).design@(arg(op, 1)))
+    game_design_prepare(g, gd, pi, g.srd@pi.design@(arg(op, 1)))
     out("prepare %d %d:", gd.lookbase, gd.sd_num)
     loop i in SHIP_HULL_NUM {
-        out(" %d %s", gd.tbl_shiplook_hull@(i), cstr(gd.names@(i)))
+        out(" %d %s", gd.tbl_shiplook_hull@i, cstr(gd.names@i))
     }
     out("\n")
     set d.g = g
@@ -63,19 +63,19 @@ func design_fit (op) {
     game_design_init_maxtech_haveflags(d)
     out("flags %d %d %d %d %d %d %d %d %d:", d.last_avail_tech_weap, d.last_avail_tech_special, cint(d.flag_disable_cspeed), cint(d.flag_disable_comp), cint(d.flag_disable_jammer), cint(d.flag_disable_shield), cint(d.flag_disable_armor), cint(d.flag_disable_engine), gd.sd.hp)
     loop i in WEAPON_SLOT_NUM {
-        out(" %d,%d,%d", cint(d.flag_tbl_weapon@(i)), d.flag_tbl_weap_up@(i), d.flag_tbl_weap_dn@(i))
+        out(" %d,%d,%d", cint(d.flag_tbl_weapon@i), d.flag_tbl_weap_up@i, d.flag_tbl_weap_dn@i)
     }
     loop i in SPECIAL_SLOT_NUM {
-        out(" %d", cint(d.flag_tbl_special@(i)))
+        out(" %d", cint(d.flag_tbl_special@i))
     }
     loop i in SHIP_HULL_NUM {
-        out(" %d", cint(d.flag_tbl_hull@(i)))
+        out(" %d", cint(d.flag_tbl_hull@i))
     }
     out("\n")
-    func fit (name, last) {
+    val func fit (name, last) {
         out("%s %d:", name, last)
         loop i in (0, last) {
-            out(" %d", buf@(i))
+            out(" %d", buf@i)
         }
         out("\n")
     }
@@ -125,7 +125,7 @@ set ui_copyprotection_lose = func (g_, ge) { out("copyprotection_lose\n") }
 set ui_newships = func (g_, pi) {
     out("newships %d", pi)
     loop i in NUM_SHIPDESIGNS {
-        out(" %d", g_.evn.new_ships@(pi)@(i))
+        out(" %d", g_.evn.new_ships@pi@i)
     }
     out("\n")
 }
@@ -147,7 +147,7 @@ set ui_spy_stolen = func (g_, pi, spy, field, tech) {
 set ui_spy_sabotage_ask = func (g_, spy, target) {
     var pl = 0
     loop i in g_.galaxy_stars {
-        if g_.planet@(i).owner == target {
+        if g_.planet@i.owner == target {
             set pl = i
             break
         }
@@ -169,13 +169,13 @@ set ui_bomb_show = func (g_, pi, attacker_i, owner_i, planet_i, popdmg, factdmg,
 set ui_ground = func (g_, gr) {
     out("ground %d %d %d %d %d %d %d %d", gr.seed, gr.planet_i, cint(gr.flag_swap), cint(gr.flag_rebel), gr.inbound, gr.total_inbound, gr.fact, gr.techchance)
     loop i in TECH_SPY_MAX {
-        out(" %d,%d", gr.got@(i).tech, gr.got@(i).field)
+        out(" %d,%d", gr.got@i.tech, gr.got@i.field)
     }
     loop i in 2 {
-        val s = gr.s@(i)
+        val s = gr.s@i
         out(" | %d %d %d %d %d %d %d %d %d %d", s.player, cint(s.human), s.force, s.pop1, s.pop2, s.armori, s.suiti, s.shieldi, s.weapi, s.strnum)
         loop j in s.strnum {
-            out(" '%s'", cstr(s.str@(j)))
+            out(" '%s'", cstr(s.str@j))
         }
     }
     out("\n")
@@ -183,7 +183,7 @@ set ui_ground = func (g_, gr) {
 
 func el_print (what, el) {
     val str = if el.str == nil => "(null)" => cstr(el.str)
-    out("%s %d %d %d %d %d %d %d %d %d %d %d '%s'\n", what, el.num, el.candidate@(0), el.candidate@(1), el.total_votes, el.got_votes@(0), el.got_votes@(1), el.first_human, el.last_human, el.cur_i, cint(el.flag_show_votes), el.ui_delay, str)
+    out("%s %d %d %d %d %d %d %d %d %d %d %d '%s'\n", what, el.num, el.candidate@0, el.candidate@1, el.total_votes, el.got_votes@0, el.got_votes@1, el.first_human, el.last_human, el.cur_i, cint(el.flag_show_votes), el.ui_delay, str)
 }
 ;; ui_delay is not set yet at the start (garbage of the stack in C)
 set ui_election_start = func (el) {
@@ -214,7 +214,7 @@ set ui_news = func (g_, ns) {
     game_news_get_msg(g_, ns, buf, #buf)
     out("ui_news %d %d '%s' %d", ns.type, ns.subtype, cstr(buf), ns.statsnum)
     loop i in ns.statsnum {
-        out(" %s", ns.stats@(i))
+        out(" %s", ns.stats@i)
     }
     out("\n")
 }
@@ -226,10 +226,10 @@ func au_print (what, au) {
     out("%s %d %d %d %d %d %d %d '%s'", what, au.ph, au.pa, au.mode, au.dtype, au.dtype_next, au.gfxi, au.musi, buf)
     var i = 0
     loop {
-        while (i < AUDIENCE_STR_MAX) && (au.strtbl@(i) != false)
+        while (i < AUDIENCE_STR_MAX) && (au.strtbl@i != false)
         ;; condtbl is valid only while a menu asks (it points to the stack in C)
         val asks = string.sub(what, 0, 5) == "au_ask"
-        out(" [%s]%d", au.strtbl@(i), if asks && (au.condtbl != nil) => cint(au.condtbl@(i)) => 1)
+        out(" [%s]%d", au.strtbl@i, if asks && (au.condtbl != nil) => cint(au.condtbl@i) => 1)
         set i = i + 1
     }
     out("\n")
@@ -238,12 +238,12 @@ func au_ask (what, au) {
     au_print(what, au)
     var n = 0
     loop {
-        while (n < AUDIENCE_STR_MAX) && (au.strtbl@(n) != false)
+        while (n < AUDIENCE_STR_MAX) && (au.strtbl@n != false)
         set n = n + 1
     }
     set aud_n = aud_n + 1
     var v = ((aud_n * 3) % (n + 1)) - 1
-    if (v >= 0) && (au.condtbl != nil) && (!au.condtbl@(v)) {
+    if (v >= 0) && (au.condtbl != nil) && (!au.condtbl@v) {
         set v = -1
     }
     out("-> %d\n", v)
@@ -265,7 +265,7 @@ set ui_gfx_get_ship = func (look) { nil }
 set ui_gfx_get_planet = func (look) { nil }
 set ui_gfx_get_rock = func (look) { nil }
 set ui_battle_init = func (bt) {
-    out("battle_init %d %d %d %d %d\n", bt.planet_i, bt.s@(0).party, bt.s@(1).party, bt.items_num, bt.num_rocks)
+    out("battle_init %d %d %d %d %d\n", bt.planet_i, bt.s@0.party, bt.s@1.party, bt.items_num, bt.num_rocks)
     UI_BATTLE_AUTORESOLVE_AUTO
 }
 set ui_battle_shutdown = func (bt, colony_destroyed, winner) {
@@ -358,12 +358,12 @@ func do_op (op) {
             ;; half of the ships of each design of a player at a planet
             val pi = arg(op, 0)
             val from = arg(op, 1)
-            val n = g.eto@(pi).shipdesigns_num
+            val n = g.eto@pi.shipdesigns_num
             pin ships = carray(NUM_SHIPDESIGNS)
             pin types = carray(NUM_SHIPDESIGNS)
             loop i in n {
-                set types@(i) = n - 1 - i
-                set ships@(i) = g.eto@(pi).orbit@(from).ships@(n - 1 - i) // 2
+                set types@i = n - 1 - i
+                set ships@i = g.eto@pi.orbit@from.ships@(n - 1 - i) // 2
             }
             val r = if arg(op, 3) != 0 => game_send_fleet_retreat(g, pi, from, arg(op, 2), ships, types, n) => game_send_fleet_from_orbit(g, pi, from, arg(op, 2), ships, types, n)
             out("send %d\n", cint(r))
@@ -383,9 +383,9 @@ func do_op (op) {
             game_stats_all(g, arg(op, 0), d)
             out("stats %d:", d.num)
             loop i in d.num {
-                out(" %d", d.p@(i))
+                out(" %d", d.p@i)
                 loop s in 6 {
-                    out(",%d", d.v@(s)@(i))
+                    out(",%d", d.v@s@i)
                 }
             }
             out("\n")
@@ -408,14 +408,14 @@ func do_op (op) {
             var k = arg(op, 1)
             val mode = arg(op, 2)
             loop i in g.galaxy_stars {
-                val p = g.planet@(i)
+                val p = g.planet@i
                 if p.owner == pi {
                     if k == 0 {
                         var best = i
                         var bestd = 0x7fffffff
                         if mode != 0 {
                             loop j in g.galaxy_stars {
-                                val q = g.planet@(j)
+                                val q = g.planet@j
                                 val d = ((q.x - p.x) * (q.x - p.x)) + ((q.y - p.y) * (q.y - p.y))
                                 if (q.owner != pi) && ((mode == 1) || (q.owner != PLAYER_NONE)) && (d < bestd) {
                                     set best = j
@@ -433,7 +433,7 @@ func do_op (op) {
         }
         "contact_broken" => {
             pin bv = BOOLVEC_DECLARE(PLAYER_NUM)
-            set bv@(0) = arg(op, 1)
+            set bv@0 = arg(op, 1)
             game_turn_contact_broken(g, arg(op, 0), bv)
         }
         "update_seen" => game_turn_update_seen(g)
@@ -441,13 +441,13 @@ func do_op (op) {
         "claim" => game_turn_claim(g)
         "final_war" => game_turn_update_final_war(g)
         "set_end" => { set g.end = arg(op, 0) }
-        "set_refuse" => { set g.refuse@(0) = arg(op, 0) }
+        "set_refuse" => { set g.refuse@0 = arg(op, 0) }
         "set_spy" => {
             val e = g.eto@(arg(op, 0))
             val t = arg(op, 1)
-            set e.spying@(t) = arg(op, 2)
-            set e.spymode@(t) = arg(op, 3)
-            set e.spies@(t) = arg(op, 4)
+            set e.spying@t = arg(op, 2)
+            set e.spymode@t = arg(op, 3)
+            set e.spies@t = arg(op, 4)
         }
         "spy_build" => game_spy_build(g)
         "spy_report" => game_spy_report(g)
@@ -473,7 +473,7 @@ func do_op (op) {
             game_news_get_msg(g, ns, buf, #buf)
             out("news '%s' %d", cstr(buf), ns.statsnum)
             loop i in ns.statsnum {
-                out(" %s", ns.stats@(i))
+                out(" %s", ns.stats@i)
             }
             out("\n")
         }
@@ -492,7 +492,7 @@ func do_op (op) {
         "planet_texts" => {
             pin buf = carray(256)
             loop i in g.galaxy_stars {
-                val p = g.planet@(i)
+                val p = g.planet@i
                 if p.owner != PLAYER_NONE {
                     out("planet %d", i)
                     loop si in PLANET_SLIDER_NUM {
@@ -539,24 +539,24 @@ func do_op (op) {
             ;; nearest planet of another player
             val pi = arg(op, 0)
             var k = arg(op, 1)
-            val n = g.eto@(pi).shipdesigns_num
+            val n = g.eto@pi.shipdesigns_num
             loop i in g.galaxy_stars {
-                val o = g.eto@(pi).orbit@(i)
+                val o = g.eto@pi.orbit@i
                 var any = false
                 loop j in n {
-                    if o.ships@(j) > 0 {
+                    if o.ships@j > 0 {
                         set any = true
                     }
                 }
                 if any {
                     if k == 0 {
-                        val p = g.planet@(i)
+                        val p = g.planet@i
                         var best = -1
                         var bestd = 0x7fffffff
                         pin ships = carray(NUM_SHIPDESIGNS)
                         pin types = carray(NUM_SHIPDESIGNS)
                         loop j in g.galaxy_stars {
-                            val q = g.planet@(j)
+                            val q = g.planet@j
                             val d = ((q.x - p.x) * (q.x - p.x)) + ((q.y - p.y) * (q.y - p.y))
                             if (q.owner != pi) && (q.owner != PLAYER_NONE) && (d < bestd) {
                                 set best = j
@@ -564,8 +564,8 @@ func do_op (op) {
                             }
                         }
                         loop j in n {
-                            set types@(j) = j
-                            set ships@(j) = o.ships@(j)
+                            set types@j = j
+                            set ships@j = o.ships@j
                         }
                         if best >= 0 {
                             out("send_near %d %d %d\n", i, best, cint(game_send_fleet_from_orbit(g, pi, i, best, ships, types, n)))
@@ -629,9 +629,9 @@ if args@2 == "new" {
     loop i in PLAYER_NUM {
         val r = (races >> (4 * i)) & 0xf
         val b = (banners // m) % 10
-        set opt.pdata@(i).race = if r != 0 => (r - 1) => RACE_RANDOM
-        set opt.pdata@(i).banner = if b != 0 => (b - 1) => BANNER_RANDOM
-        set opt.pdata@(i).is_ai = ((humans // m) % 10) == 0
+        set opt.pdata@i.race = if r != 0 => (r - 1) => RACE_RANDOM
+        set opt.pdata@i.banner = if b != 0 => (b - 1) => BANNER_RANDOM
+        set opt.pdata@i.is_ai = ((humans // m) % 10) == 0
         set m = m * 10
     }
     game_new(g, gaux, opt)
@@ -650,7 +650,7 @@ if args@2 == "new" {
 }
 loop {
     while k < #args
-    do_op(args@(k))
+    do_op(args@k)
     set k = k + 1
 }
 io.write(string.join(outs, ""))

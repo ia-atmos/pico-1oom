@@ -9,7 +9,7 @@ func ui_cmd_dummy_ret (g, api, param, num_param, var_) {
 }
 
 func ui_cmd_quit (g, api, param, num_param, var_) {
-    if (num_param == 1) && (param@(0).str == "!") {
+    if (num_param == 1) && (param@0.str == "!") {
         os_exit(0)  ;; EXIT_SUCCESS
     }
     0

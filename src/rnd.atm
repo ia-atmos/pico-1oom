@@ -3,7 +3,7 @@
 
 include "ctypes.atm"
 
-```:prelude
+```:prelude.h
 #include <sys/time.h>
 ```
 
