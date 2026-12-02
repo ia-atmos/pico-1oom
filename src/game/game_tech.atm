@@ -895,3 +895,52 @@ func game_tech_final_war_share (g) {
         }
     }
 }
+
+;; `slidertbl` is int16_t[], `locktbl` uint16_t[].
+func game_adjust_slider_group (slidertbl, slideri, value0, num, locktbl) {
+    var value = value0
+    var have_unlocked = false
+    var first_unlocked_i = 0
+    var last_unlocked_i = 0
+    var left = 100
+    loop i in num {
+        if locktbl@i != 0 {
+            set left = left - slidertbl@i
+        } else {
+            set last_unlocked_i = i
+            if !have_unlocked {
+                set have_unlocked = true
+                set first_unlocked_i = i
+            }
+        }
+    }
+    set value = i16(SETMIN(value, left))
+    set slidertbl@slideri = value
+    set left = left - value
+    loop i in num {
+        if (i != slideri) && (locktbl@i == 0) {
+            if slidertbl@i <= left {
+                set left = left - slidertbl@i
+            } else {
+                set slidertbl@i = i16(left)
+                set left = 0
+            }
+        }
+    }
+    if (left > 0) && have_unlocked {
+        val j = if slideri != last_unlocked_i => last_unlocked_i => first_unlocked_i
+        set slidertbl@j = i16(slidertbl@j + left)
+    }
+}
+
+func game_planet_get_random (g, owner) {
+    pin tbl = carray(PLANETS_MAX)
+    var num = 0
+    loop i in g.galaxy_stars {
+        if g.planet@i.owner == owner {
+            set tbl@num = i
+            set num = num + 1
+        }
+    }
+    if num == 0 => PLANET_NONE => tbl@(rnd_0_nm1(num, g))
+}

@@ -5,6 +5,8 @@
 ;; variable; here it is `[tbl=..., key=...]`, the field of a table, or `nil`.
 
 include "log.atm"
+include "cfgdefs.atm"
+include "os/unix/os.atm"
 
 ;; ---------------------------------------------------------------------------
 ;; The options of options.c, as the fields of one table `opt` (opt_X of C
@@ -105,3 +107,24 @@ func OPT (str, num_param, handle, var_, str_param, str_help) {
       str_param = str_param, str_help = str_help ]
 }
 
+;; The items of the config of options.c (here, so that cfg.atm does not
+;; need options.atm, which needs cfg.atm).
+func opt_cfg_set_datapath (var_) {
+    os_set_path_data(var_)
+    true
+}
+
+pin opt_cfg_items = [
+    CFG_ITEM_STR("data_path", opt, "datapath", opt_cfg_set_datapath),
+]
+
+pin opt_cfg_items_audio = [
+    CFG_ITEM_BOOL("audio", opt, "audio_enabled"),
+    CFG_ITEM_BOOL("music", opt, "music_enabled"),
+    CFG_ITEM_BOOL("sfx", opt, "sfx_enabled"),
+    CFG_ITEM_BOOL("sfxinitpar", opt, "sfx_init_parallel"),
+    CFG_ITEM_INT("music_volume", opt, "music_volume", nil),
+    CFG_ITEM_INT("sfx_volume", opt, "sfx_volume", nil),
+    CFG_ITEM_INT("audiorate", opt, "audiorate", nil),
+    CFG_ITEM_INT("audioslice_ms", opt, "audioslice_ms", nil),
+]
