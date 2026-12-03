@@ -199,15 +199,15 @@ func item_from_parsed (b, sp) {
     set b.repair = sp.repair
     set b.misshield = sp.misshield
     set b.look = sp.look
-    set b.pulsar = ctypes.i8(sp.pulsar)
-    set b.stream = ctypes.i8(sp.stream)
+    set b.pulsar = sp.pulsar
+    set b.stream = sp.stream
     set b.pshield = sp.pshield
     set b.sbmask = sp.sbmask
     set b.extrarange = sp.extrarange
     set b.num = sp.num
-    set b.complevel = ctypes.i8(sp.complevel)
-    set b.defense = ctypes.i8(sp.defense)
-    set b.misdefense = ctypes.i8(sp.misdefense)
+    set b.complevel = sp.complevel
+    set b.defense = sp.defense
+    set b.misdefense = sp.misdefense
     set b.hp1 = sp.hp
     set b.hp2 = sp.hp
     set b.absorb = sp.absorb
@@ -231,13 +231,13 @@ func item_add (bt, sp, side) {
     var shiptbli
     match side {
         SIDE_L => {
-            set bt.s@SIDE_L.items = ctypes.u8(bt.s@SIDE_L.items + 1)
+            set bt.s@SIDE_L.items = bt.s@SIDE_L.items + 1
             set itemi = bt.s@SIDE_L.items
             set b = bt.item@itemi
             set shiptbli = itemi - 1
         }
         SIDE_R => {
-            set bt.s@SIDE_R.items = ctypes.u8(bt.s@SIDE_R.items + 1)
+            set bt.s@SIDE_R.items = bt.s@SIDE_R.items + 1
             set itemi = bt.s@SIDE_R.items + bt.s@SIDE_L.items
             set b = bt.item@itemi
             set shiptbli = bt.s@SIDE_R.items - 1
@@ -247,7 +247,7 @@ func item_add (bt, sp, side) {
             set shiptbli = 0
             set b = bt.item@itemi
             item_from_parsed(b, sp)
-            set b.absorb = ctypes.u8(b.absorb + b.pshield)
+            set b.absorb = b.absorb + b.pshield
             set b.wpn@0.numshots = -1
             set b.wpn@1.numshots = -1
             if bt.bases == 0 {
@@ -283,7 +283,7 @@ func post (g, loser, winner, from) {
         val e = g.eto@loser
         val o = e.orbit@from
         val pf = g.planet@from
-        var dest = planets.PLANET_NONE  ;; uint8_t
+        var dest = planets.PLANET_NONE
         var mindist = 10000
         pin ships = ctypes.carray(types.NUM_SHIPDESIGNS)     ;; shipcount_t[]
         pin shiptypes = ctypes.carray(types.NUM_SHIPDESIGNS) ;; uint8_t[]
@@ -317,7 +317,7 @@ func prepare_p1 (bt, side, planet_i) {
     val sd = g.srd@(bt.s@side.party).design
     set bt.s@side.apparent_force = 0
     loop i in e.shipdesigns_num {
-        set bt.s@side.apparent_force = ctypes.u32(bt.s@side.apparent_force + ((sd@i.hull + 1) * e.orbit@planet_i.ships@i))
+        set bt.s@side.apparent_force = bt.s@side.apparent_force + ((sd@i.hull + 1) * e.orbit@planet_i.ships@i)
     }
     set bt.s@side.race = e.race
 }
@@ -336,11 +336,11 @@ func prepare_add_ships (bt, side, planet_i) {
             set bt.s@side.tbl_shiptype@num_types = i
             parsed.from_design(sp, sd@i, s)
             if bt.s@side.race == types.RACE_MRRSHAN {
-                set sp.complevel = ctypes.u8(sp.complevel + 4)
+                set sp.complevel = sp.complevel + 4
             }
             if bt.s@side.race == types.RACE_ALKARI {
-                set sp.defense = ctypes.u8(sp.defense + 3)
-                set sp.misdefense = ctypes.u8(sp.misdefense + 3)
+                set sp.defense = sp.defense + 3
+                set sp.misdefense = sp.misdefense + 3
             }
             if flag_shield_disable {
                 set sp.pshield = 0
@@ -372,7 +372,7 @@ func prepare (bt, party_r, party_l, planet_i) {
     set bt.s@SIDE_L.party = party_l
     set bt.planet_i = planet_i
     set bt.pop = p.pop
-    set bt.fact = ctypes.u16(p.factories)
+    set bt.fact = p.factories
     prepare_p1(bt, SIDE_L, planet_i)
     if party_r < types.PLAYER_NUM {
         prepare_p1(bt, SIDE_R, planet_i)
@@ -417,7 +417,7 @@ func finish (bt) {
     val g = bt.g
     val p = g.planet@(bt.planet_i)
     if bt.planet_side != SIDE_NONE {
-        set p.max_pop3 = ctypes.i16(p.max_pop3 - bt.biodamage)
+        set p.max_pop3 = p.max_pop3 - bt.biodamage
         set p.max_pop3 = cmp.SETMAX(p.max_pop3, 10)
         set p.missile_bases = bt.bases
         if (p.pop == 0) && (bt.s@SIDE_R.party < types.PLAYER_NUM) {
@@ -433,7 +433,7 @@ func finish (bt) {
                 val st = bt.s@side.tbl_shiptype@i
                 val n = bt.s@side.tbl_ships@i
                 set orbit_ships@st = n
-                set bt.s@side.apparent_force = ctypes.u32(bt.s@side.apparent_force - ((sd@st.hull + 1) * n))
+                set bt.s@side.apparent_force = bt.s@side.apparent_force - ((sd@st.hull + 1) * n)
             }
         }
     }
@@ -454,12 +454,12 @@ func count_hulls (bt, force) {
             loop i in types.NUM_SHIPDESIGNS {
                 val n = ships@i
                 if n != 0 {
-                    set force@s@(sd@i.hull) = ctypes.u32(force@s@(sd@i.hull) + n)
+                    set force@s@(sd@i.hull) = force@s@(sd@i.hull) + n
                 }
             }
         } else {
             val b = bt.item@(bt.s@SIDE_L.items + 1)
-            set force@s@(b.hull) = ctypes.u32(force@s@(b.hull) + b.num)
+            set force@s@(b.hull) = force@s@(b.hull) + b.num
         }
     }
 }
@@ -501,7 +501,7 @@ func battle_area_get (bt, y, x) {
 
 func with_human_init_sub1 (bt) {
     ;; from ui_battle_do_sub1
-    set bt.items_num = ctypes.u8(bt.s@SIDE_L.items + bt.s@SIDE_R.items)
+    set bt.items_num = bt.s@SIDE_L.items + bt.s@SIDE_R.items
     loop i in (0, bt.items_num) {
         val b = bt.item@i
         var flag_no_missiles = true
@@ -513,7 +513,7 @@ func with_human_init_sub1 (bt) {
         }
         set b.missile = if flag_no_missiles => -1 => 1
     }
-    set bt.antidote = ctypes.u8(bt.item@0.pulsar)    ;; HACK
+    set bt.antidote = bt.item@0.pulsar    ;; HACK
     set bt.item@0.pulsar = 0
     if bt.item@0.subspace > 0 {
         var flag_att_have_teleporter = false
@@ -612,22 +612,22 @@ func place_items (bt) {
 }
 
 func damage_planet (bt, damage0) {
-    var damage = damage0    ;; uint32_t
+    var damage = damage0
     if bt.item@0.num > 0 {
         set damage = damage // 2
     }
-    set bt.popdamage = ctypes.u32(bt.popdamage + damage)
+    set bt.popdamage = bt.popdamage + damage
     var v = bt.popdamage // numbers.pop_hp
     set bt.popdamage = bt.popdamage % numbers.pop_hp
     set v = bt.pop - v
     set v = cmp.SETMAX(v, 0)
-    set bt.pop = ctypes.i16(v)
-    set bt.factdamage = ctypes.u32(bt.factdamage + damage)
+    set bt.pop = v
+    set bt.factdamage = bt.factdamage + damage
     set v = bt.factdamage // numbers.fact_hp
     set bt.factdamage = bt.factdamage % numbers.fact_hp
     set v = bt.fact - v
     set v = cmp.SETMAX(v, 0)
-    set bt.fact = ctypes.u16(v)
+    set bt.fact = v
 }
 
 func missile_remove_unused (bt) {
@@ -679,9 +679,9 @@ func item_destroy (bt, item_i) {
                 set m.target = m.target - 1
             }
         }
-        set bt.s@side.items = ctypes.u8(bt.s@side.items - 1)
+        set bt.s@side.items = bt.s@side.items - 1
         util.table_remove_item_keep_order_zero(item_i, bt.item, bt.items_num + 1, battle_item_s)
-        set bt.items_num = ctypes.u8(bt.items_num - 1)
+        set bt.items_num = bt.items_num - 1
     } else {
         set b.wpn@0.t = shiptech.WEAPON_NONE
         loop i in bt.num_missile {
@@ -710,21 +710,21 @@ func missile_spawn (bt, attacker_i, target_i, nummissiles, wpnt, damagemul2) {
         missile_remove_unused(bt)
     }
     val m = bt.missile@(bt.num_missile)
-    set m.target = ctypes.i8(target_i)
-    set m.damagemul2 = ctypes.u16(damagemul2)
-    set m.source = ctypes.i8(attacker_i)
+    set m.target = target_i
+    set m.damagemul2 = damagemul2
+    set m.source = attacker_i
     do {
         val b = bt.item@attacker_i
         val fr = bt.g.gaux.firing@(b.look)
-        set m.x = ctypes.i16((b.sx * 32) + fr.target_x + ((32 - (fr.target_x * 2)) * b.side))
-        set m.y = ctypes.i16((b.sy * 24) + fr.target_y)
+        set m.x = (b.sx * 32) + fr.target_x + ((32 - (fr.target_x * 2)) * b.side)
+        set m.y = (b.sy * 24) + fr.target_y
     }
     set m.fuel = w.v24
     if attacker_i == 0 {    ;; planet
-        set m.fuel = ctypes.u8(m.fuel + 12)
+        set m.fuel = m.fuel + 12
     }
     set m.wpnt = wpnt
-    set m.nummissiles = ctypes.u16(nummissiles * w.nummiss)
+    set m.nummissiles = nummissiles * w.nummiss
     set m.speed = w.dtbl@0
     set bt.num_missile = bt.num_missile + 1
 }
@@ -765,7 +765,7 @@ func missile_hit (bt, missile_i, target_x, target_y) {
         var totaldamage = 0
         var num_destroyed = 0
         var flag_hit_misshield = false
-        val totalhp = ctypes.u32((b.hp1 * b.num) - hploss)     ;; uint32_t
+        val totalhp = (b.hp1 * b.num) - hploss
         var misschance = 50 - ((bs.complevel - b.misdefense) * 10)
         if b.cloak == 1 {
             set misschance = misschance + 50
@@ -800,16 +800,16 @@ func missile_hit (bt, missile_i, target_x, target_y) {
             set hploss = hploss % b.hp1
         }
         set hploss = (totaldamage + b.hploss) % b.hp1   ;; FIXME should be hploss + b->hploss % hp1 ?
-        set b.hploss = ctypes.u16(hploss)
+        set b.hploss = hploss
         if flag_hit_misshield && (!bt.autoresolve) {
             ui.battle_draw_misshield(bt, target_i, target_x, target_y, missile_i)
         }
         set m.target = MISSILE_TARGET_NONE
         if target_i == 0 {
-            damage_planet(bt, ctypes.u32(totaldamage))
+            damage_planet(bt, totaldamage)
         }
         if totalhp < totaldamage {  ;; SETMIN(totaldamage, totalhp)
-            set totaldamage = ctypes.i32(totalhp)
+            set totaldamage = totalhp
         }
         if b.hploss >= b.hp1 {  ;; FIXME never true to the % above?
             set num_destroyed = num_destroyed + 1
@@ -818,7 +818,7 @@ func missile_hit (bt, missile_i, target_x, target_y) {
         do {
             var num = b.num - num_destroyed
             set num = cmp.SETMAX(num, 0)
-            set b.num = ctypes.u16(num)
+            set b.num = num
             if (totaldamage > 0) && (!bt.autoresolve) {
                 ui.battle_draw_damage(bt, target_i, target_x, target_y, totaldamage)
             }
@@ -899,7 +899,7 @@ func missile_move (bt, missile_i, target_x, target_y, step0) {
         if collisions > 0 {
             var n = m.nummissiles - collisions
             set n = cmp.SETMAX(n, 0)
-            set m.nummissiles = ctypes.u16(n)
+            set m.nummissiles = n
             if n == 0 {
                 set m.target = -1
             }
@@ -925,17 +925,17 @@ func missile_move (bt, missile_i, target_x, target_y, step0) {
     if ((target_x_hit - 10) <= mx) && ((target_x_hit + 10) >= mx) && ((target_y_hit - 10) <= my) && ((target_y_hit + 10) >= my) {
         missile_hit(bt, missile_i, target_x, target_y)
     } else {
-        set m.x = ctypes.i16(mx)
-        set m.y = ctypes.i16(my)
+        set m.x = mx
+        set m.y = my
         var v = m.speed - step
         set v = cmp.SETMAX(v, 0)
-        set m.speed = ctypes.u8(v)
+        set m.speed = v
     }
 }
 
 func item_finish (bt, flag_quick) {
     var flag_done = false
-    val itemi = bt.cur_item     ;; uint8_t
+    val itemi = bt.cur_item
     val b = bt.item@itemi
     val delay = if flag_quick => 5 => 10
     if b.side == SIDE_NONE {
@@ -965,8 +965,8 @@ func with_human_init (bt) {
     val g = bt.g
     val p = g.planet@(bt.planet_i)
     match p.rocks {
-        planets.PLANET_ROCKS_SOME => { set bt.num_rocks = ctypes.u8(rnd.rnd_1_n(4, bt.g)) }
-        planets.PLANET_ROCKS_MANY => { set bt.num_rocks = ctypes.u8(rnd.rnd_0_nm1(3, bt.g) + 5) }
+        planets.PLANET_ROCKS_SOME => { set bt.num_rocks = rnd.rnd_1_n(4, bt.g) }
+        planets.PLANET_ROCKS_MANY => { set bt.num_rocks = (rnd.rnd_0_nm1(3, bt.g) + 5) }
         else => nil     ;; PLANET_ROCKS_NONE: already zeroed
     }
     loop i in types.NUM_SHIPDESIGNS {
@@ -1033,7 +1033,7 @@ func item_done (bt) {
     set b.selected = 0
     loop {
         set bt.priority@(bt.prio_i) = -1
-        set bt.prio_i = ctypes.u8((bt.prio_i + 1) % (bt.items_num2 + 1))
+        set bt.prio_i = (bt.prio_i + 1) % (bt.items_num2 + 1)
         while bt.priority@(bt.prio_i) == 50
     }
 }
@@ -1043,7 +1043,7 @@ func missile_turn_done (bt) {
         val m = bt.missile@i
         if m.speed <= 0 {
             set m.speed = shiptech.tbl_shiptech_weap@(m.wpnt).dtbl@0
-            set m.fuel = ctypes.u8(m.fuel - 1)
+            set m.fuel = m.fuel - 1
             if m.fuel == 0 {
                 set m.target = MISSILE_TARGET_NONE
             }
@@ -1118,12 +1118,12 @@ func reset_specials (bt) {
     if b.repair > 0 {
         val repair = (b.hp2 * b.repair) // 100
         if b.hp1 < b.hp2 {
-            set b.hp1 = ctypes.u16(b.hp1 + repair)
+            set b.hp1 = b.hp1 + repair
             set b.hp1 = cmp.SETMIN(b.hp1, b.hp2)
         } else {
             var v = b.hploss - repair
             set v = cmp.SETMAX(v, 0)
-            set b.hploss = ctypes.u16(v)
+            set b.hploss = v
         }
     }
     if b.cloak > 1 {
@@ -1183,7 +1183,7 @@ func get_weap_maxrange (bt) {
 func set_route_from_tbl (route, tblx, tbly, len) {
     loop i in BATTLE_ROUTE_LEN {
         if i < len {
-            set route@i = ctypes.u8(BATTLE_XY_SET(tblx@i, tbly@i))
+            set route@i = BATTLE_XY_SET(tblx@i, tbly@i)
         } else {
             set route@i = BATTLE_XY_INVALID
         }
@@ -1198,7 +1198,7 @@ func extend_route_from_tbl (route, tblx, tbly, len) {
     }
     loop i in (pos, pos + len - 1) {
         val j = i - pos
-        set route@i = ctypes.u8(BATTLE_XY_SET(tblx@j, tbly@j))
+        set route@i = BATTLE_XY_SET(tblx@j, tbly@j)
     }
 }
 
@@ -1273,8 +1273,8 @@ func item_move_find_route (bt, route, itemi, sx, sy) {
 func pulsar_get_dmg (bt, target_i, v0) {
     val b = bt.item@target_i
     var v = v0
-    var dmg = 0     ;; uint32_t
-    val totalhp = ctypes.u32(b.num * b.hp1)
+    var dmg = 0
+    val totalhp = b.num * b.hp1
     if target_i == 0 {  ;; planet
         set v = v // 2
     }
@@ -1284,8 +1284,8 @@ func pulsar_get_dmg (bt, target_i, v0) {
             set b.num = 0   ;; MOO1 uses -1
             set dmg = totalhp
         } else {
-            set b.hp1 = ctypes.u16(b.hp1 - v)
-            set dmg = ctypes.u32(b.num * v)
+            set b.hp1 = b.hp1 - v
+            set dmg = b.num * v
         }
         ;; 4c967
         if b.hploss > b.hp1 {   ;; FIXME should be >= ?
@@ -1359,7 +1359,7 @@ func special (bt, attacker_i, target_i, dist0) {
                     set m.target = MISSILE_TARGET_NONE
                 }
             }
-            set bd.stasisby = ctypes.u8(attacker_i)
+            set bd.stasisby = attacker_i
             return true, belowtarget_out
         } else {
             ;; 55ae9
@@ -1368,16 +1368,16 @@ func special (bt, attacker_i, target_i, dist0) {
     }
     ;; 55afe
     if ((b.stream == 1) || (b.stream == 2)) && (dist <= 2) {
-        var damage = 0  ;; uint32_t
-        var v   ;; uint32_t
+        var damage = 0
+        var v
         if (bd.side == SIDE_L) || (bt.s@SIDE_R.race != types.RACE_NUM) {
             match b.stream {
                 1 => {
                     set v = (b.num // 2) + 20
                     set v = cmp.SETMIN(v, 50)
                     set v = ((bd.hp1 * v) + 99) // 100
-                    set bd.hp1 = ctypes.u16(cmp.SUBSAT0(bd.hp1, v))
-                    set damage = ctypes.u32(bd.num * v)
+                    set bd.hp1 = cmp.SUBSAT0(bd.hp1, v)
+                    set damage = bd.num * v
                     if !bt.autoresolve {
                         ui.sound_play_sfx(0x16)
                         ui.battle_draw_stream1(bt, attacker_i, target_i)
@@ -1391,8 +1391,8 @@ func special (bt, attacker_i, target_i, dist0) {
                     set v = (b.num // 2) + 40
                     set v = cmp.SETMIN(v, 75)
                     set v = ((bd.hp1 * v) + 99) // 100
-                    set bd.hp1 = ctypes.u16(cmp.SUBSAT0(bd.hp1, v))
-                    set damage = ctypes.u32(bd.num * v)
+                    set bd.hp1 = cmp.SUBSAT0(bd.hp1, v)
+                    set damage = bd.num * v
                     if !bt.autoresolve {
                         ui.sound_play_sfx(0x18)
                         ui.battle_draw_stream2(bt, attacker_i, target_i)
@@ -1487,14 +1487,14 @@ func special (bt, attacker_i, target_i, dist0) {
                 }
                 set b.warpdis = 2
                 val v = rnd.rnd_0_nm1(2, bt.g)
-                set bi.unman = ctypes.u8(bi.unman + v)
+                set bi.unman = bi.unman + v
                 if (v > 0) && (bi.man > bi.unman) {
-                    set bi.defense = ctypes.i8(cmp.SUBSAT0(bi.defense, 2))
-                    set bi.misdefense = ctypes.i8(cmp.SUBSAT0(bi.misdefense, 2))
+                    set bi.defense = cmp.SUBSAT0(bi.defense, 2)
+                    set bi.misdefense = cmp.SUBSAT0(bi.misdefense, 2)
                 }
                 ;; 56318
                 set bi.unman = cmp.SETMIN(bi.unman, bi.man)
-                set bi.actman = ctypes.i8(cmp.SUBSAT0(bi.actman, bi.unman))    ;; FIXME unman sub'd earlier?
+                set bi.actman = cmp.SUBSAT0(bi.actman, bi.unman)    ;; FIXME unman sub'd earlier?
             } else {
                 ;; 563af
                 set b.warpdis = 2
@@ -1515,7 +1515,7 @@ func special (bt, attacker_i, target_i, dist0) {
             set v = v - (bd.absorb * 2)
             if v > 0 {
                 if bd.num > 1 {
-                    set bd.num = ctypes.u16(((100 - v) * bd.num) // 100)
+                    set bd.num = ((100 - v) * bd.num) // 100
                 } else {
                     if rnd.rnd_1_n(100, bt.g) > v {
                         set bd.num = 0
@@ -1540,11 +1540,11 @@ func special (bt, attacker_i, target_i, dist0) {
         if (bd.side == SIDE_L) || (bt.s@SIDE_R.race != types.RACE_NUM) {
             val r1 = rnd.rnd_1_n(3, bt.g)
             var v = bd.complevel - r1 - rnd.rnd_1_n(3, bt.g)
-            set bd.complevel = ctypes.i8(v)
+            set bd.complevel = v
             val r2 = rnd.rnd_1_n(3, bt.g)
             set v = bd.misdefense - r2 - rnd.rnd_1_n(3, bt.g)
             set v = cmp.SETMAX(v, bd.defense)
-            set bd.misdefense = ctypes.i8(v)
+            set bd.misdefense = v
             if !bt.autoresolve {
                 ui.sound_play_sfx(0x0e)
                 ui.battle_draw_technull(bt, attacker_i, target_i)
@@ -1567,7 +1567,7 @@ func repulse_do (bt, target_i, sx, sy, attacker_i) {
     set b.repulsor = 2
     set bd.sx = sx
     set bd.sy = sy
-    set bt.num_repulsed = ctypes.u8(bt.num_repulsed + 1)
+    set bt.num_repulsed = bt.num_repulsed + 1
 }
 
 func repulse (bt, attacker_i, target_i) {
@@ -1600,7 +1600,7 @@ func repulse (bt, attacker_i, target_i) {
 
 func move_retaliate (bt, itemi) {
     val b = bt.item@itemi
-    var num_repulsed = 0    ;; uint8_t
+    var num_repulsed = 0
     var destroyed = false
     loop i in (1, bt.items_num) {
         val b2 = bt.item@i
@@ -1640,7 +1640,7 @@ func with_human_do_turn_ai (bt) {
     if !bt.autoresolve {
         ui.battle_ai_pre(bt)
     }
-    set b.maxrange = ctypes.i8(get_weap_maxrange(bt))
+    set b.maxrange = get_weap_maxrange(bt)
     if b.retreat >= 2 {
         set bt.s@(b.side).tbl_ships@(b.shiptbli) = b.num
         if !bt.autoresolve {
@@ -1688,17 +1688,17 @@ func with_human_do_sub3 (bt) {
     var flag_round_done
     loop i in (0, bt.items_num) {
         val b = bt.item@i
-        set b.actman = ctypes.i8(b.man - b.unman)
+        set b.actman = b.man - b.unman
         set b.can_retaliate = false
         loop j in shipdesign.WEAPON_SLOT_NUM {
             val n = shiptech.tbl_shiptech_weap@(b.wpn@j.t).numfire
             var m = b.wpn@j.numfire
             set m = m + n
             set m = cmp.SETMIN(m, n)
-            set b.wpn@j.numfire = ctypes.i8(m)
+            set b.wpn@j.numfire = m
         }
     }
-    set bt.num_turn = ctypes.u16(bt.num_turn + 1)
+    set bt.num_turn = bt.num_turn + 1
     build_priority(bt)
     set bt.items_num2 = bt.items_num
     set flag_round_done = false
@@ -1764,7 +1764,7 @@ func with_human_do_sub3 (bt) {
                     }
                 } else {
                     ;; 4ece2
-                    set act = ctypes.u8(ui.battle_turn(bt))
+                    set act = ui.battle_turn(bt)
                     if (b.stasisby > 0) || ((itemi == 0) && (b.num <= 0)) {
                         set act = ui.BATTLE_ACT_DONE
                     }
@@ -1787,7 +1787,7 @@ func with_human_do_sub3 (bt) {
                         }
                         set vc = (vc + 1) % (bt.items_num2 + 1)
                         loop {
-                            set bt.prio_i = ctypes.u8((bt.prio_i + 1) % (bt.items_num2 + 1))
+                            set bt.prio_i = (bt.prio_i + 1) % (bt.items_num2 + 1)
                             while bt.priority@(bt.prio_i) == 50
                             set bt.priority@(bt.prio_i) = -1
                         }
@@ -1928,7 +1928,7 @@ func with_human_do (bt) {
             BATTLE_TURN_RETREAT => {
                 loop i in (bt.s@SIDE_L.items + 1, bt.items_num) {
                     val b = bt.item@i
-                    set b.retreat = ctypes.u8(b.retreat + 1)
+                    set b.retreat = b.retreat + 1
                 }
             }
             BATTLE_TURN_WIN_L => { set winner = SIDE_L }
@@ -1976,8 +1976,8 @@ func attack (bt, attacker_i, target_i0, retaliate) {
     var bd = bt.item@target_i
     var num_weap
     var numkill = 0
-    var planetdamage = 0    ;; uint32_t
-    var totalhp     ;; uint32_t
+    var planetdamage = 0
+    var totalhp
     var destroyed = false
     if attacker_i == 0 {
         if (bt.s@(b.side).flag_auto == 0) && (b.wpn@1.t != shiptech.WEAPON_NONE) && (bt.s@(b.side).flag_base_missile == (shiptech.tbl_shiptech_weap@(b.wpn@0.t).nummiss > 1)) {
@@ -1992,9 +1992,9 @@ func attack (bt, attacker_i, target_i0, retaliate) {
     ;; 571a9
     var hploss = bd.hploss
     if target_i != 0 {
-        set totalhp = ctypes.u32((bd.hp1 * bd.num) - hploss)
+        set totalhp = (bd.hp1 * bd.num) - hploss
     } else {
-        set totalhp = 2000000000    ;; FIXME uint32_t max
+        set totalhp = 2000000000
     }
     val dist = util_math.dist_maxabs(b.sx, b.sy, bd.sx, bd.sy)
     if !retaliate {
@@ -2036,7 +2036,7 @@ func attack (bt, attacker_i, target_i0, retaliate) {
     }
     ;; 573bf
     loop i in num_weap {
-        var damage2 = 0     ;; uint32_t
+        var damage2 = 0
         if (b.wpn@i.n > 0) && (b.wpn@i.numfire > 0) && (b.wpn@i.numshots != 0) {
             val w = shiptech.tbl_shiptech_weap@(b.wpn@i.t)
             val damagerange = w.damagemax - w.damagemin
@@ -2069,23 +2069,23 @@ func attack (bt, attacker_i, target_i0, retaliate) {
                                 set dmgsum = dmgsum + dmg
                             }
                             if bt.pop > dmgsum {
-                                set bt.pop = ctypes.i16(bt.pop - dmgsum)
+                                set bt.pop = bt.pop - dmgsum
                             } else {
                                 set bt.pop = 0  ;; FIXME not limited here in MOO1
                             }
-                            set bt.biodamage = ctypes.u16(bt.biodamage + dmgsum)
+                            set bt.biodamage = bt.biodamage + dmgsum
                         }
                         if !bt.autoresolve {
                             ui.battle_draw_bomb_attack(bt, attacker_i, target_i, if w.is_bio => ui.BATTLE_BOMB_BIO => ui.BATTLE_BOMB_BOMB)
                         }
                     }
                     ;; 5761d
-                    var damagediv = 1   ;; uint8_t
+                    var damagediv = 1
                     if (target_i == 0) && (!w.is_bomb) && ((w.misstype > 0) || (w.damagemin != w.damagemax)) {
                         set damagediv = 2
                     }
-                    var damagemul2 = 1  ;; uint32_t
-                    var damagemul1 = ctypes.u32(b.num * b.wpn@i.n)   ;; uint32_t
+                    var damagemul2 = 1
+                    var damagemul1 = b.num * b.wpn@i.n
                     loop {
                         while damagemul1 > 1000
                         set damagemul1 = damagemul1 // 2
@@ -2099,9 +2099,9 @@ func attack (bt, attacker_i, target_i0, retaliate) {
                         }
                         ;; 576f1
                         if w.misstype >= 1 {
-                            set b.wpn@i.numfire = ctypes.i8(b.wpn@i.numfire - 1)
+                            set b.wpn@i.numfire = b.wpn@i.numfire - 1
                         }
-                        set b.wpn@i.numfire = ctypes.i8(b.wpn@i.numfire - 1)
+                        set b.wpn@i.numfire = b.wpn@i.numfire - 1
                         if b.wpn@i.numshots > 0 {     ;; BUG always dec'd on MOO1
                             set b.wpn@i.numshots = b.wpn@i.numshots - 1
                         }
@@ -2123,7 +2123,7 @@ func attack (bt, attacker_i, target_i0, retaliate) {
                                 set dmg = dmg // damagediv
                                 set dmg = dmg - (bd.absorb // absorbdiv)
                                 set dmg = dmg * w.damagemul
-                                set dmg = ctypes.i32(dmg * damagemul2)     ;; int * uint32_t
+                                set dmg = dmg * damagemul2
                                 if ((bd.sbmask & (1 << shiptech.SHIP_SPECIAL_BOOL_DISP)) != 0) && (rnd.rnd_1_n(100, bt.g) < 35) {
                                     set dmg = 0
                                 }
@@ -2131,11 +2131,11 @@ func attack (bt, attacker_i, target_i0, retaliate) {
                             ;; 57893
                             if dmg > 0 {
                                 if (bd.hp1 < dmg) && (w.nummiss == 0) {     ;; streaming
-                                    set planetdamage = ctypes.u32(planetdamage + bd.hp1)
-                                    set damage2 = ctypes.u32(damage2 + bd.hp1)
+                                    set planetdamage = planetdamage + bd.hp1
+                                    set damage2 = damage2 + bd.hp1
                                 } else {
-                                    set planetdamage = ctypes.u32(planetdamage + dmg)
-                                    set damage2 = ctypes.u32(damage2 + dmg)
+                                    set planetdamage = planetdamage + dmg
+                                    set damage2 = damage2 + dmg
                                 }
                                 set hploss = hploss + dmg
                             }
@@ -2155,7 +2155,7 @@ func attack (bt, attacker_i, target_i0, retaliate) {
                             set hploss = hploss % bd.hp1
                         }
                         ;; 579aa
-                        set bd.num = ctypes.u16(bd.num - numkill)
+                        set bd.num = bd.num - numkill
                         set numkill = 0
                         set damage2 = cmp.SETMIN(damage2, totalhp)
                         ;; 579e0
@@ -2171,15 +2171,15 @@ func attack (bt, attacker_i, target_i0, retaliate) {
                             ui.sound_play_sfx(w.sound)
                         }
                         if w.misstype >= 1 {
-                            set b.wpn@i.numfire = ctypes.i8(b.wpn@i.numfire - 1)
+                            set b.wpn@i.numfire = b.wpn@i.numfire - 1
                         }
                         if attacker_i == 0 {    ;; planet
-                            set b.wpn@1.numfire = ctypes.i8(b.wpn@1.numfire - 1)
+                            set b.wpn@1.numfire = b.wpn@1.numfire - 1
                         }
-                        set b.wpn@i.numfire = ctypes.i8(b.wpn@i.numfire - 1)
-                        set b.wpn@i.numshots = ctypes.i8(b.wpn@i.numshots - 1)
-                        var damagemul2 = 1  ;; uint32_t
-                        var damagemul1 = ctypes.u32(b.num * b.wpn@i.n)   ;; uint32_t
+                        set b.wpn@i.numfire = b.wpn@i.numfire - 1
+                        set b.wpn@i.numshots = b.wpn@i.numshots - 1
+                        var damagemul2 = 1
+                        var damagemul1 = b.num * b.wpn@i.n
                         loop {
                             while damagemul1 > 1000
                             set damagemul1 = damagemul1 // 2
@@ -2208,7 +2208,7 @@ func attack (bt, attacker_i, target_i0, retaliate) {
     }
     ;; 57bef
     if !destroyed {
-        set bd.hploss = ctypes.u16(hploss)
+        set bd.hploss = hploss
     }
     if target_i == 0 {
         damage_planet(bt, planetdamage)
@@ -2216,7 +2216,7 @@ func attack (bt, attacker_i, target_i0, retaliate) {
     do {
         val bc = bt.item@(bt.cur_item)  ;; FIXME ???
         if bt.s@(bc.side).flag_auto == 0 {
-            set bc.maxrange = ctypes.i8(get_weap_maxrange(bt))
+            set bc.maxrange = get_weap_maxrange(bt)
         }
     }
     if (!destroyed) && (dist == 1) && (target_i != 0) && (b.repulsor == 1) {
@@ -2252,7 +2252,7 @@ func item_move (bt, itemi, sx0, sy0) {
                 break
             }
             ;; 50a89
-            set b.actman = ctypes.i8(b.actman - 1)
+            set b.actman = b.actman - 1
             var dz = sx - b.sx
             val vx = if dz != 0 => ((dz * (32 // stepdiv)) // math.abs(dz)) => 0
             set dz = sy - b.sy
@@ -2338,7 +2338,7 @@ func area_setup (bt) {
     val b = bt.item@(bt.cur_item)
     val num_weap = if bt.cur_item == 0 => 1 => 4
     if bt.s@(b.side).flag_auto == 0 {
-        set b.maxrange = ctypes.i8(get_weap_maxrange(bt))
+        set b.maxrange = get_weap_maxrange(bt)
     }
     set bt.turn_done = true
     loop sy in BATTLE_AREA_H {
@@ -2363,7 +2363,7 @@ func area_setup (bt) {
     loop i in (0, bt.items_num) {
         val b2 = bt.item@i
         if b2.side != SIDE_NONE {
-            var v   ;; int8_t
+            var v
             if b.side == b2.side {
                 set v = 10 + i
             } else {
@@ -2398,7 +2398,7 @@ func area_setup (bt) {
                     }
                 }
             }
-            set bt.area@(b2.sy)@(b2.sx) = ctypes.i8(v)
+            set bt.area@(b2.sy)@(b2.sx) = v
         }
     }
     do {
@@ -2492,7 +2492,7 @@ func with_human (bt) {
     }
     val winner = with_human_do(bt)
     set p.pop = bt.pop
-    set p.factories = ctypes.i16(bt.fact)
+    set p.factories = bt.fact
     set bt.bases = bt.item@0.num     ;; planet
     finish(bt)
     ui.battle_shutdown(bt, (bt.planet_side != SIDE_NONE) && (p.owner == types.PLAYER_NONE), winner)

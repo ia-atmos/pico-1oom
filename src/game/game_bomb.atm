@@ -23,8 +23,8 @@ func turn_bomb_damage (g, pli, attacker) {
     val ea = g.eto@attacker
     val ed = g.eto@(p.owner)
     pin tbl = ctypes.carray(shiptech.WEAPON_NUM)    ;; uint32_t[]
-    val pshield = p.shield      ;; uint8_t
-    val antidote = ed.antidote  ;; uint8_t
+    val pshield = p.shield
+    val antidote = ed.antidote
     var totaldmg = 0
     var totalbio = 0
     var maxcomp = 0
@@ -36,14 +36,14 @@ func turn_bomb_damage (g, pli, attacker) {
         }
         loop j in wslots {  ;; WASBUG? last weapon not used
             val wpnt = sd.wpnt@j
-            var v = ctypes.u32(ea.orbit@pli.ships@i * sd.wpnn@j)    ;; uint32_t
+            var v = ea.orbit@pli.ships@i * sd.wpnn@j
             if v != 0 {
                 var ns = shiptech.tbl_shiptech_weap@wpnt.numshots
                 if ns == -1 {
                     set ns = 30
                 }
-                set v = ctypes.u32(v * ns)
-                set tbl@wpnt = ctypes.u32(tbl@wpnt + v)
+                set v = v * ns
+                set tbl@wpnt = tbl@wpnt + v
             }
         }
     }
@@ -51,10 +51,10 @@ func turn_bomb_damage (g, pli, attacker) {
     set complevel = cmp.SETRANGE(complevel, 1, 20)
     val wnum = if numbers.orbital_weap_any => shiptech.WEAPON_NUM => shiptech.WEAPON_CRYSTAL_RAY
     loop i in wnum {    ;; WASBUG? excludes death ray and amoeba stream too
-        var vcur = tbl@i  ;; uint32_t
+        var vcur = tbl@i
         if vcur != 0 {
             val w = shiptech.tbl_shiptech_weap@i
-            var v   ;; uint32_t
+            var v
             var dmgmin = w.damagemin
             var dmgmax = w.damagemax
             set vcur = cmp.SETMIN(vcur, numbers.max_bomb_dmg)
@@ -70,7 +70,7 @@ func turn_bomb_damage (g, pli, attacker) {
                         if rnd.rnd_1_n(20, g) <= complevel {
                             var dmg = rnd.rnd_0_nm1(dmgmin + 1, g) - antidote
                             set dmg = cmp.SETMAX(dmg, 0)
-                            set totalbio = ctypes.i32(totalbio + ctypes.u32(v * dmg))
+                            set totalbio = totalbio + (v * dmg)
                             set totalbio = cmp.SETMIN(totalbio, numbers.max_bio_dmg)
                         }
                     }
@@ -83,7 +83,7 @@ func turn_bomb_damage (g, pli, attacker) {
                         loop in vcur {
                             if rnd.rnd_1_n(20, g) <= complevel {
                                 val dmg = dmgmax - pshield
-                                set totaldmg = ctypes.i32(totaldmg + ctypes.u32(v * dmg))
+                                set totaldmg = totaldmg + (v * dmg)
                             }
                         }
                     }
@@ -97,7 +97,7 @@ func turn_bomb_damage (g, pli, attacker) {
                 if dmgmax > pshield {
                     val dmgrange = dmgmax - dmgmin + 1
                     set dmgmin = dmgmin - 1 - pshield
-                    set vcur = ctypes.u32(ctypes.u32(complevel * vcur) * v) // 20
+                    set vcur = ((complevel * vcur) * v) // 20
                     loop in vcur {
                         val dmg = rnd.rnd_1_n(dmgrange, g) + dmgmin
                         if dmg > 0 {
@@ -182,12 +182,12 @@ func turn_bomb (g) {
                     if biodmg != 0 {
                         var v = p.max_pop3 - biodmg
                         set v = cmp.SETMAX(v, 10)
-                        set p.max_pop3 = ctypes.i16(v)
+                        set p.max_pop3 = v
                     }
                 }
                 if flag_do_bomb && ((popdmg > 0) || (factdmg > 0)) {
-                    set p.pop = ctypes.i16(p.pop - popdmg)
-                    set p.factories = ctypes.i16(p.factories - factdmg)
+                    set p.pop = p.pop - popdmg
+                    set p.factories = p.factories - factdmg
                     set p.rebels = cmp.SUBSAT0(p.rebels, (popdmg // 2) + 1)
                     if p.pop == 0 {
                         planet_c.destroy(g, pli, i)

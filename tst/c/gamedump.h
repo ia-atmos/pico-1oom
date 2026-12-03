@@ -13,9 +13,9 @@ static void gamedump(FILE *f, const struct game_s *g)
     for (int i1 = 0; i1 < 1; ++i1) {
         fprintf(f, "g.is_ai[%i] = %lld\n", i1, (long long)(long long)(*g).is_ai[i1]);
     }
-    fprintf(f, "g.active_player = %lld\n", (long long)(long long)(*g).active_player);
-    fprintf(f, "g.difficulty = %lld\n", (long long)(long long)(*g).difficulty);
-    fprintf(f, "g.galaxy_size = %lld\n", (long long)(long long)(*g).galaxy_size);
+    fprintf(f, "g.active_player = %lld\n", (long long)(int)(*g).active_player);
+    fprintf(f, "g.difficulty = %lld\n", (long long)(int)(*g).difficulty);
+    fprintf(f, "g.galaxy_size = %lld\n", (long long)(int)(*g).galaxy_size);
     fprintf(f, "g.galaxy_w = %lld\n", (long long)(long long)(*g).galaxy_w);
     fprintf(f, "g.galaxy_h = %lld\n", (long long)(long long)(*g).galaxy_h);
     fprintf(f, "g.galaxy_stars = %lld\n", (long long)(long long)(*g).galaxy_stars);
@@ -23,9 +23,9 @@ static void gamedump(FILE *f, const struct game_s *g)
     fprintf(f, "g.galaxy_maxy = %lld\n", (long long)(long long)(*g).galaxy_maxy);
     fprintf(f, "g.seed = %lld\n", (long long)(long long)(*g).seed);
     fprintf(f, "g.galaxy_seed = %lld\n", (long long)(long long)(*g).galaxy_seed);
-    fprintf(f, "g.end = %lld\n", (long long)(long long)(*g).end);
-    fprintf(f, "g.winner = %lld\n", (long long)(long long)(*g).winner);
-    fprintf(f, "g.guardian_killer = %lld\n", (long long)(long long)(*g).guardian_killer);
+    fprintf(f, "g.end = %lld\n", (long long)(int)(*g).end);
+    fprintf(f, "g.winner = %lld\n", (long long)(int)(*g).winner);
+    fprintf(f, "g.guardian_killer = %lld\n", (long long)(int)(*g).guardian_killer);
     fprintf(f, "g.election_held = %lld\n", (long long)(int)(*g).election_held);
     for (int i2 = 0; i2 < 1; ++i2) {
         fprintf(f, "g.refuse[%i] = %lld\n", i2, (long long)(long long)(*g).refuse[i2]);
@@ -69,26 +69,26 @@ static void gamedump(FILE *f, const struct game_s *g)
         }
         fprintf(f, "g.planet[%i].x = %lld\n", i15, (long long)(long long)(*g).planet[i15].x);
         fprintf(f, "g.planet[%i].y = %lld\n", i15, (long long)(long long)(*g).planet[i15].y);
-        fprintf(f, "g.planet[%i].star_type = %lld\n", i15, (long long)(long long)(*g).planet[i15].star_type);
+        fprintf(f, "g.planet[%i].star_type = %lld\n", i15, (long long)(int)(*g).planet[i15].star_type);
         fprintf(f, "g.planet[%i].look = %lld\n", i15, (long long)(long long)(*g).planet[i15].look);
         fprintf(f, "g.planet[%i].frame = %lld\n", i15, (long long)(long long)(*g).planet[i15].frame);
-        fprintf(f, "g.planet[%i].rocks = %lld\n", i15, (long long)(long long)(*g).planet[i15].rocks);
+        fprintf(f, "g.planet[%i].rocks = %lld\n", i15, (long long)(int)(*g).planet[i15].rocks);
         fprintf(f, "g.planet[%i].max_pop1 = %lld\n", i15, (long long)(long long)(*g).planet[i15].max_pop1);
         fprintf(f, "g.planet[%i].max_pop2 = %lld\n", i15, (long long)(long long)(*g).planet[i15].max_pop2);
         fprintf(f, "g.planet[%i].max_pop3 = %lld\n", i15, (long long)(long long)(*g).planet[i15].max_pop3);
-        fprintf(f, "g.planet[%i].type = %lld\n", i15, (long long)(long long)(*g).planet[i15].type);
+        fprintf(f, "g.planet[%i].type = %lld\n", i15, (long long)(int)(*g).planet[i15].type);
         fprintf(f, "g.planet[%i].battlebg = %lld\n", i15, (long long)(long long)(*g).planet[i15].battlebg);
         fprintf(f, "g.planet[%i].infogfx = %lld\n", i15, (long long)(long long)(*g).planet[i15].infogfx);
-        fprintf(f, "g.planet[%i].growth = %lld\n", i15, (long long)(long long)(*g).planet[i15].growth);
-        fprintf(f, "g.planet[%i].special = %lld\n", i15, (long long)(long long)(*g).planet[i15].special);
+        fprintf(f, "g.planet[%i].growth = %lld\n", i15, (long long)(int)(*g).planet[i15].growth);
+        fprintf(f, "g.planet[%i].special = %lld\n", i15, (long long)(int)(*g).planet[i15].special);
         fprintf(f, "g.planet[%i].bc_to_ecoproj = %lld\n", i15, (long long)(long long)(*g).planet[i15].bc_to_ecoproj);
         fprintf(f, "g.planet[%i].bc_to_ship = %lld\n", i15, (long long)(long long)(*g).planet[i15].bc_to_ship);
         fprintf(f, "g.planet[%i].bc_to_factory = %lld\n", i15, (long long)(long long)(*g).planet[i15].bc_to_factory);
         fprintf(f, "g.planet[%i].reserve = %lld\n", i15, (long long)(long long)(*g).planet[i15].reserve);
         fprintf(f, "g.planet[%i].waste = %lld\n", i15, (long long)(long long)(*g).planet[i15].waste);
-        fprintf(f, "g.planet[%i].owner = %lld\n", i15, (long long)(long long)(*g).planet[i15].owner);
-        fprintf(f, "g.planet[%i].prev_owner = %lld\n", i15, (long long)(long long)(*g).planet[i15].prev_owner);
-        fprintf(f, "g.planet[%i].claim = %lld\n", i15, (long long)(long long)(*g).planet[i15].claim);
+        fprintf(f, "g.planet[%i].owner = %lld\n", i15, (long long)(int)(*g).planet[i15].owner);
+        fprintf(f, "g.planet[%i].prev_owner = %lld\n", i15, (long long)(int)(*g).planet[i15].prev_owner);
+        fprintf(f, "g.planet[%i].claim = %lld\n", i15, (long long)(int)(*g).planet[i15].claim);
         fprintf(f, "g.planet[%i].pop = %lld\n", i15, (long long)(long long)(*g).planet[i15].pop);
         fprintf(f, "g.planet[%i].pop_prev = %lld\n", i15, (long long)(long long)(*g).planet[i15].pop_prev);
         fprintf(f, "g.planet[%i].factories = %lld\n", i15, (long long)(long long)(*g).planet[i15].factories);
@@ -123,7 +123,7 @@ static void gamedump(FILE *f, const struct game_s *g)
         fprintf(f, "g.planet[%i].pop_oper_fact = %lld\n", i15, (long long)(long long)(*g).planet[i15].pop_oper_fact);
         fprintf(f, "g.planet[%i].bc_to_refit = %lld\n", i15, (long long)(long long)(*g).planet[i15].bc_to_refit);
         fprintf(f, "g.planet[%i].rebels = %lld\n", i15, (long long)(long long)(*g).planet[i15].rebels);
-        fprintf(f, "g.planet[%i].unrest = %lld\n", i15, (long long)(long long)(*g).planet[i15].unrest);
+        fprintf(f, "g.planet[%i].unrest = %lld\n", i15, (long long)(int)(*g).planet[i15].unrest);
         fprintf(f, "g.planet[%i].unrest_reported = %lld\n", i15, (long long)(int)(*g).planet[i15].unrest_reported);
         for (int i22 = 0; i22 < 1; ++i22) {
             fprintf(f, "g.planet[%i].unrefuel[%i] = %lld\n", i15, i22, (long long)(long long)(*g).planet[i15].unrefuel[i22]);
@@ -137,10 +137,10 @@ static void gamedump(FILE *f, const struct game_s *g)
         for (int i25 = 0; i25 < 6; ++i25) {
             fprintf(f, "g.planet[%i].total_inbound[%i] = %lld\n", i15, i25, (long long)(long long)(*g).planet[i15].total_inbound[i25]);
         }
-        fprintf(f, "g.planet[%i].artifact_looter = %lld\n", i15, (long long)(long long)(*g).planet[i15].artifact_looter);
+        fprintf(f, "g.planet[%i].artifact_looter = %lld\n", i15, (long long)(int)(*g).planet[i15].artifact_looter);
     }
     for (int i26 = 0; i26 < 260; ++i26) {
-        fprintf(f, "g.enroute[%i].owner = %lld\n", i26, (long long)(long long)(*g).enroute[i26].owner);
+        fprintf(f, "g.enroute[%i].owner = %lld\n", i26, (long long)(int)(*g).enroute[i26].owner);
         fprintf(f, "g.enroute[%i].x = %lld\n", i26, (long long)(long long)(*g).enroute[i26].x);
         fprintf(f, "g.enroute[%i].y = %lld\n", i26, (long long)(long long)(*g).enroute[i26].y);
         fprintf(f, "g.enroute[%i].dest = %lld\n", i26, (long long)(long long)(*g).enroute[i26].dest);
@@ -150,11 +150,11 @@ static void gamedump(FILE *f, const struct game_s *g)
             fprintf(f, "g.enroute[%i].visible[%i] = %lld\n", i26, i27, (long long)(long long)(*g).enroute[i26].visible[i27]);
         }
         for (int i28 = 0; i28 < 6; ++i28) {
-            fprintf(f, "g.enroute[%i].ships[%i] = %lld\n", i26, i28, (long long)(long long)(*g).enroute[i26].ships[i28]);
+            fprintf(f, "g.enroute[%i].ships[%i] = %lld\n", i26, i28, (long long)(int)(*g).enroute[i26].ships[i28]);
         }
     }
     for (int i29 = 0; i29 < 100; ++i29) {
-        fprintf(f, "g.transport[%i].owner = %lld\n", i29, (long long)(long long)(*g).transport[i29].owner);
+        fprintf(f, "g.transport[%i].owner = %lld\n", i29, (long long)(int)(*g).transport[i29].owner);
         fprintf(f, "g.transport[%i].x = %lld\n", i29, (long long)(long long)(*g).transport[i29].x);
         fprintf(f, "g.transport[%i].y = %lld\n", i29, (long long)(long long)(*g).transport[i29].y);
         fprintf(f, "g.transport[%i].dest = %lld\n", i29, (long long)(long long)(*g).transport[i29].dest);
@@ -165,10 +165,10 @@ static void gamedump(FILE *f, const struct game_s *g)
         fprintf(f, "g.transport[%i].pop = %lld\n", i29, (long long)(long long)(*g).transport[i29].pop);
     }
     for (int i31 = 0; i31 < 6; ++i31) {
-        fprintf(f, "g.eto[%i].race = %lld\n", i31, (long long)(long long)(*g).eto[i31].race);
-        fprintf(f, "g.eto[%i].banner = %lld\n", i31, (long long)(long long)(*g).eto[i31].banner);
-        fprintf(f, "g.eto[%i].trait1 = %lld\n", i31, (long long)(long long)(*g).eto[i31].trait1);
-        fprintf(f, "g.eto[%i].trait2 = %lld\n", i31, (long long)(long long)(*g).eto[i31].trait2);
+        fprintf(f, "g.eto[%i].race = %lld\n", i31, (long long)(int)(*g).eto[i31].race);
+        fprintf(f, "g.eto[%i].banner = %lld\n", i31, (long long)(int)(*g).eto[i31].banner);
+        fprintf(f, "g.eto[%i].trait1 = %lld\n", i31, (long long)(int)(*g).eto[i31].trait1);
+        fprintf(f, "g.eto[%i].trait2 = %lld\n", i31, (long long)(int)(*g).eto[i31].trait2);
         fprintf(f, "g.eto[%i].ai_p3_countdown = %lld\n", i31, (long long)(long long)(*g).eto[i31].ai_p3_countdown);
         fprintf(f, "g.eto[%i].ai_p2_countdown = %lld\n", i31, (long long)(long long)(*g).eto[i31].ai_p2_countdown);
         for (int i32 = 0; i32 < 1; ++i32) {
@@ -199,13 +199,13 @@ static void gamedump(FILE *f, const struct game_s *g)
             fprintf(f, "g.eto[%i].trust[%i] = %lld\n", i31, i40, (long long)(long long)(*g).eto[i31].trust[i40]);
         }
         for (int i41 = 0; i41 < 6; ++i41) {
-            fprintf(f, "g.eto[%i].broken_treaty[%i] = %lld\n", i31, i41, (long long)(long long)(*g).eto[i31].broken_treaty[i41]);
+            fprintf(f, "g.eto[%i].broken_treaty[%i] = %lld\n", i31, i41, (long long)(int)(*g).eto[i31].broken_treaty[i41]);
         }
         for (int i42 = 0; i42 < 6; ++i42) {
             fprintf(f, "g.eto[%i].blunder[%i] = %lld\n", i31, i42, (long long)(long long)(*g).eto[i31].blunder[i42]);
         }
         for (int i43 = 0; i43 < 6; ++i43) {
-            fprintf(f, "g.eto[%i].tribute_field[%i] = %lld\n", i31, i43, (long long)(long long)(*g).eto[i31].tribute_field[i43]);
+            fprintf(f, "g.eto[%i].tribute_field[%i] = %lld\n", i31, i43, (long long)(int)(*g).eto[i31].tribute_field[i43]);
         }
         for (int i44 = 0; i44 < 6; ++i44) {
             fprintf(f, "g.eto[%i].tribute_tech[%i] = %lld\n", i31, i44, (long long)(long long)(*g).eto[i31].tribute_tech[i44]);
@@ -223,7 +223,7 @@ static void gamedump(FILE *f, const struct game_s *g)
             fprintf(f, "g.eto[%i].mood_peace[%i] = %lld\n", i31, i48, (long long)(long long)(*g).eto[i31].mood_peace[i48]);
         }
         for (int i49 = 0; i49 < 6; ++i49) {
-            fprintf(f, "g.eto[%i].treaty[%i] = %lld\n", i31, i49, (long long)(long long)(*g).eto[i31].treaty[i49]);
+            fprintf(f, "g.eto[%i].treaty[%i] = %lld\n", i31, i49, (long long)(int)(*g).eto[i31].treaty[i49]);
         }
         for (int i50 = 0; i50 < 6; ++i50) {
             fprintf(f, "g.eto[%i].trade_bc[%i] = %lld\n", i31, i50, (long long)(long long)(*g).eto[i31].trade_bc[i50]);
@@ -232,13 +232,13 @@ static void gamedump(FILE *f, const struct game_s *g)
             fprintf(f, "g.eto[%i].trade_percent[%i] = %lld\n", i31, i51, (long long)(long long)(*g).eto[i31].trade_percent[i51]);
         }
         for (int i52 = 0; i52 < 6; ++i52) {
-            fprintf(f, "g.eto[%i].spymode_next[%i] = %lld\n", i31, i52, (long long)(long long)(*g).eto[i31].spymode_next[i52]);
+            fprintf(f, "g.eto[%i].spymode_next[%i] = %lld\n", i31, i52, (long long)(int)(*g).eto[i31].spymode_next[i52]);
         }
         for (int i53 = 0; i53 < 6; ++i53) {
             fprintf(f, "g.eto[%i].au_want_trade[%i] = %lld\n", i31, i53, (long long)(long long)(*g).eto[i31].au_want_trade[i53]);
         }
         for (int i54 = 0; i54 < 6; ++i54) {
-            fprintf(f, "g.eto[%i].au_want_field[%i] = %lld\n", i31, i54, (long long)(long long)(*g).eto[i31].au_want_field[i54]);
+            fprintf(f, "g.eto[%i].au_want_field[%i] = %lld\n", i31, i54, (long long)(int)(*g).eto[i31].au_want_field[i54]);
         }
         for (int i55 = 0; i55 < 6; ++i55) {
             fprintf(f, "g.eto[%i].au_want_tech[%i] = %lld\n", i31, i55, (long long)(long long)(*g).eto[i31].au_want_tech[i55]);
@@ -248,7 +248,7 @@ static void gamedump(FILE *f, const struct game_s *g)
         }
         for (int i57 = 0; i57 < 6; ++i57) {
             for (int i58 = 0; i58 < 6; ++i58) {
-                fprintf(f, "g.eto[%i].au_tech_trade_field[%i][%i] = %lld\n", i31, i57, i58, (long long)(long long)(*g).eto[i31].au_tech_trade_field[i57][i58]);
+                fprintf(f, "g.eto[%i].au_tech_trade_field[%i][%i] = %lld\n", i31, i57, i58, (long long)(int)(*g).eto[i31].au_tech_trade_field[i57][i58]);
             }
         }
         for (int i59 = 0; i59 < 6; ++i59) {
@@ -257,7 +257,7 @@ static void gamedump(FILE *f, const struct game_s *g)
             }
         }
         for (int i61 = 0; i61 < 6; ++i61) {
-            fprintf(f, "g.eto[%i].offer_field[%i] = %lld\n", i31, i61, (long long)(long long)(*g).eto[i31].offer_field[i61]);
+            fprintf(f, "g.eto[%i].offer_field[%i] = %lld\n", i31, i61, (long long)(int)(*g).eto[i31].offer_field[i61]);
         }
         for (int i62 = 0; i62 < 6; ++i62) {
             fprintf(f, "g.eto[%i].offer_tech[%i] = %lld\n", i31, i62, (long long)(long long)(*g).eto[i31].offer_tech[i62]);
@@ -266,19 +266,19 @@ static void gamedump(FILE *f, const struct game_s *g)
             fprintf(f, "g.eto[%i].offer_bc[%i] = %lld\n", i31, i63, (long long)(long long)(*g).eto[i31].offer_bc[i63]);
         }
         for (int i64 = 0; i64 < 6; ++i64) {
-            fprintf(f, "g.eto[%i].au_ally_attacker[%i] = %lld\n", i31, i64, (long long)(long long)(*g).eto[i31].au_ally_attacker[i64]);
+            fprintf(f, "g.eto[%i].au_ally_attacker[%i] = %lld\n", i31, i64, (long long)(int)(*g).eto[i31].au_ally_attacker[i64]);
         }
         for (int i65 = 0; i65 < 6; ++i65) {
-            fprintf(f, "g.eto[%i].au_ask_break_treaty[%i] = %lld\n", i31, i65, (long long)(long long)(*g).eto[i31].au_ask_break_treaty[i65]);
+            fprintf(f, "g.eto[%i].au_ask_break_treaty[%i] = %lld\n", i31, i65, (long long)(int)(*g).eto[i31].au_ask_break_treaty[i65]);
         }
         for (int i66 = 0; i66 < 6; ++i66) {
-            fprintf(f, "g.eto[%i].attack_bounty[%i] = %lld\n", i31, i66, (long long)(long long)(*g).eto[i31].attack_bounty[i66]);
+            fprintf(f, "g.eto[%i].attack_bounty[%i] = %lld\n", i31, i66, (long long)(int)(*g).eto[i31].attack_bounty[i66]);
         }
         for (int i67 = 0; i67 < 6; ++i67) {
-            fprintf(f, "g.eto[%i].bounty_collect[%i] = %lld\n", i31, i67, (long long)(long long)(*g).eto[i31].bounty_collect[i67]);
+            fprintf(f, "g.eto[%i].bounty_collect[%i] = %lld\n", i31, i67, (long long)(int)(*g).eto[i31].bounty_collect[i67]);
         }
         for (int i68 = 0; i68 < 6; ++i68) {
-            fprintf(f, "g.eto[%i].attack_gift_field[%i] = %lld\n", i31, i68, (long long)(long long)(*g).eto[i31].attack_gift_field[i68]);
+            fprintf(f, "g.eto[%i].attack_gift_field[%i] = %lld\n", i31, i68, (long long)(int)(*g).eto[i31].attack_gift_field[i68]);
         }
         for (int i69 = 0; i69 < 6; ++i69) {
             fprintf(f, "g.eto[%i].attack_gift_tech[%i] = %lld\n", i31, i69, (long long)(long long)(*g).eto[i31].attack_gift_tech[i69]);
@@ -304,7 +304,7 @@ static void gamedump(FILE *f, const struct game_s *g)
             fprintf(f, "g.eto[%i].spyfund[%i] = %lld\n", i31, i75, (long long)(long long)(*g).eto[i31].spyfund[i75]);
         }
         for (int i76 = 0; i76 < 6; ++i76) {
-            fprintf(f, "g.eto[%i].spymode[%i] = %lld\n", i31, i76, (long long)(long long)(*g).eto[i31].spymode[i76]);
+            fprintf(f, "g.eto[%i].spymode[%i] = %lld\n", i31, i76, (long long)(int)(*g).eto[i31].spymode[i76]);
         }
         fprintf(f, "g.eto[%i].security = %lld\n", i31, (long long)(long long)(*g).eto[i31].security);
         for (int i77 = 0; i77 < 6; ++i77) {
@@ -325,7 +325,7 @@ static void gamedump(FILE *f, const struct game_s *g)
         fprintf(f, "g.eto[%i].base_weapon = %lld\n", i31, (long long)(long long)(*g).eto[i31].base_weapon);
         fprintf(f, "g.eto[%i].have_sub_space_int = %lld\n", i31, (long long)(int)(*g).eto[i31].have_sub_space_int);
         fprintf(f, "g.eto[%i].antidote = %lld\n", i31, (long long)(long long)(*g).eto[i31].antidote);
-        fprintf(f, "g.eto[%i].have_colony_for = %lld\n", i31, (long long)(long long)(*g).eto[i31].have_colony_for);
+        fprintf(f, "g.eto[%i].have_colony_for = %lld\n", i31, (long long)(int)(*g).eto[i31].have_colony_for);
         fprintf(f, "g.eto[%i].have_eco_restoration_n = %lld\n", i31, (long long)(long long)(*g).eto[i31].have_eco_restoration_n);
         fprintf(f, "g.eto[%i].have_terraform_n = %lld\n", i31, (long long)(long long)(*g).eto[i31].have_terraform_n);
         fprintf(f, "g.eto[%i].terraform_cost_per_inc = %lld\n", i31, (long long)(long long)(*g).eto[i31].terraform_cost_per_inc);
@@ -372,7 +372,7 @@ static void gamedump(FILE *f, const struct game_s *g)
                 fprintf(f, "g.eto[%i].orbit[%i].visible[%i] = %lld\n", i31, i85, i86, (long long)(long long)(*g).eto[i31].orbit[i85].visible[i86]);
             }
             for (int i87 = 0; i87 < 6; ++i87) {
-                fprintf(f, "g.eto[%i].orbit[%i].ships[%i] = %lld\n", i31, i85, i87, (long long)(long long)(*g).eto[i31].orbit[i85].ships[i87]);
+                fprintf(f, "g.eto[%i].orbit[%i].ships[%i] = %lld\n", i31, i85, i87, (long long)(int)(*g).eto[i31].orbit[i85].ships[i87]);
             }
         }
         for (int i88 = 0; i88 < 6; ++i88) {
@@ -393,23 +393,23 @@ static void gamedump(FILE *f, const struct game_s *g)
             }
             fprintf(f, "g.srd[%i].design[%i].cost = %lld\n", i91, i92, (long long)(long long)(*g).srd[i91].design[i92].cost);
             fprintf(f, "g.srd[%i].design[%i].space = %lld\n", i91, i92, (long long)(long long)(*g).srd[i91].design[i92].space);
-            fprintf(f, "g.srd[%i].design[%i].hull = %lld\n", i91, i92, (long long)(long long)(*g).srd[i91].design[i92].hull);
+            fprintf(f, "g.srd[%i].design[%i].hull = %lld\n", i91, i92, (long long)(int)(*g).srd[i91].design[i92].hull);
             fprintf(f, "g.srd[%i].design[%i].look = %lld\n", i91, i92, (long long)(long long)(*g).srd[i91].design[i92].look);
             for (int i94 = 0; i94 < 4; ++i94) {
-                fprintf(f, "g.srd[%i].design[%i].wpnt[%i] = %lld\n", i91, i92, i94, (long long)(long long)(*g).srd[i91].design[i92].wpnt[i94]);
+                fprintf(f, "g.srd[%i].design[%i].wpnt[%i] = %lld\n", i91, i92, i94, (long long)(int)(*g).srd[i91].design[i92].wpnt[i94]);
             }
             for (int i95 = 0; i95 < 4; ++i95) {
                 fprintf(f, "g.srd[%i].design[%i].wpnn[%i] = %lld\n", i91, i92, i95, (long long)(long long)(*g).srd[i91].design[i92].wpnn[i95]);
             }
-            fprintf(f, "g.srd[%i].design[%i].engine = %lld\n", i91, i92, (long long)(long long)(*g).srd[i91].design[i92].engine);
+            fprintf(f, "g.srd[%i].design[%i].engine = %lld\n", i91, i92, (long long)(int)(*g).srd[i91].design[i92].engine);
             fprintf(f, "g.srd[%i].design[%i].engines = %lld\n", i91, i92, (long long)(long long)(*g).srd[i91].design[i92].engines);
             for (int i96 = 0; i96 < 3; ++i96) {
-                fprintf(f, "g.srd[%i].design[%i].special[%i] = %lld\n", i91, i92, i96, (long long)(long long)(*g).srd[i91].design[i92].special[i96]);
+                fprintf(f, "g.srd[%i].design[%i].special[%i] = %lld\n", i91, i92, i96, (long long)(int)(*g).srd[i91].design[i92].special[i96]);
             }
-            fprintf(f, "g.srd[%i].design[%i].shield = %lld\n", i91, i92, (long long)(long long)(*g).srd[i91].design[i92].shield);
-            fprintf(f, "g.srd[%i].design[%i].jammer = %lld\n", i91, i92, (long long)(long long)(*g).srd[i91].design[i92].jammer);
-            fprintf(f, "g.srd[%i].design[%i].comp = %lld\n", i91, i92, (long long)(long long)(*g).srd[i91].design[i92].comp);
-            fprintf(f, "g.srd[%i].design[%i].armor = %lld\n", i91, i92, (long long)(long long)(*g).srd[i91].design[i92].armor);
+            fprintf(f, "g.srd[%i].design[%i].shield = %lld\n", i91, i92, (long long)(int)(*g).srd[i91].design[i92].shield);
+            fprintf(f, "g.srd[%i].design[%i].jammer = %lld\n", i91, i92, (long long)(int)(*g).srd[i91].design[i92].jammer);
+            fprintf(f, "g.srd[%i].design[%i].comp = %lld\n", i91, i92, (long long)(int)(*g).srd[i91].design[i92].comp);
+            fprintf(f, "g.srd[%i].design[%i].armor = %lld\n", i91, i92, (long long)(int)(*g).srd[i91].design[i92].armor);
             fprintf(f, "g.srd[%i].design[%i].man = %lld\n", i91, i92, (long long)(long long)(*g).srd[i91].design[i92].man);
             fprintf(f, "g.srd[%i].design[%i].hp = %lld\n", i91, i92, (long long)(long long)(*g).srd[i91].design[i92].hp);
         }
@@ -432,7 +432,7 @@ static void gamedump(FILE *f, const struct game_s *g)
             fprintf(f, "g.srd[%i].year[%i] = %lld\n", i91, i103, (long long)(long long)(*g).srd[i91].year[i103]);
         }
         for (int i104 = 0; i104 < 6; ++i104) {
-            fprintf(f, "g.srd[%i].shipcount[%i] = %lld\n", i91, i104, (long long)(long long)(*g).srd[i91].shipcount[i104]);
+            fprintf(f, "g.srd[%i].shipcount[%i] = %lld\n", i91, i104, (long long)(int)(*g).srd[i91].shipcount[i104]);
         }
     }
     fprintf(f, "g.evn.year = %lld\n", (long long)(long long)(*g).evn.year);
@@ -441,28 +441,28 @@ static void gamedump(FILE *f, const struct game_s *g)
     }
     fprintf(f, "g.evn.diplo_msg_subtype = %lld\n", (long long)(long long)(*g).evn.diplo_msg_subtype);
     fprintf(f, "g.evn.have_plague = %lld\n", (long long)(long long)(*g).evn.have_plague);
-    fprintf(f, "g.evn.plague_player = %lld\n", (long long)(long long)(*g).evn.plague_player);
+    fprintf(f, "g.evn.plague_player = %lld\n", (long long)(int)(*g).evn.plague_player);
     fprintf(f, "g.evn.plague_planet_i = %lld\n", (long long)(long long)(*g).evn.plague_planet_i);
     fprintf(f, "g.evn.plague_val = %lld\n", (long long)(long long)(*g).evn.plague_val);
     fprintf(f, "g.evn.have_quake = %lld\n", (long long)(int)(*g).evn.have_quake);
-    fprintf(f, "g.evn.quake_player = %lld\n", (long long)(long long)(*g).evn.quake_player);
+    fprintf(f, "g.evn.quake_player = %lld\n", (long long)(int)(*g).evn.quake_player);
     fprintf(f, "g.evn.quake_planet_i = %lld\n", (long long)(long long)(*g).evn.quake_planet_i);
     fprintf(f, "g.evn.have_nova = %lld\n", (long long)(long long)(*g).evn.have_nova);
-    fprintf(f, "g.evn.nova_player = %lld\n", (long long)(long long)(*g).evn.nova_player);
+    fprintf(f, "g.evn.nova_player = %lld\n", (long long)(int)(*g).evn.nova_player);
     fprintf(f, "g.evn.nova_planet_i = %lld\n", (long long)(long long)(*g).evn.nova_planet_i);
     fprintf(f, "g.evn.nova_years = %lld\n", (long long)(long long)(*g).evn.nova_years);
     fprintf(f, "g.evn.nova_val = %lld\n", (long long)(long long)(*g).evn.nova_val);
     fprintf(f, "g.evn.have_accident = %lld\n", (long long)(long long)(*g).evn.have_accident);
-    fprintf(f, "g.evn.accident_player = %lld\n", (long long)(long long)(*g).evn.accident_player);
+    fprintf(f, "g.evn.accident_player = %lld\n", (long long)(int)(*g).evn.accident_player);
     fprintf(f, "g.evn.accident_planet_i = %lld\n", (long long)(long long)(*g).evn.accident_planet_i);
     fprintf(f, "g.evn.have_assassin = %lld\n", (long long)(int)(*g).evn.have_assassin);
-    fprintf(f, "g.evn.assassin_player = %lld\n", (long long)(long long)(*g).evn.assassin_player);
-    fprintf(f, "g.evn.assassin_player2 = %lld\n", (long long)(long long)(*g).evn.assassin_player2);
+    fprintf(f, "g.evn.assassin_player = %lld\n", (long long)(int)(*g).evn.assassin_player);
+    fprintf(f, "g.evn.assassin_player2 = %lld\n", (long long)(int)(*g).evn.assassin_player2);
     fprintf(f, "g.evn.have_virus = %lld\n", (long long)(int)(*g).evn.have_virus);
-    fprintf(f, "g.evn.virus_player = %lld\n", (long long)(long long)(*g).evn.virus_player);
-    fprintf(f, "g.evn.virus_field = %lld\n", (long long)(long long)(*g).evn.virus_field);
+    fprintf(f, "g.evn.virus_player = %lld\n", (long long)(int)(*g).evn.virus_player);
+    fprintf(f, "g.evn.virus_field = %lld\n", (long long)(int)(*g).evn.virus_field);
     fprintf(f, "g.evn.have_comet = %lld\n", (long long)(long long)(*g).evn.have_comet);
-    fprintf(f, "g.evn.comet_player = %lld\n", (long long)(long long)(*g).evn.comet_player);
+    fprintf(f, "g.evn.comet_player = %lld\n", (long long)(int)(*g).evn.comet_player);
     fprintf(f, "g.evn.comet_planet_i = %lld\n", (long long)(long long)(*g).evn.comet_planet_i);
     fprintf(f, "g.evn.comet_years = %lld\n", (long long)(long long)(*g).evn.comet_years);
     fprintf(f, "g.evn.comet_hp = %lld\n", (long long)(long long)(*g).evn.comet_hp);
@@ -471,18 +471,18 @@ static void gamedump(FILE *f, const struct game_s *g)
     fprintf(f, "g.evn.pirates_planet_i = %lld\n", (long long)(long long)(*g).evn.pirates_planet_i);
     fprintf(f, "g.evn.pirates_hp = %lld\n", (long long)(long long)(*g).evn.pirates_hp);
     fprintf(f, "g.evn.have_derelict = %lld\n", (long long)(int)(*g).evn.have_derelict);
-    fprintf(f, "g.evn.derelict_player = %lld\n", (long long)(long long)(*g).evn.derelict_player);
+    fprintf(f, "g.evn.derelict_player = %lld\n", (long long)(int)(*g).evn.derelict_player);
     fprintf(f, "g.evn.crystal.exists = %lld\n", (long long)(long long)(*g).evn.crystal.exists);
     fprintf(f, "g.evn.crystal.x = %lld\n", (long long)(long long)(*g).evn.crystal.x);
     fprintf(f, "g.evn.crystal.y = %lld\n", (long long)(long long)(*g).evn.crystal.y);
-    fprintf(f, "g.evn.crystal.killer = %lld\n", (long long)(long long)(*g).evn.crystal.killer);
+    fprintf(f, "g.evn.crystal.killer = %lld\n", (long long)(int)(*g).evn.crystal.killer);
     fprintf(f, "g.evn.crystal.dest = %lld\n", (long long)(long long)(*g).evn.crystal.dest);
     fprintf(f, "g.evn.crystal.counter = %lld\n", (long long)(long long)(*g).evn.crystal.counter);
     fprintf(f, "g.evn.crystal.nuked = %lld\n", (long long)(long long)(*g).evn.crystal.nuked);
     fprintf(f, "g.evn.amoeba.exists = %lld\n", (long long)(long long)(*g).evn.amoeba.exists);
     fprintf(f, "g.evn.amoeba.x = %lld\n", (long long)(long long)(*g).evn.amoeba.x);
     fprintf(f, "g.evn.amoeba.y = %lld\n", (long long)(long long)(*g).evn.amoeba.y);
-    fprintf(f, "g.evn.amoeba.killer = %lld\n", (long long)(long long)(*g).evn.amoeba.killer);
+    fprintf(f, "g.evn.amoeba.killer = %lld\n", (long long)(int)(*g).evn.amoeba.killer);
     fprintf(f, "g.evn.amoeba.dest = %lld\n", (long long)(long long)(*g).evn.amoeba.dest);
     fprintf(f, "g.evn.amoeba.counter = %lld\n", (long long)(long long)(*g).evn.amoeba.counter);
     fprintf(f, "g.evn.amoeba.nuked = %lld\n", (long long)(long long)(*g).evn.amoeba.nuked);
@@ -491,7 +491,7 @@ static void gamedump(FILE *f, const struct game_s *g)
     fprintf(f, "g.evn.have_rich = %lld\n", (long long)(int)(*g).evn.have_rich);
     fprintf(f, "g.evn.rich_planet_i = %lld\n", (long long)(long long)(*g).evn.rich_planet_i);
     fprintf(f, "g.evn.have_support = %lld\n", (long long)(int)(*g).evn.have_support);
-    fprintf(f, "g.evn.support_player = %lld\n", (long long)(long long)(*g).evn.support_player);
+    fprintf(f, "g.evn.support_player = %lld\n", (long long)(int)(*g).evn.support_player);
     fprintf(f, "g.evn.have_poor = %lld\n", (long long)(int)(*g).evn.have_poor);
     fprintf(f, "g.evn.poor_planet_i = %lld\n", (long long)(long long)(*g).evn.poor_planet_i);
     fprintf(f, "g.evn.have_orion_conquer = %lld\n", (long long)(long long)(*g).evn.have_orion_conquer);
@@ -507,14 +507,14 @@ static void gamedump(FILE *f, const struct game_s *g)
     for (int i108 = 0; i108 < 6; ++i108) {
         fprintf(f, "g.evn.newtech[%i].num = %lld\n", i108, (long long)(long long)(*g).evn.newtech[i108].num);
         for (int i109 = 0; i109 < 15; ++i109) {
-            fprintf(f, "g.evn.newtech[%i].d[%i].field = %lld\n", i108, i109, (long long)(long long)(*g).evn.newtech[i108].d[i109].field);
+            fprintf(f, "g.evn.newtech[%i].d[%i].field = %lld\n", i108, i109, (long long)(int)(*g).evn.newtech[i108].d[i109].field);
             fprintf(f, "g.evn.newtech[%i].d[%i].tech = %lld\n", i108, i109, (long long)(long long)(*g).evn.newtech[i108].d[i109].tech);
-            fprintf(f, "g.evn.newtech[%i].d[%i].source = %lld\n", i108, i109, (long long)(long long)(*g).evn.newtech[i108].d[i109].source);
+            fprintf(f, "g.evn.newtech[%i].d[%i].source = %lld\n", i108, i109, (long long)(int)(*g).evn.newtech[i108].d[i109].source);
             fprintf(f, "g.evn.newtech[%i].d[%i].v06 = %lld\n", i108, i109, (long long)(long long)(*g).evn.newtech[i108].d[i109].v06);
-            fprintf(f, "g.evn.newtech[%i].d[%i].stolen_from = %lld\n", i108, i109, (long long)(long long)(*g).evn.newtech[i108].d[i109].stolen_from);
+            fprintf(f, "g.evn.newtech[%i].d[%i].stolen_from = %lld\n", i108, i109, (long long)(int)(*g).evn.newtech[i108].d[i109].stolen_from);
             fprintf(f, "g.evn.newtech[%i].d[%i].frame = %lld\n", i108, i109, (long long)(int)(*g).evn.newtech[i108].d[i109].frame);
-            fprintf(f, "g.evn.newtech[%i].d[%i].other1 = %lld\n", i108, i109, (long long)(long long)(*g).evn.newtech[i108].d[i109].other1);
-            fprintf(f, "g.evn.newtech[%i].d[%i].other2 = %lld\n", i108, i109, (long long)(long long)(*g).evn.newtech[i108].d[i109].other2);
+            fprintf(f, "g.evn.newtech[%i].d[%i].other1 = %lld\n", i108, i109, (long long)(int)(*g).evn.newtech[i108].d[i109].other1);
+            fprintf(f, "g.evn.newtech[%i].d[%i].other2 = %lld\n", i108, i109, (long long)(int)(*g).evn.newtech[i108].d[i109].other2);
         }
         for (int i110 = 0; i110 < 6; ++i110) {
             fprintf(f, "g.evn.newtech[%i].next[%i].num = %lld\n", i108, i110, (long long)(long long)(*g).evn.newtech[i108].next[i110].num);
@@ -525,7 +525,7 @@ static void gamedump(FILE *f, const struct game_s *g)
     }
     for (int i112 = 0; i112 < 6; ++i112) {
         for (int i113 = 0; i113 < 6; ++i113) {
-            fprintf(f, "g.evn.new_ships[%i][%i] = %lld\n", i112, i113, (long long)(long long)(*g).evn.new_ships[i112][i113]);
+            fprintf(f, "g.evn.new_ships[%i][%i] = %lld\n", i112, i113, (long long)(int)(*g).evn.new_ships[i112][i113]);
         }
     }
     for (int i114 = 0; i114 < 6; ++i114) {
@@ -545,7 +545,7 @@ static void gamedump(FILE *f, const struct game_s *g)
     }
     for (int i120 = 0; i120 < 6; ++i120) {
         for (int i121 = 0; i121 < 6; ++i121) {
-            fprintf(f, "g.evn.stolen_field[%i][%i] = %lld\n", i120, i121, (long long)(long long)(*g).evn.stolen_field[i120][i121]);
+            fprintf(f, "g.evn.stolen_field[%i][%i] = %lld\n", i120, i121, (long long)(int)(*g).evn.stolen_field[i120][i121]);
         }
     }
     for (int i122 = 0; i122 < 6; ++i122) {
@@ -555,7 +555,7 @@ static void gamedump(FILE *f, const struct game_s *g)
     }
     for (int i124 = 0; i124 < 6; ++i124) {
         for (int i125 = 0; i125 < 6; ++i125) {
-            fprintf(f, "g.evn.stolen_spy[%i][%i] = %lld\n", i124, i125, (long long)(long long)(*g).evn.stolen_spy[i124][i125]);
+            fprintf(f, "g.evn.stolen_spy[%i][%i] = %lld\n", i124, i125, (long long)(int)(*g).evn.stolen_spy[i124][i125]);
         }
     }
     for (int i126 = 0; i126 < 6; ++i126) {
@@ -575,7 +575,7 @@ static void gamedump(FILE *f, const struct game_s *g)
     }
     for (int i132 = 0; i132 < 6; ++i132) {
         for (int i133 = 0; i133 < 6; ++i133) {
-            fprintf(f, "g.evn.sabotage_spy[%i][%i] = %lld\n", i132, i133, (long long)(long long)(*g).evn.sabotage_spy[i132][i133]);
+            fprintf(f, "g.evn.sabotage_spy[%i][%i] = %lld\n", i132, i133, (long long)(int)(*g).evn.sabotage_spy[i132][i133]);
         }
     }
     for (int i134 = 0; i134 < 6; ++i134) {
@@ -592,7 +592,7 @@ static void gamedump(FILE *f, const struct game_s *g)
         fprintf(f, "g.evn.build_finished_num[%i] = %lld\n", i138, (long long)(long long)(*g).evn.build_finished_num[i138]);
     }
     for (int i139 = 0; i139 < 6; ++i139) {
-        fprintf(f, "g.evn.voted[%i] = %lld\n", i139, (long long)(long long)(*g).evn.voted[i139]);
+        fprintf(f, "g.evn.voted[%i] = %lld\n", i139, (long long)(int)(*g).evn.voted[i139]);
     }
     for (int i140 = 0; i140 < 6; ++i140) {
         fprintf(f, "g.evn.best_ecorestore[%i] = %lld\n", i140, (long long)(long long)(*g).evn.best_ecorestore[i140]);
@@ -613,7 +613,7 @@ static void gamedump(FILE *f, const struct game_s *g)
     }
     for (int i146 = 0; i146 < 6; ++i146) {
         for (int i147 = 0; i147 < 108; ++i147) {
-            fprintf(f, "g.seen[%i][%i].owner = %lld\n", i146, i147, (long long)(long long)(*g).seen[i146][i147].owner);
+            fprintf(f, "g.seen[%i][%i].owner = %lld\n", i146, i147, (long long)(int)(*g).seen[i146][i147].owner);
             fprintf(f, "g.seen[%i][%i].pop = %lld\n", i146, i147, (long long)(long long)(*g).seen[i146][i147].pop);
             fprintf(f, "g.seen[%i][%i].bases = %lld\n", i146, i147, (long long)(long long)(*g).seen[i146][i147].bases);
             fprintf(f, "g.seen[%i][%i].factories = %lld\n", i146, i147, (long long)(long long)(*g).seen[i146][i147].factories);
@@ -625,23 +625,23 @@ static void gamedump(FILE *f, const struct game_s *g)
         }
         fprintf(f, "g.current_design[%i].cost = %lld\n", i148, (long long)(long long)(*g).current_design[i148].cost);
         fprintf(f, "g.current_design[%i].space = %lld\n", i148, (long long)(long long)(*g).current_design[i148].space);
-        fprintf(f, "g.current_design[%i].hull = %lld\n", i148, (long long)(long long)(*g).current_design[i148].hull);
+        fprintf(f, "g.current_design[%i].hull = %lld\n", i148, (long long)(int)(*g).current_design[i148].hull);
         fprintf(f, "g.current_design[%i].look = %lld\n", i148, (long long)(long long)(*g).current_design[i148].look);
         for (int i150 = 0; i150 < 4; ++i150) {
-            fprintf(f, "g.current_design[%i].wpnt[%i] = %lld\n", i148, i150, (long long)(long long)(*g).current_design[i148].wpnt[i150]);
+            fprintf(f, "g.current_design[%i].wpnt[%i] = %lld\n", i148, i150, (long long)(int)(*g).current_design[i148].wpnt[i150]);
         }
         for (int i151 = 0; i151 < 4; ++i151) {
             fprintf(f, "g.current_design[%i].wpnn[%i] = %lld\n", i148, i151, (long long)(long long)(*g).current_design[i148].wpnn[i151]);
         }
-        fprintf(f, "g.current_design[%i].engine = %lld\n", i148, (long long)(long long)(*g).current_design[i148].engine);
+        fprintf(f, "g.current_design[%i].engine = %lld\n", i148, (long long)(int)(*g).current_design[i148].engine);
         fprintf(f, "g.current_design[%i].engines = %lld\n", i148, (long long)(long long)(*g).current_design[i148].engines);
         for (int i152 = 0; i152 < 3; ++i152) {
-            fprintf(f, "g.current_design[%i].special[%i] = %lld\n", i148, i152, (long long)(long long)(*g).current_design[i148].special[i152]);
+            fprintf(f, "g.current_design[%i].special[%i] = %lld\n", i148, i152, (long long)(int)(*g).current_design[i148].special[i152]);
         }
-        fprintf(f, "g.current_design[%i].shield = %lld\n", i148, (long long)(long long)(*g).current_design[i148].shield);
-        fprintf(f, "g.current_design[%i].jammer = %lld\n", i148, (long long)(long long)(*g).current_design[i148].jammer);
-        fprintf(f, "g.current_design[%i].comp = %lld\n", i148, (long long)(long long)(*g).current_design[i148].comp);
-        fprintf(f, "g.current_design[%i].armor = %lld\n", i148, (long long)(long long)(*g).current_design[i148].armor);
+        fprintf(f, "g.current_design[%i].shield = %lld\n", i148, (long long)(int)(*g).current_design[i148].shield);
+        fprintf(f, "g.current_design[%i].jammer = %lld\n", i148, (long long)(int)(*g).current_design[i148].jammer);
+        fprintf(f, "g.current_design[%i].comp = %lld\n", i148, (long long)(int)(*g).current_design[i148].comp);
+        fprintf(f, "g.current_design[%i].armor = %lld\n", i148, (long long)(int)(*g).current_design[i148].armor);
         fprintf(f, "g.current_design[%i].man = %lld\n", i148, (long long)(long long)(*g).current_design[i148].man);
         fprintf(f, "g.current_design[%i].hp = %lld\n", i148, (long long)(long long)(*g).current_design[i148].hp);
     }

@@ -91,8 +91,8 @@ func adjust_percent2 (g, planet_i, si, percent, respect_locks) {
         } else {
             set diff = (p.slider@j * percent) // 100
         }
-        set p.slider@si = ctypes.i16(p.slider@si + diff)
-        set p.slider@j = ctypes.i16(p.slider@j - diff)
+        set p.slider@si = p.slider@si + diff
+        set p.slider@j = p.slider@j - diff
     }
 }
 
@@ -116,24 +116,24 @@ func adjust_percent (g, owner, si, percent, growth) {
                     var eco = p.slider@(planets.PLANET_SLIDER_ECO) - misc.planet_get_waste_percent(nil, g, p, false)
                     set eco = cmp.SETMAX(eco, 0)
                     set sum = sum + eco
-                    set p.slider@(planets.PLANET_SLIDER_ECO) = ctypes.i16(p.slider@(planets.PLANET_SLIDER_ECO) - ((eco * percent) // 100))
+                    set p.slider@(planets.PLANET_SLIDER_ECO) = p.slider@(planets.PLANET_SLIDER_ECO) - ((eco * percent) // 100)
                 }
                 val slider_increase = (sum * percent) // 100
-                set p.slider@(planets.PLANET_SLIDER_SHIP) = ctypes.i16((p.slider@(planets.PLANET_SLIDER_SHIP) * (100 - percent)) // 100)
+                set p.slider@(planets.PLANET_SLIDER_SHIP) = (p.slider@(planets.PLANET_SLIDER_SHIP) * (100 - percent)) // 100
                 if si == planets.PLANET_SLIDER_DEF {
-                    set p.slider@(planets.PLANET_SLIDER_DEF) = ctypes.i16(p.slider@(planets.PLANET_SLIDER_DEF) + slider_increase)
+                    set p.slider@(planets.PLANET_SLIDER_DEF) = p.slider@(planets.PLANET_SLIDER_DEF) + slider_increase
                 } else {
-                    set p.slider@(planets.PLANET_SLIDER_DEF) = ctypes.i16((p.slider@(planets.PLANET_SLIDER_DEF) * (100 - percent)) // 100)
+                    set p.slider@(planets.PLANET_SLIDER_DEF) = (p.slider@(planets.PLANET_SLIDER_DEF) * (100 - percent)) // 100
                 }
                 if si == planets.PLANET_SLIDER_IND {
-                    set p.slider@(planets.PLANET_SLIDER_IND) = ctypes.i16(p.slider@(planets.PLANET_SLIDER_IND) + slider_increase)
+                    set p.slider@(planets.PLANET_SLIDER_IND) = p.slider@(planets.PLANET_SLIDER_IND) + slider_increase
                 } else {
-                    set p.slider@(planets.PLANET_SLIDER_IND) = ctypes.i16((p.slider@(planets.PLANET_SLIDER_IND) * (100 - percent)) // 100)
+                    set p.slider@(planets.PLANET_SLIDER_IND) = (p.slider@(planets.PLANET_SLIDER_IND) * (100 - percent)) // 100
                 }
                 if si == planets.PLANET_SLIDER_ECO {
-                    set p.slider@(planets.PLANET_SLIDER_ECO) = ctypes.i16(p.slider@(planets.PLANET_SLIDER_ECO) + slider_increase)
+                    set p.slider@(planets.PLANET_SLIDER_ECO) = p.slider@(planets.PLANET_SLIDER_ECO) + slider_increase
                 }
-                set p.slider@(planets.PLANET_SLIDER_TECH) = ctypes.i16(100 - p.slider@(planets.PLANET_SLIDER_SHIP) - p.slider@(planets.PLANET_SLIDER_ECO) - p.slider@(planets.PLANET_SLIDER_DEF) - p.slider@(planets.PLANET_SLIDER_IND))
+                set p.slider@(planets.PLANET_SLIDER_TECH) = 100 - p.slider@(planets.PLANET_SLIDER_SHIP) - p.slider@(planets.PLANET_SLIDER_ECO) - p.slider@(planets.PLANET_SLIDER_DEF) - p.slider@(planets.PLANET_SLIDER_IND)
                 set p.slider@(planets.PLANET_SLIDER_TECH) = cmp.SETMAX(p.slider@(planets.PLANET_SLIDER_TECH), 0)
             }
         }

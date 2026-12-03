@@ -71,13 +71,13 @@ func look_field (g, api, f) {
         set completed@(#completed) = -1
     }
     loop i in num {
-        set completed@(#completed) = ctypes.i8(q@i)
+        set completed@(#completed) = q@i
     }
     if f == types.TECH_FIELD_WEAPON {
         set num = num + 2
     }
     if t.project@f != 0 {
-        set completed@(#completed) = ctypes.i8(t.project@f)
+        set completed@(#completed) = t.project@f
         set num = num + 1
     }
     io.write(strings.tbl_te_field@f ++ "\n")

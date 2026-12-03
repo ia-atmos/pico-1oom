@@ -48,7 +48,7 @@ func tech_hint (g, pi) {
 
 func moola (g, pi) {
     val e = g.eto@pi
-    set e.reserve_bc = ctypes.u32(e.reserve_bc + 100)
+    set e.reserve_bc = e.reserve_bc + 100
     misc.update_production(g)
     true
 }

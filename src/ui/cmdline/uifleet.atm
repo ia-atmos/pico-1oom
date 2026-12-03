@@ -262,7 +262,7 @@ func send (g, api, param, num_param, var_) {
                 io.write(string.format("Invalid param %i\n", 1 + i))
                 return -1
             }
-            val n = ctypes.u16(param@(1 + i).data)
+            val n = param@(1 + i).data
             if n > ships@i {
                 io.write(string.format("Trying to send more ships than you have (%i > %i)\n", n, ships@i))
                 return -1

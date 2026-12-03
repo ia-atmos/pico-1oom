@@ -320,7 +320,7 @@ void game_diplo_battle_finish(struct game_s *g, int def, int att, int popdiff, u
     popdiff *= 5;
     SETMIN(app_ai, 50);
     biodamage *= 10;
-    offense = MAX(popdiff, app_ai);
+    offense = MAX(popdiff, (int)app_ai);  /* PICO-1OOM FIX #27: MAX(int, uint32_t) compared without sign, and a negative popdiff won */
     SETMAX(offense, biodamage);
     if (IS_AI(g, side_ai)) {
         int extra;

@@ -1294,8 +1294,9 @@ static int game_ai_classic_design_update_engines_space(struct game_design_s *gd)
 {
     shipdesign_t *sd = &(gd->sd);
     game_design_update_engines(sd);
-    sd->space = game_design_calc_space(gd);
-    return sd->space;
+    int space = game_design_calc_space(gd);
+    sd->space = space;
+    return space;   /* PICO-1OOM FIX #27: a negative space came back from the uint16_t field as a large one */
 }
 
 static void game_ai_classic_design_ship_base(struct game_s *g, struct ai_turn_p2_s *ait, player_id_t pi)

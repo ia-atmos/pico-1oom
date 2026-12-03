@@ -97,10 +97,10 @@ func prepost (bt, winner) {
     pin force = ctypes.carray2(2, shiptech.SHIP_HULL_NUM)   ;; shipsum_t[][]
     battle.count_hulls(bt, force)
     loop i in shiptech.SHIP_HULL_NUM {
-        io.write(string.format("- %5u %s %u\n", ctypes.u32(force@(battle.SIDE_L)@i), strings.tbl_st_hull@i, ctypes.u32(force@(battle.SIDE_R)@i)))
+        io.write(string.format("- %5u %s %u\n", force@(battle.SIDE_L)@i, strings.tbl_st_hull@i, force@(battle.SIDE_R)@i))
     }
     if bt.bases != 0 {
-        io.write(string.format("- %s %u\n", strings.sb_bases, ctypes.u32(bt.bases)))
+        io.write(string.format("- %s %u\n", strings.sb_bases, bt.bases))
     }
     if winner != battle.SIDE_NONE {
         val party_winner = bt.s@winner.party

@@ -66,19 +66,19 @@ func prepare (el) {
     loop i in g.galaxy_stars {
         val p = g.planet@i
         if (p.owner != types.PLAYER_NONE) && (p.unrest != planets.PLANET_UNREST_REBELLION) {
-            set tbl_votes@(p.owner) = ctypes.u16(tbl_votes@(p.owner) + p.pop)
+            set tbl_votes@(p.owner) = tbl_votes@(p.owner) + p.pop
         }
     }
     loop i in g.players {
-        var v = tbl_votes@i   ;; uint16_t
-        set v = ctypes.u16((v // 100) + ctypes.cint((v % 100) != 0))
+        var v = tbl_votes@i
+        set v = (v // 100) + ctypes.cint((v % 100) != 0)
         set tbl_votes@i = v
         set total_votes = total_votes + v
     }
-    set el.total_votes = ctypes.u16(total_votes)
+    set el.total_votes = total_votes
     loop i in types.PLAYER_NUM {
         set tbl_ei@i = i
-        set el.tbl_votes@i = ctypes.u8(tbl_votes@i)
+        set el.tbl_votes@i = tbl_votes@i
     }
     loop in g.players {
         loop i in g.players - 1 {
@@ -227,7 +227,7 @@ func game_election (g) {
                 n, if n == 1 => strings.el_vote => strings.el_votes, strings.el_for,
                 lib.cstr(g.emperor_names@pfor), strings.el_emperor, strings.el_ofthe,
                 strings.tbl_races@(g.eto@pfor.race))
-            set el.got_votes@(votefor - 1) = ctypes.u16(el.got_votes@(votefor - 1) + n)
+            set el.got_votes@(votefor - 1) = el.got_votes@(votefor - 1) + n
             set g.evn.voted@player = pfor
             diplo.act(g, 24, player, pfor, 0, 0, 0)
             diplo.act(g, -12, player, el.candidate@((votefor - 1) ^ 1), 0, 0, 0)
@@ -262,7 +262,7 @@ func game_election (g) {
         } else {
             val pfor = el.candidate@(votefor - 1)
             val pnot = el.candidate@((votefor - 1) ^ 1)
-            set el.got_votes@(votefor - 1) = ctypes.u16(el.got_votes@(votefor - 1) + n)
+            set el.got_votes@(votefor - 1) = el.got_votes@(votefor - 1) + n
             set g.evn.voted@player = pfor
             if el.candidate@0 == player {
                 diplo.act(g, 24, player, pfor, 0, 0, 0)

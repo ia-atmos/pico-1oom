@@ -170,8 +170,8 @@ func look_add (gd, ld) {
             set i = i + 1
         }
     }
-    set sd.look = ctypes.u8(look)
-    set gd.tbl_shiplook_hull@hull = ctypes.u8(look)
+    set sd.look = look
+    set gd.tbl_shiplook_hull@hull = look
 }
 
 ;; `tm` of an item: the tech level of its field over the level of the item,
@@ -284,14 +284,14 @@ func prepare (g, gd, player, sd) {
     }
     ;; from ui_design
     loop hull in shiptech.SHIP_HULL_NUM {
-        var look = ctypes.u8(shipdesign.SHIP_LOOK_PER_HULL * hull)
+        var look = shipdesign.SHIP_LOOK_PER_HULL * hull
         loop i in shipdesign.SHIP_LOOK_PER_HULL {
             if boolvec.IS0(lookused, look + i) {
-                set look = ctypes.u8(look + i)
+                set look = look + i
                 break
             }
         }
-        set gd.tbl_shiplook_hull@hull = ctypes.u8(look + gd.lookbase)
+        set gd.tbl_shiplook_hull@hull = look + gd.lookbase
     }
 }
 
@@ -302,25 +302,25 @@ func prepare_ai (g, gd, player, hull, look) {
     set sd.look = look
     lib.strcpy(sd.name, gd.names@hull, shipdesign.SHIP_NAME_LEN)
     update_engines(sd)
-    set sd.space = ctypes.u16(calc_space(gd))
-    set sd.cost = ctypes.u16(calc_cost(gd))
+    set sd.space = calc_space(gd)
+    set sd.cost = calc_cost(gd)
 }
 
 func update_engines (sd) {
-    var power = 0   ;; uint32_t
+    var power = 0
     loop i in shipdesign.WEAPON_SLOT_NUM {
         if sd.wpnt@i != 0 {
-            set power = ctypes.u32(power + (sd.wpnn@i * shiptech.tbl_shiptech_weap@(sd.wpnt@i).power))
+            set power = power + (sd.wpnn@i * shiptech.tbl_shiptech_weap@(sd.wpnt@i).power)
         }
     }
-    set power = ctypes.u32(power + (shiptech.tbl_shiptech_hull@(sd.hull).power * (sd.man + 1)))
+    set power = power + (shiptech.tbl_shiptech_hull@(sd.hull).power * (sd.man + 1))
     loop i in shipdesign.SPECIAL_SLOT_NUM {
-        set power = ctypes.u32(power + shiptech.tbl_shiptech_special@(sd.special@i).power@(sd.hull))
+        set power = power + shiptech.tbl_shiptech_special@(sd.special@i).power@(sd.hull)
     }
-    set power = ctypes.u32(power + shiptech.tbl_shiptech_comp@(sd.comp).power@(sd.hull))
-    set power = ctypes.u32(power + shiptech.tbl_shiptech_jammer@(sd.jammer).power@(sd.hull))
-    set power = ctypes.u32(power + shiptech.tbl_shiptech_shield@(sd.shield).power@(sd.hull))
-    var engines = power // (shiptech.tbl_shiptech_engine@(sd.engine).power // 10)    ;; uint32_t
+    set power = power + shiptech.tbl_shiptech_comp@(sd.comp).power@(sd.hull)
+    set power = power + shiptech.tbl_shiptech_jammer@(sd.jammer).power@(sd.hull)
+    set power = power + shiptech.tbl_shiptech_shield@(sd.shield).power@(sd.hull)
+    var engines = power // (shiptech.tbl_shiptech_engine@(sd.engine).power // 10)
     set engines = cmp.SETMAX(engines, 1)
     set sd.engines = engines
 }
@@ -391,7 +391,7 @@ func calc_space (gd) {
     }
     if sd.engines != 0 {
         set s = calc_space_item(gd, DESIGN_SLOT_ENGINE, sd.engine)
-        set s = ctypes.i32((s * sd.engines) // 10)    ;; int * uint32_t
+        set s = (s * sd.engines) // 10
         set space = space - s
     }
     if sd.comp != 0 {
@@ -434,53 +434,53 @@ func calc_cost_item (gd, slot, i) {
 
 func calc_cost (gd) {
     val sd = gd.sd
-    var s   ;; uint32_t
-    var cost = shiptech.tbl_shiptech_hull@(sd.hull).cost     ;; uint32_t
+    var s
+    var cost = shiptech.tbl_shiptech_hull@(sd.hull).cost
     loop i in shipdesign.WEAPON_SLOT_NUM {
         val wi = sd.wpnt@i
         if (wi != shiptech.WEAPON_NONE) && (sd.wpnn@i != 0) {
-            set s = ctypes.u32(calc_cost_item_do(gd, DESIGN_SLOT_WEAPON1, wi))
+            set s = calc_cost_item_do(gd, DESIGN_SLOT_WEAPON1, wi)
             set s = cmp.SETMAX(s, 5)
-            set s = ctypes.u32(s * sd.wpnn@i)
-            set cost = ctypes.u32(cost + s)
+            set s = s * sd.wpnn@i
+            set cost = cost + s
         }
     }
     if sd.engines != 0 {
-        set s = ctypes.u32(calc_cost_item_do(gd, DESIGN_SLOT_ENGINE, sd.engine))
+        set s = calc_cost_item_do(gd, DESIGN_SLOT_ENGINE, sd.engine)
         set s = cmp.SETMAX(s, 5)
-        set cost = ctypes.u32(cost + (ctypes.u32(s * sd.engines) // 10))
+        set cost = cost + ((s * sd.engines) // 10)
     }
     if sd.comp != 0 {
-        set s = ctypes.u32(calc_cost_item_do(gd, DESIGN_SLOT_COMP, sd.comp))
+        set s = calc_cost_item_do(gd, DESIGN_SLOT_COMP, sd.comp)
         set s = cmp.SETMAX(s, 1)
-        set cost = ctypes.u32(cost + s)
+        set cost = cost + s
     }
     if sd.jammer != 0 {
-        set s = ctypes.u32(calc_cost_item_do(gd, DESIGN_SLOT_JAMMER, sd.jammer))
+        set s = calc_cost_item_do(gd, DESIGN_SLOT_JAMMER, sd.jammer)
         set s = cmp.SETMAX(s, 1)
-        set cost = ctypes.u32(cost + s)
+        set cost = cost + s
     }
     if sd.shield != 0 {
-        set s = ctypes.u32(calc_cost_item_do(gd, DESIGN_SLOT_SHIELD, sd.shield))
+        set s = calc_cost_item_do(gd, DESIGN_SLOT_SHIELD, sd.shield)
         set s = cmp.SETMAX(s, 5)
-        set cost = ctypes.u32(cost + s)
+        set cost = cost + s
     }
     if sd.armor != 0 {
-        set s = ctypes.u32(calc_cost_item_do(gd, DESIGN_SLOT_ARMOR, sd.armor))
+        set s = calc_cost_item_do(gd, DESIGN_SLOT_ARMOR, sd.armor)
         set s = cmp.SETMAX(s, 5)
-        set cost = ctypes.u32(cost + s)
+        set cost = cost + s
     }
     loop i in shipdesign.SPECIAL_SLOT_NUM {
         val si = sd.special@i
         if si != 0 {
-            set s = ctypes.u32(calc_cost_item_do(gd, DESIGN_SLOT_SPECIAL1, si))
+            set s = calc_cost_item_do(gd, DESIGN_SLOT_SPECIAL1, si)
             set s = cmp.SETMAX(s, 5)
-            set cost = ctypes.u32(cost + s)
+            set cost = cost + s
         }
     }
-    set cost = ctypes.u32(cost + 5) // 10
+    set cost = (cost + 5) // 10
     set cost = cmp.SETMAX(cost, 1)
-    ctypes.i32(cost)
+    cost
 }
 
 func clear (gd) {
@@ -494,8 +494,8 @@ func clear (gd) {
     set sd.hull = hull
     lib.strcpy(sd.name, name, shipdesign.SHIP_NAME_LEN)
     update_engines(sd)
-    set sd.space = ctypes.u16(calc_space(gd))
-    set sd.cost = ctypes.u16(calc_cost(gd))
+    set sd.space = calc_space(gd)
+    set sd.cost = calc_cost(gd)
 }
 
 func look_next (gd) {
@@ -529,7 +529,7 @@ func look_fix (g, pi, sd) {
                 break
             }
         }
-        set sd.look = ctypes.u8(look)
+        set sd.look = look
     }
 }
 
@@ -623,7 +623,7 @@ func build_tbl_fit_weapon (g, gd, buf, wslot, wgroup) {
         if (techs.player_has_tech(g, fi, w.tech_i, gd.player_i) != 0) && match_ {
             set sd.wpnt@wslot = i
             ;; TODO use binary search
-            var n = 1   ;; uint8_t
+            var n = 1
             loop {
                 while n < 100
                 set sd.wpnn@wslot = n
@@ -633,7 +633,7 @@ func build_tbl_fit_weapon (g, gd, buf, wslot, wgroup) {
                 }
                 set n = n + 1
             }
-            set buf@i = ctypes.i8(n - 1)
+            set buf@i = n - 1
             set last = i
         } else {
             set buf@i = -1    ;; NO_TECH
@@ -740,7 +740,7 @@ func scrap (g, player, shipi, flag_for_new) {
             set r.ships@(types.NUM_SHIPDESIGNS - 1) = 0
         }
     }
-    set e.reserve_bc = ctypes.u32(e.reserve_bc + (ctypes.u32(srd.shipcount@shipi * srd.design@shipi.cost) // 4))
+    set e.reserve_bc = e.reserve_bc + ((srd.shipcount@shipi * srd.design@shipi.cost) // 4)
     loop i in g.galaxy_stars {
         val p = g.planet@i
         var bs = p.buildship
@@ -786,7 +786,7 @@ func add (g, player, sd, update_reserve_fuel) {
 }
 
 func set_hp (sd) {
-    set sd.hp = ctypes.u16((shiptech.tbl_shiptech_hull@(sd.hull).hits * shiptech.tbl_shiptech_armor@(sd.armor).armor) // 100)
+    set sd.hp = (shiptech.tbl_shiptech_hull@(sd.hull).hits * shiptech.tbl_shiptech_armor@(sd.armor).armor) // 100
 }
 
 ;; The part of `game_design_update_haveflags` for a slot with one item: true
@@ -816,8 +816,8 @@ func update_haveflags (d) {
     val sd = d.gd.sd
     set sd.man = cmp.SETRANGE(sd.man, 0, sd.engine)
     update_engines(sd)
-    set sd.cost = ctypes.u16(calc_cost(d.gd))
-    set sd.space = ctypes.u16(calc_space(d.gd))
+    set sd.cost = calc_cost(d.gd)
+    set sd.space = calc_space(d.gd)
     set_hp(sd)
     set d.flag_disable_cspeed = true
     if sd.man < sd.engine {

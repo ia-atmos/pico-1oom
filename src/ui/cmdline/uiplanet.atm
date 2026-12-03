@@ -492,8 +492,8 @@ func reserve (g, api, param, num_param, var_) {
         }
         else => { return -1 }
     }
-    set p.reserve = ctypes.u32(p.reserve + v)
-    set e.reserve_bc = ctypes.u32(e.reserve_bc - v)
+    set p.reserve = p.reserve + v
+    set e.reserve_bc = e.reserve_bc - v
     misc.update_production(g)
     0
 }
@@ -512,8 +512,8 @@ func scrap_bases (g, api, param, num_param, var_) {
     } else {
         return -1
     }
-    set p.missile_bases = ctypes.u16(p.missile_bases - v)
-    set g.eto@api.reserve_bc = ctypes.u32(g.eto@api.reserve_bc + ((v * techs.get_base_cost(g, api)) // 4))
+    set p.missile_bases = p.missile_bases - v
+    set g.eto@api.reserve_bc = g.eto@api.reserve_bc + ((v * techs.get_base_cost(g, api)) // 4)
     0
 }
 

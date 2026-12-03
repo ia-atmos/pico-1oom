@@ -19,7 +19,7 @@ func MAKE (act, planet) {
 }
 
 func ACT (v) {
-    (ctypes.u32(v) >> 8) & 0xf
+    (v >> 8) & 0xf
 }
 
 func PLANET (v) {

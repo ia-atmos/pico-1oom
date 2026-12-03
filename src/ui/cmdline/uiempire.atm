@@ -42,12 +42,12 @@ func look (g, api, param, num_param, var_) {
         val v = e.security
         io.write(string.format(", Security %i.%i%%\n", v // 10, v % 10))
     }
-    io.write(string.format("- %s: Trade %i %s, Planets %i %s\n", strings.pl_tincome, e.total_trade_bc, strings.bc, ctypes.i32(e.total_production_bc), strings.bc))
-    io.write(string.format("- %s: %i %s\n", strings.pl_reserve, ctypes.i32(e.reserve_bc), strings.bc))
+    io.write(string.format("- %s: Trade %i %s, Planets %i %s\n", strings.pl_tincome, e.total_trade_bc, strings.bc, e.total_production_bc, strings.bc))
+    io.write(string.format("- %s: %i %s\n", strings.pl_reserve, e.reserve_bc, strings.bc))
     do {
         val tax = e.tax
         val bc = (tax * e.total_production_bc) // 2000
-        io.write(string.format("- Tax: %i.%i%% +%i %s\n", tax // 10, tax % 10, ctypes.i32(bc), strings.bc))
+        io.write(string.format("- Tax: %i.%i%% +%i %s\n", tax // 10, tax % 10, bc, strings.bc))
     }
     do {
         var v = e.security // 5

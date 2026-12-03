@@ -24,7 +24,7 @@ func empirestats (g, api, param, num_param, var_) {
         val e = g.eto@(st.p@i)
         io.write(string.format(fmt, strings.tbl_race@(e.race)))
         loop s in 6 {
-            io.write(string.format("   %3u", ctypes.u32(st.v@s@i)))
+            io.write(string.format("   %3u", st.v@s@i))
         }
         io.write("\n")
     }

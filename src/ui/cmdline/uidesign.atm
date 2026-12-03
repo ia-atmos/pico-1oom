@@ -41,8 +41,8 @@ func cmd_design_look (g, api, param, num_param, var_) {
         loop i in shipdesign.SPECIAL_SLOT_NUM {
             set v = v | shiptech.tbl_shiptech_special@(sd.special@i).boolmask
         }
-        set v = ctypes.u16(shiptech.tbl_shiptech_comp@(sd.comp).level + (if (v & (1 << shiptech.SHIP_SPECIAL_BOOL_SCANNER)) != 0 => 1 => 0))
-        io.write(string.format("%c%s: %s, %s %u\n", flag_c(d.flag_disable_comp), strings.sd_comp, shiptech.tbl_shiptech_comp@(sd.comp).nameptr(), strings.sd_att, ctypes.u32(v)))
+        set v = shiptech.tbl_shiptech_comp@(sd.comp).level + (if (v & (1 << shiptech.SHIP_SPECIAL_BOOL_SCANNER)) != 0 => 1 => 0)
+        io.write(string.format("%c%s: %s, %s %u\n", flag_c(d.flag_disable_comp), strings.sd_comp, shiptech.tbl_shiptech_comp@(sd.comp).nameptr(), strings.sd_att, v))
     }
     io.write(string.format("%c%s: %s", flag_c(d.flag_disable_shield), strings.sd_shield, shiptech.tbl_shiptech_shield@(sd.shield).nameptr()))
     if sd.shield != 0 {
@@ -51,19 +51,19 @@ func cmd_design_look (g, api, param, num_param, var_) {
     }
     io.write("\n")
     do {
-        val v = ctypes.u8(extraman + sd.man + shiptech.tbl_shiptech_jammer@(sd.jammer).level + shiptech.tbl_shiptech_hull@(sd.hull).defense + 1)
-        io.write(string.format("%c%s: %s, %s %u\n", flag_c(d.flag_disable_jammer), strings.sd_ecm, shiptech.tbl_shiptech_jammer@(sd.jammer).nameptr(), strings.sd_misdef, ctypes.u32(v)))
+        val v = extraman + sd.man + shiptech.tbl_shiptech_jammer@(sd.jammer).level + shiptech.tbl_shiptech_hull@(sd.hull).defense + 1
+        io.write(string.format("%c%s: %s, %s %u\n", flag_c(d.flag_disable_jammer), strings.sd_ecm, shiptech.tbl_shiptech_jammer@(sd.jammer).nameptr(), strings.sd_misdef, v))
     }
     io.write(string.format("%c%s: %s, %s %i\n", flag_c(d.flag_disable_armor), strings.sd_armor, shiptech.tbl_shiptech_armor@(sd.armor).nameptr(), strings.sd_hp, sd.hp))
     do {
         val warp = shiptech.tbl_shiptech_engine@(sd.engine).warp
-        val def = ctypes.u8(extraman + sd.man + shiptech.tbl_shiptech_hull@(sd.hull).defense + 1)
-        io.write(string.format("%c%s: %s, %s %u, %s %u\n", flag_c(d.flag_disable_engine), strings.sd_engine, shiptech.tbl_shiptech_engine@(sd.engine).nameptr(), strings.sd_warp, ctypes.u32(warp), strings.sd_def, ctypes.u32(def)))
+        val def = extraman + sd.man + shiptech.tbl_shiptech_hull@(sd.hull).defense + 1
+        io.write(string.format("%c%s: %s, %s %u, %s %u\n", flag_c(d.flag_disable_engine), strings.sd_engine, shiptech.tbl_shiptech_engine@(sd.engine).nameptr(), strings.sd_warp, warp, strings.sd_def, def))
     }
     do {
-        val man = ctypes.u8(extraman + sd.man + 1)
-        val cspeed = ctypes.u8((extraman // 2) + ((sd.man + 3) // 2))
-        io.write(string.format("%c%s: %u, %s %u\n", flag_c(d.flag_disable_cspeed), strings.sd_man, ctypes.u32(man), strings.sd_cspeed, ctypes.u32(cspeed)))
+        val man = extraman + sd.man + 1
+        val cspeed = (extraman // 2) + ((sd.man + 3) // 2)
+        io.write(string.format("%c%s: %u, %s %u\n", flag_c(d.flag_disable_cspeed), strings.sd_man, man, strings.sd_cspeed, cspeed))
     }
     loop i in shipdesign.WEAPON_SLOT_NUM {
         val wi = sd.wpnt@i
@@ -287,7 +287,7 @@ func sel_man_get_display (sel, l) {
     set sd.man = 0
     design.update_engines(sd)
     var powperwarp = shiptech.tbl_shiptech_hull@(sd.hull).power // shiptech.tbl_shiptech_engine@(sd.engine).warp
-    set sd.engines = ctypes.u32(sd.engines - ((powperwarp * 10) // shiptech.tbl_shiptech_engine@(sd.engine).power))
+    set sd.engines = sd.engines - ((powperwarp * 10) // shiptech.tbl_shiptech_engine@(sd.engine).power)
     val space = design.calc_space(gd)
     val cost = design.calc_cost(gd)
     set sd.man = i
@@ -378,7 +378,7 @@ func cmd_sel_wpnt (d, wslot) {
         ifs {
             v >= 0 => {
                 set sd.wpnt@wslot = v
-                var wn = ctypes.u8(havebuf@v)
+                var wn = havebuf@v
                 set wn = cmp.SETMIN(wn, oldn)
                 set wn = cmp.SETMAX(wn, 1)
                 set sd.wpnn@wslot = wn

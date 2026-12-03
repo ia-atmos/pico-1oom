@@ -453,7 +453,7 @@ pin tbl_monster = [
 func get_best_armor (g, owner) {
     val e = g.eto@owner
     val srd = g.srd@owner
-    var best = 0    ;; uint8_t
+    var best = 0
     ;; (i <= completed: one more than the techs completed, as C does)
     loop i in (0, e.tech.completed@(types.TECH_FIELD_CONSTRUCTION)) {
         match srd.researchcompleted@(types.TECH_FIELD_CONSTRUCTION)@i {
@@ -499,27 +499,27 @@ func from_design (sp, sd, num) {
         set sp.wpnn@i = sd.wpnn@i
     }
     set sp.hp = sd.hp
-    set sp.repair = ctypes.u8(copy_max_special(sd, "repair"))
-    val extraman = ctypes.u8(copy_max_special(sd, "extraman"))     ;; uint8_t
-    set sp.man = ctypes.u8(((sd.man + 3) // 2) + (extraman // 2))
+    set sp.repair = copy_max_special(sd, "repair")
+    val extraman = copy_max_special(sd, "extraman")
+    set sp.man = ((sd.man + 3) // 2) + (extraman // 2)
     set sp.complevel = shiptech.tbl_shiptech_comp@(sd.comp).level
-    set sp.defense = ctypes.u8(sd.man + shiptech.tbl_shiptech_hull@(sd.hull).defense + extraman + 1)
-    set sp.misdefense = ctypes.u8(sp.defense + shiptech.tbl_shiptech_jammer@(sd.jammer).level)
+    set sp.defense = sd.man + shiptech.tbl_shiptech_hull@(sd.hull).defense + extraman + 1
+    set sp.misdefense = sp.defense + shiptech.tbl_shiptech_jammer@(sd.jammer).level
     set sp.absorb = shiptech.tbl_shiptech_shield@(sd.shield).absorb
-    set sp.misshield = ctypes.u8(copy_max_special(sd, "misshield"))
-    set sp.extrarange = ctypes.u8(copy_max_special(sd, "extrarange"))
-    set sp.num = ctypes.u16(num)
+    set sp.misshield = copy_max_special(sd, "misshield")
+    set sp.extrarange = copy_max_special(sd, "extrarange")
+    set sp.num = num
     set sp.look = sd.look
-    set sp.pulsar = ctypes.u8(copy_max_special(sd, "pulsar"))
-    set sp.stream = ctypes.u8(copy_max_special(sd, "stream"))
+    set sp.pulsar = copy_max_special(sd, "pulsar")
+    set sp.stream = copy_max_special(sd, "stream")
     do {
-        var m = 0   ;; uint16_t
+        var m = 0
         loop i in shipdesign.SPECIAL_SLOT_NUM {
             set m = m | shiptech.tbl_shiptech_special@(sd.special@i).boolmask
         }
         set sp.sbmask = m
         if (m & (1 << shiptech.SHIP_SPECIAL_BOOL_SCANNER)) != 0 {
-            set sp.complevel = ctypes.u8(sp.complevel + 1)
+            set sp.complevel = sp.complevel + 1
         }
     }
 }
@@ -531,15 +531,15 @@ func from_planet (sp, g, p) {
     set sp.comp = e.base_comp + 1
     set sp.complevel = sp.comp
     if e.race == types.RACE_MRRSHAN {
-        set sp.complevel = ctypes.u8(sp.complevel + 4)
+        set sp.complevel = sp.complevel + 4
     }
     set sp.shield = e.base_shield
     set sp.absorb = shiptech.tbl_shiptech_shield@(e.base_shield).absorb
     set sp.hp = numbers.base_hp@(get_best_armor(g, p.owner))
     set sp.defense = 1
-    set sp.misdefense = ctypes.u8(techs.get_best_jammer(g, p.owner, e.tech.percent@(types.TECH_FIELD_COMPUTER)) + 1)
+    set sp.misdefense = techs.get_best_jammer(g, p.owner, e.tech.percent@(types.TECH_FIELD_COMPUTER)) + 1
     if p.missile_bases > 0 {
-        var m = 1 << shiptech.SHIP_SPECIAL_BOOL_SCANNER  ;; uint16_t
+        var m = 1 << shiptech.SHIP_SPECIAL_BOOL_SCANNER
         set sp.num = p.missile_bases
         if e.have_sub_space_int {
             set m = m | (1 << shiptech.SHIP_SPECIAL_BOOL_SUBSPACE)

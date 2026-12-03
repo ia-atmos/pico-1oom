@@ -37,7 +37,7 @@ func fleet (g, pi) {
         set sum = sum - va
         set v4 = v4 + 1
         set ve = va
-        set va = ctypes.i32(va << 1)
+        set va = va << 1
     }
     var v2 = ((sum * 10) // (va - ve)) + (v4 * 10)
     set v2 = cmp.SETRANGE(v2, 0, 100)
@@ -54,18 +54,18 @@ func tech (g, pi) {
 }
 
 func game_stat_prod (g, pi) {
-    var ve = 0      ;; uint32_t
-    var prod = g.eto@pi.total_production_bc   ;; uint32_t
+    var ve = 0
+    var prod = g.eto@pi.total_production_bc
     var si = 0
-    var va = 100    ;; uint32_t
+    var va = 100
     loop {
         while prod > va
         set prod = prod - va
         set si = si + 1
         set ve = va
-        set va = ctypes.u32(va << 1)
+        set va = va << 1
     }
-    ctypes.i32(ctypes.u32(ctypes.u32(prod * 10) // ctypes.u32(va - ve)) + (si * 10))
+    ((prod * 10) // (va - ve)) + (si * 10)
 }
 
 func pop (g, pi) {

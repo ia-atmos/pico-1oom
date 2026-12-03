@@ -82,40 +82,40 @@ func monster_set_start (g, m) {
     var x
     var y
     var v
-    var dest    ;; uint8_t
+    var dest
     match rnd.rnd_0_nm1(4, g) {
         0 => {
             set v = rnd.rnd_0_nm1(g.galaxy_h, g)
-            set dest = ctypes.u8(v * g.galaxy_w)
+            set dest = v * g.galaxy_w
             set x = 0
             set y = ((v - 1) * 32) + rnd.rnd_1_n(12, g) + 10
         }
         1 => {
             set v = rnd.rnd_0_nm1(g.galaxy_w, g)
-            set dest = ctypes.u8(v)
+            set dest = v
             set x = ((v - 1) * 28) + rnd.rnd_1_n(12, g) + 30
             set y = 0
         }
         2 => {
             set v = rnd.rnd_0_nm1(g.galaxy_h, g)
-            set dest = ctypes.u8(((v + 1) * g.galaxy_w) - 1)
+            set dest = ((v + 1) * g.galaxy_w) - 1
             set x = g.galaxy_w * 28
             set y = ((v - 1) * 32) + rnd.rnd_1_n(12, g) + 10
         }
         else => {
             set v = rnd.rnd_0_nm1(g.galaxy_w, g)
-            set dest = ctypes.u8(((g.galaxy_h - 1) * g.galaxy_w) + v)
+            set dest = ((g.galaxy_h - 1) * g.galaxy_w) + v
             set x = ((v - 1) * 28) + rnd.rnd_1_n(12, g) + 30
             set y = g.galaxy_h * 32
         }
     }
-    set m.x = ctypes.i16(x)
-    set m.y = ctypes.i16(y)
+    set m.x = x
+    set m.y = y
     set m.dest = dest
 }
 
 func monster_set_next_dest (g, m) {
-    val olddest = m.dest    ;; uint8_t
+    val olddest = m.dest
     var dest = olddest
     val w = g.galaxy_w
     val h = g.galaxy_h
@@ -140,7 +140,7 @@ func monster_set_next_dest (g, m) {
             set dest = olddest
         }
     }
-    set m.dest = ctypes.u8(dest)
+    set m.dest = dest
 }
 
 func kill_player (g, pi) {
@@ -258,7 +258,7 @@ func game_event_new (g) {
             set v.have_nova = 1
             set v.nova_player = player
             set v.nova_planet_i = planet
-            set v.nova_years = ctypes.i8(rnd.rnd_1_n(5, g) + 10 - g.difficulty)
+            set v.nova_years = rnd.rnd_1_n(5, g) + 10 - g.difficulty
             set v.nova_val = (rnd.rnd_1_n(5, g) + 10 - g.difficulty) * p.prod_after_maint
         }
         types.GAME_EVENT_ACCIDENT => {
@@ -291,14 +291,14 @@ func game_event_new (g) {
             set v.have_comet = 1
             set v.comet_player = player
             set v.comet_planet_i = planet
-            set v.comet_years = ctypes.u8(rnd.rnd_1_n(5, g) + 10 - g.difficulty)
-            set v.comet_hp = ctypes.u16((rnd.rnd_1_n(5, g) + 10 + g.difficulty) * 25)
+            set v.comet_years = rnd.rnd_1_n(5, g) + 10 - g.difficulty
+            set v.comet_hp = (rnd.rnd_1_n(5, g) + 10 + g.difficulty) * 25
             set v.comet_dmg = 0
         }
         types.GAME_EVENT_PIRATES => {
             set v.have_pirates = 1
             set v.pirates_planet_i = rnd.rnd_0_nm1(g.galaxy_stars, g)
-            set v.pirates_hp = ctypes.u16((rnd.rnd_1_n(5, g) + 10 + g.difficulty) * 30)
+            set v.pirates_hp = (rnd.rnd_1_n(5, g) + 10 + g.difficulty) * 30
         }
         types.GAME_EVENT_DERELICT => {
             set v.have_derelict = true
@@ -362,7 +362,7 @@ func run (g, ge) {
                 set v.plague_val = v.plague_val - x
                 set x = ((rnd.rnd_1_n(6, g) + 4) * p.pop) // 100
                 set x = cmp.SETMIN(x, p.pop)
-                set p.pop = ctypes.i16(p.pop - x)
+                set p.pop = p.pop - x
                 set ns.num1 = x
             } else {
                 set ns.num1 = 0     ;; WASBUG MOO1 uses uninitialized stack variable
@@ -414,8 +414,8 @@ func run (g, ge) {
         set ns.planet_i = pli
         set ns.race = g.eto@(p.owner).race
         set v.have_quake = false
-        set p.pop = ctypes.i16(p.pop - vp)
-        set p.factories = ctypes.i16(p.factories - vf)
+        set p.pop = p.pop - vp
+        set p.factories = p.factories - vf
         set ns.subtype = if game.IS_HUMAN(g, player) => 0 => 4
         ui.news(g, ns)
         set any_news = true
@@ -432,7 +432,7 @@ func run (g, ge) {
             if v.nova_val <= 0 {
                 set v.have_nova = 3
             }
-            set v.nova_years = ctypes.i8(v.nova_years - 1)
+            set v.nova_years = v.nova_years - 1
         }
         ;; f718
         if (v.nova_years <= 0) && (v.have_nova != 3) {
@@ -488,7 +488,7 @@ func run (g, ge) {
         if v.have_accident == 1 {
             set p.max_pop3 = p.max_pop3 // 2
             set p.max_pop2 = cmp.SETMIN(p.max_pop2, p.max_pop3)
-            set p.waste = ctypes.i16(p.max_pop3 - 10)
+            set p.waste = p.max_pop3 - 10
             set p.type = planets.PLANET_TYPE_RADIATED
             set p.growth = planets.PLANET_GROWTH_HOSTILE
             set ns.subtype = if game.IS_HUMAN(g, player) => 0 => 4
@@ -530,7 +530,7 @@ func run (g, ge) {
         set ns.type = news.VIRUS
         set ns.race = e.race
         set ns.num1 = v.virus_field
-        set ns.num2 = ctypes.i32(e.tech.investment@(v.virus_field))   ;; int = uint32_t
+        set ns.num2 = e.tech.investment@(v.virus_field)
         ;; MOO1 limits the shown loss to 32000 and also sets it to 100 if 0
         set e.tech.investment@(v.virus_field) = 0
         set v.have_virus = false
@@ -560,9 +560,9 @@ func run (g, ge) {
                 set v.comet_dmg = v.comet_hp
                 set v.have_comet = 3
             } else {
-                set v.comet_dmg = ctypes.u16(dmg)
+                set v.comet_dmg = dmg
             }
-            set v.comet_years = ctypes.u8(v.comet_years - 1)
+            set v.comet_years = v.comet_years - 1
         }
         if (v.comet_years <= 0) && (v.have_comet != 3) {
             planet_c.destroy(g, pli, types.PLAYER_NONE)
@@ -631,8 +631,8 @@ func run (g, ge) {
                 if p1 == p2 {
                     skip
                 }
-                set e1.trade_percent@p2 = ctypes.i16((e1.trade_percent@p2 * (100 - setback)) // 100)
-                set e2.trade_percent@p1 = ctypes.i16((e2.trade_percent@p1 * (100 - setback)) // 100)
+                set e1.trade_percent@p2 = (e1.trade_percent@p2 * (100 - setback)) // 100
+                set e2.trade_percent@p1 = (e2.trade_percent@p1 * (100 - setback)) // 100
             }
         }
         set ns.type = news.PIRATES
@@ -764,9 +764,9 @@ func run (g, ge) {
                     set p.max_pop3 = p.max_pop2
                     planet_c.destroy(g, ns.planet_i, types.PLAYER_NONE)
                 } else {
-                    set p.waste = ctypes.i16(p.max_pop3 - 10)
+                    set p.waste = p.max_pop3 - 10
                 }
-                set m.nuked = ctypes.i8(m.nuked + 1)
+                set m.nuked = m.nuked + 1
                 monster_set_next_dest(g, m)
                 set m.counter = 4
                 set flag_new_dest = true
@@ -784,7 +784,7 @@ func run (g, ge) {
                     }
                 }
             } else {
-                set m.counter = ctypes.i8(m.counter - 1)
+                set m.counter = m.counter - 1
             }
             match m.exists {
                 1 => { set ns.subtype = 0 }
@@ -857,7 +857,7 @@ func run (g, ge) {
         set ns.race = e.race
         var x = ((g.year * 10) // 100) * 100
         set x = cmp.SETMAX(x, 500)
-        set e.reserve_bc = ctypes.u32(e.reserve_bc + x)
+        set e.reserve_bc = e.reserve_bc + x
         set ns.num1 = x
         set v.have_support = false
         set ns.type = news.SUPPORT
@@ -888,7 +888,7 @@ func run (g, ge) {
         loop pli in g.galaxy_stars {
             val p = g.planet@pli
             if p.owner != types.PLAYER_NONE {
-                set num_planets@(p.owner) = ctypes.u8(num_planets@(p.owner) + 1)
+                set num_planets@(p.owner) = num_planets@(p.owner) + 1
             }
         }
         loop i in g.players {
@@ -995,13 +995,13 @@ func run (g, ge) {
     ;; 11383
     do {
         var top_player = types.PLAYER_0
-        val half = ctypes.u8(g.galaxy_stars // 2)
-        var max_pl = 0  ;; uint8_t
+        val half = g.galaxy_stars // 2
+        var max_pl = 0
         pin num_planets = ctypes.carray(types.PLAYER_NUM)    ;; uint8_t[]
         loop pli in g.galaxy_stars {
             val p = g.planet@pli
             if p.owner != types.PLAYER_NONE {
-                set num_planets@(p.owner) = ctypes.u8(num_planets@(p.owner) + 1)
+                set num_planets@(p.owner) = num_planets@(p.owner) + 1
             }
         }
         loop i in g.players {
@@ -1013,7 +1013,7 @@ func run (g, ge) {
         if ((((v.report_stars + 1) * half) // 4) <= max_pl) || ((v.report_stars == 3) && ((half - 2) <= max_pl) && (max_pl < half) && (g.end == types.GAME_END_NONE)) {
             set ns.type = news.STARS
             set ns.subtype = v.report_stars
-            set v.report_stars = ctypes.u8(v.report_stars + 1)
+            set v.report_stars = v.report_stars + 1
             if ns.subtype < 4 {
                 set ns.num1 = max_pl
                 set ns.race = g.eto@top_player.race

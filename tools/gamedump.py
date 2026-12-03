@@ -80,6 +80,10 @@ def emit(sname, cpath, apath, prefix, ind, pargs):
                 cv, av = '(int)(unsigned char)%s%s' % (cp, idx_c), '%s%s' % (ap, idx_a)
             elif ctype == 'bool':
                 cv, av = '(int)%s%s' % (cp, idx_c), 'dbool(%s%s)' % (ap, idx_a)
+            elif ctype.endswith('_t') and not ctype.startswith(('uint', 'int')):
+                # an enum of C (unsigned in gcc) is printed as an int: a value
+                # -1 is -1, as the port keeps it (#27)
+                cv, av = '(int)%s%s' % (cp, idx_c), '%s%s' % (ap, idx_a)
             else:
                 cv, av = '(long long)%s%s' % (cp, idx_c), '%s%s' % (ap, idx_a)
             cl.append('    ' * k + 'fprintf(f, "%s = %%lld\\n"%s, (long long)%s);' % (fmt, args_c, cv))

@@ -64,11 +64,11 @@ func ground_s () {
 
 ;; The best tier and tech of a group of a field that a player has completed.
 func ground_best (g, rc, num, field, group) {
-    var best = 0    ;; uint8_t
-    var besti = 0   ;; uint8_t
+    var best = 0
+    var besti = 0
     loop j in num {
         val gr2 = techs.get_group(g.gaux, field, rc@j)
-        val tier = ctypes.u8(techs.get_tier(g.gaux, field, rc@j))
+        val tier = techs.get_tier(g.gaux, field, rc@j)
         if gr2 == group {
             set best = tier
             set besti = rc@j
@@ -87,16 +87,16 @@ func resolve_init (g, gr) {
         val sd = gr.s@i
         val e = g.eto@(sd.player)
         val srd = g.srd@(sd.player)
-        var bestarmor = 0   ;; uint8_t
-        var bestsuit = 0    ;; uint8_t
-        var besti = 0       ;; uint8_t
+        var bestarmor = 0
+        var bestsuit = 0
+        var besti = 0
         set sd.human = game.IS_HUMAN(g, sd.player)
         set sd.force = 0
         do {
             val rc = srd.researchcompleted@(types.TECH_FIELD_CONSTRUCTION)
             loop j in e.tech.completed@(types.TECH_FIELD_CONSTRUCTION) {
                 val group = techs.get_group(g.gaux, types.TECH_FIELD_CONSTRUCTION, rc@j)
-                val tier = ctypes.u8(techs.get_tier(g.gaux, types.TECH_FIELD_CONSTRUCTION, rc@j))
+                val tier = techs.get_tier(g.gaux, types.TECH_FIELD_CONSTRUCTION, rc@j)
                 if group == types.TECH_GROUP_ARMOR {
                     set bestarmor = tier
                 } else {
@@ -271,7 +271,7 @@ func finish (g, gr) {
     if gr.s@0.pop1 > 0 {
         if gr.flag_rebel {
             set p.unrest = planets.PLANET_UNREST_RESOLVED
-            set p.pop = ctypes.i16(p.pop - p.rebels + gr.s@0.pop1)
+            set p.pop = p.pop - p.rebels + gr.s@0.pop1
             set p.rebels = 0
         } else {
             val fact = gr.fact
@@ -295,18 +295,18 @@ func finish (g, gr) {
             set gr.techchance = num
             planet_c.destroy(g, gr.planet_i, gr.s@0.player)
             set p.owner = gr.s@0.player
-            set p.pop = ctypes.i16(gr.s@0.pop1)
+            set p.pop = gr.s@0.pop1
             set p.bc_to_refit = 0
             set p.pop_oper_fact = 1
         }
     } else {
         if gr.flag_rebel {
-            set p.rebels = ctypes.i16(gr.s@1.pop1)
+            set p.rebels = gr.s@1.pop1
             if p.rebels == 0 {
                 set p.unrest = planets.PLANET_UNREST_RESOLVED
             }
         } else {
-            set p.pop = ctypes.i16(gr.s@1.pop1)
+            set p.pop = gr.s@1.pop1
         }
     }
     set p.pop = cmp.SETMIN(p.pop, p.max_pop3)

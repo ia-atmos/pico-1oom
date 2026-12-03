@@ -132,7 +132,7 @@ func str_append_offer (strbuild, g, field, tech, bc) {
         lib.strbuild_catf(strbuild, " %s", strings.au_tech)
     } else {
         if bc != 0 {
-            lib.strbuild_catf(strbuild, "%u %s", ctypes.u32(bc), strings.bc)
+            lib.strbuild_catf(strbuild, "%u %s", bc, strings.bc)
         }
     }
 }
@@ -163,7 +163,7 @@ func audience_build_diplo_msg (au, framed) {
         set v = v - 1
         set v = cmp.SETMAX(v, 0)
     }
-    set g.evn.diplo_msg_subtype = ctypes.i8(v)
+    set g.evn.diplo_msg_subtype = v
     val msg = g.gaux.diplomat.msg
     val m0 = aux.DIPLOMAT_MSG_PTR(g.gaux, v, dtype)
 
@@ -213,8 +213,8 @@ func audience_build_diplo_msg (au, framed) {
                 0xc => { set s = strings.tbl_race@(g.eto@(eh.au_ask_break_treaty@pa).race) }
                 0xf => lib.strbuild_catf(strbuild, "%i", g.year + game.YEAR_BASE)
                 0x13 => lib.strbuild_catf(strbuild, "%i", au.tribute_bc)
-                7 => lib.strbuild_catf(strbuild, "%u", ctypes.u32(eh.au_want_trade@pa))
-                0x15 => lib.strbuild_catf(strbuild, "%u", ctypes.u32(eh.trade_bc@pa))
+                7 => lib.strbuild_catf(strbuild, "%u", eh.au_want_trade@pa)
+                0x15 => lib.strbuild_catf(strbuild, "%u", eh.trade_bc@pa)
                 0xa => lib.strbuild_catf(strbuild, AU_C2 ++ " %s" ++ AU_C1, strings.au_amreca)
                 0x11 => { set s = strings.tbl_race@(g.eto@(au.pstartwar).race) }
                 0x12 => { set s = strings.tbl_race@(g.eto@(au.pwar).race) }
@@ -278,7 +278,7 @@ func ai_pays_bounty (au) {
     val eh = g.eto@ph
     ui.audience_show2(au)
     if numbers.aud_bounty_give {   ;; WASBUG MOO1 never gives the bounty
-        set eh.reserve_bc = ctypes.u32(eh.reserve_bc + eh.attack_gift_bc@pa)
+        set eh.reserve_bc = eh.reserve_bc + eh.attack_gift_bc@pa
         if eh.attack_gift_tech@pa != 0 {
             techs.get_new(g, ph, eh.attack_gift_field@pa, eh.attack_gift_tech@pa, types.TECHSOURCE_TRADE, pa, types.PLAYER_NONE, false)
         }
@@ -287,7 +287,7 @@ func ai_pays_bounty (au) {
 
 func set_dtype (au, dtype, a2) {
     val g = au.g
-    set au.dtype = ctypes.u8(ai.game_ai.aud_get_dtype(au, dtype, a2))
+    set au.dtype = ai.game_ai.aud_get_dtype(au, dtype, a2)
     set g.evn.diplo_msg_subtype = -1
     get_diplo_msg(au)
     ui.audience_show3(au)
@@ -299,7 +299,7 @@ func ai_offers_tech_trade (au) {
     val pa = au.pa
     val eh = g.eto@ph
     val num_techs = cmp.SETMIN(eh.au_tech_trade_num@pa, 4)
-    var selected = -1   ;; int16_t
+    var selected = -1
     val default_selected = num_techs + 1
     ui.audience_show2(au)
     tech_choice(au, strings.au_inxchng, eh.au_tech_trade_field@pa, eh.au_tech_trade_tech@pa, num_techs, true)
@@ -324,7 +324,7 @@ func ai_offers_treaty (au) {
     val dtype = au.dtype
     val eh = g.eto@ph
     val ea = g.eto@pa
-    var selected = -1   ;; int16_t
+    var selected = -1
     clear_strtbl(au)
     if dtype == 27 {
         choice(au, au.diplo_msg, strings.au_opts_agree, nil, 2)
@@ -365,7 +365,7 @@ func ai_offers_treaty (au) {
                 set au.mode = 6
                 set_dtype(au, 78, 3)
             }
-            else => log.fatal_and_die("%s: BUG unhandled dtype %u\n", "game_audience_ai_offers_treaty", ctypes.u32(au.dtype))
+            else => log.fatal_and_die("%s: BUG unhandled dtype %u\n", "game_audience_ai_offers_treaty", au.dtype)
         }
         ;; BUG? Give the deal-sweetener. Note that this happens even if the
         ;; player didn't refuse at first and thus didn't see the sweetener.
@@ -375,7 +375,7 @@ func ai_offers_treaty (au) {
         ;; That makes some sense, but can it ever happen that the AI offers
         ;; a sweetener and doesn't give it?
         if dtype != 76 {
-            set eh.reserve_bc = ctypes.u32(eh.reserve_bc + eh.offer_bc@pa)
+            set eh.reserve_bc = eh.reserve_bc + eh.offer_bc@pa
             ;; BUG? AI doesn't lose money?
             if eh.offer_tech@pa != 0 {
                 techs.get_new(g, ph, eh.offer_field@pa, eh.offer_tech@pa, types.TECHSOURCE_TRADE, pa, types.PLAYER_NONE, false)
@@ -443,7 +443,7 @@ func sweeten (au, a0) {
     val pa = au.pa
     val eh = g.eto@ph
     val ea = g.eto@pa
-    var selected = 0    ;; int16_t
+    var selected = 0
     pin query = ctypes.carray(320)     ;; char[]
     val ok, bc, field, tech0 = ai.game_ai.aud_sweeten(au)
     var tech = tech0
@@ -478,8 +478,8 @@ func sweeten (au, a0) {
     if !flag_bc {
         techs.get_new(g, pa, field, tech, types.TECHSOURCE_TRADE, ph, types.PLAYER_NONE, false)
     } else {
-        set eh.reserve_bc = ctypes.u32(eh.reserve_bc - bc)
-        set ea.reserve_bc = ctypes.u32(ea.reserve_bc + bc)
+        set eh.reserve_bc = eh.reserve_bc - bc
+        set ea.reserve_bc = ea.reserve_bc + bc
     }
     3
 }
@@ -487,7 +487,7 @@ func sweeten (au, a0) {
 func audience_menu_race (au, rtbl, rnum, titlestr) {
     val g = au.g
     pin strtbl_build = lib.strbuild_init(au.strtbl_buf, AUDIENCE_STRTBL_BUFSIZE)
-    var selected = 0    ;; int16_t
+    var selected = 0
     loop i in rnum {
         val e = g.eto@(rtbl@i)
         lib.strbuild_catf(strtbl_build, "%s %s", strings.au_bull, strings.tbl_races@(e.race))
@@ -519,11 +519,11 @@ func audience_menu_treaty (au) {
     val pa = au.pa
     val eh = g.eto@ph
     val ea = g.eto@pa
-    var selected = 0    ;; int16_t
+    var selected = 0
     val condtbl = ctypes.carray(6, true)   ;; bool[] (given to au->condtbl)
     pin war_tbl = ctypes.carray(types.PLAYER_NUM)    ;; player_id_t[]
     pin all_tbl = ctypes.carray(types.PLAYER_NUM)    ;; player_id_t[]
-    var dtype   ;; uint8_t
+    var dtype
     var si
     if eh.treaty@pa != types.TREATY_NONE {
         set condtbl@0 = false
@@ -537,7 +537,7 @@ func audience_menu_treaty (au) {
     if eh.treaty@pa >= types.TREATY_WAR {
         set condtbl@3 = false
     }
-    var war_num = 0     ;; uint8_t
+    var war_num = 0
     loop i in g.players {
         if (i != ph) && (i != pa) && (ea.treaty@i < types.TREATY_WAR) {
             set war_tbl@war_num = i
@@ -547,7 +547,7 @@ func audience_menu_treaty (au) {
     if war_num == 0 {
         set condtbl@3 = false
     }
-    var all_num = 0     ;; uint8_t
+    var all_num = 0
     loop i in g.players {
         if (i != ph) && (i != pa) && boolvec.IS1(ea.contact, i) && ((ea.treaty@i == types.TREATY_ALLIANCE) || (numbers.aud_ask_break_nap && (ea.treaty@i == types.TREATY_NONAGGRESSION))) {
             set all_tbl@all_num = i
@@ -622,7 +622,7 @@ func audience_menu_trade (au) {
     val ph = au.ph
     val pa = au.pa
     val eh = g.eto@ph
-    var selected = 0    ;; int16_t
+    var selected = 0
     pin str = lib.strbuild_init(au.strtbl_buf, AUDIENCE_STRTBL_BUFSIZE)
     set au.buf = strings.au_youprta
     loop i in AUDIENCE_BC_MAX {
@@ -634,7 +634,7 @@ func audience_menu_trade (au) {
     set au.condtbl = nil
     set selected = ui.audience_ask4(au)
     diplo.annoy(g, ph, pa, 1)
-    set eh.mood_trade@pa = ctypes.i16(eh.mood_trade@pa - rnd.rnd_1_n(30, g))
+    set eh.mood_trade@pa = eh.mood_trade@pa - rnd.rnd_1_n(30, g)
     if (selected != -1) && (selected != au.num_bc) {
         set au.new_trade_bc = au.bctbl@selected
         var si = ai.game_ai.aud_trade(au)
@@ -652,9 +652,9 @@ func audience_menu_threat (au) {
     val ph = au.ph
     val pa = au.pa
     val eh = g.eto@ph
-    var selected = 0    ;; int16_t
+    var selected = 0
     val condtbl = ctypes.carray(5, true)   ;; bool[] (given to au->condtbl)
-    var dtype = 0   ;; uint8_t
+    var dtype = 0
     if eh.treaty@pa != types.TREATY_NONAGGRESSION {
         set condtbl@0 = false
     }
@@ -685,7 +685,7 @@ func audience_menu_threat (au) {
         }
         3 => {  ;; Threaten To Attack
             set selected = 0
-            set dtype = ctypes.u8(ai.game_ai.aud_threaten(au))
+            set dtype = ai.game_ai.aud_threaten(au)
         }
         else => nil
     }
@@ -703,9 +703,9 @@ func audience_menu_tribute (au) {
     val pa = au.pa
     val eh = g.eto@ph
     val ea = g.eto@pa
-    var selected = 0    ;; int16_t
-    var bcnum   ;; uint8_t
-    var reserve = eh.reserve_bc     ;; uint32_t
+    var selected = 0
+    var bcnum
+    var reserve = eh.reserve_bc
     pin bctbl = ctypes.carray(4)   ;; uint16_t[]
     pin strtbl_build = lib.strbuild_init(au.strtbl_buf, AUDIENCE_STRTBL_BUFSIZE)
     set au.buf = strings.au_whattr
@@ -719,10 +719,10 @@ func audience_menu_tribute (au) {
         set bctbl@3 = 100
     } else {
         set bcnum = 4
-        set bctbl@0 = ctypes.u16(((reserve // 4) // 25) * 25)
-        set bctbl@1 = ctypes.u16(((reserve // 2) // 25) * 25)
-        set bctbl@2 = ctypes.u16((((3 * reserve) // 4) // 25) * 25)
-        set bctbl@3 = ctypes.u16(reserve)
+        set bctbl@0 = ((reserve // 4) // 25) * 25
+        set bctbl@1 = ((reserve // 2) // 25) * 25
+        set bctbl@2 = (((3 * reserve) // 4) // 25) * 25
+        set bctbl@3 = reserve
     }
     loop i in bcnum {
         lib.strbuild_catf(strtbl_build, "%s %i %s", strings.au_bull, bctbl@i, strings.bc)
@@ -736,8 +736,8 @@ func audience_menu_tribute (au) {
         return nil
     }
     if selected < bcnum {
-        set eh.reserve_bc = ctypes.u32(eh.reserve_bc - bctbl@selected)
-        set ea.reserve_bc = ctypes.u32(ea.reserve_bc + bctbl@selected)
+        set eh.reserve_bc = eh.reserve_bc - bctbl@selected
+        set ea.reserve_bc = ea.reserve_bc + bctbl@selected
         ai.game_ai.aud_tribute_bc(au, selected, bctbl@selected)
         set_dtype(au, 1, 3)
     } else {
@@ -808,10 +808,10 @@ func audience_menu_tech (au) {
             }
             ;; 6568e
             if total_thnum > 0 {
-                var selected = 0    ;; int16_t
+                var selected = 0
                 val num_techs = cmp.SETMIN(total_thnum, 5)
                 diplo.annoy(g, ph, pa, 1)
-                set eh.mood_tech@pa = ctypes.i16(eh.mood_tech@pa - (rnd.rnd_1_n(50, g) + 20))
+                set eh.mood_tech@pa = eh.mood_tech@pa - (rnd.rnd_1_n(50, g) + 20)
                 tech_choice(au, strings.au_whatech, thaf, that, num_techs, false)
                 set selected = ui.audience_ask4(au)
                 ;; 65724
@@ -889,18 +889,18 @@ func audience_menu_main (au) {
                 set condtbl@1 = false
             } else {
                 if want_trade < 125 {
-                    set au.num_bc = ctypes.u8(want_trade // 25)
-                    set au.bctbl@0 = ctypes.u16(cur_trade + 25)
-                    set au.bctbl@1 = ctypes.u16(cur_trade + 50)
-                    set au.bctbl@2 = ctypes.u16(cur_trade + 75)
-                    set au.bctbl@3 = ctypes.u16(cur_trade + 100)
+                    set au.num_bc = want_trade // 25
+                    set au.bctbl@0 = cur_trade + 25
+                    set au.bctbl@1 = cur_trade + 50
+                    set au.bctbl@2 = cur_trade + 75
+                    set au.bctbl@3 = cur_trade + 100
                 } else {
                     set au.num_bc = AUDIENCE_BC_MAX
-                    set au.bctbl@0 = ctypes.u16((want_trade // 5) + cur_trade)
-                    set au.bctbl@1 = ctypes.u16(((((want_trade * 2) // 5) // 25) * 25) + cur_trade)
-                    set au.bctbl@2 = ctypes.u16(((((want_trade * 3) // 5) // 25) * 25) + cur_trade)
-                    set au.bctbl@3 = ctypes.u16(((((want_trade * 4) // 5) // 25) * 25) + cur_trade)
-                    set au.bctbl@4 = ctypes.u16(want_trade + cur_trade)
+                    set au.bctbl@0 = (want_trade // 5) + cur_trade
+                    set au.bctbl@1 = ((((want_trade * 2) // 5) // 25) * 25) + cur_trade
+                    set au.bctbl@2 = ((((want_trade * 3) // 5) // 25) * 25) + cur_trade
+                    set au.bctbl@3 = ((((want_trade * 4) // 5) // 25) * 25) + cur_trade
+                    set au.bctbl@4 = want_trade + cur_trade
                 }
             }
         }
@@ -954,16 +954,16 @@ func game_audience_do (au) {
             ;; functions.
             diplo.annoy(g, ph, pa, 1)
             if (au.dtype == 24) || (au.dtype == 25) {
-                set eh.mood_treaty@pa = ctypes.i16(eh.mood_treaty@pa - (rnd.rnd_1_n(30, g) + 20))
+                set eh.mood_treaty@pa = eh.mood_treaty@pa - (rnd.rnd_1_n(30, g) + 20)
             }
             if au.dtype == 26 {
-                set eh.mood_trade@pa = ctypes.i16(eh.mood_trade@pa - (rnd.rnd_1_n(30, g) + 20))
+                set eh.mood_trade@pa = eh.mood_trade@pa - (rnd.rnd_1_n(30, g) + 20)
             }
             if au.dtype == 30 {
-                set eh.mood_peace@pa = ctypes.i16(eh.mood_peace@pa - (rnd.rnd_1_n(50, g) + 50))
+                set eh.mood_peace@pa = eh.mood_peace@pa - (rnd.rnd_1_n(50, g) + 50)
             }
             if au.dtype == 29 {
-                set eh.mood_tech@pa = ctypes.i16(eh.mood_tech@pa - (rnd.rnd_1_n(30, g) + 20))
+                set eh.mood_tech@pa = eh.mood_tech@pa - (rnd.rnd_1_n(30, g) + 20)
             }
         }
         6 => set_dtype(au, au.dtype, 3)   ;; Single message from the AI, no player response.

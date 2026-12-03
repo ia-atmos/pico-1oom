@@ -49,7 +49,7 @@ func show_empire_report (g, api, pi) {
         var num = 0
         loop i in tc {
             if rct@i <= rf {
-                set num = ctypes.u8(i + 1)
+                set num = i + 1
             }
         }
         var first

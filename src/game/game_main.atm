@@ -463,7 +463,7 @@ func cfg_check_custom_game_ai_id (v) {
 
 ;; `%` and `/` of C on an int: truncated towards zero.
 func cfg_cmod (a, b) {
-    ctypes.i32(a - (b * cfg_cdiv(a, b)))
+    a - (b * cfg_cdiv(a, b))
 }
 
 func cfg_cdiv (a, b) {

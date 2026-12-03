@@ -123,7 +123,7 @@ func races (g, api, param, num_param, var_) {
                 }
                 val spying = e.spying@pi
                 io.write(string.format(", %i.%i%%, ", spying // 10, spying % 10))
-                val spyprod = ctypes.i32((e.total_production_bc * spying) // 1000)
+                val spyprod = (e.total_production_bc * spying) // 1000
                 var spyspend = spyprod + e.spyfund@pi
                 var spycost = (e.tech.percent@(types.TECH_FIELD_COMPUTER) * 2) + 25
                 if e.race == types.RACE_DARLOK {

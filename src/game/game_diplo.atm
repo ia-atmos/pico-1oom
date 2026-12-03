@@ -36,7 +36,7 @@ func act (g, dv0, pi, pi2, dtype, pli1, dp2) {
     if dv == -10000 {
         if game.IS_HUMAN(g, pi) && (dtype != 0) {
             set e.diplo_val@pi2 = 10000
-            set e.diplo_type@pi2 = ctypes.u8(dtype)
+            set e.diplo_type@pi2 = dtype
             set e.diplo_p2@pi2 = dp2
             set e.diplo_p1@pi2 = pli1
         }
@@ -81,8 +81,8 @@ func act (g, dv0, pi, pi2, dtype, pli1, dp2) {
     }
     if (e2.treaty@pi == types.TREATY_WAR) && (dtype >= 4) && (dtype <= 12) && (dv < 0) {
         if game.IS_HUMAN(g, pi) {
-            set e2.mood_peace@pi = ctypes.i16(e2.mood_peace@pi + (dv // 4))
-            set e.mood_peace@pi2 = ctypes.i16(e.mood_peace@pi2 - (dv // 4))
+            set e2.mood_peace@pi = e2.mood_peace@pi + (dv // 4)
+            set e.mood_peace@pi2 = e.mood_peace@pi2 - (dv // 4)
         }
         set dv = 0
     }
@@ -100,21 +100,21 @@ func act (g, dv0, pi, pi2, dtype, pli1, dp2) {
         set v = v + dv
         set v = cmp.SETRANGE(v, -100, 100)
         set e2.relation1@pi = v
-        set e2.mood_treaty@pi = ctypes.i16(e2.mood_treaty@pi + dv)
+        set e2.mood_treaty@pi = e2.mood_treaty@pi + dv
         set e.mood_treaty@pi2 = e2.mood_treaty@pi
-        set e2.mood_trade@pi = ctypes.i16(e2.mood_trade@pi + dv)
+        set e2.mood_trade@pi = e2.mood_trade@pi + dv
         set e.mood_trade@pi2 = e2.mood_trade@pi
-        set e2.mood_tech@pi = ctypes.i16(e2.mood_tech@pi + dv)
+        set e2.mood_tech@pi = e2.mood_tech@pi + dv
         set e.mood_tech@pi2 = e2.mood_tech@pi
         if v1 < 0 {
-            set e.mood_peace@pi2 = ctypes.i16(e.mood_peace@pi2 - (v1 // 4))
-            set e2.mood_peace@pi = ctypes.i16(e2.mood_peace@pi + (v1 // 4))
+            set e.mood_peace@pi2 = e.mood_peace@pi2 - (v1 // 4)
+            set e2.mood_peace@pi = e2.mood_peace@pi + (v1 // 4)
         } else {
-            set e2.mood_peace@pi = ctypes.i16(e2.mood_peace@pi + v1)
+            set e2.mood_peace@pi = e2.mood_peace@pi + v1
         }
         if game.IS_HUMAN(g, pi) && (dtype != 0) && (math.abs(dv) > math.abs(e.diplo_val@pi2)) {
-            set e.diplo_val@pi2 = ctypes.i16(dv)
-            set e.diplo_type@pi2 = ctypes.u8(dtype)
+            set e.diplo_val@pi2 = dv
+            set e.diplo_type@pi2 = dtype
             set e.diplo_p2@pi2 = dp2
             set e.diplo_p1@pi2 = pli1
         }
@@ -150,13 +150,13 @@ func break_treaty (g, breaker, victim) {
     if eb.trait1 == types.TRAIT1_HONORABLE {
         set w = w * 2
     }
-    set eb.trust@victim = ctypes.i16(eb.trust@victim - w)
+    set eb.trust@victim = eb.trust@victim - w
     if eb.treaty@victim == types.TREATY_ALLIANCE {
         var v = eb.relation2@victim
         set v = v - w
         set v = cmp.SETMAX(v, -100)
-        set eb.relation2@victim = ctypes.i16(v)
-        set ev.relation2@breaker = ctypes.i16(v)
+        set eb.relation2@victim = v
+        set ev.relation2@breaker = v
     }
     if w != 0 {
         set eb.broken_treaty@victim = eb.treaty@victim
@@ -201,9 +201,9 @@ func start_war (g, pi, pi2) {
     ;; 6165b
     break_trade(g, pi, pi2)
     break_treaty(g, pi, pi2)
-    set e.relation2@pi2 = ctypes.i16(e.relation2@pi2 - 5)
-    set e2.relation2@pi = ctypes.i16(e2.relation2@pi - 5)
-    val r = ctypes.i16(-75 - rnd.rnd_1_n(25, g))
+    set e.relation2@pi2 = e.relation2@pi2 - 5
+    set e2.relation2@pi = e2.relation2@pi - 5
+    val r = -75 - rnd.rnd_1_n(25, g)
     set e.relation1@pi2 = r
     set e2.relation1@pi = r
     set e.treaty@pi2 = types.TREATY_WAR
@@ -248,16 +248,16 @@ func break_trade (g, pi, pi2) {
 func annoy (g, p1, p2, n0) {
     val e1 = g.eto@p1
     val n = n0 * 10
-    set e1.mood_trade@p2 = ctypes.i16(e1.mood_trade@p2 - n)
-    set e1.mood_treaty@p2 = ctypes.i16(e1.mood_treaty@p2 - n)
-    set e1.mood_tech@p2 = ctypes.i16(e1.mood_tech@p2 - n)
-    set e1.mood_peace@p2 = ctypes.i16(e1.mood_peace@p2 - n)
+    set e1.mood_trade@p2 = e1.mood_trade@p2 - n
+    set e1.mood_treaty@p2 = e1.mood_treaty@p2 - n
+    set e1.mood_tech@p2 = e1.mood_tech@p2 - n
+    set e1.mood_peace@p2 = e1.mood_peace@p2 - n
 }
 
 func battle_finish (g, def, att, popdiff0, app_def, biodamage0, app_att, planet_i) {
     var side_z
     var side_ai
-    var app_ai  ;; uint32_t
+    var app_ai
     if (att >= types.PLAYER_NUM) || (def >= types.PLAYER_NUM) {
         return nil
     }
@@ -293,9 +293,9 @@ func battle_finish (g, def, att, popdiff0, app_def, biodamage0, app_att, planet_
     }
     val popdiff = popdiff0 * 5
     set app_ai = cmp.SETMIN(app_ai, 50)
-    val biodamage = ctypes.u16(biodamage0 * 10)    ;; uint16_t
-    ;; MAX(int, uint32_t) compares without sign: a negative popdiff wins
-    var offense = if ctypes.u32(popdiff) > app_ai => popdiff => app_ai
+    val biodamage = biodamage0 * 10
+    ;; PICO-1OOM FIX #27: C compared without sign, and a negative popdiff won
+    var offense = if popdiff > app_ai => popdiff => app_ai
     set offense = cmp.SETMAX(offense, biodamage)
     if game.IS_AI(g, side_ai) {
         val extra = if biodamage > 0 => 11 => (if popdiff > 0 => 10 => 9)
@@ -338,12 +338,12 @@ func set_trade (g, p1, p2, bc) {
         set v = e1.trade_percent@p2
     }
     set v = cmp.SETMIN(v, 100)
-    set e1.trade_bc@p2 = ctypes.u16(bc)
-    set e1.trade_established_bc@p2 = ctypes.u16(bc)    ;; FIXME BUG? should be < bc to make the variable have a purpose
-    set e1.trade_percent@p2 = ctypes.i16(v)
-    set e2.trade_bc@p1 = ctypes.u16(bc)
-    set e2.trade_established_bc@p1 = ctypes.u16(bc)
-    set e2.trade_percent@p1 = ctypes.i16(v)
+    set e1.trade_bc@p2 = bc
+    set e1.trade_established_bc@p2 = bc    ;; FIXME BUG? should be < bc to make the variable have a purpose
+    set e1.trade_percent@p2 = v
+    set e2.trade_bc@p1 = bc
+    set e2.trade_established_bc@p1 = bc
+    set e2.trade_percent@p1 = v
 }
 
 func stop_war (g, p1, p2) {
@@ -421,7 +421,7 @@ func is_gone (g, api, pi) {
     } else {
         val e = g.eto@api
         val vr = get_mood(g, api, pi)
-        val v = ctypes.i16(e.trust@pi + vr + tbl_reldiff@(g.eto@pi.trait1))  ;; + e->relation1[pi]
+        val v = e.trust@pi + vr + tbl_reldiff@(g.eto@pi.trait1)  ;; + e->relation1[pi]
         if (v <= -100) || (vr <= -100) {    ;; v - e->relation1[pi]
             return true
         }

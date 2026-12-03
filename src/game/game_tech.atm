@@ -73,22 +73,22 @@ func get_base_cost_mod_armor (g, player_i, percent) {
         set tech_i = tech_i - 1
     }
     val mult = get_tech_reduce_50(percent)
-    ctypes.u16(((shiptech.tbl_shiptech_armor@tech_i.cost@(shiptech.SHIP_HULL_LARGE) + shiptech.tbl_shiptech_hull@(shiptech.SHIP_HULL_LARGE).cost) * mult) // 1500)
+    ((shiptech.tbl_shiptech_armor@tech_i.cost@(shiptech.SHIP_HULL_LARGE) + shiptech.tbl_shiptech_hull@(shiptech.SHIP_HULL_LARGE).cost) * mult) // 1500
 }
 
 func get_base_cost_mod_weap (g, tech_i, percent) {
-    val mult = ctypes.u16(get_tech_reduce_50(percent) * 9)
-    ctypes.u16((shiptech.tbl_shiptech_weap@tech_i.cost * mult) // 1000)
+    val mult = get_tech_reduce_50(percent) * 9
+    (shiptech.tbl_shiptech_weap@tech_i.cost * mult) // 1000
 }
 
 func get_base_cost_mod_shield (g, tech_i, percent) {
     val mult = get_tech_reduce_50(percent)
-    ctypes.u16(((shiptech.tbl_shiptech_shield@tech_i.cost@(shiptech.SHIP_HULL_LARGE) * mult) // 1000) + (shiptech.tbl_shiptech_shield@tech_i.power@(shiptech.SHIP_HULL_LARGE) // 10))
+    ((shiptech.tbl_shiptech_shield@tech_i.cost@(shiptech.SHIP_HULL_LARGE) * mult) // 1000) + (shiptech.tbl_shiptech_shield@tech_i.power@(shiptech.SHIP_HULL_LARGE) // 10)
 }
 
 func get_base_cost_mod_comp (g, tech_i, percent) {
     val mult = get_tech_reduce_50(percent)
-    ctypes.u16(((shiptech.tbl_shiptech_comp@tech_i.cost@(shiptech.SHIP_HULL_LARGE) * mult) // 1000) + (shiptech.tbl_shiptech_comp@tech_i.power@(shiptech.SHIP_HULL_LARGE) // 10))
+    ((shiptech.tbl_shiptech_comp@tech_i.cost@(shiptech.SHIP_HULL_LARGE) * mult) // 1000) + (shiptech.tbl_shiptech_comp@tech_i.power@(shiptech.SHIP_HULL_LARGE) // 10)
 }
 
 func get_base_cost_mod_jammer (g, player_i, percent) {
@@ -99,7 +99,7 @@ func get_base_cost_mod_jammer (g, player_i, percent) {
         }
     }
     val mult = get_tech_reduce_50(percent)
-    ctypes.u16(((shiptech.tbl_shiptech_jammer@tech_i.cost@(shiptech.SHIP_HULL_LARGE) * mult) // 1000) + (shiptech.tbl_shiptech_jammer@tech_i.power@(shiptech.SHIP_HULL_LARGE) // 10))
+    ((shiptech.tbl_shiptech_jammer@tech_i.cost@(shiptech.SHIP_HULL_LARGE) * mult) // 1000) + (shiptech.tbl_shiptech_jammer@tech_i.power@(shiptech.SHIP_HULL_LARGE) // 10)
 }
 
 func find_best_tech_type (tbl, base, step, last) {
@@ -112,7 +112,7 @@ func find_best_tech_type (tbl, base, step, last) {
         }
         set i = i + step
     }
-    ctypes.u8(best)
+    best
 }
 
 func add_newtech (g, player, field, tech, source, a8, stolen_from, frame0) {
@@ -124,7 +124,7 @@ func add_newtech (g, player, field, tech, source, a8, stolen_from, frame0) {
         set nt.field = field
         set nt.tech = tech
         set nt.source = source
-        set nt.v06 = ctypes.i8(a8)
+        set nt.v06 = a8
         set nt.stolen_from = stolen_from
         set nt.other1 = types.PLAYER_NONE
         set nt.other2 = types.PLAYER_NONE
@@ -151,7 +151,7 @@ func add_newtech (g, player, field, tech, source, a8, stolen_from, frame0) {
             }
         }
         set nt.frame = frame
-        set nts.num = ctypes.u8(num + 1)
+        set nts.num = num + 1
     }
 }
 
@@ -212,10 +212,10 @@ func get_next_techs (g, player, field, tbl) {
                 set tbl@num = t
                 set num = num + 1
             }
-            set t = ctypes.u8(t + 5)
+            set t = t + 5
         }
     }
-    ctypes.u8(num)
+    num
 }
 
 func ai_tech_next (g, player, field) {
@@ -256,7 +256,7 @@ func share (g, f, accepted, from_dead) {
                     set n = n + 1
                 }
             }
-            set g.eto@pi.tech.completed@f = ctypes.u16(n)
+            set g.eto@pi.tech.completed@f = n
         } else {
             var tech_i = 0
             loop {
@@ -275,7 +275,7 @@ func share (g, f, accepted, from_dead) {
 func player_has_tech (g, field_i, tech_i, player_i) {
     val p = g.srd@player_i.researchcompleted@field_i
     val len = g.eto@player_i.tech.completed@field_i
-    find_byte_in_tbl(ctypes.u8(tech_i), p, 0, len)
+    find_byte_in_tbl(tech_i, p, 0, len)
 }
 
 func player_best_tech (g, field_i, tech_i_base, tech_i_step, tech_i_max, player_i) {
@@ -284,7 +284,7 @@ func player_best_tech (g, field_i, tech_i_base, tech_i_step, tech_i_max, player_
     loop {
         while tech_i < tech_i_max
         if player_has_tech(g, field_i, tech_i, player_i) != 0 {
-            set tech_best = ctypes.u8(tech_i)
+            set tech_best = tech_i
         }
         set tech_i = tech_i + tech_i_step
     }
@@ -295,16 +295,16 @@ func get_base_cost (g, player_i) {
     val p = g.eto@player_i.tech.percent
     val e = g.eto@player_i
     var cost = get_base_cost_mod_armor(g, player_i, p@(types.TECH_FIELD_CONSTRUCTION))
-    set cost = ctypes.u16(cost + get_base_cost_mod_weap(g, e.base_weapon, p@(types.TECH_FIELD_WEAPON)))
-    set cost = ctypes.u16(cost + get_base_cost_mod_shield(g, e.base_shield, p@(types.TECH_FIELD_FORCE_FIELD)))
-    set cost = ctypes.u16(cost + get_base_cost_mod_comp(g, e.base_comp, p@(types.TECH_FIELD_COMPUTER)))
-    set cost = ctypes.u16(cost + get_base_cost_mod_jammer(g, player_i, p@(types.TECH_FIELD_COMPUTER)))
-    set cost = ctypes.u16((cost * 3) // 5)
+    set cost = cost + get_base_cost_mod_weap(g, e.base_weapon, p@(types.TECH_FIELD_WEAPON))
+    set cost = cost + get_base_cost_mod_shield(g, e.base_shield, p@(types.TECH_FIELD_FORCE_FIELD))
+    set cost = cost + get_base_cost_mod_comp(g, e.base_comp, p@(types.TECH_FIELD_COMPUTER))
+    set cost = cost + get_base_cost_mod_jammer(g, player_i, p@(types.TECH_FIELD_COMPUTER))
+    set cost = (cost * 3) // 5
     if boolvec.IS1(g.is_ai, player_i) {
         match g.difficulty {
-            1 => { set cost = ctypes.u16((cost * 9) // 10) }
-            2 => { set cost = ctypes.u16((cost * 8) // 10) }
-            3 => { set cost = ctypes.u16((cost * 7) // 10) }
+            1 => { set cost = ((cost * 9) // 10) }
+            2 => { set cost = ((cost * 8) // 10) }
+            3 => { set cost = ((cost * 7) // 10) }
             4 => { set cost = cost // 2 }
             else => {}
         }
@@ -412,10 +412,10 @@ func update_tech_util (g) {
             else => { set e.inc_pop_cost = 20 }
         }
         if e.race == types.RACE_SAKKRA {
-            set e.inc_pop_cost = ctypes.u8((e.inc_pop_cost * 2) // 3)
+            set e.inc_pop_cost = (e.inc_pop_cost * 2) // 3
         }
         set tech_i = find_best_tech_type(tbl_techcompl@(types.TECH_FIELD_PLANETOLOGY), 2, 6, 50)
-        set b = if tech_i > 0 => ctypes.u8((((tech_i - 2) // 6) + 1) * 10) => 0
+        set b = if tech_i > 0 => (((tech_i - 2) // 6) + 1) * 10 => 0
         ifs {
             b == 90 => { set b = 120 }
             b == 80 => { set b = 100 }
@@ -423,7 +423,7 @@ func update_tech_util (g) {
             else => {}
         }
         set e.have_terraform_n = b
-        set b = if tech_i > 0 => ctypes.u8(5 - ((tech_i - 2) // 12)) => 5
+        set b = if tech_i > 0 => 5 - ((tech_i - 2) // 12) => 5
         if b < 2 {
             set b = 2
         }
@@ -447,9 +447,9 @@ func update_tech_util (g) {
         set e.have_ia_scanner = IS1(types.TECH_FIELD_COMPUTER, 13) || IS1(types.TECH_FIELD_COMPUTER, 23)
         set e.have_adv_scanner = IS1(types.TECH_FIELD_COMPUTER, 23)
         set tech_i = find_best_tech_type(tbl_techcompl@(types.TECH_FIELD_COMPUTER), 8, 10, 50)
-        set b = if tech_i > 0 => ctypes.u8(((tech_i + 12) // 10) + 1) => 2
+        set b = if tech_i > 0 => ((tech_i + 12) // 10) + 1 => 2
         if e.race == types.RACE_MEKLAR {
-            set b = ctypes.u8(b + 2)
+            set b = b + 2
         }
         set e.colonist_oper_factories = b
         ifs {
@@ -465,7 +465,7 @@ func update_tech_util (g) {
         }
         set e.factory_cost = b
         if e.race != types.RACE_MEKLAR {
-            set b = ctypes.u8((b * e.colonist_oper_factories) // 2)
+            set b = (b * e.colonist_oper_factories) // 2
         }
         set e.factory_adj_cost = b
         ifs {
@@ -493,7 +493,7 @@ func update_tech_util (g) {
         if tech_i < 10 {
             set tech_i = 0
         }
-        set b = if tech_i > 0 => ctypes.u8(5 * ((tech_i - 2) // 10)) => 0
+        set b = if tech_i > 0 => 5 * ((tech_i - 2) // 10) => 0
         set e.have_planet_shield = b
         set e.planet_shield_cost = numbers.pshield_cost@(b // 5)
         set b = 1
@@ -501,7 +501,7 @@ func update_tech_util (g) {
         loop {
             while i < 50
             if IS1(types.TECH_FIELD_PROPULSION, i) {
-                set b = ctypes.u8(((i - 6) // 6) + 1)
+                set b = ((i - 6) // 6) + 1
             }
             set i = i + 6
         }
@@ -617,26 +617,26 @@ func get_newtech_msg (g, pi, nt, buf, bufsize) {
 ;; The investment of a field after this turn, as C computes it in
 ;; `uint32_t` (and `t1`, `t3` in `int`).
 func invest_next (invest0, slider, total_research) {
-    var t1 = ctypes.i32(ctypes.u32(invest0 * 3) // 20)
-    val t3 = ctypes.i32(ctypes.u32(slider * total_research) // 100)
+    var t1 = (invest0 * 3) // 20
+    val t3 = (slider * total_research) // 100
     set t1 = cmp.SETMIN(t1, t3 * 2)
-    return ctypes.u32(invest0 + ctypes.u32(t3 + t1)), t1, t3
+    return invest0 + (t3 + t1), t1, t3
 }
 
 func current_research_percent1 (g, player, field) {
     val e = g.eto@player
-    val cost = ctypes.u32(get_field_cost(g, player, field))
+    val cost = get_field_cost(g, player, field)
     val slider = e.tech.slider@field
     if (cost == 0) || (slider == 0) {
         return 0
     }
     val invest = invest_next(e.tech.investment@field, slider, e.total_research_bc)
-    ctypes.i32(ctypes.u32(invest * 100) // cost)
+    (invest * 100) // cost
 }
 
 func current_research_percent2 (g, player, field) {
     val e = g.eto@player
-    val cost = ctypes.u32(get_field_cost(g, player, field))
+    val cost = get_field_cost(g, player, field)
     val slider = e.tech.slider@field
     if (cost == 0) || (slider == 0) {
         return 0
@@ -645,20 +645,20 @@ func current_research_percent2 (g, player, field) {
     if invest <= cost {
         0
     } else {
-        cmp.SETRANGE(ctypes.i32(ctypes.u32((invest - cost) * 50) // cost), 0, 99)
+        cmp.SETRANGE(((invest - cost) * 50) // cost, 0, 99)
     }
 }
 
 func current_research_has_max_bonus (g, player, field) {
     val e = g.eto@player
-    val cost = ctypes.u32(get_field_cost(g, player, field))
+    val cost = get_field_cost(g, player, field)
     val slider = e.tech.slider@field
     if (cost == 0) || (slider == 0) {
         return false
     }
     val invest = e.tech.investment@field
-    val t1 = ctypes.i32(ctypes.u32(invest * 3) // 20)
-    val t3 = ctypes.i32(ctypes.u32(slider * e.total_research_bc) // 100)
+    val t1 = (invest * 3) // 20
+    val t3 = (slider * e.total_research_bc) // 100
     (t1 <= (t3 * 2)) && (t3 > 0)
 }
 
@@ -671,7 +671,7 @@ func set_to_max_bonus (g, player, field) {
     var v = t.slider@field
     loop {
         set prev = v
-        set v = ctypes.i16(v + (if had_bonus => -1 => 1))
+        set v = v + (if had_bonus => -1 => 1)
         set v = cmp.SETRANGE(v, 0, 100)
         set t.slider@field = v
         adjust_slider_group(t.slider, field, v, types.TECH_FIELD_NUM, t.slider_lock)
@@ -707,7 +707,7 @@ func get_new (g, player, field, tech, source, a8, stolen_from, flag_frame) {
     } else {
         set rc@tc = tech
         set tc = tc + 1
-        set e.tech.completed@field = ctypes.u16(tc)
+        set e.tech.completed@field = tc
         loop loops in tc {
             loop i in (tc - 1) {
                 val t0 = rc@i
@@ -762,15 +762,15 @@ func game_tech_can_choose (g, player, field) {
 }
 
 func get_next_rp (g, player, field, tech) {
-    var cost = ctypes.u32(tech * tech)
-    set cost = ctypes.u32(cost * numbers.tech_costmulr@(g.eto@player.race)@field)
+    var cost = tech * tech
+    set cost = cost * numbers.tech_costmulr@(g.eto@player.race)@field
     if game.IS_AI(g, player) {
-        set cost = ctypes.u32(cost * numbers.tech_costmula@(g.difficulty))
+        set cost = cost * numbers.tech_costmula@(g.difficulty)
         set cost = cost // 100
     } else {
-        set cost = ctypes.u32(cost * numbers.tech_costmuld@(g.difficulty))
+        set cost = cost * numbers.tech_costmuld@(g.difficulty)
         set cost = cost // 1000
-        set cost = ctypes.u32(cost * 10)
+        set cost = cost * 10
     }
     cost
 }
@@ -802,17 +802,17 @@ func get_field_cost (g, player, field) {
     var cost = e.tech.cost@field
     if game.IS_HUMAN(g, player) {
         if numbers.tech_costmuld2 != 100 {
-            set cost = ctypes.u32(cost * numbers.tech_costmuld2) // 100
+            set cost = (cost * numbers.tech_costmuld2) // 100
         }
     } else {
         if numbers.tech_costmula2 != 100 {
-            set cost = ctypes.u32(cost * numbers.tech_costmula2) // 100
+            set cost = (cost * numbers.tech_costmula2) // 100
         }
     }
     if numbers.tech_costmul != 100 {
-        set cost = ctypes.u32(cost * numbers.tech_costmul) // 100
+        set cost = (cost * numbers.tech_costmul) // 100
     }
-    ctypes.i32(cost)
+    cost
 }
 
 func research (g) {
@@ -824,18 +824,18 @@ func research (g) {
             val slider = td.slider@field
             val invest = invest_next(td.investment@field, slider, total_research)
             set td.investment@field = invest
-            set td.percent@field = ctypes.u8(get_field_percent(g, player, field))
-            val cost = ctypes.u32(get_field_cost(g, player, field))
+            set td.percent@field = get_field_percent(g, player, field)
+            val cost = get_field_cost(g, player, field)
             if (cost != 0) && (slider != 0) && (total_research != 0) {
                 if cost < invest {
-                    val v = ctypes.i32(ctypes.u32((invest - cost) * 250) // cost)
+                    val v = ((invest - cost) * 250) // cost
                     if rnd.rnd_1_n(500, g) <= v {
                         get_new(g, player, field, td.project@field, types.TECHSOURCE_RESEARCH, planet_get_random(g, player), types.PLAYER_NONE, false)
                     }
                 }
             } else {
                 if (cost != 0) || (!numbers.first_tech_rp_fix) {  ;; WASBUG? 1 RP for first tech rounded down to 0
-                    set td.investment@field = ctypes.u32(invest * 9) // 10
+                    set td.investment@field = (invest * 9) // 10
                 }
             }
         }
@@ -850,7 +850,7 @@ func loot (g, player, percent, n, tmod, tadd, a8) {
     loop in n {
         loop loops in 200 {
             val field = rnd.rnd_0_nm1(types.TECH_FIELD_NUM, g)
-            val tech = ctypes.u8(rnd.rnd_1_n(tmod, g) + tadd)
+            val tech = rnd.rnd_1_n(tmod, g) + tadd
             val group = get_group(g.gaux, field, tech)
             if (percent@field >= tech) && (group != types.TECH_GROUP_UNUSED) {
                 val rc = g.srd@player.researchcompleted@field
@@ -875,7 +875,7 @@ func get_orion_loot (g, player) {
     pin percent = ctypes.carray(types.TECH_FIELD_NUM)
     get_new(g, player, types.TECH_FIELD_WEAPON, techtypes.TECH_WEAP_DEATH_RAY, types.TECHSOURCE_FOUND, -types.PLANETS_MAX, types.PLAYER_NONE, false)
     loop f in types.TECH_FIELD_NUM {
-        set percent@f = ctypes.u8(cmp.MIN(td.percent@f + 25, 50))
+        set percent@f = cmp.MIN(td.percent@f + 25, 50)
     }
     loot(g, player, percent, 3, 31, 19, game.NEWTECH_V06_ORION)
 }
@@ -887,7 +887,7 @@ func get_artifact_loot (g, planet, player) {
         return nil
     }
     loop f in types.TECH_FIELD_NUM {
-        set percent@f = ctypes.u8(cmp.MIN(td.percent@f + 10, 50))
+        set percent@f = cmp.MIN(td.percent@f + 10, 50)
     }
     loot(g, player, percent, 1, 30, 0, -(planet + 1))
 }
@@ -919,7 +919,7 @@ func adjust_slider_group (slidertbl, slideri, value0, num, locktbl) {
             }
         }
     }
-    set value = ctypes.i16(cmp.SETMIN(value, left))
+    set value = cmp.SETMIN(value, left)
     set slidertbl@slideri = value
     set left = left - value
     loop i in num {
@@ -927,14 +927,14 @@ func adjust_slider_group (slidertbl, slideri, value0, num, locktbl) {
             if slidertbl@i <= left {
                 set left = left - slidertbl@i
             } else {
-                set slidertbl@i = ctypes.i16(left)
+                set slidertbl@i = left
                 set left = 0
             }
         }
     }
     if (left > 0) && have_unlocked {
         val j = if slideri != last_unlocked_i => last_unlocked_i => first_unlocked_i
-        set slidertbl@j = ctypes.i16(slidertbl@j + left)
+        set slidertbl@j = slidertbl@j + left
     }
 }
 

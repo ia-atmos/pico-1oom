@@ -125,8 +125,8 @@ func generate_planets (g) {
             var x
             var y
             loop {  ;; again:
-                set x = ctypes.u16(rnd.rnd_1_n(0x2b, g) + (w * 0x1c) + 9)
-                set y = ctypes.u16(rnd.rnd_1_n(0x33, g) + (h * 0x20) + 7)
+                set x = rnd.rnd_1_n(0x2b, g) + (w * 0x1c) + 9
+                set y = rnd.rnd_1_n(0x33, g) + (h * 0x20) + 7
                 var again = false
                 loop i in ((h * g.galaxy_w) + w) {
                     if (tblpx@i < x) || (tblpy@i < y) {
@@ -150,8 +150,8 @@ func generate_planets (g) {
 
     loop i in g.galaxy_stars {
         val p = g.planet@i
-        set p.x = ctypes.u16(tblpx@i + 4)
-        set p.y = ctypes.u16(tblpy@i + 4)
+        set p.x = tblpx@i + 4
+        set p.y = tblpy@i + 4
 
         match rnd.rnd_0_nm1(0x14, g) {
             \{ (it >= 0x03) && (it <= 0x08) } => {
@@ -174,8 +174,8 @@ func generate_planets (g) {
             }
         }
 
-        set p.look = ctypes.u8(rnd.rnd_0_nm1(2, g) * 6)
-        set p.frame = ctypes.u8(rnd.rnd_0_nm1(50, g))
+        set p.look = rnd.rnd_0_nm1(2, g) * 6
+        set p.frame = rnd.rnd_0_nm1(50, g)
         ;; Needed for the original sequence of random numbers
         rnd.rnd_0_nm1(4, g)    ;; p->field_16
 
@@ -191,7 +191,7 @@ func generate_planets (g) {
 
         do {
             var t = planets.PLANET_TYPE_NOT_HABITABLE
-            val r = ctypes.i16(rnd.rnd_1_n(20, g) - (if in_nebula => 4 => 0))
+            val r = rnd.rnd_1_n(20, g) - (if in_nebula => 4 => 0)
             match p.star_type {
             planets.STAR_TYPE_YELLOW => {
                 if r == -1 {
@@ -409,43 +409,43 @@ func generate_planets (g) {
         }
 
         do {
-            var a  ;; uint16_t
+            var a
             match p.type {
                 planets.PLANET_TYPE_NOT_HABITABLE => {
                     set a = 10
                 }
                 \{ (it == planets.PLANET_TYPE_RADIATED) || (it == planets.PLANET_TYPE_TOXIC) || (it == planets.PLANET_TYPE_INFERNO) } => {
-                    set a = ctypes.u16((rnd.rnd_1_n(7, g) * 5) + 5)
+                    set a = (rnd.rnd_1_n(7, g) * 5) + 5
                 }
                 \{ (it == planets.PLANET_TYPE_DEAD) || (it == planets.PLANET_TYPE_TUNDRA) } => {
-                    set a = ctypes.u16((rnd.rnd_1_n(7, g) * 5) + 0xf)
+                    set a = (rnd.rnd_1_n(7, g) * 5) + 0xf
                 }
                 \{ (it == planets.PLANET_TYPE_BARREN) || (it == planets.PLANET_TYPE_MINIMAL) } => {
-                    set a = ctypes.u16((rnd.rnd_1_n(5, g) * 5) + 0x19)
+                    set a = (rnd.rnd_1_n(5, g) * 5) + 0x19
                 }
                 planets.PLANET_TYPE_JUNGLE => {
-                    set a = ctypes.u16((rnd.rnd_1_n(4, g) * 5) + 0x46)
+                    set a = (rnd.rnd_1_n(4, g) * 5) + 0x46
                 }
                 planets.PLANET_TYPE_TERRAN => {
-                    set a = ctypes.u16((rnd.rnd_1_n(4, g) * 5) + 0x50)
+                    set a = (rnd.rnd_1_n(4, g) * 5) + 0x50
                 }
                 else => {  ;; DESERT, STEPPE, ARID, OCEAN
-                    set a = ctypes.u16((rnd.rnd_1_n(4, g) * 5) + ((p.type - planets.PLANET_TYPE_DESERT) * 0xa) + 0x1e)
+                    set a = (rnd.rnd_1_n(4, g) * 5) + ((p.type - planets.PLANET_TYPE_DESERT) * 0xa) + 0x1e
                 }
             }
-            set p.max_pop2 = ctypes.i16(a)
+            set p.max_pop2 = a
         }
 
         do {
-            var di = ctypes.u8(rnd.rnd_1_n(10, g))
+            var di = rnd.rnd_1_n(10, g)
             loop {
                 while (di == 1) || (di == 10)
                 if di == 1 {
-                    set p.max_pop2 = ctypes.i16(p.max_pop2 - 20)
+                    set p.max_pop2 = p.max_pop2 - 20
                 } else {
-                    set p.max_pop2 = ctypes.i16(p.max_pop2 + 20)
+                    set p.max_pop2 = p.max_pop2 + 20
                 }
-                set di = ctypes.u8(rnd.rnd_1_n(10, g))
+                set di = rnd.rnd_1_n(10, g)
                 set p.max_pop2 = cmp.SETMAX(p.max_pop2, 10)
             }
             set p.max_pop2 = cmp.SETMIN(p.max_pop2, 120)
@@ -453,29 +453,29 @@ func generate_planets (g) {
 
         set p.max_pop3 = p.max_pop2
         set p.max_pop1 = p.max_pop2
-        set p.battlebg = if in_nebula => 0 => ctypes.u8(rnd.rnd_1_n(4, g))
+        set p.battlebg = if in_nebula => 0 => rnd.rnd_1_n(4, g)
         set p.special = planets.PLANET_SPECIAL_NORMAL
         do {
             val star_type = p.star_type
-            var di  ;; int16_t
+            var di
             if p.type >= planets.PLANET_TYPE_STEPPE {
-                set di = ctypes.i16(rnd.rnd_1_n(0x14, g))
+                set di = rnd.rnd_1_n(0x14, g)
                 if star_type == planets.STAR_TYPE_RED {
-                    set di = ctypes.i16(di - 4)
+                    set di = di - 4
                 } else {
                     if star_type == planets.STAR_TYPE_GREEN {
-                        set di = ctypes.i16(di - 2)
+                        set di = di - 2
                     }
                 }
                 if di <= 2 {
                     set p.special = planets.PLANET_SPECIAL_POOR
                 }
-                set di = ctypes.i16(rnd.rnd_1_n(0x14, g))
+                set di = rnd.rnd_1_n(0x14, g)
                 if star_type == planets.STAR_TYPE_RED {
-                    set di = ctypes.i16(di - 4)
+                    set di = di - 4
                 } else {
                     if star_type == planets.STAR_TYPE_GREEN {
-                        set di = ctypes.i16(di - 2)
+                        set di = di - 2
                     }
                 }
                 if di <= 5 {
@@ -484,23 +484,23 @@ func generate_planets (g) {
                     }
                 }
             }
-            set di = ctypes.i16(rnd.rnd_1_n(0x14, g) - (if in_nebula => 8 => 0))
+            set di = rnd.rnd_1_n(0x14, g) - (if in_nebula => 8 => 0)
             if star_type == planets.STAR_TYPE_BLUE {
-                set di = ctypes.i16(di - 2)
+                set di = di - 2
             } else {
                 if star_type == planets.STAR_TYPE_NEUTRON {
-                    set di = ctypes.i16(di - 5)
+                    set di = di - 5
                 }
             }
             if (planets.PLANET_TYPE_STEPPE - p.type) > di {
                 set p.special = planets.PLANET_SPECIAL_RICH
             }
-            set di = ctypes.i16(rnd.rnd_1_n(0x14, g) - (if in_nebula => 8 => 0))
+            set di = rnd.rnd_1_n(0x14, g) - (if in_nebula => 8 => 0)
             if star_type == planets.STAR_TYPE_BLUE {
-                set di = ctypes.i16(di - 2)
+                set di = di - 2
             } else {
                 if star_type == planets.STAR_TYPE_NEUTRON {
-                    set di = ctypes.i16(di - 5)
+                    set di = di - 5
                 }
             }
             if di < 6 {
@@ -513,15 +513,15 @@ func generate_planets (g) {
             set p.special = planets.PLANET_SPECIAL_ARTIFACTS
         }
         do {
-            var di = ctypes.i16(rnd.rnd_1_n(100, g))
+            var di = rnd.rnd_1_n(100, g)
             if p.special == planets.PLANET_SPECIAL_ULTRA_RICH {
-                set di = ctypes.i16(di - 20)
+                set di = di - 20
             } else {
                 if p.special == planets.PLANET_SPECIAL_RICH {
-                    set di = ctypes.i16(di - 10)
+                    set di = di - 10
                 }
             }
-            set di = ctypes.i16(di - (15 - p.type))
+            set di = di - (15 - p.type)
             ifs {
                 di < 15 => {
                     set p.rocks = planets.PLANET_ROCKS_MANY
@@ -540,10 +540,10 @@ func generate_planets (g) {
         } else {
             if (p.type > planets.PLANET_TYPE_DESERT) && (rnd.rnd_1_n(12, g) == 1) {
                 set p.growth = planets.PLANET_GROWTH_FERTILE
-                val v = ctypes.u16(p.max_pop2 + ((p.max_pop2 // 20) * 5))
-                set p.max_pop2 = ctypes.i16(v)
-                set p.max_pop3 = ctypes.i16(v)
-                set p.max_pop1 = ctypes.i16(v)
+                val v = p.max_pop2 + ((p.max_pop2 // 20) * 5)
+                set p.max_pop2 = v
+                set p.max_pop3 = v
+                set p.max_pop1 = v
             }
         }
         set p.owner = types.PLAYER_NONE
@@ -554,7 +554,7 @@ func generate_planets (g) {
             set p.special = planets.PLANET_SPECIAL_NORMAL
         }
         set p.pop_oper_fact = 2
-        set p.infogfx = ctypes.u8(tbl_planet_type_infogfx@(p.type)@(rnd.rnd_0_nm1(6, g)) - 1)
+        set p.infogfx = tbl_planet_type_infogfx@(p.type)@(rnd.rnd_0_nm1(6, g)) - 1
         set p.slider@(planets.PLANET_SLIDER_IND) = 100
         set p.reloc = i
     }
@@ -571,8 +571,8 @@ func generate_planets (g) {
                 set ty = p.y
             }
         }
-        set g.galaxy_maxx = ctypes.u16(tx + 27)
-        set g.galaxy_maxy = ctypes.u16(ty + 25)
+        set g.galaxy_maxx = tx + 27
+        set g.galaxy_maxy = ty + 25
     }
 
     loop i in types.PLAYER_NUM {
@@ -581,7 +581,7 @@ func generate_planets (g) {
 
     do {
         val i = rnd.rnd_0_nm1(g.galaxy_stars, g)
-        set g.evn.planet_orion_i = ctypes.u8(i)
+        set g.evn.planet_orion_i = i
         set g.evn.have_guardian = true
         val p = g.planet@i
         set p.type = planets.PLANET_TYPE_TERRAN
@@ -590,7 +590,7 @@ func generate_planets (g) {
         set p.max_pop1 = 120
         set p.special = planets.PLANET_SPECIAL_4XTECH
         set p.growth = planets.PLANET_GROWTH_NORMAL
-        set p.infogfx = ctypes.u8(tbl_planet_type_infogfx@(p.type)@(rnd.rnd_0_nm1(6, g)) - 1)
+        set p.infogfx = tbl_planet_type_infogfx@(p.type)@(rnd.rnd_0_nm1(6, g)) - 1
     }
 }
 
@@ -606,12 +606,12 @@ func generate_galaxy (g, opts) {
                 set h = 6
             }
             types.GALAXY_SIZE_LARGE => {
-                set a = ctypes.u16(rnd.rnd_1_n(2, g) + 1)
+                set a = rnd.rnd_1_n(2, g) + 1
                 set w = 10
                 set h = 7
             }
             types.GALAXY_SIZE_HUGE => {
-                set a = ctypes.u16(rnd.rnd_1_n(3, g) + 1)
+                set a = rnd.rnd_1_n(3, g) + 1
                 set w = 12
                 set h = 9
             }
@@ -621,26 +621,26 @@ func generate_galaxy (g, opts) {
                 set h = 4
             }
         }
-        set g.nebula_num = if opts.nebulae => ctypes.u8(a) => 0
+        set g.nebula_num = if opts.nebulae => a => 0
         set g.galaxy_w = w
         set g.galaxy_h = h
-        set g.galaxy_maxx = ctypes.u16(((w - 1) * 0x1c) + 0x14)
-        set g.galaxy_maxy = ctypes.u16(((h - 1) * 0x20) + 0x10)
-        set g.galaxy_stars = ctypes.u8(w * h)
+        set g.galaxy_maxx = ((w - 1) * 0x1c) + 0x14
+        set g.galaxy_maxy = ((h - 1) * 0x20) + 0x10
+        set g.galaxy_stars = w * h
     }
 
     set g.guardian_killer = types.PLAYER_NONE
 
     do {
-        val gw = ctypes.u16(g.galaxy_maxx - 70)
-        val gh = ctypes.u16(g.galaxy_maxy - 70)
+        val gw = g.galaxy_maxx - 70
+        val gh = g.galaxy_maxy - 70
         var v8 = 0
         var i = 0
         loop {
             while i < g.nebula_num
-            set g.nebula_type@i = ctypes.u8(rnd.rnd_0_nm1(nebula.NEBULA_TYPE_NUM, g))
-            set g.nebula_x@i = ctypes.u16(rnd.rnd_1_n(gw, g) + 4)
-            set g.nebula_y@i = ctypes.u16(rnd.rnd_1_n(gh, g) + 4)
+            set g.nebula_type@i = rnd.rnd_0_nm1(nebula.NEBULA_TYPE_NUM, g)
+            set g.nebula_x@i = rnd.rnd_1_n(gw, g) + 4
+            set g.nebula_y@i = rnd.rnd_1_n(gh, g) + 4
             var found = 0
             var j = 0
             loop {
@@ -655,7 +655,7 @@ func generate_galaxy (g, opts) {
             }
             set v8 = v8 + 1
             if v8 > 200 {
-                set g.nebula_num = ctypes.u8(i)
+                set g.nebula_num = i
                 set i = 0
             }
         }
@@ -664,10 +664,10 @@ func generate_galaxy (g, opts) {
     loop i in g.nebula_num {
         val ntype = g.nebula_type@i
         loop j in 4 {
-            set g.nebula_x0@i@j = ctypes.u16(nebula.tbl_nebula_data@ntype@0@j + g.nebula_x@i)
-            set g.nebula_x1@i@j = ctypes.u16(nebula.tbl_nebula_data@ntype@2@j + g.nebula_x@i)
-            set g.nebula_y0@i@j = ctypes.u16(nebula.tbl_nebula_data@ntype@1@j + g.nebula_y@i)
-            set g.nebula_y1@i@j = ctypes.u16(nebula.tbl_nebula_data@ntype@3@j + g.nebula_y@i)
+            set g.nebula_x0@i@j = nebula.tbl_nebula_data@ntype@0@j + g.nebula_x@i
+            set g.nebula_x1@i@j = nebula.tbl_nebula_data@ntype@2@j + g.nebula_x@i
+            set g.nebula_y0@i@j = nebula.tbl_nebula_data@ntype@1@j + g.nebula_y@i
+            set g.nebula_y1@i@j = nebula.tbl_nebula_data@ntype@3@j + g.nebula_y@i
         }
     }
 
@@ -729,7 +729,7 @@ func generate_race_banner (g) {
                 set g.eto@i.banner = banner
             } else {
                 set i = i - 1  ;; try again
-                set loops = ctypes.u16(loops + 1)
+                set loops = loops + 1
                 if loops == 100 {
                     loop b in types.BANNER_NUM {
                         if boolvec.IS0(in_use, b) {
@@ -761,7 +761,7 @@ func generate_race_banner (g) {
 func generate_home_improved_do_i (g, opts, tblhome, i) {
     val mindist = 80
     pin ok_home_i = ctypes.carray(types.PLANETS_MAX)     ;; uint8_t[]
-    var ok_home_count = 0                   ;; uint16_t
+    var ok_home_count = 0
     val safe_mindist = if (g.galaxy_size > types.GALAXY_SIZE_SMALL) || (g.players < 6) => mindist => (mindist - 10)
     loop pi in g.galaxy_stars {
         val x = g.planet@pi.x
@@ -839,19 +839,19 @@ func generate_home_do (g, tblhome) {
         while (!flag_all_ok) && (loops < 200)
         set flag_all_ok = true
         loop i in g.players {
-            var pi  ;; uint16_t
+            var pi
             var flag_again2 = true
             loop {
                 while flag_again2
                 ifs {
                     g.galaxy_stars > 24 => {
-                        set pi = ctypes.u16(rnd.rnd_1_n(g.galaxy_w - 2, g) + (rnd.rnd_1_n(g.galaxy_h - 2, g) * g.galaxy_w))
+                        set pi = rnd.rnd_1_n(g.galaxy_w - 2, g) + (rnd.rnd_1_n(g.galaxy_h - 2, g) * g.galaxy_w)
                     }
                     g.players > 3 => {
                         set pi = rnd.rnd_0_nm1(g.galaxy_stars, g)
                     }
                     else => {
-                        set pi = ctypes.u16(rnd.rnd_1_n(g.galaxy_w - 2, g) + (rnd.rnd_1_n(g.galaxy_h - 2, g) * g.galaxy_w))
+                        set pi = rnd.rnd_1_n(g.galaxy_w - 2, g) + (rnd.rnd_1_n(g.galaxy_h - 2, g) * g.galaxy_w)
                     }
                 }
                 set flag_again2 = false
@@ -867,13 +867,13 @@ func generate_home_do (g, tblhome) {
             set tblhome@i = pi
         }
         do {
-            var mindist = 10000     ;; uint16_t
+            var mindist = 10000
             loop i in math.min(g.players, 2) {
                 loop j in g.players {
                     if i == j {
                         skip
                     }
-                    val dist = ctypes.u16(util_math.dist_fast(g.planet@(tblhome@i).x, g.planet@(tblhome@i).y, g.planet@(tblhome@j).x, g.planet@(tblhome@j).y))
+                    val dist = util_math.dist_fast(g.planet@(tblhome@i).x, g.planet@(tblhome@i).y, g.planet@(tblhome@j).x, g.planet@(tblhome@j).y)
                     set mindist = cmp.SETMIN(mindist, dist)
                 }
             }
@@ -886,7 +886,7 @@ func generate_home_do (g, tblhome) {
                 loop j in g.galaxy_stars {
                     val p = g.planet@j
                     if (p.type >= planets.PLANET_TYPE_MINIMAL) && (j != g.evn.planet_orion_i) && (j != tblhome@i) {
-                        val dist = ctypes.u16(util_math.dist_fast(g.planet@(tblhome@i).x, g.planet@(tblhome@i).y, p.x, p.y))
+                        val dist = util_math.dist_fast(g.planet@(tblhome@i).x, g.planet@(tblhome@i).y, p.x, p.y)
                         set mindist = cmp.SETMIN(mindist, dist)
                     }
                 }
@@ -900,7 +900,7 @@ func generate_home_do (g, tblhome) {
                 loop j in g.galaxy_stars {
                     val p = g.planet@j
                     if (j != g.evn.planet_orion_i) && (j != tblhome@i) {
-                        val dist = ctypes.u16(util_math.dist_fast(g.planet@(tblhome@i).x, g.planet@(tblhome@i).y, p.x, p.y))
+                        val dist = util_math.dist_fast(g.planet@(tblhome@i).x, g.planet@(tblhome@i).y, p.x, p.y)
                         set mindist = cmp.SETMIN(mindist, dist)
                     }
                 }
@@ -931,8 +931,8 @@ func generate_home_etc (g, opts) {
     }
     loop i in g.players {
         val homei = tblhome@i
-        set g.evn.home@i = ctypes.u8(homei)
-        set g.planet_focus_i@i = ctypes.u8(homei)
+        set g.evn.home@i = homei
+        set g.planet_focus_i@i = homei
         val p = g.planet@homei
         set p.owner = i
         set p.claim = i
@@ -941,10 +941,10 @@ func generate_home_etc (g, opts) {
         if (opts.homeworlds.max_pop < 50) || (opts.homeworlds.max_pop > 120) {
             set opts.homeworlds.max_pop = 100
         }
-        set p.max_pop2 = ctypes.i16(opts.homeworlds.max_pop)
-        set p.max_pop3 = ctypes.i16(opts.homeworlds.max_pop)
-        set p.max_pop1 = ctypes.i16(opts.homeworlds.max_pop)
-        set p.infogfx = ctypes.u8(tbl_planet_type_infogfx@(p.type)@(rnd.rnd_0_nm1(6, g)) - 1)
+        set p.max_pop2 = opts.homeworlds.max_pop
+        set p.max_pop3 = opts.homeworlds.max_pop
+        set p.max_pop1 = opts.homeworlds.max_pop
+        set p.infogfx = tbl_planet_type_infogfx@(p.type)@(rnd.rnd_0_nm1(6, g)) - 1
         set p.growth = planets.PLANET_GROWTH_NORMAL
         if (opts.homeworlds.special < planets.PLANET_SPECIAL_ULTRA_POOR) || (opts.homeworlds.special >= planets.PLANET_SPECIAL_NUM) {
             set opts.homeworlds.special = planets.PLANET_SPECIAL_NORMAL
@@ -981,15 +981,15 @@ func generate_home_etc (g, opts) {
     if (opts.homeworlds.num_scouts < 0) || (opts.homeworlds.num_scouts > 5) {
         set opts.homeworlds.num_scouts = 2
     }
-    set shipdesign.startfleet_ships@0 = ctypes.u16(opts.homeworlds.num_scouts)
+    set shipdesign.startfleet_ships@0 = opts.homeworlds.num_scouts
     if (opts.homeworlds.num_fighters < 0) || (opts.homeworlds.num_fighters > 10) {
         set opts.homeworlds.num_fighters = 0
     }
-    set shipdesign.startfleet_ships@1 = ctypes.u16(opts.homeworlds.num_fighters)
+    set shipdesign.startfleet_ships@1 = opts.homeworlds.num_fighters
     if (opts.homeworlds.num_colony_ships < 0) || (opts.homeworlds.num_colony_ships > 2) {
         set opts.homeworlds.num_colony_ships = 1
     }
-    set shipdesign.startfleet_ships@4 = ctypes.u16(opts.homeworlds.num_colony_ships)
+    set shipdesign.startfleet_ships@4 = opts.homeworlds.num_colony_ships
     loop i in g.players {
         val e = g.eto@i
         set e.have_colony_for = planets.PLANET_TYPE_MINIMAL
@@ -1002,12 +1002,12 @@ func generate_home_etc (g, opts) {
         }
         do {
             val srd = g.srd@i
-            set e.shipdesigns_num = ctypes.u8(shipdesign.startship_num)
+            set e.shipdesigns_num = shipdesign.startship_num
             loop j in shipdesign.startship_num {
                 val sd = srd.design@j
                 shipdesign_copy(sd, shipdesign.tbl_startship@j)
                 lib.strcpy(sd.name, strings.tbl_stship_names@j, shipdesign.SHIP_NAME_LEN)
-                set sd.look = ctypes.u8(sd.look + (e.banner * shipdesign.SHIP_LOOK_PER_BANNER))
+                set sd.look = sd.look + (e.banner * shipdesign.SHIP_LOOK_PER_BANNER)
             }
             shipdesign_copy(g.current_design@i, srd.design@0)
             loop j in types.NUM_SHIPDESIGNS {
@@ -1022,7 +1022,7 @@ func generate_home_etc (g, opts) {
         }
         set e.fuel_range = 3
         if game.IS_AI(g, i) {
-            ai.game_ai.new_game_init(g, i, ctypes.u8(tblhome@i))
+            ai.game_ai.new_game_init(g, i, tblhome@i)
         } else {
             set e.tech.slider@(types.TECH_FIELD_COMPUTER) = 20
             set e.tech.slider@(types.TECH_FIELD_CONSTRUCTION) = 10
@@ -1038,9 +1038,9 @@ func generate_relation_etc (g) {
     loop i in g.players {
         val e = g.eto@i
         loop j in g.players {
-            val v = ctypes.u16(tbl_orion_race_relation@(e.race)@(g.eto@j.race) * 12)
-            set e.relation1@j = ctypes.i16(v)
-            set e.relation2@j = ctypes.i16(v)
+            val v = tbl_orion_race_relation@(e.race)@(g.eto@j.race) * 12
+            set e.relation1@j = v
+            set e.relation2@j = v
             loop k in types.TECH_FIELD_NUM {
                 set e.spyreportfield@j@k = 1
             }
@@ -1054,7 +1054,7 @@ func generate_research_check_field (rl, field, rr) {
     loop i in (1, 50) {
         set rmask = rmask | rr@i
     }
-    set rmask = rmask & ctypes.u8(~(numbers.GAME_NG_TECH_NEVER | numbers.GAME_NG_TECH_ALWAYS))
+    set rmask = rmask & (~(numbers.GAME_NG_TECH_NEVER | numbers.GAME_NG_TECH_ALWAYS))
     if rmask == 0 {
         return true
     }
@@ -1178,7 +1178,7 @@ func generate_emperor_names (g, namedata, offs) {
         if g.emperor_names@pli@0 != 0 {
             skip
         }
-        val base = ctypes.u16(g.eto@pli.race * EMPEROR_NAMES_PER_RACE)
+        val base = g.eto@pli.race * EMPEROR_NAMES_PER_RACE
         loop loops in 200 {
             pin buf = ctypes.carray(EMPEROR_NAME_LBX_LEN)
             val str = lib.cstr(namedata, offs + 4 + ((base + rnd.rnd_0_nm1(EMPEROR_NAMES_PER_RACE, g)) * EMPEROR_NAME_LBX_LEN))
@@ -1210,12 +1210,12 @@ func game_new (g, gaux, opt) {
     if opt.galaxy_seed == 0 {
         set g.galaxy_seed = rnd.get_new_seed()
     } else {
-        set g.galaxy_seed = ctypes.u32(opt.galaxy_seed)
+        set g.galaxy_seed = opt.galaxy_seed
     }
     set g.seed = g.galaxy_seed
-    set g.ai_id = ctypes.u8(opt.ai_id)
+    set g.ai_id = opt.ai_id
     set ai.game_ai = ai.ais@(g.ai_id)
-    set g.players = ctypes.u8(opt.players)
+    set g.players = opt.players
     set g.difficulty = opt.difficulty
     set g.galaxy_size = opt.galaxy_size
     loop i in g.players {
@@ -1253,7 +1253,7 @@ func game_new (g, gaux, opt) {
             }
             set m = m * 10
         }
-        log.message("Game: new game -new %u:0x%x:%u:0x%x:%u -nga %u\n", ctypes.u32(vo), vr, ctypes.u32(vb), g.galaxy_seed, ctypes.u32(va), ctypes.u32(g.ai_id))
+        log.message("Game: new game -new %u:0x%x:%u:0x%x:%u -nga %u\n", vo, vr, vb, g.galaxy_seed, va, g.ai_id)
     }
     generate_home_etc(g, opt)
     generate_relation_etc(g)

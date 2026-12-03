@@ -44,14 +44,14 @@ func esp_get_group_tier (g, group, field, len, research_completed) {
             set v = techs.get_tier(g.gaux, field, techi)
         }
     }
-    ctypes.u8(v)
+    v
 }
 
 func esp_sift_useful_techs_do (g, s, field, target_len, target_research_completed, spy_len, spy_research_completed) {
     loop i in target_len {
         val techi = target_research_completed@i
         val group = techs.get_group(g.gaux, field, techi)
-        val tier = ctypes.u8(techs.get_tier(g.gaux, field, techi))
+        val tier = techs.get_tier(g.gaux, field, techi)
         var have_tech = false
         loop j in spy_len {
             if spy_research_completed@j == techi {
@@ -91,8 +91,8 @@ func esp_sift_useful_techs_do (g, s, field, target_len, target_research_complete
 func esp_get_value (g, field, techi, player_i) {
     val es = g.eto@player_i
     val srds = g.srd@player_i
-    var maxtier = 0     ;; uint8_t
-    var maxti = 0       ;; uint8_t
+    var maxtier = 0
+    var maxti = 0
     val group = techs.get_group(g.gaux, field, techi)
     if (group & 0x80) != 0 {
         return 0
@@ -100,7 +100,7 @@ func esp_get_value (g, field, techi, player_i) {
     loop i in es.tech.completed@field {
         val ti = srds.researchcompleted@field@i
         val group2 = techs.get_group(g.gaux, field, ti)
-        val tier2 = ctypes.u8(techs.get_tier(g.gaux, field, ti))
+        val tier2 = techs.get_tier(g.gaux, field, ti)
         if (group2 == group) && (tier2 > maxtier) {
             set maxtier = tier2
             set maxti = ti
@@ -194,13 +194,13 @@ func espionage (g, spy, target, flag_frame, num_spies, flag_any_caught, st) {
                 ;; 81fd3
                 var v = 0
                 set st.tbl_rmax@target@spy = rmax
-                set g.evn.spied_num@target@spy = ctypes.u16(spied)
+                set g.evn.spied_num@target@spy = spied
                 set g.evn.spied_spy@target@spy = if flag_frame => -1 => spy
                 loop in 5 {
                     set v = v + rnd.rnd_1_n(12, g)
                 }
                 if (!flag_frame) && flag_any_caught {
-                    set g.evn.spied_spy@target@spy = ctypes.i16(v)
+                    set g.evn.spied_spy@target@spy = v
                 }
             } else {
                 if game.IS_HUMAN(g, target) {
@@ -252,16 +252,16 @@ func sabotage (g, spy, target, flag_frame, num_spies, flag_any_caught) {
         set g.evn.sabotage_spy@target@spy = if rcaught != 0 => spy => types.PLAYER_NONE
         if game.IS_HUMAN(g, spy) {
             ;; 82431
-            set g.evn.sabotage_num@target@spy = ctypes.u16(v8)
+            set g.evn.sabotage_num@target@spy = v8
             ;; player_id_t is an unsigned enum in C: -1 is kept as 0xffffffff
-            set g.evn.sabotage_spy@target@spy = ctypes.u32(if flag_frame => -1 => rcaught)
+            set g.evn.sabotage_spy@target@spy = if flag_frame => -1 => rcaught
         } else {
             if game.IS_HUMAN(g, target) {
                 if rnd.rnd_0_nm1(4, g) == 0 {
                     set v8 = (p.pop * (v8 // 2)) // 100
                     set v8 = cmp.SETMAX(v8, 1)
                     set v8 = cmp.SETMIN(v8, p.pop)
-                    set p.rebels = ctypes.i16(p.rebels + v8)
+                    set p.rebels = p.rebels + v8
                     set p.rebels = cmp.SETMIN(p.rebels, p.pop)
                     if p.rebels >= (p.pop // 2) {
                         set p.unrest = planets.PLANET_UNREST_REBELLION
@@ -281,14 +281,14 @@ func sabotage (g, spy, target, flag_frame, num_spies, flag_any_caught) {
                     if v8 > 0 {
                         set g.evn.sabotage_is_bases@target@spy = flag_bases
                         set g.evn.sabotage_planet@target@spy = pl
-                        set g.evn.sabotage_num@target@spy = ctypes.u16(v8)
+                        set g.evn.sabotage_num@target@spy = v8
                         if flag_frame {
                             set g.evn.sabotage_spy@target@spy = frame_random(g, spy, target)
                         }
                         if flag_bases {
-                            set p.missile_bases = ctypes.u16(p.missile_bases - v8)
+                            set p.missile_bases = p.missile_bases - v8
                         } else {
-                            set p.factories = ctypes.i16(p.factories - v8)
+                            set p.factories = p.factories - v8
                         }
                     }
                 }
@@ -379,15 +379,15 @@ func build (g) {
         loop j in g.players {
             if (i != j) && (e.spying@j != 0) {
                 ;; uint32_t * int16_t: without sign
-                var spyfund = ctypes.i32((ctypes.u32(e.total_production_bc * e.spying@j) // 1000) + e.spyfund@j)
+                var spyfund = ((e.total_production_bc * e.spying@j) // 1000) + e.spyfund@j
                 var spycost = spycost_base  ;; WASBUG MOO1 does not reset spycost between target players
                 loop {
                     while spyfund >= spycost
-                    set e.spies@j = ctypes.u16(e.spies@j + 1)
+                    set e.spies@j = e.spies@j + 1
                     set spyfund = spyfund - spycost
                     set spycost = spycost * 2
                 }
-                set e.spyfund@j = ctypes.u16(spyfund)
+                set e.spyfund@j = spyfund
             }
         }
     }
@@ -507,7 +507,7 @@ func turn (g, st) {
             ;; 8c9e
             set num_spies = cmp.SUBSAT0(num_spies, numfail)
             set numcaught = cmp.SETMIN(numcaught, es.spies@target)
-            set es.spies@target = ctypes.u16(es.spies@target - numcaught)
+            set es.spies@target = es.spies@target - numcaught
             do {
                 val r = rnd.rnd_1_n(100, g) + dt1
                 if r > 84 {
@@ -517,7 +517,7 @@ func turn (g, st) {
                     set flag_frame = true
                 }
             }
-            set g.evn.spies_caught@target@spy = ctypes.u16(numcaught)
+            set g.evn.spies_caught@target@spy = numcaught
             if es.spymode@target == types.SPYMODE_ESPIONAGE {
                 espionage(g, spy, target, flag_frame, numsuccess, flag_any_caught, st)
             } else {
@@ -541,7 +541,7 @@ func esp_human (g, st) {
         loop target in g.players {
             if (spy != target) && (g.evn.spied_num@target@spy > 0) {
                 pin tbl_tech = ctypes.carray(types.TECH_FIELD_NUM)   ;; uint8_t[]
-                var flags_field = 0     ;; uint8_t
+                var flags_field = 0
                 set s.target = target
                 loop in 5 {
                     val num = esp_sub1(g, s, 0, 0)
@@ -557,11 +557,11 @@ func esp_human (g, st) {
                 if flags_field != 0 {
                     val field = ui.spy_steal(g, spy, target, flags_field)
                     if (field >= 0) && (field < types.TECH_FIELD_NUM) {
-                        val planet = techs.planet_get_random(g, target)  ;; uint8_t
+                        val planet = techs.planet_get_random(g, target)
                         val framed = g.evn.spied_spy@target@spy == -1
                         set g.evn.stolen_field@target@spy = field
                         set g.evn.stolen_tech@target@spy = tbl_tech@field
-                        techs.get_new(g, spy, field, tbl_tech@field, types.TECHSOURCE_SPY, ctypes.u8(planet), target, framed)
+                        techs.get_new(g, spy, field, tbl_tech@field, types.TECHSOURCE_SPY, planet, target, framed)
                         if !framed {
                             diplo.act(g, -g.evn.spied_spy@target@spy, spy, target, 4, 0, field)
                         }
@@ -580,9 +580,9 @@ func esp_human (g, st) {
         }
         var n = 0
         loop spy in g.players {
-            val tech = g.evn.stolen_tech@player@spy     ;; uint8_t
+            val tech = g.evn.stolen_tech@player@spy
             if (spy != player) && (tech != 0) {
-                set tbl@n = ctypes.u16((ctypes.u16(g.evn.stolen_spy@player@spy) << 12) | (ctypes.u16(g.evn.stolen_field@player@spy) << 8) | tech)
+                set tbl@n = (g.evn.stolen_spy@player@spy << 12) | (g.evn.stolen_field@player@spy << 8) | tech
                 set n = n + 1
             }
         }
@@ -618,7 +618,7 @@ func sab_human (g) {
                 ;; ui_spy_sabotage_ask:
                 if act == ui.SABOTAGE_FACT {    ;; 0
                     set snum = cmp.SETMIN(snum, p.factories)
-                    set p.factories = ctypes.i16(p.factories - snum)
+                    set p.factories = p.factories - snum
                 } else {
                     if act == ui.SABOTAGE_BASES {   ;; 1
                         do {
@@ -631,7 +631,7 @@ func sab_human (g) {
                             set snum = n
                         }
                         set snum = cmp.SETMIN(snum, p.missile_bases)
-                        set p.missile_bases = ctypes.u16(p.missile_bases - snum)
+                        set p.missile_bases = p.missile_bases - snum
                     } else {
                         if act == ui.SABOTAGE_REVOLT {  ;; 2
                             set snum = (p.pop * snum) // 200
@@ -639,7 +639,7 @@ func sab_human (g) {
                                 set snum = p.pop - p.rebels
                             }
                             set snum = cmp.SETMAX(snum, 1)
-                            set p.rebels = ctypes.i16(p.rebels + snum)
+                            set p.rebels = p.rebels + snum
                             if p.rebels >= (p.pop // 2) {
                                 set p.unrest = planets.PLANET_UNREST_REBELLION
                                 set p.unrest_reported = false
@@ -679,9 +679,9 @@ func sab_human (g) {
                     boolvec.SET1(p.explored, player)
                     val sn = g.seen@player@planet
                     set sn.owner = p.owner
-                    set sn.pop = ctypes.u16(p.pop)
+                    set sn.pop = p.pop
                     set sn.bases = p.missile_bases
-                    set sn.factories = ctypes.u16(p.factories)
+                    set sn.factories = p.factories
                     val other = ui.spy_sabotage_done(g, player, player, target, act, other1, other2, planet, snum)
                     if (other2 != types.PLAYER_NONE) && (other != types.PLAYER_NONE) {
                         val a = rnd.rnd_1_n(12, g)
@@ -700,7 +700,7 @@ func sab_human (g) {
             val snum = g.evn.sabotage_num@player@spy
             if (player != spy) && (snum > 0) {
                 val planet = g.evn.sabotage_planet@player@spy
-                var spy2 = ctypes.i32(g.evn.sabotage_spy@player@spy)    ;; int spy2 = (player_id_t)
+                var spy2 = g.evn.sabotage_spy@player@spy    ;; int spy2 = (player_id_t)
                 if spy2 == -1 {
                     set spy2 = types.PLAYER_NONE
                 }

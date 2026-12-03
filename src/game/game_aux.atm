@@ -118,7 +118,7 @@ func init_star_dist (gaux, g) {
     loop i in stars {
         set gaux.star_dist@i@i = 0
         loop j in (i + 1, stars - 1) {
-            val dist = ctypes.u8(util_math.dist_steps(g.planet@i.x, g.planet@i.y, g.planet@j.x, g.planet@j.y))
+            val dist = util_math.dist_steps(g.planet@i.x, g.planet@i.y, g.planet@j.x, g.planet@j.y)
             set gaux.star_dist@i@j = dist
             set gaux.star_dist@j@i = dist
         }
@@ -169,7 +169,7 @@ func init (gaux, g) {
         check_lbx_t5(data, offs, "diplomat", DIPLOMAT_D0_NUM, 2)
         var t = offs + 4
         loop i in DIPLOMAT_D0_NUM {
-            set gaux.diplomat.d0@i = ctypes.u8(bits.GET_LE_16(data, t))  ;; all values < 0x10
+            set gaux.diplomat.d0@i = bits.GET_LE_16(data, t)  ;; all values < 0x10
             set t = t + 2
         }
         lbx.item_release(lbx.LBXFILE_DIPLOMAT, data, offs)
@@ -181,12 +181,12 @@ func init (gaux, g) {
         var t = offs + 4
         loop j in NUM_SHIPLOOKS {
             loop i in 12 {
-                set gaux.firing@j.d0@i = ctypes.u8(bits.GET_LE_16(data, t))    ;; all values < 0x20
+                set gaux.firing@j.d0@i = bits.GET_LE_16(data, t)    ;; all values < 0x20
                 set t = t + 2
             }
-            set gaux.firing@j.target_x = ctypes.u8(bits.GET_LE_16(data, t))  ;; all values < 0x20
+            set gaux.firing@j.target_x = bits.GET_LE_16(data, t)  ;; all values < 0x20
             set t = t + 2
-            set gaux.firing@j.target_y = ctypes.u8(bits.GET_LE_16(data, t))  ;; all values < 0x20
+            set gaux.firing@j.target_y = bits.GET_LE_16(data, t)  ;; all values < 0x20
             set t = t + 2
         }
         lbx.item_release(lbx.LBXFILE_FIRING, data, offs)

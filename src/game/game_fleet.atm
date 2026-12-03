@@ -17,7 +17,7 @@ val FLEET_SPEED_STARGATE = 35
 
 func send_fleet_do (g, owner, from, dest, ships, shiptypes, numtypes, retreat) {
     var r
-    var speed   ;; uint8_t
+    var speed
     do {
         var found = false
         loop i in numtypes {
@@ -40,7 +40,7 @@ func send_fleet_do (g, owner, from, dest, ships, shiptypes, numtypes, retreat) {
         loop i in numtypes {
             if ships@i > 0 {
                 val st = shiptypes@i
-                val s = ctypes.u8(sd@st.engine + 1)
+                val s = sd@st.engine + 1
                 set speed = cmp.SETMIN(speed, s)
             }
         }
@@ -51,7 +51,7 @@ func send_fleet_do (g, owner, from, dest, ships, shiptypes, numtypes, retreat) {
             loop j in numtypes {
                 if ships@j > 0 {
                     val st = shiptypes@j
-                    set r.ships@st = ctypes.u16(cmp.ADDSATT(r.ships@st, ships@j, numbers.limit_ships))
+                    set r.ships@st = cmp.ADDSATT(r.ships@st, ships@j, numbers.limit_ships)
                 }
             }
             return true
@@ -91,7 +91,7 @@ func send_fleet_from_orbit_do (g, owner, from, dest, ships, shiptypes, numtypes,
         val o = g.eto@owner.orbit@from
         var found = false
         loop i in numtypes {
-            set o.ships@(shiptypes@i) = ctypes.u16(o.ships@(shiptypes@i) - ships@i)
+            set o.ships@(shiptypes@i) = o.ships@(shiptypes@i) - ships@i
         }
         loop i in types.NUM_SHIPDESIGNS {
             if o.ships@i > 0 {
@@ -140,16 +140,16 @@ func send_transport (g, pf) {
     set r.y = pf.y
     set r.dest = pf.trans_dest
     do {
-        var speed = g.eto@owner.have_engine  ;; uint8_t
+        var speed = g.eto@owner.have_engine
         if (pt.owner == owner) && pt.have_stargate && pf.have_stargate {
             set speed = FLEET_SPEED_STARGATE
         }
         set r.speed = speed
     }
     do {
-        val n = pf.trans_num    ;; uint16_t
+        val n = pf.trans_num
         set r.pop = n
-        set pf.pop = ctypes.i16(pf.pop - n)
+        set pf.pop = pf.pop - n
         set pf.pop = cmp.SETMAX(pf.pop, 1)
         set pf.rebels = cmp.SUBSAT0(pf.rebels, (n // 2) + 1)
     }
@@ -237,7 +237,7 @@ func unrefuel (g) {
         val e = g.eto@pi
         loop pli in g.galaxy_stars {
             val p = g.planet@pli
-            val wr = p.within_frange@pi   ;; uint8_t
+            val wr = p.within_frange@pi
             if wr != 1 {
                 val r = e.orbit@pli
                 var unfueled = false
@@ -264,10 +264,10 @@ func get_speed (g, r, pfrom, pto) {
             FLEET_SPEED_STARGATE
         } else {
             val sd = g.srd@owner.design
-            var speed = 100     ;; uint8_t
+            var speed = 100
             loop i in types.NUM_SHIPDESIGNS {
                 if r.ships@i > 0 {
-                    val s = ctypes.u8(sd@i.engine + 1)
+                    val s = sd@i.engine + 1
                     set speed = cmp.SETMIN(speed, s)
                 }
             }
@@ -282,7 +282,7 @@ func redirect (g, r, pfrom, pto) {
     if (pfrom != planets.PLANET_NONE) && (pfrom == pto) {
         val orbit_ships = g.eto@(r.owner).orbit@pto.ships
         loop i in types.NUM_SHIPDESIGNS {
-            set orbit_ships@i = ctypes.u16(orbit_ships@i + r.ships@i)
+            set orbit_ships@i = orbit_ships@i + r.ships@i
         }
         ;; `r - g->enroute`: the index of `r` in the table
         var ri = 0
