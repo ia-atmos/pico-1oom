@@ -4,3 +4,4 @@
 
 # The C and the objects of the modules (atmos, in the current directory)
 build/
+__pycache__/
