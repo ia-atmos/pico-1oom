@@ -36,7 +36,7 @@ Last update: 2026-12-02
 | #15 | Excerpt, good: `src/cfg.atm:104`, the value after " =" in one `if` expression | excerpt | reported 2026-11-26 |
 | #16 | Excerpt, bad: `src/game/game_main.atm:552`, two lambdas per config item (`&var` of C) | excerpt | reported 2026-11-26 |
 | #17 | Excerpt, good: `src/pbx.atm:42`, `str_from_buf` with `while` in the loop | excerpt | reported 2026-11-26 |
-| #18 | Excerpt, bad: `src/options.atm:220`, two tables built per call for the chained `||` of C | excerpt | reported 2026-11-26 |
+| #18 | Excerpt, bad: `src/options.atm:220`, two tables built per call for the chained `||` of C | excerpt | done 2026-12-11: `find_option` uses `||` (author approved); rule sent to atmos-lang for IDIOMS.md |
 | #19 | Excerpt, good: `src/game/game_save_moo13.atm:19`, a macro of C as a one-line `if` | excerpt | reported 2026-11-26 |
 | #20 | Excerpt, bad: `src/game/game_save_moo13.atm:94`, a `do` block per range check (generated) | excerpt | reported 2026-11-26 |
 | #21 | `%u` back in the port (its ~6 `%d`): needs a compiler of `ia-atmos/lang` main; read access to it was denied here | decision | done 2026-11-26: %u back, with a compiler of main built from the local clone |
@@ -70,8 +70,7 @@ Last update: 2026-12-02
 
 Implementation paused from 2026-11-26; on Saturday 2026-11-28 he asked
 for a wake on Wednesday 2026-12-02 10:00 (America/Sao_Paulo), scheduled.
-Open then: the question of #18 (apply `find_option` with `||` that gives
-a value; the rule to IDIOMS.md); #34 (`@(name)` to `@name`, recommended
+Open then: #34 (`@(name)` to `@name`, recommended
 first); #30. Excerpts not yet seen: #19, #20, #32, #33 (#17 skipped by
 him, #18 seen).
 

@@ -193,39 +193,23 @@ func find_option_do (name, cmds) {
 
 ;; `find_option(name, early, &was_early)`: gives (o, was_early).
 func find_option (name, early) {
-    pin early_tbls = [
-        [ cond = true, tbl = cmdline_options_early ],
-        [ cond = main.main_use_cfg, tbl = cmdline_options_cfg_early ],
-        [ cond = uicmdline.use_audio, tbl = cmdline_options_audio_early ],
-        [ cond = true, tbl = main.main_cmdline_options_early ],
-    ]
-    pin late_tbls = [
-        [ cond = main.main_use_lbx, tbl = cmdline_options_lbx ],
-        [ cond = main.main_use_lbx, tbl = cmdline_options_pbxfile ],
-        [ cond = uicmdline.use_audio, tbl = cmdline_options_audio ],
-        [ cond = true, tbl = unix.cmdline_options ],
-        [ cond = true, tbl = hwnop.cmdline_options ],
-        [ cond = true, tbl = hwnop.cmdline_options_extra ],
-        [ cond = true, tbl = uicmdline.options ],
-        [ cond = true, tbl = main.main_cmdline_options ],
-    ]
-    loop i, t in early_tbls {
-        if t.cond {
-            val o = find_option_do(name, t.tbl)
-            if o != nil {
-                return o, true
-            }
-        }
+    val f = \(tbl) { find_option_do(name, tbl) }
+    val o = f(cmdline_options_early)
+        || (main.main_use_cfg && f(cmdline_options_cfg_early))
+        || (uicmdline.use_audio && f(cmdline_options_audio_early))
+        || f(main.main_cmdline_options_early)
+    if o {
+        return o, true
     }
-    loop i, t in late_tbls {
-        if t.cond {
-            val o = find_option_do(name, t.tbl)
-            if o != nil {
-                return o, false
-            }
-        }
-    }
-    (nil, false)
+    val p = (main.main_use_lbx && f(cmdline_options_lbx))
+        || (main.main_use_lbx && f(cmdline_options_pbxfile))
+        || (uicmdline.use_audio && f(cmdline_options_audio))
+        || f(unix.cmdline_options)
+        || f(hwnop.cmdline_options)
+        || f(hwnop.cmdline_options_extra)
+        || f(uicmdline.options)
+        || f(main.main_cmdline_options)
+    (p || nil, false)
 }
 
 ;; ---------------------------------------------------------------------------
