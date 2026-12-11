@@ -13,11 +13,7 @@ func read (path) {
     }
     val s = io.read(f, :all)
     io.close(f)
-    val bs = []
-    loop i in #s {
-        set bs@+ = s@i
-    }
-    bs
+    to.vector(s)
 }
 
 ;; Writes the vectors of bytes in sequence; `false` if it cannot.

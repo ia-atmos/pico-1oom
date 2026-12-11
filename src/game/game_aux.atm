@@ -6,6 +6,7 @@
 ;; `eventmsg`): here each is a vector with the bytes from that pointer to
 ;; the end of its item, so that `p[i]` is `p@i`.
 
+import to
 val bits = import "../bits.atm"
 val boolvec = import "../boolvec.atm"
 val ctypes = import "../ctypes.atm"
@@ -106,11 +107,7 @@ func game_aux_s () {
 ;; The bytes of an item (`p`, `offs`, `len`), from `from` to its end (see
 ;; the top).
 func tail (p, offs, len, from) {
-    val t = []
-    loop k in (from, len) {
-        set t@+ = p@(offs + k)
-    }
-    t
+    to.vector(p@(offs + from, offs + len))
 }
 
 func init_star_dist (gaux, g) {

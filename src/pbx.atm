@@ -4,6 +4,7 @@
 ;; (`cfile_read`), and a read past its end fails as `fread` does. Data are
 ;; vectors of bytes.
 
+import iter, to
 val bits = import "bits.atm"
 val cfile = import "cfile.atm"
 val ctypes = import "ctypes.atm"
@@ -43,13 +44,7 @@ pin patchfiles = []
 
 ;; `str_from_buf(buf, buf_size)`: the bytes as a string of C (up to a 0).
 func str_from_buf (buf, offs, buf_size) {
-    val s = *""
-    loop k in buf_size {
-        val b = buf@(offs + k)
-        while b != 0
-        set s@+ = b
-    }
-    s
+    buf -> iter.v -> drop(offs) -> take(buf_size) -> take \{ it != 0 } -> to.bytes
 }
 
 func cb_name (ctx, filename, pbxi, data, len) {
@@ -108,11 +103,7 @@ func fread (fd, pos, n) {
     if (pos < 0) || ((pos + n) > #fd) {
         return nil
     }
-    val bs = []
-    loop k in n {
-        set bs@+ = fd@(pos + k)
-    }
-    bs
+    to.vector(fd@(pos, pos + n))
 }
 
 ;; `cbs_in`: `[name=, desc=, lbxp=, strp=, nump=, lbxo=]` or nil (the tools

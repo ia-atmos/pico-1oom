@@ -5,7 +5,7 @@
 ;; parts (`in_memory` false) is read whole here, and its items are copied,
 ;; as C copies them.
 
-import os, string, vector
+import os, string, to, vector
 val bits = import "bits.atm"
 val cfile = import "cfile.atm"
 val ctypes = import "ctypes.atm"
@@ -217,11 +217,7 @@ func extract (p, i, filename) {
                 log.log_error("LBX: problem reading file %s\n", filename)
                 return nil
             }
-            val d = []
-            loop k in len {
-                set d@+ = p.fd@(offs0 + k)
-            }
-            return d, 0, len
+            return to.vector(p.fd@(offs0, offs0 + len)), 0, len
         }
         p.mode == MODE_MEMORY => {
             return p.data, offs0, len

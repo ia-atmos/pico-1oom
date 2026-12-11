@@ -5,7 +5,6 @@ import data, to
 val ai = import "game_ai.atm"
 val aux = import "game_aux.atm"
 val cfgdefs = import "../cfgdefs.atm"
-val cmp = import "../comp.atm"
 val ctypes = import "../ctypes.atm"
 val end = import "game_end.atm"
 val game = import "game.atm"
@@ -132,7 +131,7 @@ func apply_rules () {
 ;; The options (`argv` is a vector of strings: the option and its arguments).
 
 func opt_do_new_seed (argv, var_) {
-    val buf = data.copy(argv@1@(0, cmp.SETMIN(#argv@1, 511)))
+    val buf = data.copy(argv@1@(0, 511))
     ;; the parts between ':', nil where empty at a ':'
     pin parts = [ nil, nil, nil, nil, nil ]
     do {
@@ -321,7 +320,7 @@ func opt_set_new_name (argv, var_) {
         }
     }
     ;; strncpy, then buf[EMPEROR_NAME_LEN - 1] = '\0'
-    val buf = data.copy(argv@2@(0, cmp.SETMIN(#argv@2, game.EMPEROR_NAME_LEN - 1)))
+    val buf = data.copy(argv@2@(0, game.EMPEROR_NAME_LEN - 1))
     set game_opt.new.pdata@(v - 1).playername = buf
     log.message("Game: player %i name '%s'\n", v, buf)
     0
@@ -339,7 +338,7 @@ func opt_set_new_home (argv, var_) {
             return -1
         }
     }
-    val buf = data.copy(argv@2@(0, cmp.SETMIN(#argv@2, planets.PLANET_NAME_LEN - 1)))
+    val buf = data.copy(argv@2@(0, planets.PLANET_NAME_LEN - 1))
     set game_opt.new.pdata@(v - 1).homename = buf
     log.message("Game: player %i home '%s'\n", v, buf)
     0

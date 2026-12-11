@@ -1,7 +1,7 @@
 ;; Port of c/src/ui/cmdline/uiinput.c and uiinput.h (without readline). The
 ;; input is a string here; a token is a part of it.
 
-import data, io, string
+import data, io, iter, string, to
 val ctypes = import "../../ctypes.atm"
 val lib = import "../../lib.atm"
 val log = import "../../log.atm"
@@ -27,11 +27,7 @@ func c_toupper (c) {
 }
 
 func str_tolower (s) {
-    val r = *""
-    loop _, c in s {
-        set r@+ = c_tolower(c)
-    }
-    r
+    s -> iter.v -> map(c_tolower) -> to.bytes
 }
 
 func match_input (in_, key, str) {
