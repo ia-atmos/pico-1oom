@@ -1,5 +1,6 @@
 ;; Port of c/src/game/game_diplo.c and game_diplo.h.
 
+import math
 val ai = import "game_ai.atm"
 val boolvec = import "../boolvec.atm"
 val cmp = import "../comp.atm"

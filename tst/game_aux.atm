@@ -2,6 +2,7 @@
 ;; SAVE...` must print the same lines as tst/c/game_aux.c (see
 ;; tst/game_aux.sh).
 
+import io, math, string, vector
 val aux = import "../src/game/game_aux.atm"
 val ctypes = import "../src/ctypes.atm"
 val game = import "../src/game/game.atm"
@@ -41,14 +42,14 @@ loop j in aux.NUM_SHIPLOOKS {
         set out@+ = string.format(" %i", gaux.firing@j.d0@i)
     }
     set out@+ = string.format(" target %i %i param", gaux.firing@j.target_x, gaux.firing@j.target_y)
-    loop a2 in (1, 3) {
+    loop a2 in (1, 4) {
         loop dir in 2 {
             set out@+ = string.format(" %i,%i", aux.get_firing_param_x(gaux, j, a2, dir != 0), aux.get_firing_param_y(gaux, j, a2, dir != 0))
         }
     }
     set out@+ = "\n"
 }
-loop k in (1, #args - 1) {
+loop k in (1, #args) {
     if save.do_load_fname(args@k, nil, g) != 0 {
         set out@+ = "load failed\n"
         skip
@@ -63,4 +64,4 @@ loop k in (1, #args - 1) {
         set out@+ = "\n"
     }
 }
-io.write(string.join(out, ""))
+io.write(vector.join(out, ""))

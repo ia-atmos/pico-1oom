@@ -1,5 +1,6 @@
 ;; Port of c/src/ui/cmdline/uiaudience.c.
 
+import data, io, string
 val audience = import "../../game/game_audience.atm"
 val lib = import "../../lib.atm"
 val strings = import "../../game/game_str.atm"
@@ -40,7 +41,7 @@ func ask (au) {
             if (au.condtbl == nil) || au.condtbl@i {
                 set rl_in@num.value = i
                 val t = lib.cstr(s)
-                set rl_in@num.display = string.sub(t, 2, #t - 1)  ;; skip "[ "
+                set rl_in@num.display = data.copy(t@(2, #))  ;; skip "[ "
                 set num = num + 1
             }
         } else {

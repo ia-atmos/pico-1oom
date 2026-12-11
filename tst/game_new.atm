@@ -2,6 +2,7 @@
 ;; saved, as tst/c/game_new.c does it (see tst/game_new.sh).
 ;;   atmos tst/game_new.atm DATADIR OPT RACES BANNERS GSEED HUMANS IMPROVED NEBULAE OUT
 
+import os, to
 import "../src/game/game_ai_classic.atm"
 val aux = import "../src/game/game_aux.atm"
 val game = import "../src/game/game.atm"
@@ -19,16 +20,16 @@ pin g = game.s()
 aux.init(gaux, g)
 
 pin opt = newgame.options_s()
-val o = tonumber(args@1)
-val races = tonumber(args@2)
-val banners = tonumber(args@3)
-val humans = tonumber(args@5)
+val o = to.number(args@1)
+val races = to.number(args@2)
+val banners = to.number(args@3)
+val humans = to.number(args@5)
 set opt.players = o // 100
 set opt.galaxy_size = (o // 10) % 10
 set opt.difficulty = o % 10
-set opt.galaxy_seed = tonumber(args@4)
-set opt.improved_galaxy_generator = tonumber(args@6) != 0
-set opt.nebulae = tonumber(args@7) != 0
+set opt.galaxy_seed = to.number(args@4)
+set opt.improved_galaxy_generator = to.number(args@6) != 0
+set opt.nebulae = to.number(args@7) != 0
 loop i in types.PLAYER_NUM {
     val r = (races >> (4 * i)) & 0xf
     set opt.pdata@i.race = if r != 0 => (r - 1) => types.RACE_RANDOM

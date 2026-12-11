@@ -5,6 +5,7 @@
 ;; parts (`in_memory` false) is read whole here, and its items are copied,
 ;; as C copies them.
 
+import os, string, vector
 val bits = import "bits.atm"
 val cfile = import "cfile.atm"
 val ctypes = import "ctypes.atm"
@@ -371,7 +372,7 @@ func name (file_id) {
 
 func id (filename) {
     loop j in LBXFILE_NUM {
-        if name(j) == filename {
+        if name(j) ?? filename {
             return j
         }
     }
@@ -399,15 +400,13 @@ func item_name (file_id, entry_id) {
     }
     val p = lbxtbl@file_id
     val bs = p.header
-    pin cs = []
+    val ename = *""
     loop k in 32 {
         val b = bs@(0x200 + (entry_id * 32) + k)
-        if b == 0 {
-            break
-        }
-        set cs@+ = string.char(b)
+        while b != 0
+        set ename@+ = b
     }
-    string.join(cs, "")
+    ename
 }
 
 func item_len (file_id, entry_id) {

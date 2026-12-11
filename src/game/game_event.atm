@@ -600,7 +600,7 @@ func run (g, ge) {
         val pli = v.pirates_planet_i
         val p = g.planet@pli
         var dmg = 0
-        loop i in (types.MONSTER_CRYSTAL, types.MONSTER_AMOEBA) {
+        loop i in (types.MONSTER_CRYSTAL, types.MONSTER_AMOEBA + 1) {
             val m = if i == types.MONSTER_CRYSTAL => v.crystal => v.amoeba
             if (m.exists != 0) && (m.x == p.x) && (m.y == p.y) && (m.killer == types.PLAYER_NONE) {
                 set dmg = 32000
@@ -731,7 +731,7 @@ func run (g, ge) {
         }
     }
     ;; 10530
-    loop i in (types.MONSTER_CRYSTAL, types.MONSTER_AMOEBA) {
+    loop i in (types.MONSTER_CRYSTAL, types.MONSTER_AMOEBA + 1) {
         val m = if i == types.MONSTER_CRYSTAL => v.crystal => v.amoeba
         if m.exists != 0 {
             val p = g.planet@(m.dest)

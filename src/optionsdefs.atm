@@ -39,18 +39,18 @@ pin opt = [
 func atoi (s) {
     var i = 0
     loop {
-        while (i < #s) && ((string.byte(s, i) == 32) || ((string.byte(s, i) >= 9) && (string.byte(s, i) <= 13)))
+        while (i < #s) && ((s@i == 32) || ((s@i >= 9) && (s@i <= 13)))
         set i = i + 1
     }
     var neg = false
-    if (i < #s) && ((string.byte(s, i) == 43) || (string.byte(s, i) == 45)) {
-        set neg = string.byte(s, i) == 45
+    if (i < #s) && ((s@i == 43) || (s@i == 45)) {
+        set neg = s@i == 45
         set i = i + 1
     }
     var v = 0
     loop {
-        while (i < #s) && (string.byte(s, i) >= 48) && (string.byte(s, i) <= 57)
-        set v = (v * 10) + (string.byte(s, i) - 48)
+        while (i < #s) && (s@i >= 48) && (s@i <= 57)
+        set v = (v * 10) + (s@i - 48)
         set i = i + 1
     }
     ctypes.i32(if neg => -v => v)
@@ -118,18 +118,18 @@ func cfg_set_datapath (var_) {
 }
 
 pin cfg_items = [
-    cfgdefs.ITEM_STR("data_path", opt, "datapath", cfg_set_datapath),
+    cfgdefs.ITEM_STR("data_path", opt, :datapath, cfg_set_datapath),
 ]
 
 pin cfg_items_audio = [
-    cfgdefs.ITEM_BOOL("audio", opt, "audio_enabled"),
-    cfgdefs.ITEM_BOOL("music", opt, "music_enabled"),
-    cfgdefs.ITEM_BOOL("sfx", opt, "sfx_enabled"),
-    cfgdefs.ITEM_BOOL("sfxinitpar", opt, "sfx_init_parallel"),
-    cfgdefs.ITEM_INT("music_volume", opt, "music_volume", nil),
-    cfgdefs.ITEM_INT("sfx_volume", opt, "sfx_volume", nil),
-    cfgdefs.ITEM_INT("audiorate", opt, "audiorate", nil),
-    cfgdefs.ITEM_INT("audioslice_ms", opt, "audioslice_ms", nil),
+    cfgdefs.ITEM_BOOL("audio", opt, :audio_enabled),
+    cfgdefs.ITEM_BOOL("music", opt, :music_enabled),
+    cfgdefs.ITEM_BOOL("sfx", opt, :sfx_enabled),
+    cfgdefs.ITEM_BOOL("sfxinitpar", opt, :sfx_init_parallel),
+    cfgdefs.ITEM_INT("music_volume", opt, :music_volume, nil),
+    cfgdefs.ITEM_INT("sfx_volume", opt, :sfx_volume, nil),
+    cfgdefs.ITEM_INT("audiorate", opt, :audiorate, nil),
+    cfgdefs.ITEM_INT("audioslice_ms", opt, :audioslice_ms, nil),
 ]
 
 set optionsdefs ++= [

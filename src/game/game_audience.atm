@@ -4,6 +4,7 @@
 ;; or the vector `diplo_msg`, or nil; `strtbl` holds strings, `false` for the
 ;; `NULL` that ends it; `condtbl` is a vector of booleans, or nil.
 
+import to
 val ai = import "game_ai.atm"
 val aux = import "game_aux.atm"
 val boolvec = import "../boolvec.atm"
@@ -59,8 +60,8 @@ func audience_s () {
 }
 
 ;; The bytes 2 and 1 of the messages (the colors of the text).
-val AU_C2 = string.char(2)
-val AU_C1 = string.char(1)
+val AU_C2 = to.bytes([2])
+val AU_C1 = to.bytes([1])
 
 ;; ---------------------------------------------------------------------------
 
@@ -124,7 +125,7 @@ func start_human (au) {
 }
 
 func str_append_offer (strbuild, g, field, tech, bc) {
-    lib.strbuild_append_char(strbuild, string.byte(" ", 0))
+    lib.strbuild_append_char(strbuild, ' ')
     if tech != 0 {
         pin tech_name = ctypes.carray(64)  ;; char[]
         techs.get_name(g.gaux, field, tech, tech_name, 64)
@@ -178,7 +179,7 @@ func audience_build_diplo_msg (au, framed) {
                 0 => { set s = strings.tbl_race@(eh.race) }   ;; Player race
                 1 => { set s = strings.tbl_race@(ea.race) }   ;; AI race
                 0x16 => {   ;; "a" or "an"
-                    val c0 = au_tolower(string.byte(strings.tbl_race@(ea.race), 0))
+                    val c0 = au_tolower(strings.tbl_race@(ea.race)@0)
                     set s = if (c0 == 97) || (c0 == 101) || (c0 == 105) || (c0 == 111) || (c0 == 117) => "n" => ""
                 }
                 2 => { set s = if eh.diplo_p2@pa == 0 => strings.au_facts => strings.au_bases }     ;; "factories" or "bases" (sabotage)
@@ -203,7 +204,7 @@ func audience_build_diplo_msg (au, framed) {
                 4 => {
                     val field = strings.tbl_te_field@(eh.diplo_p2@pa)
                     loop k in #field {
-                        lib.strbuild_append_char(strbuild, au_tolower(string.byte(field, k)))
+                        lib.strbuild_append_char(strbuild, au_tolower(field@k))
                     }
                     ;; WASBUG MOO1 printed "force Field"
                 }

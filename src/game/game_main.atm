@@ -1,6 +1,7 @@
 ;; Port of c/src/game/game.c: the options of the game and the main loop
 ;; (`main_do`). The items of the config file come with cfg.c (#14).
 
+import data, to
 val ai = import "game_ai.atm"
 val aux = import "game_aux.atm"
 val cfgdefs = import "../cfgdefs.atm"
@@ -131,7 +132,7 @@ func apply_rules () {
 ;; The options (`argv` is a vector of strings: the option and its arguments).
 
 func opt_do_new_seed (argv, var_) {
-    val buf = string.sub(argv@1, 0, cmp.SETMIN(#argv@1, 511) - 1)
+    val buf = data.copy(argv@1@(0, cmp.SETMIN(#argv@1, 511)))
     ;; the parts between ':', nil where empty at a ':'
     pin parts = [ nil, nil, nil, nil, nil ]
     do {
@@ -141,11 +142,11 @@ func opt_do_new_seed (argv, var_) {
             while k < 5
             var e = start
             loop {
-                while (e < #buf) && (string.byte(buf, e) != 58)
+                while (e < #buf) && (buf@e != 58)
                 set e = e + 1
             }
-            val atcolon = (start < #buf) && (string.byte(buf, start) == 58)
-            set parts@k = if atcolon => nil => string.sub(buf, start, e - 1)
+            val atcolon = (start < #buf) && (buf@start == 58)
+            set parts@k = if atcolon => nil => data.copy(buf@(start, e))
             set k = k + 1
             if e >= #buf {
                 break
@@ -320,7 +321,7 @@ func opt_set_new_name (argv, var_) {
         }
     }
     ;; strncpy, then buf[EMPEROR_NAME_LEN - 1] = '\0'
-    val buf = string.sub(argv@2, 0, cmp.SETMIN(#argv@2, game.EMPEROR_NAME_LEN - 1) - 1)
+    val buf = data.copy(argv@2@(0, cmp.SETMIN(#argv@2, game.EMPEROR_NAME_LEN - 1)))
     set game_opt.new.pdata@(v - 1).playername = buf
     log.message("Game: player %i name '%s'\n", v, buf)
     0
@@ -338,7 +339,7 @@ func opt_set_new_home (argv, var_) {
             return -1
         }
     }
-    val buf = string.sub(argv@2, 0, cmp.SETMIN(#argv@2, planets.PLANET_NAME_LEN - 1) - 1)
+    val buf = data.copy(argv@2@(0, cmp.SETMIN(#argv@2, planets.PLANET_NAME_LEN - 1)))
     set game_opt.new.pdata@(v - 1).homename = buf
     log.message("Game: player %i home '%s'\n", v, buf)
     0
@@ -402,28 +403,28 @@ pin main_cmdline_options = [
         "SAVE", "Load game (1..8, 2300.. or filename)\n1..6 are regular save slots\n7 is continue game\n8 is undo\n2300 and over are yearly saves"),
     optionsdefs.OPT("-continue", 0, opt_do_continue, nil, nil, "Continue game"),
     optionsdefs.OPT("-undo", 0, optionsdefs.enable_bool_var,
-        [ tbl = game_opt, key = "undo_enabled" ],
+        [ tbl = game_opt, key = :undo_enabled ],
         nil, "Enable undo saves"),
     optionsdefs.OPT("-noundo", 0, optionsdefs.disable_bool_var,
-        [ tbl = game_opt, key = "undo_enabled" ],
+        [ tbl = game_opt, key = :undo_enabled ],
         nil, "Disable undo saves"),
     optionsdefs.OPT("-yearsave", 0, optionsdefs.enable_bool_var,
-        [ tbl = game_opt, key = "year_save_enabled" ],
+        [ tbl = game_opt, key = :year_save_enabled ],
         nil, "Enable yearly saves"),
     optionsdefs.OPT("-noyearsave", 0, optionsdefs.disable_bool_var,
-        [ tbl = game_opt, key = "year_save_enabled" ],
+        [ tbl = game_opt, key = :year_save_enabled ],
         nil, "Disable yearly saves"),
     optionsdefs.OPT("-skipintro", 0, optionsdefs.enable_bool_var,
-        [ tbl = game_opt, key = "skip_intro_always" ],
+        [ tbl = game_opt, key = :skip_intro_always ],
         nil, "Skip intro"),
     optionsdefs.OPT("-noskipintro", 0, optionsdefs.disable_bool_var,
-        [ tbl = game_opt, key = "skip_intro_always" ],
+        [ tbl = game_opt, key = :skip_intro_always ],
         nil, "Do not skip intro"),
     optionsdefs.OPT("-nextturn", 0, optionsdefs.enable_bool_var,
-        [ tbl = game_opt, key = "next_turn" ],
+        [ tbl = game_opt, key = :next_turn ],
         nil, "Go directly to next turn (for reproducing bugs)"),
     optionsdefs.OPT("-savequit", 0, optionsdefs.enable_bool_var,
-        [ tbl = game_opt, key = "save_quit" ],
+        [ tbl = game_opt, key = :save_quit ],
         nil, "Save and quit (for debugging)"),
 ]
 
@@ -532,75 +533,75 @@ func cfg_check_isai_value (val_) {
 }
 
 pin cfg_items = [
-    cfgdefs.ITEM_BOOL("undo", game_opt, "undo_enabled"),
-    cfgdefs.ITEM_BOOL("yearsave", game_opt, "year_save_enabled"),
-    cfgdefs.ITEM_BOOL("initsave", game_opt, "init_save_enabled"),
-    cfgdefs.ITEM_BOOL("skipintro", game_opt, "skip_intro_always"),
-    cfgdefs.ITEM_BOOL("skiprandomnews", game_opt, "skip_random_news"),
-    cfgdefs.ITEM_BOOL("news_orion_colonized", numbers, "news_orion"),
+    cfgdefs.ITEM_BOOL("undo", game_opt, :undo_enabled),
+    cfgdefs.ITEM_BOOL("yearsave", game_opt, :year_save_enabled),
+    cfgdefs.ITEM_BOOL("initsave", game_opt, :init_save_enabled),
+    cfgdefs.ITEM_BOOL("skipintro", game_opt, :skip_intro_always),
+    cfgdefs.ITEM_BOOL("skiprandomnews", game_opt, :skip_random_news),
+    cfgdefs.ITEM_BOOL("news_orion_colonized", numbers, :news_orion),
     cfgdefs.ITEM_COMMENT("PLAYERS*100+GALAXYSIZE*10+DIFFICULTY"),
     cfgdefs.ITEM_COMMENT(" 2..6, 0..3 = small..huge, 0..4 = simple..impossible"),
-    cfgdefs.ITEM_INT("new_game_opts", game_opt, "new_value", cfg_check_new_game_opts),
-    cfgdefs.ITEM_INT("custom_game_ai_id", game_opt.custom, "ai_id", cfg_check_custom_game_ai_id),
-    cfgdefs.ITEM_INT("custom_game_difficulty", game_opt.custom, "difficulty", cfg_check_difficulty_value),
-    cfgdefs.ITEM_INT("custom_game_galaxy_size", game_opt.custom, "galaxy_size", cfg_check_galaxy_size_value),
-    cfgdefs.ITEM_INT("custom_game_players", game_opt.custom, "players", cfg_check_players_value),
-    cfgdefs.ITEM_INT("custom_game_races", game_opt, "custom_race_value", cfg_check_race_value),
-    cfgdefs.ITEM_INT("custom_game_banners", game_opt, "custom_banner_value", cfg_check_banner_value),
-    cfgdefs.ITEM_INT("custom_game_isai", game_opt, "custom_isai_value", cfg_check_isai_value),
-    cfgdefs.ITEM_INT("custom_game_galaxy_seed", game_opt.custom, "galaxy_seed", nil),
-    cfgdefs.ITEM_BOOL("custom_game_improved_galaxy_generator", game_opt.custom, "improved_galaxy_generator"),
-    cfgdefs.ITEM_BOOL("custom_game_nebulae", game_opt.custom, "nebulae"),
-    cfgdefs.ITEM_INT("custom_game_home_max_pop", game_opt.custom.homeworlds, "max_pop", nil),
-    cfgdefs.ITEM_INT("custom_game_home_special", game_opt.custom.homeworlds, "special", nil),
-    cfgdefs.ITEM_INT("custom_game_home_num_dist_checks", game_opt.custom.homeworlds, "num_dist_checks", nil),
-    cfgdefs.ITEM_INT("custom_game_home_num_ok_planet_checks", game_opt.custom.homeworlds, "num_ok_planet_checks", nil),
-    cfgdefs.ITEM_INT("custom_game_home_num_scouts", game_opt.custom.homeworlds, "num_scouts", nil),
-    cfgdefs.ITEM_INT("custom_game_home_num_fighters", game_opt.custom.homeworlds, "num_fighters", nil),
-    cfgdefs.ITEM_INT("custom_game_home_num_colony_ships", game_opt.custom.homeworlds, "num_colony_ships", nil),
-    cfgdefs.ITEM_BOOL("custom_game_home_armed_colony_ships", game_opt.custom.homeworlds, "armed_colony_ships"),
+    cfgdefs.ITEM_INT("new_game_opts", game_opt, :new_value, cfg_check_new_game_opts),
+    cfgdefs.ITEM_INT("custom_game_ai_id", game_opt.custom, :ai_id, cfg_check_custom_game_ai_id),
+    cfgdefs.ITEM_INT("custom_game_difficulty", game_opt.custom, :difficulty, cfg_check_difficulty_value),
+    cfgdefs.ITEM_INT("custom_game_galaxy_size", game_opt.custom, :galaxy_size, cfg_check_galaxy_size_value),
+    cfgdefs.ITEM_INT("custom_game_players", game_opt.custom, :players, cfg_check_players_value),
+    cfgdefs.ITEM_INT("custom_game_races", game_opt, :custom_race_value, cfg_check_race_value),
+    cfgdefs.ITEM_INT("custom_game_banners", game_opt, :custom_banner_value, cfg_check_banner_value),
+    cfgdefs.ITEM_INT("custom_game_isai", game_opt, :custom_isai_value, cfg_check_isai_value),
+    cfgdefs.ITEM_INT("custom_game_galaxy_seed", game_opt.custom, :galaxy_seed, nil),
+    cfgdefs.ITEM_BOOL("custom_game_improved_galaxy_generator", game_opt.custom, :improved_galaxy_generator),
+    cfgdefs.ITEM_BOOL("custom_game_nebulae", game_opt.custom, :nebulae),
+    cfgdefs.ITEM_INT("custom_game_home_max_pop", game_opt.custom.homeworlds, :max_pop, nil),
+    cfgdefs.ITEM_INT("custom_game_home_special", game_opt.custom.homeworlds, :special, nil),
+    cfgdefs.ITEM_INT("custom_game_home_num_dist_checks", game_opt.custom.homeworlds, :num_dist_checks, nil),
+    cfgdefs.ITEM_INT("custom_game_home_num_ok_planet_checks", game_opt.custom.homeworlds, :num_ok_planet_checks, nil),
+    cfgdefs.ITEM_INT("custom_game_home_num_scouts", game_opt.custom.homeworlds, :num_scouts, nil),
+    cfgdefs.ITEM_INT("custom_game_home_num_fighters", game_opt.custom.homeworlds, :num_fighters, nil),
+    cfgdefs.ITEM_INT("custom_game_home_num_colony_ships", game_opt.custom.homeworlds, :num_colony_ships, nil),
+    cfgdefs.ITEM_BOOL("custom_game_home_armed_colony_ships", game_opt.custom.homeworlds, :armed_colony_ships),
     cfgdefs.ITEM_BOOL("msg_filter_fact", game_opt.message_filter, planets.FINISHED_FACT),
     cfgdefs.ITEM_BOOL("msg_filter_popmax", game_opt.message_filter, planets.FINISHED_POPMAX),
     cfgdefs.ITEM_BOOL("msg_filter_soilatmos", game_opt.message_filter, planets.FINISHED_SOILATMOS),
     cfgdefs.ITEM_BOOL("msg_filter_stargate", game_opt.message_filter, planets.FINISHED_STARGATE),
     cfgdefs.ITEM_BOOL("msg_filter_shield", game_opt.message_filter, planets.FINISHED_SHIELD),
-    cfgdefs.ITEM_INT("rules_tech_cost_mul", numbers, "tech_costmul", nil),
-    cfgdefs.ITEM_INT("rules_tech_cost_mul_human", numbers, "tech_costmuld2", nil),
-    cfgdefs.ITEM_INT("rules_tech_cost_mul_ai", numbers, "tech_costmula2", nil),
-    cfgdefs.ITEM_BOOL("rules_ai_transport_range_fix", numbers, "ai_trans_range_fix"),
-    cfgdefs.ITEM_BOOL("rules_ai_first_tech_cost_fix", numbers, "ai_first_tech_cost_fix"),
-    cfgdefs.ITEM_BOOL("rules_doom_stack_fix", numbers, "doom_stack_fix"),
-    cfgdefs.ITEM_BOOL("rules_bt_no_tohit_acc", numbers, "bt_no_tohit_acc"),
-    cfgdefs.ITEM_BOOL("rules_bt_precap_tohit", numbers, "bt_precap_tohit"),
-    cfgdefs.ITEM_BOOL("rules_bt_wait_no_reload", numbers, "bt_wait_no_reload"),
-    cfgdefs.ITEM_BOOL("rules_deterministic_rng", numbers, "deterministic"),
-    cfgdefs.ITEM_BOOL("rules_hidden_child_labor_fix", numbers, "hidden_child_labor_fix"),
-    cfgdefs.ITEM_BOOL("rules_leaving_trans_fix", numbers, "leaving_trans_fix"),
-    cfgdefs.ITEM_BOOL("rules_monster_rest_attack", numbers, "monster_rest_att"),
-    cfgdefs.ITEM_BOOL("rules_factory_cost_fix", numbers, "factory_cost_fix"),
-    cfgdefs.ITEM_BOOL("rules_colonized_factories_fix", numbers, "colonized_factories_fix"),
-    cfgdefs.ITEM_BOOL("rules_newtech_adjust_fix", numbers, "newtech_adjust_fix"),
-    cfgdefs.ITEM_BOOL("rules_slider_eco_done_fix", numbers, "slider_eco_done_fix"),
-    cfgdefs.ITEM_BOOL("rules_cond_switch_to_ind_fix", numbers, "cond_switch_to_ind_fix"),
-    cfgdefs.ITEM_BOOL("rules_waste_adjust_fix", numbers, "waste_adjust_fix"),
-    cfgdefs.ITEM_BOOL("rules_orbital_bio_fix", numbers, "orbital_bio_fix"),
-    cfgdefs.ITEM_BOOL("rules_orbital_weap_4", numbers, "orbital_weap_4"),
-    cfgdefs.ITEM_BOOL("rules_orbital_comp_fix", numbers, "orbital_comp_fix"),
-    cfgdefs.ITEM_BOOL("rules_retreat_redir_fix", numbers, "retreat_redir_fix"),
-    cfgdefs.ITEM_BOOL("rules_ship_stargate_redir_fix", numbers, "stargate_redir_fix"),
-    cfgdefs.ITEM_BOOL("rules_ship_trans_redir_fix", numbers, "trans_redir_fix"),
-    cfgdefs.ITEM_BOOL("rules_soil_rounding_fix", numbers, "soil_rounding_fix"),
-    cfgdefs.ITEM_BOOL("rules_waste_calc_fix", numbers, "waste_calc_fix"),
-    cfgdefs.ITEM_BOOL("rules_ai_fleet_cheating_fix", numbers, "ai_fleet_cheating_fix"),
-    cfgdefs.ITEM_BOOL("rules_fix_bugs", game_opt, "fix_bugs"),
-    cfgdefs.ITEM_BOOL("rules_fix_starting_ships", game_opt, "fix_starting_ships"),
+    cfgdefs.ITEM_INT("rules_tech_cost_mul", numbers, :tech_costmul, nil),
+    cfgdefs.ITEM_INT("rules_tech_cost_mul_human", numbers, :tech_costmuld2, nil),
+    cfgdefs.ITEM_INT("rules_tech_cost_mul_ai", numbers, :tech_costmula2, nil),
+    cfgdefs.ITEM_BOOL("rules_ai_transport_range_fix", numbers, :ai_trans_range_fix),
+    cfgdefs.ITEM_BOOL("rules_ai_first_tech_cost_fix", numbers, :ai_first_tech_cost_fix),
+    cfgdefs.ITEM_BOOL("rules_doom_stack_fix", numbers, :doom_stack_fix),
+    cfgdefs.ITEM_BOOL("rules_bt_no_tohit_acc", numbers, :bt_no_tohit_acc),
+    cfgdefs.ITEM_BOOL("rules_bt_precap_tohit", numbers, :bt_precap_tohit),
+    cfgdefs.ITEM_BOOL("rules_bt_wait_no_reload", numbers, :bt_wait_no_reload),
+    cfgdefs.ITEM_BOOL("rules_deterministic_rng", numbers, :deterministic),
+    cfgdefs.ITEM_BOOL("rules_hidden_child_labor_fix", numbers, :hidden_child_labor_fix),
+    cfgdefs.ITEM_BOOL("rules_leaving_trans_fix", numbers, :leaving_trans_fix),
+    cfgdefs.ITEM_BOOL("rules_monster_rest_attack", numbers, :monster_rest_att),
+    cfgdefs.ITEM_BOOL("rules_factory_cost_fix", numbers, :factory_cost_fix),
+    cfgdefs.ITEM_BOOL("rules_colonized_factories_fix", numbers, :colonized_factories_fix),
+    cfgdefs.ITEM_BOOL("rules_newtech_adjust_fix", numbers, :newtech_adjust_fix),
+    cfgdefs.ITEM_BOOL("rules_slider_eco_done_fix", numbers, :slider_eco_done_fix),
+    cfgdefs.ITEM_BOOL("rules_cond_switch_to_ind_fix", numbers, :cond_switch_to_ind_fix),
+    cfgdefs.ITEM_BOOL("rules_waste_adjust_fix", numbers, :waste_adjust_fix),
+    cfgdefs.ITEM_BOOL("rules_orbital_bio_fix", numbers, :orbital_bio_fix),
+    cfgdefs.ITEM_BOOL("rules_orbital_weap_4", numbers, :orbital_weap_4),
+    cfgdefs.ITEM_BOOL("rules_orbital_comp_fix", numbers, :orbital_comp_fix),
+    cfgdefs.ITEM_BOOL("rules_retreat_redir_fix", numbers, :retreat_redir_fix),
+    cfgdefs.ITEM_BOOL("rules_ship_stargate_redir_fix", numbers, :stargate_redir_fix),
+    cfgdefs.ITEM_BOOL("rules_ship_trans_redir_fix", numbers, :trans_redir_fix),
+    cfgdefs.ITEM_BOOL("rules_soil_rounding_fix", numbers, :soil_rounding_fix),
+    cfgdefs.ITEM_BOOL("rules_waste_calc_fix", numbers, :waste_calc_fix),
+    cfgdefs.ITEM_BOOL("rules_ai_fleet_cheating_fix", numbers, :ai_fleet_cheating_fix),
+    cfgdefs.ITEM_BOOL("rules_fix_bugs", game_opt, :fix_bugs),
+    cfgdefs.ITEM_BOOL("rules_fix_starting_ships", game_opt, :fix_starting_ships),
 ]
 
 ;; ---------------------------------------------------------------------------
 
 func main_handle_option (argv) {
     if game_opt.end.type == types.GAME_END_NONE {
-        val c = if #argv > 0 => string.byte(argv, 0) => 0
+        val c = if #argv > 0 => argv@0 => 0
         ifs {
             (#argv == 1) && (c >= 48) && (c <= 51) => {    ;; '0'..'3'
                 match c {
@@ -616,12 +617,12 @@ func main_handle_option (argv) {
                 set game_opt.continue = false
                 return 0
             }
-            argv == "YOMAMA" => {
+            argv ?? ("YOMAMA") => {
                 log.message("Game: skip intro for YOMAMA\n")
                 set game_opt.skip_intro = true
                 return 0
             }
-            argv == "s" => {
+            argv ?? ("s") => {
                 log.message("Game: direct continue\n")
                 set game_opt.load_game = 0
                 set game_opt.load_fname = nil
@@ -687,19 +688,19 @@ func main_do () {
             pin game_challenge_opts = newgame.options_s()
             var main_menu_action = nil
             var load_game_i = 0
-            var go = nil    ;; the label of C to go to: "new", "start", "load", "continue"
+            var go = nil    ;; the label of C to go to: :new, :start, :load, :continue
             ifs {
                 game_opt.new_game => {
                     set game_opt.new_game = false
                     ctypes.cstruct_copy(game_new_opts, game_opt.new)
-                    set go = "new"
+                    set go = :new
                 }
                 game_opt.load_fname != nil => {
                     if save.do_load_fname(game_opt.load_fname, state) != 0 {
                         log.fatal_and_die("Game: could not load save '%s'\n", game_opt.load_fname)
                     }
                     set game_opt.load_fname = nil
-                    set go = "start"
+                    set go = :start
                 }
                 game_opt.load_game != 0 => {
                     set load_game_i = game_opt.load_game
@@ -708,7 +709,7 @@ func main_do () {
                     }
                     set game_opt.load_game = 0
                     if (load_game_i >= 2300) || save.tbl_have_save@load_game_i {
-                        set go = "load"
+                        set go = :load
                     } else {
                         log.warning("Game: direct load game %i failed due to missing savegame\n", load_game_i + 1)
                         ;; try again, now with game_opt.load_game set to 0
@@ -718,7 +719,7 @@ func main_do () {
                 game_opt.continue => {
                     set game_opt.continue = false
                     if save.tbl_have_save@(save.I_CONTINUE) {
-                        set go = "continue"
+                        set go = :continue
                     } else {
                         log.warning("Game: direct continue failed due to missing savegame\n")
                         ;; try again, now with game_opt.continue set to false
@@ -733,14 +734,14 @@ func main_do () {
             }
             if go == nil {
                 set go = match main_menu_action {
-                    ui.MAIN_MENU_ACT_NEW_GAME => "new"
-                    ui.MAIN_MENU_ACT_CUSTOM_GAME => "custom"
-                    ui.MAIN_MENU_ACT_CHALLENGE_GAME => "challenge"
-                    ui.MAIN_MENU_ACT_TUTOR => "tutor"
-                    ui.MAIN_MENU_ACT_LOAD_GAME => "load"
-                    ui.MAIN_MENU_ACT_LOAD_GAME_MOO13 => "moo13"
-                    ui.MAIN_MENU_ACT_CONTINUE_GAME => "continue"
-                    ui.MAIN_MENU_ACT_QUIT_GAME => "quit"
+                    ui.MAIN_MENU_ACT_NEW_GAME => :new
+                    ui.MAIN_MENU_ACT_CUSTOM_GAME => :custom
+                    ui.MAIN_MENU_ACT_CHALLENGE_GAME => :challenge
+                    ui.MAIN_MENU_ACT_TUTOR => :tutor
+                    ui.MAIN_MENU_ACT_LOAD_GAME => :load
+                    ui.MAIN_MENU_ACT_LOAD_GAME_MOO13 => :moo13
+                    ui.MAIN_MENU_ACT_CONTINUE_GAME => :continue
+                    ui.MAIN_MENU_ACT_QUIT_GAME => :quit
                 }
             }
             ;; the main loop of a game, again from "load" when a game is loaded in game
@@ -750,54 +751,54 @@ func main_do () {
                 while restart
                 set restart = false
                 match go {
-                    "new" => {
+                    :new => {
                         newgame.game_new(state, game_aux, game_new_opts)
                         set game_opt.new_value = get_opts_value(state)
                         if game_opt.init_save_enabled {
                             save.do_save_i(save.I_INIT, "Init", state)
                         }
                     }
-                    "custom" => {
+                    :custom => {
                         newgame.game_new(state, game_aux, game_opt.custom)
                         save_custom_opts_to_cfg(game_opt.custom)
                         if game_opt.init_save_enabled {
                             save.do_save_i(save.I_INIT, "Init", state)
                         }
                     }
-                    "challenge" => {
+                    :challenge => {
                         newgame.game_new(state, game_aux, game_challenge_opts)
                         if game_opt.init_save_enabled {
                             save.do_save_i(save.I_INIT, "Init", state)
                         }
                     }
-                    "tutor" => {
+                    :tutor => {
                         newgame.tutor(state, game_aux)
                     }
-                    "load" => {
+                    :load => {
                         if false
                           || ((load_game_i < save.NUM_ALL_SAVES) && (save.do_load_i(load_game_i, state) != 0))
                           || ((load_game_i >= 2300) && (save.do_load_year(load_game_i, state) != 0)) {
                             log.fatal_and_die("Game: could not load save %i\n", load_game_i)
                         }
                     }
-                    "moo13" => {
+                    :moo13 => {
                         ;; fname[12] = "SAVEX.GAM"; fname[4] = load_game_i + '0' + 1 (FIXME of C)
-                        val fname = "SAVE" ++ string.char(ctypes.u8(load_game_i + 48 + 1)) ++ ".GAM"
+                        val fname = "SAVE" ++ to.bytes([ctypes.u8(load_game_i + 48 + 1)]) ++ ".GAM"
                         if save_moo13.de_moo13(state, fname) < 0 {
                             set back_to_menu = true
                             break
                         }
                     }
-                    "continue" => {
+                    :continue => {
                         if save.do_load_i(save.I_CONTINUE, state) != 0 {
                             log.fatal_and_die("Game: could not start or continue from save 7\n")
                         }
                     }
-                    "quit" => {
+                    :quit => {
                         log.message("Game: quit (main)\n")
                         return 0
                     }
-                    "start" => nil
+                    :start => nil
                 }
                 ;; main_menu_start_game:
                 aux.start(game_aux, state)
@@ -824,7 +825,7 @@ func main_do () {
                                 ui.TURN_ACT_LOAD_GAME => {
                                     set main_menu_action = ui.MAIN_MENU_ACT_LOAD_GAME
                                     uigame.end(state)
-                                    set go = "load"
+                                    set go = :load
                                     set restart = true
                                     break
                                 }

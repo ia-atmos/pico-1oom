@@ -1,5 +1,6 @@
 ;; Port of c/src/ui/cmdline/uiempirereport.c.
 
+import io, string
 val boolvec = import "../../boolvec.atm"
 val ctypes = import "../../ctypes.atm"
 val game = import "../../game/game.atm"

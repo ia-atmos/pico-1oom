@@ -354,9 +354,9 @@ func turn_ground_resolve_all (g) {
                     set gr.flag_swap = false
                     if game.IS_HUMAN(g, i) || game.IS_HUMAN(g, powner) {
                         set gr.flag_swap = true
-                        ground_swap(gr, "pop2")
-                        ground_swap(gr, "pop1")
-                        ground_swap(gr, "player")
+                        ground_swap(gr, :pop2)
+                        ground_swap(gr, :pop1)
+                        ground_swap(gr, :player)
                     }
                     resolve_init(g, gr)
                     if (gr.s@0.pop1 != 0) && (gr.s@1.pop1 != 0) {
@@ -368,8 +368,8 @@ func turn_ground_resolve_all (g) {
                             kill(gr)
                         }
                         if gr.flag_swap {
-                            ground_swap(gr, "pop1")
-                            ground_swap(gr, "player")
+                            ground_swap(gr, :pop1)
+                            ground_swap(gr, :player)
                         }
                         finish(g, gr)
                         if gr.s@0.human || gr.s@1.human {

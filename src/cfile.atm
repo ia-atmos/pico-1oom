@@ -2,6 +2,7 @@
 ;; port's stand-in for `fopen`, `fread`, and `fwrite` of whole files.
 ;; A file's contents are a vector of bytes.
 
+import io, to
 pin cfile = []
 
 ;; The bytes of a file, or `nil` if it cannot be read (as `fopen` failing).
@@ -14,7 +15,7 @@ func read (path) {
     io.close(f)
     val bs = []
     loop i in #s {
-        set bs@+ = string.byte(s, i)
+        set bs@+ = s@i
     }
     bs
 }
@@ -26,11 +27,7 @@ func write (path, ...) {
         return false
     }
     loop _,bs in [...] {
-        pin cs = []
-        loop _,b in bs {
-            set cs@+ = string.char(b)
-        }
-        io.write(f, string.join(cs, ""))
+        io.write(f, to.bytes(bs))
     }
     io.close(f)
     true

@@ -1,6 +1,7 @@
 ;; Port of c/src/ui/cmdline/uimainmenu.c. The names of the new game options
 ;; (`playername`, `homename`) are strings here.
 
+import io, string
 val ai = import "../../game/game_ai.atm"
 val game = import "../../game/game.atm"
 val newgame = import "../../game/game_new.atm"

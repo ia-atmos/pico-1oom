@@ -110,7 +110,7 @@ func prepare (el) {
 func accept (el) {
     val g = el.g
     boolvec.CLEAR(g.refuse, types.PLAYER_NUM)
-    loop ph in (el.first_human, el.last_human) {
+    loop ph in (el.first_human, el.last_human + 1) {
         if game.IS_AI(g, ph) || (!game.IS_ALIVE(g, ph)) {
             skip
         }
@@ -129,14 +129,14 @@ func accept (el) {
             if boolvec.IS1(g.refuse, p1) {
                 skip
             }
-            loop ph in (el.first_human, el.last_human) {
+            loop ph in (el.first_human, el.last_human + 1) {
                 if boolvec.IS0(g.refuse, ph) {
                     skip
                 }
                 diplo.break_trade(g, ph, p1)
                 diplo.set_treaty(g, ph, p1, types.TREATY_FINAL_WAR)
             }
-            loop p2 in (p1, g.players - 1) {
+            loop p2 in (p1, g.players) {
                 if boolvec.IS1(g.refuse, p2) {
                     skip
                 }

@@ -241,7 +241,7 @@ func de_moo13 (g, fname) {
         set s.bases = ctypes.u16(bits.GET_LE_16(savebuf, 0xe492 + i * 2))
         set s.factories = ctypes.u16(bits.GET_LE_16(savebuf, 0xe56a + i * 2))
     }
-    loop j in (types.PLAYER_1, (g.players) - 1) {
+    loop j in (types.PLAYER_1, g.players) {
         loop i in g.galaxy_stars {
             var s = g.seen@j@i
             set s.owner = types.PLAYER_NONE
@@ -527,7 +527,7 @@ func de_moo13 (g, fname) {
             set ev.home@i_ = ctypes.u8(bits.GET_LE_16(savebuf, (evb + 0x0a0) + (i_ * 2)))
         }
         set ev.report_stars = ctypes.u8(savebuf@(evb + 0x0ac))
-        loop i in (1, (g.players) - 1) {
+        loop i in (1, g.players) {
             set ev.spies_caught@i@(types.PLAYER_0) = ctypes.u16(bits.GET_LE_16(savebuf, evb + 0x1f2 + i * 2))
         }
         loop i_ in 6 {

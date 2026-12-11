@@ -1,5 +1,6 @@
 ;; Port of c/src/ui/cmdline/uinews.c.
 
+import io, string
 val lib = import "../../lib.atm"
 val news = import "../../game/game_news.atm"
 val ui = import "../../ui.atm"

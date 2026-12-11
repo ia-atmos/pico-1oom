@@ -1,5 +1,6 @@
 ;; Port of c/src/ui/cmdline/uiraces.c.
 
+import data, io, string
 val audience = import "../../game/game_audience.atm"
 val boolvec = import "../../boolvec.atm"
 val cmp = import "../../comp.atm"
@@ -31,13 +32,13 @@ func player_from_param (g, param) {
             while len < #shortcuts@i
             set is_unique = true
             loop j in n {
-                if (i != j) && (string.sub(shortcuts@i, 0, len - 1) == string.sub(shortcuts@j, 0, len - 1)) {
+                if (i != j) && (shortcuts@i@(0, len) ?? shortcuts@j@(0, len)) {
                     set is_unique = false
                     break
                 }
             }
         }
-        set shortcuts@i = string.sub(shortcuts@i, 0, len - 1)
+        set shortcuts@i = data.copy(shortcuts@i@(0, len))
     }
     ;; TODO check if over 1 len shortcuts point to same player, for example Klackon Klaquan
     loop i in n {
@@ -181,7 +182,7 @@ func spy (g, api, param, num_param, var_) {
             set e.spying@pi = cmp.SETRANGE(param@1.data + e.spying@pi, 0, 100)
         }
         else => {
-            val c = uiinput.c_tolower(string.byte(param@1.str, 0) || 0)
+            val c = uiinput.c_tolower(param@1.str@0 || 0)
             ifs {
                 c == 104 => { set e.spymode@pi = types.SPYMODE_HIDE }       ;; 'h'
                 c == 101 => { set e.spymode@pi = types.SPYMODE_ESPIONAGE }  ;; 'e'

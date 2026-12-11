@@ -2,6 +2,7 @@
 ;; an option (`get_display`) change the design, as in C: they are called in
 ;; the same order and number of times by ui_input_list_dynamic.
 
+import io, string
 val cmp = import "../../comp.atm"
 val ctypes = import "../../ctypes.atm"
 val design = import "../../game/game_design.atm"
@@ -115,7 +116,7 @@ pin selstrs = [
 ;; Fills the list `il` (a vector, its entries replaced) and `flag_enable`.
 func sel_build_il (il, flag_enable, havebuf, havelast, offs) {
     var n = 0
-    loop i in (0, havelast) {
+    loop i in (0, havelast + 1) {
         set flag_enable@i = havebuf@i > 0
     }
     var hi = offs
@@ -167,18 +168,18 @@ func sel_item_get_display (sel, l, key, tbl, slot) {
 }
 
 func sel_comp_get_display (sel, l) {
-    if l.value < 0 => l.display => sel_item_get_display(sel, l, "comp", shiptech.tbl_shiptech_comp, design.DESIGN_SLOT_COMP)
+    if l.value < 0 => l.display => sel_item_get_display(sel, l, :comp, shiptech.tbl_shiptech_comp, design.DESIGN_SLOT_COMP)
 }
 
 func sel_shield_get_display (sel, l) {
-    if l.value < 0 => l.display => sel_item_get_display(sel, l, "shield", shiptech.tbl_shiptech_shield, design.DESIGN_SLOT_SHIELD)
+    if l.value < 0 => l.display => sel_item_get_display(sel, l, :shield, shiptech.tbl_shiptech_shield, design.DESIGN_SLOT_SHIELD)
 }
 
 func sel_jammer_get_display (sel, l) {
     if l.value < 0 {
         return if l.value == -1 => "(quit)" => nil
     }
-    sel_item_get_display(sel, l, "jammer", shiptech.tbl_shiptech_jammer, design.DESIGN_SLOT_JAMMER)
+    sel_item_get_display(sel, l, :jammer, shiptech.tbl_shiptech_jammer, design.DESIGN_SLOT_JAMMER)
 }
 
 ;; `cmd_sel_comp`, `cmd_sel_shield`, `cmd_sel_jammer` (and armor, engine):
@@ -201,7 +202,7 @@ func cmd_sel_one (d, key, num, title, get_display, build) {
 
 func cmd_sel_comp (g, api, param, num_param, var_) {
     val d = var_
-    cmd_sel_one(d, "comp", shiptech.SHIP_COMP_NUM, strings.sd_comp, sel_comp_get_display, func (havebuf) {
+    cmd_sel_one(d, :comp, shiptech.SHIP_COMP_NUM, strings.sd_comp, sel_comp_get_display, func (havebuf) {
         set d.gd.sd.comp = 0
         design.update_engines(d.gd.sd)
         design.build_tbl_fit_comp(d.g, d.gd, havebuf)
@@ -210,7 +211,7 @@ func cmd_sel_comp (g, api, param, num_param, var_) {
 
 func cmd_sel_shield (g, api, param, num_param, var_) {
     val d = var_
-    cmd_sel_one(d, "shield", shiptech.SHIP_SHIELD_NUM, strings.sd_shield, sel_shield_get_display, func (havebuf) {
+    cmd_sel_one(d, :shield, shiptech.SHIP_SHIELD_NUM, strings.sd_shield, sel_shield_get_display, func (havebuf) {
         set d.gd.sd.shield = 0
         design.update_engines(d.gd.sd)
         design.build_tbl_fit_shield(d.g, d.gd, havebuf)
@@ -219,7 +220,7 @@ func cmd_sel_shield (g, api, param, num_param, var_) {
 
 func cmd_sel_jammer (g, api, param, num_param, var_) {
     val d = var_
-    cmd_sel_one(d, "jammer", shiptech.SHIP_JAMMER_NUM, strings.sd_ecm, sel_jammer_get_display, func (havebuf) {
+    cmd_sel_one(d, :jammer, shiptech.SHIP_JAMMER_NUM, strings.sd_ecm, sel_jammer_get_display, func (havebuf) {
         set d.gd.sd.jammer = 0
         design.update_engines(d.gd.sd)
         design.build_tbl_fit_jammer(d.g, d.gd, havebuf)
@@ -243,7 +244,7 @@ func sel_armor_get_display (sel, l) {
 
 func cmd_sel_armor (g, api, param, num_param, var_) {
     val d = var_
-    cmd_sel_one(d, "armor", shiptech.SHIP_ARMOR_NUM, strings.sd_armor, sel_armor_get_display, func (havebuf) {
+    cmd_sel_one(d, :armor, shiptech.SHIP_ARMOR_NUM, strings.sd_armor, sel_armor_get_display, func (havebuf) {
         design.build_tbl_fit_armor(d.g, d.gd, havebuf)
     })
 }
@@ -269,7 +270,7 @@ func sel_engine_get_display (sel, l) {
 
 func cmd_sel_engine (g, api, param, num_param, var_) {
     val d = var_
-    cmd_sel_one(d, "engine", shiptech.SHIP_ENGINE_NUM, strings.sd_engine, sel_engine_get_display, func (havebuf) {
+    cmd_sel_one(d, :engine, shiptech.SHIP_ENGINE_NUM, strings.sd_engine, sel_engine_get_display, func (havebuf) {
         set d.gd.sd.engine = 0
         design.update_engines(d.gd.sd)
         design.build_tbl_fit_engine(d.g, d.gd, havebuf)
@@ -305,10 +306,10 @@ func sel_man_get_display (sel, l) {
 
 func cmd_sel_man (g, api, param, num_param, var_) {
     val d = var_
-    cmd_sel_one(d, "man", shiptech.SHIP_ENGINE_NUM, strings.sd_man, sel_man_get_display, func (havebuf) {
+    cmd_sel_one(d, :man, shiptech.SHIP_ENGINE_NUM, strings.sd_man, sel_man_get_display, func (havebuf) {
         val sd = d.gd.sd
         val havelast = sd.engine
-        loop i in (0, havelast) {
+        loop i in (0, havelast + 1) {
             set sd.man = i
             design.update_engines(sd)
             val spacet = design.calc_space(d.gd)
@@ -347,7 +348,7 @@ func sel_wpnt_get_display (sel, l) {
     val dmax = w.damagemax
     val str = lib.strbuild_init(uidefs.data.strbuf, ui.STRBUF_SIZE)
     lib.strbuild_catf(str, "%s%i x %s", if i == sel.oldv => "*" => "", sel.havebuf@i, w.nameptr())
-    if string.byte(w.extratextptr(), 0) != 32 {
+    if w.extratextptr()@0 != 32 {
         lib.strbuild_catf(str, ": %s", w.extratextptr())
     }
     lib.strbuild_catf(str, ", %s %i", strings.sd_dmg, dmin)
@@ -517,7 +518,7 @@ func cmd_set_name (g, api, param, num_param, var_) {
         pin name = ctypes.carray(64)   ;; BUFLEN
         val s = param@0.str
         loop i in cmp.SETMIN(#s, 63) {
-            set name@i = string.byte(s, i)
+            set name@i = s@i
         }
         util.trim_whitespace(name, #name)
         val len = #lib.cstr(name)

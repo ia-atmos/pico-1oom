@@ -1,5 +1,6 @@
 ;; Port of c/src/ui/cmdline/uifinished.c.
 
+import io, string
 val boolvec = import "../../boolvec.atm"
 val lib = import "../../lib.atm"
 val planet_c = import "../../game/game_planet_c.atm"

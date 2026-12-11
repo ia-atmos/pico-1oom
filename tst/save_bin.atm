@@ -8,6 +8,7 @@
 ;; The buffer of the save is a vector of bytes, and a file is read and
 ;; written whole (cfile.atm).
 
+import os
 val bits = import "../src/bits.atm"
 val boolvec = import "../src/boolvec.atm"
 val cfile = import "../src/cfile.atm"
@@ -236,7 +237,7 @@ func encode_orbits (buf, pos, o, num_planets) {
 
 func decode_orbits (buf, pos, o, num_planets) {
     var q = pos
-    loop loops in (0, num_planets) {
+    loop loops in (0, num_planets + 1) {
         var i
         set i, q = endecode.SG_1OOM_DE_U8(buf, q)
         if i == planets.PLANET_NONE {
@@ -849,7 +850,7 @@ func decode (buf, buflen, g, version) {
 ;; `strncpy`: the bytes of the string, and zeros after it, up to `n`.
 func sg_strncpy (buf, pos, s, n) {
     loop i in n {
-        set buf@(pos + i) = if i < #s => string.byte(s, i) => 0
+        set buf@(pos + i) = if i < #s => s@i => 0
     }
 }
 
@@ -858,7 +859,7 @@ func make_header (buf, savename, version) {
         set buf@i = 0
     }
     loop i in 8 {
-        set buf@i = string.byte(MAGIC, i)
+        set buf@i = MAGIC@i
     }
     bits.SET_LE_32(buf, OFFS_VERSION, version)
     sg_strncpy(buf, OFFS_NAME, savename, SAVE_NAME_LEN)
@@ -913,7 +914,7 @@ func open_check_header (filename, i, update_table, savename) {
         return nil
     }
     loop k in 8 {
-        if bs@k != string.byte(MAGIC, k) {
+        if bs@k != MAGIC@k {
             return nil
         }
     }
@@ -935,7 +936,7 @@ func open_check_header (filename, i, update_table, savename) {
         set savename@(SAVE_NAME_LEN - 1) = 0
     }
     val rest = []
-    loop k in (HDR_SIZE, #bs - 1) {
+    loop k in (HDR_SIZE, #bs) {
         set rest@+ = bs@k
     }
     return rest, version

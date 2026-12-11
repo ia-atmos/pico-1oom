@@ -84,7 +84,7 @@ func get_random_shipnames (g, player, shipnames) {
     loop n in types.SHIP_NAME_NUM {
         boolvec.SET1(name_unused, n)
         loop sdi in e.shipdesigns_num {
-            if lib.cstr(srd.design@sdi.name) == str_shipnames.tbl_ship_names@(nbase + n) {
+            if lib.cstr(srd.design@sdi.name) ?? str_shipnames.tbl_ship_names@(nbase + n) {
                 boolvec.SET0(name_unused, n)
                 break
             }
@@ -545,7 +545,7 @@ func design_build_tbl_fit_one (g, gd, buf, key, field, tbl, num) {
     val act = sd@key
     var last = 0
     set buf@0 = 1     ;; HAVE
-    loop i in (1, num - 1) {
+    loop i in (1, num) {
         if techs.player_has_tech(g, field, tbl@i.tech_i, gd.player_i) != 0 {
             set sd@key = i
             update_engines(sd)
@@ -561,19 +561,19 @@ func design_build_tbl_fit_one (g, gd, buf, key, field, tbl, num) {
 }
 
 func build_tbl_fit_comp (g, gd, buf) {
-    design_build_tbl_fit_one(g, gd, buf, "comp", types.TECH_FIELD_COMPUTER, shiptech.tbl_shiptech_comp, shiptech.SHIP_COMP_NUM)
+    design_build_tbl_fit_one(g, gd, buf, :comp, types.TECH_FIELD_COMPUTER, shiptech.tbl_shiptech_comp, shiptech.SHIP_COMP_NUM)
 }
 
 func build_tbl_fit_shield (g, gd, buf) {
-    design_build_tbl_fit_one(g, gd, buf, "shield", types.TECH_FIELD_FORCE_FIELD, shiptech.tbl_shiptech_shield, shiptech.SHIP_SHIELD_NUM)
+    design_build_tbl_fit_one(g, gd, buf, :shield, types.TECH_FIELD_FORCE_FIELD, shiptech.tbl_shiptech_shield, shiptech.SHIP_SHIELD_NUM)
 }
 
 func build_tbl_fit_jammer (g, gd, buf) {
-    design_build_tbl_fit_one(g, gd, buf, "jammer", types.TECH_FIELD_COMPUTER, shiptech.tbl_shiptech_jammer, shiptech.SHIP_JAMMER_NUM)
+    design_build_tbl_fit_one(g, gd, buf, :jammer, types.TECH_FIELD_COMPUTER, shiptech.tbl_shiptech_jammer, shiptech.SHIP_JAMMER_NUM)
 }
 
 func build_tbl_fit_armor (g, gd, buf) {
-    design_build_tbl_fit_one(g, gd, buf, "armor", types.TECH_FIELD_CONSTRUCTION, shiptech.tbl_shiptech_armor, shiptech.SHIP_ARMOR_NUM)
+    design_build_tbl_fit_one(g, gd, buf, :armor, types.TECH_FIELD_CONSTRUCTION, shiptech.tbl_shiptech_armor, shiptech.SHIP_ARMOR_NUM)
 }
 
 func build_tbl_fit_engine (g, gd, buf) {
@@ -599,7 +599,7 @@ func build_tbl_fit_engine (g, gd, buf) {
 func build_tbl_fit_man (g, gd, buf) {
     val sd = gd.sd
     val actman = sd.man
-    loop i in (0, sd.engine) {
+    loop i in (0, sd.engine + 1) {
         set sd.man = i
         update_engines(sd)
         set buf@i = design_fits(gd)
@@ -615,7 +615,7 @@ func build_tbl_fit_weapon (g, gd, buf, wslot, wgroup) {
     val actwpnn = sd.wpnn@wslot
     var last = 0
     set buf@0 = 1     ;; HAVE
-    loop i in (1, shiptech.WEAPON_NUM - 1) {
+    loop i in (1, shiptech.WEAPON_NUM) {
         val w = shiptech.tbl_shiptech_weap@i
         val fi = if w.is_bio => types.TECH_FIELD_PLANETOLOGY => types.TECH_FIELD_WEAPON
         val group = get_weapon_group(g, w)
@@ -660,7 +660,7 @@ func build_tbl_fit_special (g, gd, buf, sslot) {
         }
     }
     set buf@0 = 1     ;; HAVE
-    loop i in (1, shiptech.SHIP_SPECIAL_NUM - 1) {
+    loop i in (1, shiptech.SHIP_SPECIAL_NUM) {
         val s = shiptech.tbl_shiptech_special@i
         if techs.player_has_tech(g, s.field, s.tech_i, gd.player_i) != 0 {
             var flag_check = true
@@ -721,12 +721,12 @@ func scrap (g, player, shipi, flag_for_new) {
     if (e.shipdesigns_num <= 1) || (shipi >= e.shipdesigns_num) {
         return nil
     }
-    loop i in (shipi, types.NUM_SHIPDESIGNS - 2) {
+    loop i in (shipi, types.NUM_SHIPDESIGNS - 1) {
         set srd.year@i = srd.year@(i + 1)
     }
     loop i in g.galaxy_stars {
         val r = e.orbit@i
-        loop j in (shipi, types.NUM_SHIPDESIGNS - 2) {
+        loop j in (shipi, types.NUM_SHIPDESIGNS - 1) {
             set r.ships@j = r.ships@(j + 1)
         }
         set r.ships@(types.NUM_SHIPDESIGNS - 1) = 0
@@ -734,7 +734,7 @@ func scrap (g, player, shipi, flag_for_new) {
     loop i in g.enroute_num {
         val r = g.enroute@i
         if r.owner == player {
-            loop j in (shipi, types.NUM_SHIPDESIGNS - 2) {
+            loop j in (shipi, types.NUM_SHIPDESIGNS - 1) {
                 set r.ships@j = r.ships@(j + 1)
             }
             set r.ships@(types.NUM_SHIPDESIGNS - 1) = 0
@@ -828,11 +828,11 @@ func update_haveflags (d) {
         }
         set sd.man = sd.man - 1
     }
-    set d.flag_disable_comp = design_haveflag_one(d, "comp", types.TECH_FIELD_COMPUTER, shiptech.tbl_shiptech_comp, shiptech.SHIP_COMP_NUM)
-    set d.flag_disable_jammer = design_haveflag_one(d, "jammer", types.TECH_FIELD_COMPUTER, shiptech.tbl_shiptech_jammer, shiptech.SHIP_JAMMER_NUM)
-    set d.flag_disable_shield = design_haveflag_one(d, "shield", types.TECH_FIELD_FORCE_FIELD, shiptech.tbl_shiptech_shield, shiptech.SHIP_SHIELD_NUM)
-    set d.flag_disable_armor = design_haveflag_one(d, "armor", types.TECH_FIELD_CONSTRUCTION, shiptech.tbl_shiptech_armor, shiptech.SHIP_ARMOR_NUM)
-    set d.flag_disable_engine = design_haveflag_one(d, "engine", types.TECH_FIELD_PROPULSION, shiptech.tbl_shiptech_engine, shiptech.SHIP_ENGINE_NUM)
+    set d.flag_disable_comp = design_haveflag_one(d, :comp, types.TECH_FIELD_COMPUTER, shiptech.tbl_shiptech_comp, shiptech.SHIP_COMP_NUM)
+    set d.flag_disable_jammer = design_haveflag_one(d, :jammer, types.TECH_FIELD_COMPUTER, shiptech.tbl_shiptech_jammer, shiptech.SHIP_JAMMER_NUM)
+    set d.flag_disable_shield = design_haveflag_one(d, :shield, types.TECH_FIELD_FORCE_FIELD, shiptech.tbl_shiptech_shield, shiptech.SHIP_SHIELD_NUM)
+    set d.flag_disable_armor = design_haveflag_one(d, :armor, types.TECH_FIELD_CONSTRUCTION, shiptech.tbl_shiptech_armor, shiptech.SHIP_ARMOR_NUM)
+    set d.flag_disable_engine = design_haveflag_one(d, :engine, types.TECH_FIELD_PROPULSION, shiptech.tbl_shiptech_engine, shiptech.SHIP_ENGINE_NUM)
     loop i in shipdesign.WEAPON_SLOT_NUM {
         val actwi = sd.wpnt@i
         var wi = actwi
@@ -916,7 +916,7 @@ func update_haveflags (d) {
 func init_maxtech_haveflags (d) {
     do {
         var j = 0
-        loop wi in (shiptech.WEAPON_NUCLEAR_BOMB, shiptech.WEAPON_NUM - 1) {
+        loop wi in (shiptech.WEAPON_NUCLEAR_BOMB, shiptech.WEAPON_NUM) {
             val fi = if shiptech.tbl_shiptech_weap@wi.is_bio => types.TECH_FIELD_PLANETOLOGY => types.TECH_FIELD_WEAPON
             if techs.player_has_tech(d.g, fi, shiptech.tbl_shiptech_weap@wi.tech_i, d.gd.player_i) != 0 {
                 set j = wi
@@ -926,7 +926,7 @@ func init_maxtech_haveflags (d) {
     }
     do {
         var j = 0
-        loop si in (shiptech.SHIP_SPECIAL_RESERVE_FUEL_TANKS, shiptech.SHIP_SPECIAL_NUM - 1) {
+        loop si in (shiptech.SHIP_SPECIAL_RESERVE_FUEL_TANKS, shiptech.SHIP_SPECIAL_NUM) {
             if techs.player_has_tech(d.g, shiptech.tbl_shiptech_special@si.field, shiptech.tbl_shiptech_special@si.tech_i, d.gd.player_i) != 0 {
                 set j = si
             }

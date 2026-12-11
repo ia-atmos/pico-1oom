@@ -1,5 +1,6 @@
 ;; Port of c/src/ui/cmdline/uiexplore.c.
 
+import io, string
 val game = import "../../game/game.atm"
 val lib = import "../../lib.atm"
 val planets = import "../../game/game_planet.atm"

@@ -5,6 +5,7 @@
 ;; The "Classic+" AI fixes small bugs and does small improvements.
 ;; Major improvements go to other game_ai_* implementations.
 
+import math
 val ai = import "game_ai.atm"
 val battle = import "game_battle.atm"
 val boolvec = import "../boolvec.atm"
@@ -326,14 +327,14 @@ func turn_p1_front (g, ait, pi) {
         loop {
             while i < ait.num_fronts
             var m = -1
-            loop j in (i + 1, ait.num_fronts - 1) {
+            loop j in (i + 1, ait.num_fronts) {
                 if ait.tbl_front_planet@i == ait.tbl_front_planet@j {
                     set m = j
                 }
             }
             if m != -1 {
                 set ait.tbl_front_relation@i = ait.tbl_front_relation@i + ait.tbl_front_relation@m
-                loop j in (m, ait.num_fronts - 2) {
+                loop j in (m, ait.num_fronts - 1) {
                     set ait.tbl_front_relation@j = ait.tbl_front_relation@(j + 1)
                     set ait.tbl_front_planet@j = ait.tbl_front_planet@(j + 1)
                 }
@@ -1024,7 +1025,7 @@ func turn_p1 (g) {
             }
             set ait.tbl_shipthreat@pi@i = v
         }
-        loop i in (e.shipdesigns_num, types.NUM_SHIPDESIGNS - 1) {
+        loop i in (e.shipdesigns_num, types.NUM_SHIPDESIGNS) {
             set ait.tbl_shipthreat@pi@i = 0
         }
     }
@@ -1252,10 +1253,10 @@ func design_ship_base_special (g, ait, tbl_have, si, hull) {
     val sd = ait.gd.sd
     var st = shiptech.SHIP_SPECIAL_NONE
     val v = design.build_tbl_fit_special(g, ait.gd, tbl_have, si)
-    loop i in (shiptech.SHIP_SPECIAL_RESERVE_FUEL_TANKS, shiptech.SHIP_SPECIAL_BATTLE_SCANNER - 1) {
+    loop i in (shiptech.SHIP_SPECIAL_RESERVE_FUEL_TANKS, shiptech.SHIP_SPECIAL_BATTLE_SCANNER) {
         set tbl_have@i = 0
     }
-    loop i in (0, v) {
+    loop i in (0, v + 1) {
         if (rnd.rnd_1_n(100, g) <= tbl_chance_special@i@hull) && (tbl_have@i > 0) {
             set st = i
         }
@@ -1287,7 +1288,7 @@ func design_ship_base (g, ait, pi) {
     if ait.shiptype == 0 {  ;; colony
         var v = design.build_tbl_fit_special(g, ait.gd, tbl_have, 0)
         set tbl_have@(shiptech.SHIP_SPECIAL_RESERVE_FUEL_TANKS) = 0
-        loop i in (shiptech.SHIP_SPECIAL_BATTLE_SCANNER, v) {
+        loop i in (shiptech.SHIP_SPECIAL_BATTLE_SCANNER, v + 1) {
             set tbl_have@i = 0
         }
         set v = count_havebuf_items(tbl_have, v)
@@ -1339,7 +1340,7 @@ func design_ship_base (g, ait, pi) {
     if ait.shiptype == 0 {  ;; colony
         return nil
     }
-    loop si in (0, 1) {
+    loop si in (0, 2) {
         design_ship_base_special(g, ait, tbl_have, si, hull)
         if design_update_engines_space(ait.gd) < space {
             return nil
@@ -2009,7 +2010,7 @@ func battle_ai_ai_resolve_do (bt) {
     set wl2 = cmp.SETMAX(wl2, 0)
     set wr2 = cmp.SETMAX(wr2, 0)
     val r_won = wr2 > 0
-    loop s in (battle.SIDE_L, battle.SIDE_R) {
+    loop s in (battle.SIDE_L, battle.SIDE_R + 1) {
         if bt.s@s.party < types.PLAYER_NUM {
             val ws2 = if s == battle.SIDE_L => wl2 => wr2
             val ws = if s == battle.SIDE_L => wl => wr
@@ -2279,7 +2280,7 @@ func battle_rival (bt, itemi, a2) {
     val b = bt.item@itemi
     var rival = -1
     var maxw = 0
-    loop i in (0, bt.items_num) {
+    loop i in (0, bt.items_num + 1) {
         val b2 = bt.item@i
         if ((b.side + b2.side) == 1) && (b.num > 0) {
             var w
@@ -2397,7 +2398,7 @@ func battle_stasis_target (bt) {
     if flag_have_unstasis {
         var vmax = 0
         set b.stasis = 1
-        loop i in (1, bt.items_num) {
+        loop i in (1, bt.items_num + 1) {
             val bd = bt.item@i
             if (b.side != bd.side) && (bd.stasisby == 0) && (bd.cloak != 1) {
                 val v = battle_dmgmax(bt, i) * bd.num
@@ -2476,7 +2477,7 @@ func battle_ai_best_range (bt, target_i) {
         return 1
     }
     val bd = bt.item@target_i
-    loop i in (1, 9) {
+    loop i in (1, 10) {
         var weight = 0
         if (b.blackhole > 0) && (i <= 1) {
             set weight = weight + 2000
@@ -2573,7 +2574,7 @@ func eval_pos_for_pulsar_use (bt, sx, sy) {
     val ndiv = if b.pulsar == 1 => 2 => 1
     val rbase = if b.pulsar == 1 => 5 => 10
     val dmg = rbase + (b.num // ndiv)
-    loop i in (0, bt.items_num) {
+    loop i in (0, bt.items_num + 1) {
         val bd = bt.item@i
         if util_math.dist_maxabs(b.sx, b.sy, bd.sx, bd.sy) == 1 {
             if b.side == bd.side {
@@ -2632,7 +2633,7 @@ func battle_ai_target1_sub4 (bt) {
         loop sy in battle.BATTLE_AREA_H {
             loop sx in battle.BATTLE_AREA_W {
                 if bt.area@sy@sx == 1 {
-                    loop i in (0, bt.items_num) {
+                    loop i in (0, bt.items_num + 1) {
                         val bd = bt.item@i
                         set mindist = 10    ;; FIXME BUG this results in always setting to last enemy dist
                         if (b.side + bd.side) == 1 {
@@ -2657,7 +2658,7 @@ func battle_ai_target1_sub4 (bt) {
     } else {
         ;; 59d85
         set oppdist = 10
-        loop i in (0, bt.items_num) {
+        loop i in (0, bt.items_num + 1) {
             val bd = bt.item@i
             if (b.side + bd.side) == 1 {
                 set dist = util_math.dist_maxabs(b.sx, b.sy, bd.sx, bd.sy)
@@ -2667,13 +2668,13 @@ func battle_ai_target1_sub4 (bt) {
         loop {
             while b.actman > 0
             set n = 0
-            loop sx in (b.sx - 1, b.sx + 1) {
+            loop sx in (b.sx - 1, b.sx + 2) {
                 if (sx >= 0) && (sx < battle.BATTLE_AREA_W) {
-                    loop sy in (b.sy - 1, b.sy) {   ;; (C: sy < (b->sy + 1))
+                    loop sy in (b.sy - 1, b.sy + 1) {   ;; (C: sy < (b->sy + 1))
                         if (sy >= 0) && (sy < battle.BATTLE_AREA_H) {
                             if bt.area@sy@sx == 1 {
                                 set mindist = 10
-                                loop i in (0, bt.items_num) {
+                                loop i in (0, bt.items_num + 1) {
                                     val bd = bt.item@i
                                     if (b.side + bd.side) == 1 {
                                         set dist = util_math.dist_maxabs(sx, sy, bd.sx, bd.sy)
@@ -2746,9 +2747,9 @@ func battle_ai_target1_sub5 (bt) {
                 }
             }
             set xy = battle.BATTLE_XY_INVALID
-            loop sx in (b.sx - 1, b.sx + 1) {
+            loop sx in (b.sx - 1, b.sx + 2) {
                 if (sx >= 0) && (sx < battle.BATTLE_AREA_W) {
-                    loop sy in (b.sy - 1, b.sy) {   ;; (C: sy < (b->sy + 1))
+                    loop sy in (b.sy - 1, b.sy + 1) {   ;; (C: sy < (b->sy + 1))
                         if (sy >= 0) && (sy < battle.BATTLE_AREA_H) {
                             if (bt.area@sy@sx == 1) && ((b.sx != sx) || (b.sy != sy)) {
                                 set mindist = 10
@@ -2953,7 +2954,7 @@ func battle_ai_retreat (bt) {
             set repair@(m.target) = 0
         }
     }
-    loop i in (1, bt.items_num) {
+    loop i in (1, bt.items_num + 1) {
         val s = if i <= bt.s@(battle.SIDE_L).items => battle.SIDE_R => battle.SIDE_L
         val j = battle_rival(bt, i, 1)
         if j >= 0 {

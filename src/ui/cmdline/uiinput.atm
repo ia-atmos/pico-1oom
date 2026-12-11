@@ -1,6 +1,7 @@
 ;; Port of c/src/ui/cmdline/uiinput.c and uiinput.h (without readline). The
 ;; input is a string here; a token is a part of it.
 
+import data, io, string
 val ctypes = import "../../ctypes.atm"
 val lib = import "../../lib.atm"
 val log = import "../../log.atm"
@@ -26,9 +27,9 @@ func c_toupper (c) {
 }
 
 func str_tolower (s) {
-    var r = ""
-    loop i in #s {
-        set r = r ++ string.char(c_tolower(string.byte(s, i)))
+    val r = *""
+    loop _, c in s {
+        set r@+ = c_tolower(c)
     }
     r
 }
@@ -38,14 +39,14 @@ func match_input (in_, key, str) {
     if len == 0 {
         return false
     }
-    if (key != nil) && (len == 1) && (c_tolower(string.byte(in_, 0)) == c_tolower(string.byte(key, 0))) {
+    if (key != nil) && (len == 1) && (c_tolower(in_@0) == c_tolower(key@0)) {
         return true
     }
     if str != nil {
         var i = 0
         loop {
             while (i < len) && (i < #str)
-            if string.byte(str, i) != c_tolower(string.byte(in_, i)) {
+            if str@i != c_tolower(in_@i) {
                 return false
             }
             set i = i + 1
@@ -76,17 +77,17 @@ func ui_input_line (prompt) {
     ;; the line ends at a '\r' (as C ends it at '\n' or '\r')
     var i = 0
     loop {
-        while (i < #line) && (string.byte(line, i) != 13)
+        while (i < #line) && (line@i != 13)
         set i = i + 1
     }
-    string.sub(line, 0, i - 1)
+    data.copy(line@(0, i))
 }
 
 func line_len_trim (prompt, maxlen) {
     val line = ui_input_line(prompt)
     pin buf = ctypes.carray(1024)
     loop i in #line {
-        set buf@i = string.byte(line, i)
+        set buf@i = line@i
     }
     util.trim_whitespace(buf, 1024)
     if #lib.cstr(buf) > maxlen {
@@ -112,8 +113,8 @@ func list_dynamic (title, prompt, ld) {
     pin shortcuts = []
     loop i in num_shortcuts {
         var s = display(list@i)
-        if string.byte(s, 0) == 40 {   ;; '('
-            set s = string.sub(s, 1, #s - 1)
+        if s@0 == 40 {   ;; '('
+            set s = data.copy(s@(1, #))
         }
         set shortcuts@i = str_tolower(s)
     }
@@ -126,22 +127,22 @@ func list_dynamic (title, prompt, ld) {
             while len < #shortcuts@i
             set is_unique = true
             loop j in num_shortcuts {
-                if (i != j) && (string.sub(shortcuts@i, 0, len - 1) == string.sub(shortcuts@j, 0, len - 1)) {
+                if (i != j) && (shortcuts@i@(0, len) ?? shortcuts@j@(0, len)) {
                     set is_unique = false
                     break
                 }
             }
             if is_unique && (len == 1) {
-                val c = c_toupper(string.byte(shortcuts@i, 0))
+                val c = c_toupper(shortcuts@i@0)
                 loop j in num_shortcuts {
-                    if (i != j) && (list@j.key != nil) && (string.byte(list@j.key, 0) == c) {
+                    if (i != j) && (list@j.key != nil) && (list@j.key@0 == c) {
                         set is_unique = false
                         break
                     }
                 }
             }
         }
-        set shortcuts@i = string.sub(shortcuts@i, 0, len - 1)
+        set shortcuts@i = data.copy(shortcuts@i@(0, len))
     }
     loop {
         io.write("\n")
@@ -199,7 +200,7 @@ func tokenize (inputbuf, cmdsptr) {
     set uidefs.data.input.num = 0
     val n = #inputbuf
     val func at (i) {
-        if i < n => string.byte(inputbuf, i) => 0
+        if i < n => inputbuf@i => 0
     }
     val func is_ws (c) {
         (c == 32) || (c == 9)
@@ -243,7 +244,7 @@ func tokenize (inputbuf, cmdsptr) {
             return -1   ;; (C writes one token past the table first)
         }
         val tok = uidefs.data.input.tok@num
-        set tok.str = string.sub(inputbuf, start, p - 1)
+        set tok.str = data.copy(inputbuf@(start, p))
         set tok.data = nil
         set tok.type = uidefs.INPUT_TOKEN_UNKNOWN
         if c != 0 {
@@ -258,15 +259,15 @@ func tokenize (inputbuf, cmdsptr) {
     loop i in num {
         val tok = uidefs.data.input.tok@i
         val s = tok.str
-        if string.byte(s, 0) != 34 {
+        if s@0 != 34 {
             val ok, v = util.parse_signed_number(s)
             if ok {
-                val c0 = string.byte(s, 0)
+                val c0 = s@0
                 set tok.type = if (c0 == 43) || (c0 == 45) => uidefs.INPUT_TOKEN_RELNUMBER => uidefs.INPUT_TOKEN_NUMBER
                 set tok.data = v
             }
         } else {
-            set tok.str = string.sub(s, 1, #s - 1)
+            set tok.str = data.copy(s@(1, #))
         }
     }
     if (num > 0) && (cmdsptr != nil) && (uidefs.data.input.tok@0.type == uidefs.INPUT_TOKEN_UNKNOWN) {
@@ -280,7 +281,7 @@ func tokenize (inputbuf, cmdsptr) {
             loop {
                 while cmds@k.str_cmd != nil
                 val cmd = cmds@k
-                if (cmd.handle != nil) && (cmd.str_cmd == p0) {
+                if (cmd.handle != nil) && (cmd.str_cmd ?? p0) {
                     if ((num - 1) < cmd.num_param_min) || ((num - 1) > cmd.num_param_max) {
                         log.log_error("Input: wrong number of parameters %i for '%s' (min %i, max %i)\n", num - 1, cmd.str_cmd, cmd.num_param_min, cmd.num_param_max)
                         set num = 0
@@ -301,7 +302,7 @@ func tokenize (inputbuf, cmdsptr) {
 ;; The tokens after the command, as the `param` of a handler.
 func params () {
     val v = []
-    loop i in (1, uidefs.data.input.num - 1) {
+    loop i in (1, uidefs.data.input.num) {
         set v@(i - 1) = uidefs.data.input.tok@i
     }
     v

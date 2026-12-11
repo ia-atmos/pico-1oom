@@ -1,5 +1,6 @@
 ;; Port of c/src/ui/cmdline/uispecs.c.
 
+import io, string
 val lib = import "../../lib.atm"
 val parsed = import "../../game/game_parsed.atm"
 val shipdesign = import "../../game/game_shipdesign.atm"

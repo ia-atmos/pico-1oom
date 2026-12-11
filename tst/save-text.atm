@@ -6,6 +6,7 @@
 ;; A port of savetype_en_text of c/src/saveconv.c (the tool stays in C):
 ;; the same lines, in the same order, with the values as C prints them.
 
+import io, os, string, vector
 val boolvec = import "../src/boolvec.atm"
 val ctypes = import "../src/ctypes.atm"
 val endecode = import "../src/game/game_endecode.atm"
@@ -37,7 +38,7 @@ func OUTADD (s) {
 }
 
 func OUTPRE () {
-    OUTADD(string.join(tp, ""))
+    OUTADD(vector.join(tp, ""))
 }
 
 ;; `%i` of C: the value as an `int`, and a `bool` as `0` or `1`.
@@ -47,14 +48,12 @@ func ci (v) {
 
 ;; `%s` of an array of `char`: up to the first zero.
 func cs (bs) {
-    pin chars = []
+    val s = *""
     loop _,b in bs {
-        if b == 0 {
-            break
-        }
-        set chars@+ = string.char(b)
+        while b != 0
+        set s@+ = b
     }
-    string.join(chars, "")
+    s
 }
 
 func OUTLINEI (name, v) {
@@ -69,7 +68,7 @@ func OUTLINEX (name, v) {
 
 func OUTLINES (name, v) {
     OUTPRE()
-    OUTADD(string.format("%s = \"%s\"\n", name, if type(v) == "string" => v => cs(v)))
+    OUTADD(string.format("%s = \"%s\"\n", name, if type(v) ?? :bytes => v => cs(v)))
 }
 
 func savetype_en_bv (bv, len) {
@@ -77,7 +76,7 @@ func savetype_en_bv (bv, len) {
     loop i in len {
         vector.insert(chars, 0, if boolvec.IS1(bv, i) => "1" => "0")
     }
-    "0b" ++ string.join(chars, "")
+    "0b" ++ vector.join(chars, "")
 }
 
 func OUTLINEBV (name, v, num) {
@@ -448,5 +447,5 @@ if save.do_load_do(fin, gs, -1, sname) != 0 {
 }
 savetype_en_text(gs, sname)
 pin fo = io.open(fout, "w")
-io.write(fo, string.join(out, ""))
+io.write(fo, vector.join(out, ""))
 io.close(fo)

@@ -1,5 +1,6 @@
 ;; rnd.c of the port against the C (see tst/rnd.sh).
 
+import io, string, vector
 val ctypes = import "../src/ctypes.atm"
 val rnd = import "../src/rnd.atm"
 
@@ -19,4 +20,4 @@ loop {
     set out@+ = string.format("bitfiddle %i = %d\n", i, rnd.bitfiddle(ctypes.u16(i)))
     set i = i + 7
 }
-io.write(string.join(out, ""))
+io.write(vector.join(out, ""))

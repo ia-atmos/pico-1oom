@@ -62,6 +62,9 @@ Last update: 2026-12-02
 | #41 | Excerpt, bad: `src/game/game_save.atm:51`, `KEEP`, the fields a save keeps as lists of strings: a typo copies `nil` and nothing says so; a record type (fields declared once, checked) or `X.dump` with a schema would help (language) | report | reported 2026-12-03 |
 | #42 | Excerpt, good: `src/game/game_misc.atm:184`, the production of an empire as plain arithmetic, where C passed it through `uint32_t` and back | report | reported 2026-12-03 |
 | #43 | Excerpt, bad: `src/rnd.atm:18`, the generator of MOO1 as `ctypes.u16(ax ^ dx_bx)` at each step: Atmos has no integers of fixed width, so each register of 16 bits is masked by hand; fixed-width integers or wrapping operators would help (language) | report | reported 2026-12-03 |
+| #44 | Phase 4 of atmos#205 (the author chose pico-1oom, relayed by `atmos` 2026-12-11): the port on lang main `cdb27c3e` (env-pico f36a95b7 not needed: no environment): `import` of the standard modules; strings are bytes (`==` identity, `??` content, literals in parentheses, `*""` to build, `to.bytes`, slices `@(i, j)` with `data.copy` where kept); `type(v) ?? :tag`; ranges exclude their end (90 loops); `to.*`, `data.*`, `vector.join`/`slices`; keys of fields as tags (config, options, saves, designs); generators emit the new form (`tools/atmmod.py`) | work | done 2026-12-11: full suite passes; one line to `atmos` |
+| #45 | Excerpt, good: `src/lib.atm:14`, `cstr` builds bytes: `val s = *""`, then `set s@+ = b` up to the zero | report | to report |
+| #46 | Excerpt, bad: `src/game/game_main.atm:135`, `data.copy(argv@1@(0, cmp.SETMIN(#argv@1, 511)))` to keep at most 511 bytes: a slice must be clamped by hand and copied to be kept; a copying slice, or a slice that clamps its end, would help (language/library) | report | to report |
 
 ## Pause
 

@@ -1,6 +1,7 @@
 ;; game_str_shipnames.atm of the port: every string, as tst/c/game_str_shipnames.c prints it.
 ;; Generated with it.
 
+import io, string, vector
 val str_shipnames = import "../src/game/game_str_shipnames.atm"
 
 pin out = []
@@ -9,4 +10,4 @@ func p (n, i, s) {
 }
 
 loop i in #str_shipnames.tbl_ship_names { p("game_str_tbl_ship_names", i, str_shipnames.tbl_ship_names@i) }
-io.write(string.join(out, ""))
+io.write(vector.join(out, ""))

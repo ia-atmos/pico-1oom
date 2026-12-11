@@ -1,5 +1,6 @@
 ;; Port of c/src/ui/cmdline/uispy_esp.c.
 
+import io, string
 val ctypes = import "../../ctypes.atm"
 val lib = import "../../lib.atm"
 val strings = import "../../game/game_str.atm"
@@ -27,12 +28,12 @@ set ui.spy_steal = func (g, spy, target, flags_field) {
     uiswitch.ui_switch_1(g, spy)
     do {
         val e = g.eto@target
-        var rbuf = ""
+        val rbuf = *""
         var usean = false
         val r = strings.tbl_race@(e.race)
         loop i in #r {
-            val c = uiinput.c_toupper(string.byte(r, i))
-            set rbuf = rbuf ++ string.char(c)
+            val c = uiinput.c_toupper(r@i)
+            set rbuf@+ = c
             if (c == 65) || (c == 69) || (c == 73) || (c == 79) || (c == 85) {    ;; A E I O U
                 set usean = true
             }

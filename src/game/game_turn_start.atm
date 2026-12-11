@@ -28,9 +28,9 @@ func messages (g, pi) {
             boolvec.SET0(p.unrefuel, pi)
             lib.strbuild_catf(str, "%s ", strings.tr_fuel1)
             if #name > 0 {
-                lib.strbuild_append_char(str, string.byte(name, 0))
-                loop i in (1, #name - 1) {
-                    val c = string.byte(name, i)
+                lib.strbuild_append_char(str, name@0)
+                loop i in (1, #name) {
+                    val c = name@i
                     lib.strbuild_append_char(str, if (c >= 65) && (c <= 90) => (c + 32) => c)   ;; tolower
                 }
             }

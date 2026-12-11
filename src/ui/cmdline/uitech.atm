@@ -1,5 +1,6 @@
 ;; Port of c/src/ui/cmdline/uitech.c.
 
+import io, string
 val cmp = import "../../comp.atm"
 val ctypes = import "../../ctypes.atm"
 val lib = import "../../lib.atm"
@@ -15,9 +16,9 @@ pin uitech = []
 val slchars = "cofprw"
 
 func slider_from_param (param) {
-    val c = string.byte(param.str, 0)
+    val c = param.str@0
     loop i in #slchars {
-        if string.byte(slchars, i) == c {
+        if slchars@i == c {
             return i
         }
     }
@@ -34,7 +35,7 @@ func look_sliders (g, api) {
     val e = g.eto@api
     val t = e.tech
     loop f in types.TECH_FIELD_NUM {
-        io.write(string.format("%c%c %12s: %3i ", if t.slider_lock@f != 0 => 42 => 32, string.byte(slchars, f), strings.tbl_te_field@f, t.slider@f))
+        io.write(string.format("%c%c %12s: %3i ", if t.slider_lock@f != 0 => 42 => 32, slchars@f, strings.tbl_te_field@f, t.slider@f))
         if (t.percent@f < 99) || (t.project@f != 0) {
             var complpercent = techs.current_research_percent2(g, api, f)
             if complpercent > 0 {
@@ -45,7 +46,7 @@ func look_sliders (g, api) {
             } else {
                 set complpercent = techs.current_research_percent1(g, api, f)
                 val pos = (complpercent * LIGHTBULB_CHARS) // 100
-                io.write(" " ++ string.sub(lightbulb, pos, pos) ++ " ")
+                io.write(" " ++ lightbulb@(pos, pos + 1) ++ " ")
             }
             io.write(" ")
             io.write(if techs.current_research_has_max_bonus(g, api, f) => "X" => " ")

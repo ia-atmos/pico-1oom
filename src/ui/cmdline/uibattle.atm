@@ -2,6 +2,7 @@
 ;; `ui_data.battle.screen`, rows of bytes; `gfx` of an item is the index
 ;; into `battlegfx` (a pointer cast to int in C).
 
+import io, string, to
 val battle = import "../../game/game_battle.atm"
 val ctypes = import "../../ctypes.atm"
 val game = import "../../game/game.atm"
@@ -35,7 +36,7 @@ pin battlegfx = [
 ]
 
 func battlegfx_c (t, dy, dx) {
-    string.byte(battlegfx@t@dy, dx)
+    battlegfx@t@dy@dx
 }
 
 ;; `lib_sprintf(&screen[l][pos], size, ...)`: the text at `pos` of row `l`.
@@ -46,7 +47,7 @@ func screen_print (l, pos, s) {
         log.fatal_and_die("lib_sprintf: buffer too small, need %d, have %d", #s, bufsize)
     }
     loop i in #s {
-        set row@(pos + i) = string.byte(s, i)
+        set row@(pos + i) = s@i
     }
     set row@(pos + #s) = 0
 }
@@ -197,7 +198,7 @@ set ui.battle_draw_scan = func (bt, side_r) {
         if b.num > 0 {
             val buf = if b.num >= 1000 => string.format("%ik", b.num // 1000) => string.format("%i", b.num)
             loop j in #buf {
-                set gfx@2@(j + 1) = string.byte(buf, j)
+                set gfx@2@(j + 1) = buf@j
             }
         }
         val specsh = func (k) {
@@ -213,7 +214,7 @@ set ui.battle_draw_scan = func (bt, side_r) {
 set ui.battle_draw_misshield = func (bt, target_i, target_x, target_y, missile_i) { nil }
 
 set ui.battle_draw_damage = func (bt, target_i, target_x, target_y, damage) {
-    val loc = string.char(bt.item@target_i.sx + 97) ++ string.char(bt.item@target_i.sy + 49)
+    val loc = to.bytes([bt.item@target_i.sx + 97, bt.item@target_i.sy + 49])
     io.write(string.format("%s: Hit, %d damage\n", loc, damage))
 }
 
@@ -234,7 +235,7 @@ set ui.battle_draw_missile = func (bt, missilei, x, y, tx0, ty0) {
     set uidefs.data.battle.screen@ty@tx = 88   ;; 'X'
 }
 
-set ui.battle_draw_cloaking = func (bt, from, to, sx, sy) { nil }
+set ui.battle_draw_cloaking = func (bt, from, dest, sx, sy) { nil }
 
 set ui.battle_draw_arena = func (bt, itemi, dmode) {
     loop l in uidefs.BATTLE_SCREEN_HEIGHT {
@@ -252,7 +253,7 @@ set ui.battle_draw_arena = func (bt, itemi, dmode) {
             set row@1 = 49 + (l // 3)
         }
     }
-    loop i in (1, bt.items_num) {
+    loop i in (1, bt.items_num + 1) {
         val pos = 3 + (battle.BATTLE_AREA_W * 4) + 2
         val b = bt.item@i
         var l = if b.side == battle.SIDE_L => 0 => 12
@@ -261,7 +262,7 @@ set ui.battle_draw_arena = func (bt, itemi, dmode) {
         set l = l + 1
         screen_print(l, pos, string.format(" %s\n", lib.cstr(b.name)))
     }
-    loop i in (0, bt.items_num) {
+    loop i in (0, bt.items_num + 1) {
         if (i != itemi) || (dmode == 0) {   ;; normal
             val b = bt.item@i
             if b.side != battle.SIDE_NONE {
@@ -320,7 +321,7 @@ set ui.battle_draw_item = func (bt, itemi, x, y) {
     if b.num > 0 {
         val buf = if b.num >= 1000 => string.format("%ik", b.num // 1000) => string.format("%i", b.num)
         loop i in #buf {
-            set uidefs.data.battle.screen@(ty + 2)@(tx + i + 1) = string.byte(buf, i)
+            set uidefs.data.battle.screen@(ty + 2)@(tx + i + 1) = buf@i
         }
     }
 }
@@ -402,7 +403,7 @@ set ui.battle_turn = func (bt) {
                 var y = -1
                 val p = uidefs.data.input.tok@0.str
                 val func at (k) {
-                    if k < #p => string.byte(p, k) => 0
+                    if k < #p => p@k => 0
                 }
                 val c0 = at(0)
                 ifs {

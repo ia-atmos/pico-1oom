@@ -1,5 +1,6 @@
 ;; Port of c/src/ui/cmdline/uiempire.c.
 
+import io, string
 val cmp = import "../../comp.atm"
 val ctypes = import "../../ctypes.atm"
 val lib = import "../../lib.atm"

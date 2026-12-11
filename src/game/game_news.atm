@@ -70,18 +70,18 @@ func get_msg (g, ns, buf, buf_size) {
                 2 => lib.strbuild_catf(strbuild, "%i", ns.num2)
                 3 => {
                     if ns.num1 != 1 {
-                        lib.strbuild_append_char(strbuild, string.byte("s", 0))
+                        lib.strbuild_append_char(strbuild, 's')
                     }
                 }
                 0xe => {
                     if (ns.num1 == 2) || (ns.num1 == 3) {
-                        lib.strbuild_append_char(strbuild, string.byte("n", 0))
+                        lib.strbuild_append_char(strbuild, 'n')
                     }
-                    lib.strbuild_append_char(strbuild, string.byte(" ", 0))
+                    lib.strbuild_append_char(strbuild, ' ')
                 }
                 0xd => {
                     if ns.num1 == 1 {
-                        lib.strbuild_append_char(strbuild, string.byte("s", 0))
+                        lib.strbuild_append_char(strbuild, 's')
                     }
                 }
                 4 => lib.strbuild_catf(strbuild, "%s", strings.tbl_race@(ns.race))

@@ -1,5 +1,6 @@
 ;; Port of c/src/ui/cmdline/uiplanet.c.
 
+import io, string
 val boolvec = import "../../boolvec.atm"
 val cmp = import "../../comp.atm"
 val ctypes = import "../../ctypes.atm"
@@ -66,9 +67,9 @@ func print_visible_transports (g, api, planet_i) {
 
 func slider_from_param (param) {
     val slchars = "sdiet"
-    val c = string.byte(param.str, 0)
+    val c = param.str@0
     loop i in #slchars {
-        if string.byte(slchars, i) == c {
+        if slchars@i == c {
             return i
         }
     }
@@ -90,7 +91,7 @@ func ui_planet_str (g, api, planet_i) {
           || boolvec.IS1(p.within_srange, api)
           || (p.within_frange@api == 1)
           || (planet_i == g.evn.planet_orion_i)) => lib.cstr(p.name)
-        else => string.format("#%c%i", string.byte(strings.tbl_sm_stinfo@(p.star_type), 0), planet_i)   ;; HACK
+        else => string.format("#%c%i", strings.tbl_sm_stinfo@(p.star_type)@0, planet_i)   ;; HACK
     }
 }
 
@@ -99,7 +100,7 @@ func str_casecmp_eq (a, b) {
         return false
     }
     loop i in #a {
-        if uiinput.c_tolower(string.byte(a, i)) != uiinput.c_tolower(string.byte(b, i)) {
+        if uiinput.c_tolower(a@i) != uiinput.c_tolower(b@i) {
             return false
         }
     }
@@ -142,13 +143,13 @@ func from_param (g, api, param) {
         }
     } else {
         val s = param.str
-        if (#s >= 3) && (string.byte(s, 0) == 35) {   ;; '#'
-            val ok, x = util.parse_signed_number(string.sub(s, 2, #s - 1))
+        if (#s >= 3) && (s@0 == 35) {   ;; '#'
+            val ok, x = util.parse_signed_number(s@(2, #))
             set n = x
             if false
               || (!ok)
               || (n < 0) || (n >= g.galaxy_stars)
-              || (string.byte(s, 1) != string.byte(strings.tbl_sm_stinfo@(g.planet@n.star_type), 0)) {  ;; HACK
+              || (s@1 != strings.tbl_sm_stinfo@(g.planet@n.star_type)@0) {  ;; HACK
                 set n = planets.PLANET_NONE
             }
         }
@@ -301,7 +302,7 @@ func ui_cmd_planet_look (g, api, param, num_param, var_) {
     } else {
         set pi = from_param(g, api, param@0)
         if pi == planets.PLANET_NONE {
-            if param@0.str == "*" {
+            if param@0.str ?? ("*") {
                 loop k in g.galaxy_stars {
                     ui_planet_look(g, api, k, true)
                 }

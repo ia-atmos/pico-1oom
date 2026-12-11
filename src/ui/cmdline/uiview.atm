@@ -1,5 +1,6 @@
 ;; Port of c/src/ui/cmdline/uiview.c.
 
+import io, string
 val boolvec = import "../../boolvec.atm"
 val ctypes = import "../../ctypes.atm"
 val misc = import "../../game/game_misc.atm"
@@ -206,10 +207,10 @@ func view (g, api, param, num_param, var_) {
                 set filter = 0
                 val str = param@i.str
                 loop k in #str {
-                    val c = uiinput.c_tolower(string.byte(str, k))
+                    val c = uiinput.c_tolower(str@k)
                     var f = nil
                     loop j in #ui_view_filter {
-                        if string.byte(ui_view_filter@j.c, 0) == c {
+                        if ui_view_filter@j.c@0 == c {
                             set f = ui_view_filter@j
                             break
                         }

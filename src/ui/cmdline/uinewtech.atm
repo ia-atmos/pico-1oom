@@ -1,5 +1,6 @@
 ;; Port of c/src/ui/cmdline/uinewtech.c.
 
+import data, io
 val ctypes = import "../../ctypes.atm"
 val diplo = import "../../game/game_diplo.atm"
 val game = import "../../game/game.atm"
@@ -44,7 +45,7 @@ func choose_next (d) {
     pin rl_in = []
     val keys = "123456789ABC"
     loop k in #keys {
-        set rl_in@k = [ value = -1, key = string.sub(keys, k, k), str = nil, display = nil ]
+        set rl_in@k = [ value = -1, key = data.copy(keys@(k, k + 1)), str = nil, display = nil ]
     }
     set rl_in@(#keys) = [ value = 0, key = nil, str = nil, display = nil ]
     pin tname = ctypes.carray2(types.TECH_NEXT_MAX, 35)

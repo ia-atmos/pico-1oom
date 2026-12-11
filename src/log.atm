@@ -4,6 +4,7 @@
 ;; of pico is ported, as `hw/nop` does it (to the standard output: Atmos has
 ;; no standard error).
 
+import io, os, string
 pin log = []
 
 var fd = nil
@@ -25,7 +26,7 @@ func file_write (msg) {
 }
 
 func file_open (filename) {
-    if filename && (filename != "") {
+    if filename && (filename !? ("")) {
         set fd = io.open(filename, "w")
         if !fd {
             log_error("Log: opening %s failed!\n", filename)

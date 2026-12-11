@@ -1,5 +1,6 @@
 ;; Port of c/src/ui/cmdline/uiintro.c.
 
+import io
 pin uiintro = []
 
 func play_intro () {

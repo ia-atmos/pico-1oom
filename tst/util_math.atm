@@ -1,6 +1,7 @@
 ;; util_math against the C: `atmos tst/util_math.atm` must print the same
 ;; lines as tst/c/util_math.c (see tst/util_math.sh).
 
+import io, string, vector
 val util_math = import "../src/util_math.atm"
 
 var seed = 12345
@@ -28,4 +29,4 @@ loop k in 3000 {
     }
     set out@+ = "\n"
 }
-io.write(string.join(out, ""))
+io.write(vector.join(out, ""))

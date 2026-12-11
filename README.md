@@ -38,9 +38,9 @@ How the C becomes Atmos:
   `src/ui/cmdline/` fills.
 - A C test of an integer is written out: `if (x)` becomes `if x != 0`, since
   `0` is true in Atmos.
-- The config file is a table of Atmos, read with `X.load`.
+- The config file is a table of Atmos, read with `data.load`.
 - The saves are tables of Atmos too (`1oom_saveN.atm`, written with
-  `X.dump`): they keep what the saves of the C keep, and a load sets the
+  `data.dump`): they keep what the saves of the C keep, and a load sets the
   rest as the C does. The saves of the C are read only by the checks
   (`tst/save_bin.atm`), and the port still loads the saves of MOO1 v1.3
   (`SAVEn.GAM`).
@@ -59,7 +59,8 @@ Building the oracle (the textual interface, with no screen):
     make
     ./src/1oom_cmdline -data PATH_TO_LBX -new 300:0:0:12345
 
-Running the port (needs the compiler of Atmos, `ia-atmos/lang`):
+Running the port (needs the compiler of Atmos, `ia-atmos/lang` at main
+`cdb27c3e`; the port uses no environment of Atmos):
 
     atmos src/main -data PATH_TO_LBX -new 300:0:0:12345
 

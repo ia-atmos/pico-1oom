@@ -2,6 +2,7 @@
 ;; as tst/c/state.c does it (see that file for the usage). Some ops also
 ;; print, as the C does.
 
+import io, os, string, to, vector
 val ai = import "../src/game/game_ai.atm"
 import "../src/game/game_ai_classic.atm"
 val audience = import "../src/game/game_audience.atm"
@@ -51,8 +52,8 @@ aux.init(gaux, g)
 
 ;; The `k`th argument after ':' of an operation, as `atoi`.
 func arg (op, k) {
-    val ps = string.split(op, ":")
-    tonumber(ps@(k + 1) || "0") || 0
+    val ps = vector.slices(op, ":")
+    to.number(ps@(k + 1) || "0") || 0
 }
 
 pin outs = []
@@ -90,7 +91,7 @@ func design_fit (op) {
     out("\n")
     val func fit (name, last) {
         out("%s %d:", name, last)
-        loop i in (0, last) {
+        loop i in (0, last + 1) {
             out(" %d", buf@i)
         }
         out("\n")
@@ -244,7 +245,7 @@ func au_print (what, au) {
     loop {
         while (i < audience.AUDIENCE_STR_MAX) && (au.strtbl@i != false)
         ;; condtbl is valid only while a menu asks (it points to the stack in C)
-        val asks = string.sub(what, 0, 5) == "au_ask"
+        val asks = what@(0, 6) ?? ("au_ask")
         out(" [%s]%d", au.strtbl@i, if asks && (au.condtbl != nil) => ctypes.cint(au.condtbl@i) => 1)
         set i = i + 1
     }
@@ -293,7 +294,7 @@ set ui.battle_draw_explos_small = func (bt, x, y) { nil }
 set ui.battle_draw_basic = func (bt) { nil }
 set ui.battle_draw_basic_copy = func (bt) { nil }
 set ui.battle_draw_missile = func (bt, missilei, x, y, tx, ty) { nil }
-set ui.battle_draw_cloaking = func (bt, from, to, sx, sy) { nil }
+set ui.battle_draw_cloaking = func (bt, from, dest, sx, sy) { nil }
 set ui.battle_draw_arena = func (bt, itemi, dmode) { nil }
 set ui.battle_draw_item = func (bt, itemi, x, y) { nil }
 set ui.battle_draw_bomb_attack = func (bt, attacker_i, target_i, bombtype) { nil }
@@ -326,51 +327,51 @@ set ui.gmap_basic_finish_frame = func (ctx, pi) { nil }
 set ui.gmap_basic_shutdown = func (ctx) { nil }
 
 func do_op (op) {
-    val name = string.split(op, ":")@0
+    val name = to.tag(vector.slices(op, ":")@0, :name)
     match name {
-        "start" => aux.start(gaux, g)
-        "have_reserve_fuel" => misc.update_have_reserve_fuel(g)
-        "maint_costs" => misc.update_maint_costs(g)
-        "production" => misc.update_production(g)
-        "total_research" => misc.update_total_research(g)
-        "eco_on_waste" => misc.update_eco_on_waste(g, arg(op, 0), arg(op, 1) != 0)
-        "seen_by_orbit" => misc.update_seen_by_orbit(g, arg(op, 0))
-        "within_range" => misc.update_within_range(g)
-        "reloc_dest" => misc.update_reloc_dest(g)
-        "empire_contact" => misc.update_empire_contact(g)
-        "visibility" => misc.update_visibility(g)
-        "rng_step" => misc.rng_step(g)
-        "planet_destroy" => planet_c.destroy(g, arg(op, 0), arg(op, 1))
-        "adjust_percent2" => planet_c.adjust_percent2(g, arg(op, 0), arg(op, 1), arg(op, 2), arg(op, 3) != 0)
-        "adjust_percent" => planet_c.adjust_percent(g, arg(op, 0), arg(op, 1), arg(op, 2), arg(op, 3))
-        "update_home" => planet_c.update_home(g)
-        "tech_util" => techs.update_tech_util(g)
-        "finish_new" => techs.finish_new(g, arg(op, 0))
-        "start_next" => techs.start_next(g, arg(op, 0), arg(op, 1), arg(op, 2))
-        "set_to_max_bonus" => techs.set_to_max_bonus(g, arg(op, 0), arg(op, 1))
-        "orion_loot" => techs.get_orion_loot(g, arg(op, 0))
-        "artifact_loot" => techs.get_artifact_loot(g, arg(op, 0), arg(op, 1))
-        "atmos_tform" => misc.turn_atmos_tform(g.planet@(arg(op, 0)))
-        "soil_enrich" => misc.turn_soil_enrich(g.planet@(arg(op, 0)), arg(op, 1), arg(op, 2) != 0)
-        "equalize_tech" => misc.equalize_slider_group(g.eto@(arg(op, 0)).tech.slider, types.TECH_FIELD_NUM, g.eto@(arg(op, 0)).tech.slider_lock)
-        "adjust_tech" => techs.adjust_slider_group(g.eto@(arg(op, 0)).tech.slider, arg(op, 1), arg(op, 2), types.TECH_FIELD_NUM, g.eto@(arg(op, 0)).tech.slider_lock)
-        "limit_ships" => turn.limit_ships(g)
-        "countdown_ceasefire" => turn.countdown_ceasefire(g)
-        "mood_blunder" => turn.update_mood_blunder(g)
-        "init_z_finished" => turn.init_z_finished(g)
-        "send_transport" => turn.send_transport(g)
-        "build_eco" => turn.build_eco(g)
-        "update_trade" => turn.update_trade(g)
-        "build_def" => turn.build_def(g)
-        "build_ship" => turn.build_ship(g)
-        "reserve" => turn.reserve(g)
-        "build_ind" => turn.game_turn_build_ind(g)
-        "disable_slider" => turn.finished_disable_slider(g, g.planet@(arg(op, 0)), arg(op, 1), arg(op, 2) != 0)
-        "remove_empty_fleets" => fleet.remove_empty_fleets(g)
-        "remove_player_fleets" => fleet.remove_player_fleets(g, arg(op, 0))
-        "fleet_unrefuel" => fleet.unrefuel(g)
-        "any_dest" => out("any_dest %d\n", ctypes.cint(fleet.any_dest_player(g, arg(op, 0), arg(op, 1))))
-        "send_half" => {
+        :start => aux.start(gaux, g)
+        :have_reserve_fuel => misc.update_have_reserve_fuel(g)
+        :maint_costs => misc.update_maint_costs(g)
+        :production => misc.update_production(g)
+        :total_research => misc.update_total_research(g)
+        :eco_on_waste => misc.update_eco_on_waste(g, arg(op, 0), arg(op, 1) != 0)
+        :seen_by_orbit => misc.update_seen_by_orbit(g, arg(op, 0))
+        :within_range => misc.update_within_range(g)
+        :reloc_dest => misc.update_reloc_dest(g)
+        :empire_contact => misc.update_empire_contact(g)
+        :visibility => misc.update_visibility(g)
+        :rng_step => misc.rng_step(g)
+        :planet_destroy => planet_c.destroy(g, arg(op, 0), arg(op, 1))
+        :adjust_percent2 => planet_c.adjust_percent2(g, arg(op, 0), arg(op, 1), arg(op, 2), arg(op, 3) != 0)
+        :adjust_percent => planet_c.adjust_percent(g, arg(op, 0), arg(op, 1), arg(op, 2), arg(op, 3))
+        :update_home => planet_c.update_home(g)
+        :tech_util => techs.update_tech_util(g)
+        :finish_new => techs.finish_new(g, arg(op, 0))
+        :start_next => techs.start_next(g, arg(op, 0), arg(op, 1), arg(op, 2))
+        :set_to_max_bonus => techs.set_to_max_bonus(g, arg(op, 0), arg(op, 1))
+        :orion_loot => techs.get_orion_loot(g, arg(op, 0))
+        :artifact_loot => techs.get_artifact_loot(g, arg(op, 0), arg(op, 1))
+        :atmos_tform => misc.turn_atmos_tform(g.planet@(arg(op, 0)))
+        :soil_enrich => misc.turn_soil_enrich(g.planet@(arg(op, 0)), arg(op, 1), arg(op, 2) != 0)
+        :equalize_tech => misc.equalize_slider_group(g.eto@(arg(op, 0)).tech.slider, types.TECH_FIELD_NUM, g.eto@(arg(op, 0)).tech.slider_lock)
+        :adjust_tech => techs.adjust_slider_group(g.eto@(arg(op, 0)).tech.slider, arg(op, 1), arg(op, 2), types.TECH_FIELD_NUM, g.eto@(arg(op, 0)).tech.slider_lock)
+        :limit_ships => turn.limit_ships(g)
+        :countdown_ceasefire => turn.countdown_ceasefire(g)
+        :mood_blunder => turn.update_mood_blunder(g)
+        :init_z_finished => turn.init_z_finished(g)
+        :send_transport => turn.send_transport(g)
+        :build_eco => turn.build_eco(g)
+        :update_trade => turn.update_trade(g)
+        :build_def => turn.build_def(g)
+        :build_ship => turn.build_ship(g)
+        :reserve => turn.reserve(g)
+        :build_ind => turn.game_turn_build_ind(g)
+        :disable_slider => turn.finished_disable_slider(g, g.planet@(arg(op, 0)), arg(op, 1), arg(op, 2) != 0)
+        :remove_empty_fleets => fleet.remove_empty_fleets(g)
+        :remove_player_fleets => fleet.remove_player_fleets(g, arg(op, 0))
+        :fleet_unrefuel => fleet.unrefuel(g)
+        :any_dest => out("any_dest %d\n", ctypes.cint(fleet.any_dest_player(g, arg(op, 0), arg(op, 1))))
+        :send_half => {
             ;; half of the ships of each design of a player at a planet
             val pi = arg(op, 0)
             val from = arg(op, 1)
@@ -384,17 +385,17 @@ func do_op (op) {
             val r = if arg(op, 3) != 0 => fleet.send_fleet_retreat(g, pi, from, arg(op, 2), ships, stypes, n) => fleet.send_fleet_from_orbit(g, pi, from, arg(op, 2), ships, stypes, n)
             out("send %d\n", ctypes.cint(r))
         }
-        "redirect" => {
+        :redirect => {
             if arg(op, 0) < g.enroute_num {
                 fleet.redirect(g, g.enroute@(arg(op, 0)), arg(op, 1), arg(op, 2))
             }
         }
-        "fleet_speed" => {
+        :fleet_speed => {
             if arg(op, 0) < g.enroute_num {
                 out("speed %d\n", fleet.get_speed(g, g.enroute@(arg(op, 0)), arg(op, 1), arg(op, 2)))
             }
         }
-        "stats" => {
+        :stats => {
             pin d = stat.stats_s()
             stat.stats_all(g, arg(op, 0), d)
             out("stats %d:", d.num)
@@ -406,17 +407,17 @@ func do_op (op) {
             }
             out("\n")
         }
-        "design_ai" => {
+        :design_ai => {
             pin gd = design.game_design_s()
             ;; the look: arg 2 within those of the hull and banner of the player
             design.prepare_ai(g, gd, arg(op, 0), arg(op, 1), (g.eto@(arg(op, 0)).banner * shipdesign.SHIP_LOOK_PER_BANNER) + (arg(op, 1) * shipdesign.SHIP_LOOK_PER_HULL) + arg(op, 2))
             out("design_ai %s %d %d %d\n", lib.cstr(gd.sd.name), gd.sd.space, gd.sd.cost, gd.sd.engines)
             design.add(g, arg(op, 0), gd.sd, true)
         }
-        "design_scrap" => design.scrap(g, arg(op, 0), arg(op, 1), arg(op, 2) != 0)
-        "design_fit" => design_fit(op)
-        "diplo_adjust" => turn.diplo_adjust(g)
-        "set_trans" => {
+        :design_scrap => design.scrap(g, arg(op, 0), arg(op, 1), arg(op, 2) != 0)
+        :design_fit => design_fit(op)
+        :diplo_adjust => turn.diplo_adjust(g)
+        :set_trans => {
             ;; transports of the k-th planet of a player (arg 1) to: the
             ;; planet itself (mode 0), the nearest planet of another or no
             ;; owner (1), the nearest planet of another player (2)
@@ -447,36 +448,36 @@ func do_op (op) {
                 }
             }
         }
-        "contact_broken" => {
+        :contact_broken => {
             pin bv = boolvec.DECLARE(types.PLAYER_NUM)
             set bv@0 = arg(op, 1)
             turn.contact_broken(g, arg(op, 0), bv)
         }
-        "update_seen" => turn.update_seen(g)
-        "finished_slider" => turn.finished_slider(g)
-        "claim" => turn.claim(g)
-        "final_war" => turn.update_final_war(g)
-        "set_end" => { set g.end = arg(op, 0) }
-        "set_refuse" => { set g.refuse@0 = arg(op, 0) }
-        "set_spy" => {
+        :update_seen => turn.update_seen(g)
+        :finished_slider => turn.finished_slider(g)
+        :claim => turn.claim(g)
+        :final_war => turn.update_final_war(g)
+        :set_end => { set g.end = arg(op, 0) }
+        :set_refuse => { set g.refuse@0 = arg(op, 0) }
+        :set_spy => {
             val e = g.eto@(arg(op, 0))
             val t = arg(op, 1)
             set e.spying@t = arg(op, 2)
             set e.spymode@t = arg(op, 3)
             set e.spies@t = arg(op, 4)
         }
-        "spy_build" => spies.build(g)
-        "spy_report" => spies.report(g)
-        "spy_turn" => spies.turn(g, spy_st)
-        "spy_esp_human" => spies.esp_human(g, spy_st)
-        "spy_sab_human" => spies.sab_human(g)
-        "bomb" => bomb.turn_bomb(g)
-        "ground" => {
+        :spy_build => spies.build(g)
+        :spy_report => spies.report(g)
+        :spy_turn => spies.turn(g, spy_st)
+        :spy_esp_human => spies.esp_human(g, spy_st)
+        :spy_sab_human => spies.sab_human(g)
+        :bomb => bomb.turn_bomb(g)
+        :ground => {
             val buf = ground.turn_ground_resolve_all(g)
             out("ground_show %d\n", ground.turn_ground_show_all(g, buf))
         }
-        "election" => election.game_election(g)
-        "news" => {
+        :election => election.game_election(g)
+        :news => {
             ;; the message of a news item: type subtype num1 num2 race planet
             pin ns = news.news_s()
             pin buf = ctypes.carray(0x200)
@@ -493,19 +494,19 @@ func do_op (op) {
             }
             out("\n")
         }
-        "set_winner" => { set g.winner = arg(op, 0) }
-        "check_end" => {
+        :set_winner => { set g.winner = arg(op, 0) }
+        :check_end => {
             pin ge = end.s()
             val r = turn.check_end(g, ge)
             out("check_end %d %d %d %d '%s'\n", ctypes.cint(r), ge.type, ge.race, ge.banner_dead, if ge.name == nil => "(null)" => lib.cstr(ge.name))
         }
-        "audience" => {
+        :audience => {
             set g.eto@(arg(op, 0)).diplo_type@(arg(op, 1)) = arg(op, 2)
             audience.game_audience(g, arg(op, 0), arg(op, 1))
         }
-        "set_diplo_type" => { set g.eto@(arg(op, 0)).diplo_type@(arg(op, 1)) = arg(op, 2) }
-        "audiences" => turn.audiences(g)
-        "planet_texts" => {
+        :set_diplo_type => { set g.eto@(arg(op, 0)).diplo_type@(arg(op, 1)) = arg(op, 2) }
+        :audiences => turn.audiences(g)
+        :planet_texts => {
             pin buf = ctypes.carray(256)
             loop i in g.galaxy_stars {
                 val p = g.planet@i
@@ -525,39 +526,39 @@ func do_op (op) {
                 }
             }
         }
-        "start_messages" => turn_start.messages(g, arg(op, 0))
-        "cheat_galaxy" => cheat.galaxy(g, arg(op, 0))
-        "cheat_elections" => cheat.elections(g, arg(op, 0))
-        "cheat_events" => cheat.events(g, arg(op, 0))
-        "cheat_moola" => cheat.moola(g, arg(op, 0))
-        "cheat_traits" => cheat.traits(g, arg(op, 0))
-        "save" => save.do_save_fname(args@1 ++ ".bin", "state", g, 0)
-        "reload" => {
+        :start_messages => turn_start.messages(g, arg(op, 0))
+        :cheat_galaxy => cheat.galaxy(g, arg(op, 0))
+        :cheat_elections => cheat.elections(g, arg(op, 0))
+        :cheat_events => cheat.events(g, arg(op, 0))
+        :cheat_moola => cheat.moola(g, arg(op, 0))
+        :cheat_traits => cheat.traits(g, arg(op, 0))
+        :save => save.do_save_fname(args@1 ++ ".bin", "state", g, 0)
+        :reload => {
             ;; a save of the port and its load (the C: its own save)
             val fname = args@1 ++ ".r.atm"
             if (gsave.do_save_fname(fname, "state", g) != 0) || (gsave.do_load_fname(fname, g) != 0) {
                 os.exit(1)
             }
         }
-        "turn" => {
+        :turn => {
             val ge = turn.process(g)
             out("turn_end %d\n", ge.type)
         }
-        "ai_diplo_p1" => ai.game_ai.turn_diplo_p1(g)
-        "ai_diplo_p2" => ai.game_ai.turn_diplo_p2(g)
-        "ai_p1" => ai.game_ai.turn_p1(g)
-        "ai_p2" => ai.game_ai.turn_p2(g)
-        "ai_p3" => ai.game_ai.turn_p3(g)
-        "set_event_roll" => { set numbers.event_roll = arg(op, 0) }
-        "set_year" => { set g.year = arg(op, 0) }
-        "event_new" => event.game_event_new(g)
-        "event_run" => {
+        :ai_diplo_p1 => ai.game_ai.turn_diplo_p1(g)
+        :ai_diplo_p2 => ai.game_ai.turn_diplo_p2(g)
+        :ai_p1 => ai.game_ai.turn_p1(g)
+        :ai_p2 => ai.game_ai.turn_p2(g)
+        :ai_p3 => ai.game_ai.turn_p3(g)
+        :set_event_roll => { set numbers.event_roll = arg(op, 0) }
+        :set_year => { set g.year = arg(op, 0) }
+        :event_new => event.game_event_new(g)
+        :event_run => {
             pin ge = end.s()
             val r = event.run(g, ge)
             out("event_run %d %d %d %d\n", ctypes.cint(r), ge.type, ge.race, ge.banner_dead)
         }
-        "battles" => battle.handle_all(g)
-        "send_near" => {
+        :battles => battle.handle_all(g)
+        :send_near => {
             ;; the ships at the k-th planet with ships of a player, to the
             ;; nearest planet of another player
             val pi = arg(op, 0)
@@ -599,26 +600,26 @@ func do_op (op) {
                 }
             }
         }
-        "move_ships" => turn.move_ships(g)
-        "explore" => turn.explore(g)
-        "transport" => turn.transport(g)
-        "coup" => turn.coup(g)
-        "have_met" => turn.update_have_met(g)
-        "transport_shoot" => out("killed %d\n", turn.transport_shoot(g, arg(op, 0), arg(op, 1), arg(op, 2), arg(op, 3), arg(op, 4), arg(op, 5), arg(op, 6)))
-        "diplo_act" => diplo.act(g, arg(op, 0), arg(op, 1), arg(op, 2), arg(op, 3), arg(op, 4), arg(op, 5))
-        "break_treaty" => diplo.break_treaty(g, arg(op, 0), arg(op, 1))
-        "start_war" => diplo.start_war(g, arg(op, 0), arg(op, 1))
-        "start_war_swap" => diplo.start_war_swap(g, arg(op, 0), arg(op, 1))
-        "break_trade" => diplo.break_trade(g, arg(op, 0), arg(op, 1))
-        "annoy" => diplo.annoy(g, arg(op, 0), arg(op, 1), arg(op, 2))
-        "battle_finish" => diplo.battle_finish(g, arg(op, 0), arg(op, 1), arg(op, 2), arg(op, 3), arg(op, 4), arg(op, 5), arg(op, 6))
-        "set_treaty" => diplo.set_treaty(g, arg(op, 0), arg(op, 1), arg(op, 2))
-        "set_trade" => diplo.set_trade(g, arg(op, 0), arg(op, 1), arg(op, 2))
-        "stop_war" => diplo.stop_war(g, arg(op, 0), arg(op, 1))
-        "esp_frame" => diplo.esp_frame(g, arg(op, 0), arg(op, 1))
-        "limit_mood_treaty" => diplo.limit_mood_treaty(g)
-        "mood_relax" => diplo.mood_relax(g)
-        "moods" => {
+        :move_ships => turn.move_ships(g)
+        :explore => turn.explore(g)
+        :transport => turn.transport(g)
+        :coup => turn.coup(g)
+        :have_met => turn.update_have_met(g)
+        :transport_shoot => out("killed %d\n", turn.transport_shoot(g, arg(op, 0), arg(op, 1), arg(op, 2), arg(op, 3), arg(op, 4), arg(op, 5), arg(op, 6)))
+        :diplo_act => diplo.act(g, arg(op, 0), arg(op, 1), arg(op, 2), arg(op, 3), arg(op, 4), arg(op, 5))
+        :break_treaty => diplo.break_treaty(g, arg(op, 0), arg(op, 1))
+        :start_war => diplo.start_war(g, arg(op, 0), arg(op, 1))
+        :start_war_swap => diplo.start_war_swap(g, arg(op, 0), arg(op, 1))
+        :break_trade => diplo.break_trade(g, arg(op, 0), arg(op, 1))
+        :annoy => diplo.annoy(g, arg(op, 0), arg(op, 1), arg(op, 2))
+        :battle_finish => diplo.battle_finish(g, arg(op, 0), arg(op, 1), arg(op, 2), arg(op, 3), arg(op, 4), arg(op, 5), arg(op, 6))
+        :set_treaty => diplo.set_treaty(g, arg(op, 0), arg(op, 1), arg(op, 2))
+        :set_trade => diplo.set_trade(g, arg(op, 0), arg(op, 1), arg(op, 2))
+        :stop_war => diplo.stop_war(g, arg(op, 0), arg(op, 1))
+        :esp_frame => diplo.esp_frame(g, arg(op, 0), arg(op, 1))
+        :limit_mood_treaty => diplo.limit_mood_treaty(g)
+        :mood_relax => diplo.mood_relax(g)
+        :moods => {
             ;; the mood and is_gone of each pair
             out("moods")
             loop i in g.players {
@@ -636,18 +637,18 @@ func do_op (op) {
 }
 
 var argi
-if args@2 == "new" {
+if args@2 ?? ("new") {
     pin opt = newgame.options_s()
-    val o = tonumber(args@3)
-    val races = tonumber(args@4)
-    val banners = tonumber(args@5)
-    val humans = tonumber(args@7)
+    val o = to.number(args@3)
+    val races = to.number(args@4)
+    val banners = to.number(args@5)
+    val humans = to.number(args@7)
     set opt.players = o // 100
     set opt.galaxy_size = (o // 10) % 10
     set opt.difficulty = o % 10
-    set opt.galaxy_seed = tonumber(args@6)
-    set opt.improved_galaxy_generator = tonumber(args@8) != 0
-    set opt.nebulae = tonumber(args@9) != 0
+    set opt.galaxy_seed = to.number(args@6)
+    set opt.improved_galaxy_generator = to.number(args@8) != 0
+    set opt.nebulae = to.number(args@9) != 0
     var m = 1
     loop i in types.PLAYER_NUM {
         val r = (races >> (4 * i)) & 0xf
@@ -660,7 +661,7 @@ if args@2 == "new" {
     newgame.game_new(g, gaux, opt)
     set argi = 10
 } else {
-    if args@2 == "moo13" {
+    if args@2 ?? ("moo13") {
         if save_moo13.de_moo13(g, args@3) < 0 {
             os.exit(1)
         }
@@ -676,7 +677,7 @@ loop {
     do_op(args@argi)
     set argi = argi + 1
 }
-io.write(string.join(outs, ""))
+io.write(vector.join(outs, ""))
 pin fo = io.open(args@1, "w")
 io.write(fo, dump.gamedump(g))
 io.close(fo)

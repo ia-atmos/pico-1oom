@@ -1,5 +1,6 @@
 ;; Port of c/src/ui/cmdline/uiground.c.
 
+import io, string
 val ctypes = import "../../ctypes.atm"
 val ground = import "../../game/game_ground.atm"
 val lib = import "../../lib.atm"

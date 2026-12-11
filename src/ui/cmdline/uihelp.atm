@@ -1,5 +1,6 @@
 ;; Port of c/src/ui/cmdline/uihelp.c.
 
+import io, string
 pin uihelp = []
 
 func get_cmds_w (cmds, lmax0) {
@@ -50,14 +51,14 @@ func show_cmds (cmdsptr, lmax) {
                 loop {
                     var q = -1
                     loop j in #p {
-                        if string.byte(p, j) == 10 {
+                        if p@j == 10 {
                             set q = j
                             break
                         }
                     }
                     while q >= 0
-                    io.write(string.format(fmt2, string.sub(p, 0, q - 1), ""))
-                    set p = string.sub(p, q + 1, #p - 1)
+                    io.write(string.format(fmt2, p@(0, q), ""))
+                    set p = p@(q + 1, #)
                 }
                 io.write(p ++ "\n")
             }

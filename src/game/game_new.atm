@@ -4,6 +4,7 @@
 ;; `struct game_new_options_s` (`game_new_options_s()` gives the default of
 ;; GAME_NEW_OPTS_DEFAULT); its strings are Atmos strings.
 
+import math
 val ai = import "game_ai.atm"
 val boolvec = import "../boolvec.atm"
 val cmp = import "../comp.atm"
@@ -105,7 +106,7 @@ pin tbl_orion_race_relation = [
 ;; `*dst = *src` of two `shipdesign_t`.
 func shipdesign_copy (dst, src) {
     loop k,v in src {
-        if type(v) == "table" {
+        if type(v) ?? :table {
             loop i,x in v {
                 set dst@k@i = x
             }
@@ -1051,7 +1052,7 @@ func generate_relation_etc (g) {
 func generate_research_check_field (rl, field, rr) {
     var rmask = 0
     var got = 0
-    loop i in (1, 50) {
+    loop i in (1, 51) {
         set rmask = rmask | rr@i
     }
     set rmask = rmask & (~(numbers.GAME_NG_TECH_NEVER | numbers.GAME_NG_TECH_ALWAYS))
@@ -1269,7 +1270,7 @@ func game_new (g, gaux, opt) {
             util.trim_whitespace(b, game.EMPEROR_NAME_LEN)
         }
         val str = opt.pdata@i.homename
-        if str != "" {
+        if str !? ("") {
             val b = g.planet@(g.planet_focus_i@i).name
             lib.strcpy(b, str, planets.PLANET_NAME_LEN)
             util.trim_whitespace(b, planets.PLANET_NAME_LEN)

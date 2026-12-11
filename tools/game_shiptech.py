@@ -114,7 +114,7 @@ for sname, tname, size, init in re.findall(r'struct (shiptech_\w+_s) (\w+)\[(\w+
     cd.append('    }')
     ad.append('}')
 cd += ['    return 0;', '}']
-ad += ['io.write(string.join(out, ""))']
+ad += ['io.write(vector.join(out, ""))']
 open(sys.argv[2], 'w').write(to_module(sys.argv[2], atidx('\n'.join(atm) + '\n')))
 open(sys.argv[3], 'w').write('\n'.join(cd) + '\n')
 open(sys.argv[4], 'w').write(to_module(sys.argv[4], atidx('\n'.join(ad) + '\n')))

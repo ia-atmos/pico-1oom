@@ -107,7 +107,7 @@ func game_aux_s () {
 ;; the top).
 func tail (p, offs, len, from) {
     val t = []
-    loop k in (from, len - 1) {
+    loop k in (from, len) {
         set t@+ = p@(offs + k)
     }
     t
@@ -117,7 +117,7 @@ func init_star_dist (gaux, g) {
     val stars = g.galaxy_stars
     loop i in stars {
         set gaux.star_dist@i@i = 0
-        loop j in (i + 1, stars - 1) {
+        loop j in (i + 1, stars) {
             val dist = util_math.dist_steps(g.planet@i.x, g.planet@i.y, g.planet@j.x, g.planet@j.y)
             set gaux.star_dist@i@j = dist
             set gaux.star_dist@j@i = dist

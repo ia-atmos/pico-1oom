@@ -184,7 +184,7 @@ for raw in funcs.splitlines():
         if lo == '0' or lo == 'PLAYER_0':
             emit('loop %s in %s {' % (v, hi))
         else:
-            emit('loop %s in (%s, (%s) - 1) {' % (v, ex(lo), hi))
+            emit('loop %s in (%s, %s) {' % (v, ex(lo), hi))
         ind += 1
         continue
     m = re.match(r'if \((.*)\) \{$', line)

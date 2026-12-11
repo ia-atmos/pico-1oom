@@ -1214,7 +1214,7 @@ pin id_tbl = [
 
 func find_match (numid, i, num) {
     loop _, s in id_tbl {
-        if s.numid == numid {
+        if s.numid ?? numid {
             if (num > 0) && ((i + num) <= s.size) {
                 return s
             } else {

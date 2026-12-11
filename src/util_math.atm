@@ -1,5 +1,6 @@
 ;; Port of c/src/util_math.c and util_math.h.
 
+import math
 pin util_math = []
 
 ;; ---------------------------------------------------------------------------
@@ -293,7 +294,7 @@ func line_plot (x0i, y0i, x1, y1, tblx, tbly) {
 
 func get_route_len (x0, y0, tblx, tbly, len) {
     var l = route_step_len(math.abs(x0 - tblx@0), math.abs(y0 - tbly@0))
-    loop i in (1, len - 1) {
+    loop i in (1, len) {
         set l = l + route_step_len(math.abs(tblx@(i - 1) - tblx@i), math.abs(tbly@(i - 1) - tbly@i))
     }
     l

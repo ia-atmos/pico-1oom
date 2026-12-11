@@ -1,6 +1,7 @@
 ;; game_str.atm of the port: every string, as tst/c/game_str.c prints it.
 ;; Generated with it.
 
+import io, string, vector
 val strings = import "../src/game/game_str.atm"
 
 pin out = []
@@ -520,4 +521,4 @@ p("game_str_wl_exile_4", 0, strings.wl_exile_4)
 p("game_str_gnn_end_good", 0, strings.gnn_end_good)
 p("game_str_gnn_end_tyrant", 0, strings.gnn_end_tyrant)
 p("game_str_gnn_also", 0, strings.gnn_also)
-io.write(string.join(out, ""))
+io.write(vector.join(out, ""))

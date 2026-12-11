@@ -1,6 +1,7 @@
 ;; Port of c/src/util.c: the functions on strings and paths that the port
 ;; needs so far. In C they allocate; here, paths are Atmos strings.
 
+import data, io, vector
 val ctypes = import "ctypes.atm"
 val lib = import "lib.atm"
 val osdefs = import "os/unix/osdefs.atm"
@@ -9,7 +10,7 @@ pin util = []
 
 ;; `util_concat(s, ..., NULL)`: the strings joined.
 func concat (...) {
-    string.join([...], "")
+    vector.join([...], "")
 }
 
 ;; The directory and the name of a path; `nil` for a part that is absent,
@@ -20,14 +21,14 @@ func fname_split (path) {
     }
     var p = nil
     loop i in #path {
-        if string.sub(path, i, i) == osdefs.FSDEV_DIR_SEP_STR {
+        if path@(i, i + 1) ?? osdefs.FSDEV_DIR_SEP_STR {
             set p = i
         }
     }
     if p == nil {
         return nil, path
     }
-    return string.sub(path, 0, p - 1), string.sub(path, p + 1)
+    return data.copy(path@(0, p)), data.copy(path@(p + 1, #))
 }
 
 ;; On a vector of bytes (a `char[]`), in place.
@@ -69,7 +70,7 @@ func table_remove_item_keep_order (itemi, tbl, itemnum) {
     if (itemi < 0) || (itemi >= (itemnum - 1)) {
         return nil
     }
-    loop i in (itemi, itemnum - 2) {
+    loop i in (itemi, itemnum - 1) {
         ctypes.cstruct_copy(tbl@i, tbl@(i + 1))
     }
 }
@@ -96,7 +97,7 @@ func table_remove_item_keep_order_zero (itemi, tbl, itemnum, zero) {
         return nil
     }
     if itemi < (itemnum - 1) {
-        loop i in (itemi, itemnum - 2) {
+        loop i in (itemi, itemnum - 1) {
             ctypes.cstruct_copy(tbl@i, tbl@(i + 1))
         }
     }
@@ -110,19 +111,19 @@ func parse_signed_number (str) {
     var i = 0
     val n = #str
     loop {
-        while (i < n) && ((string.byte(str, i) == 32) || ((string.byte(str, i) >= 9) && (string.byte(str, i) <= 13)))
+        while (i < n) && ((str@i == 32) || ((str@i >= 9) && (str@i <= 13)))
         set i = i + 1
     }
     var neg = false
-    if (i < n) && ((string.byte(str, i) == 43) || (string.byte(str, i) == 45)) {   ;; + -
-        set neg = string.byte(str, i) == 45
+    if (i < n) && ((str@i == 43) || (str@i == 45)) {   ;; + -
+        set neg = str@i == 45
         set i = i + 1
     }
     val d0 = i
     var v = 0
     loop {
-        while (i < n) && (string.byte(str, i) >= 48) && (string.byte(str, i) <= 57)
-        set v = (v * 10) + (string.byte(str, i) - 48)
+        while (i < n) && (str@i >= 48) && (str@i <= 57)
+        set v = (v * 10) + (str@i - 48)
         set i = i + 1
     }
     if i == d0 {
@@ -140,17 +141,17 @@ func parse_number (str) {
     val n = #str
     var i = 0
     loop {
-        while (i < n) && ((string.byte(str, i) == 32) || ((string.byte(str, i) >= 9) && (string.byte(str, i) <= 13)))
+        while (i < n) && ((str@i == 32) || ((str@i >= 9) && (str@i <= 13)))
         set i = i + 1
     }
     var neg = false
-    if (i < n) && ((string.byte(str, i) == 43) || (string.byte(str, i) == 45)) {
-        set neg = string.byte(str, i) == 45
+    if (i < n) && ((str@i == 43) || (str@i == 45)) {
+        set neg = str@i == 45
         set i = i + 1
     }
     var base = 10
-    if (i < n) && (string.byte(str, i) == 48) {
-        if ((i + 2) < (n + 1)) && ((i + 1) < n) && ((string.byte(str, i + 1) == 120) || (string.byte(str, i + 1) == 88)) && ((i + 2) < n) && (digit(string.byte(str, i + 2), 16) >= 0) {
+    if (i < n) && (str@i == 48) {
+        if ((i + 2) < (n + 1)) && ((i + 1) < n) && ((str@(i + 1) == 120) || (str@(i + 1) == 88)) && ((i + 2) < n) && (digit(str@(i + 2), 16) >= 0) {
             set base = 16
             set i = i + 2
         } else {
@@ -160,8 +161,8 @@ func parse_number (str) {
     val d0 = i
     var v = 0
     loop {
-        while (i < n) && (digit(string.byte(str, i), base) >= 0)
-        set v = (v * base) + digit(string.byte(str, i), base)
+        while (i < n) && (digit(str@i, base) >= 0)
+        set v = (v * base) + digit(str@i, base)
         set i = i + 1
     }
     if i == d0 {
@@ -194,18 +195,18 @@ func get_line (f) {
     var b = 0
     var e = #r
     loop {
-        while (e > 0) && ((string.byte(r, e - 1) == 0x0d) || (string.byte(r, e - 1) == 0x0a))
+        while (e > 0) && ((r@(e - 1) == 0x0d) || (r@(e - 1) == 0x0a))
         set e = e - 1
     }
     loop {
-        while (e > 0) && (string.byte(r, e - 1) == 32)
+        while (e > 0) && (r@(e - 1) == 32)
         set e = e - 1
     }
     loop {
-        while (b < e) && (string.byte(r, b) == 32)
+        while (b < e) && (r@b == 32)
         set b = b + 1
     }
-    if b < e => string.sub(r, b, e - 1) => ""
+    if b < e => data.copy(r@(b, e)) => *""
 }
 
 set util ++= [

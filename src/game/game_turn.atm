@@ -1,6 +1,7 @@
 ;; Port of c/src/game/game_turn.c, one phase at a time (#9). The phases that
 ;; call into what is not ported yet are still to come; game_turn_process too.
 
+import math
 val ai = import "game_ai.atm"
 val audience = import "game_audience.atm"
 val battle = import "game_battle.atm"
@@ -88,7 +89,7 @@ func turn_mood (g, v0) {
 func update_mood_blunder (g) {
     loop i in g.players {
         val e = g.eto@i
-        loop j in (types.PLAYER_1, g.players - 1) {
+        loop j in (types.PLAYER_1, g.players) {
             if i != j {
                 var v = e.diplo_type@j
                 if (v >= 4) && (v <= 11) {
@@ -292,7 +293,7 @@ func build_eco (g) {
 func update_trade (g) {
     loop i in g.players {
         val e = g.eto@i
-        loop j in (i, g.players - 1) {
+        loop j in (i, g.players) {
             val e2 = g.eto@j
             val bc = e.trade_bc@j
             if bc != 0 {
@@ -321,7 +322,7 @@ func update_trade (g) {
 func diplo_adjust (g) {
     loop i in g.players {
         val e = g.eto@i
-        loop j in (i + 1, g.players - 1) {
+        loop j in (i + 1, g.players) {
             if rnd.rnd_0_nm1(2, g) == 0 {
                 if e.treaty@j == types.TREATY_NONAGGRESSION {
                     diplo.act(g, rnd.rnd_1_n(3, g), i, j, 0, 0, 0)
@@ -1015,7 +1016,7 @@ func transport_shoot (g, planet_i, rowner, num_transports, speed, attacker, base
     }
     var killed = totaldmg // transport_hp
     set killed = cmp.SETMIN(killed, 1000)
-    loop i in (types.MONSTER_CRYSTAL, types.MONSTER_AMOEBA) {
+    loop i in (types.MONSTER_CRYSTAL, types.MONSTER_AMOEBA + 1) {
         val m = if i == types.MONSTER_CRYSTAL => g.evn.crystal => g.evn.amoeba
         if (m.exists != 0) && (m.killer == types.PLAYER_NONE) && (m.x == p.x) && (m.y == p.y) {
             set killed = 1000
@@ -1069,7 +1070,7 @@ func transport (g) {
             if g.evn.have_guardian && (dest == g.evn.planet_orion_i) {
                 set pop3 = 0
             }
-            loop j in (types.MONSTER_CRYSTAL, types.MONSTER_AMOEBA) {
+            loop j in (types.MONSTER_CRYSTAL, types.MONSTER_AMOEBA + 1) {
                 val m = if j == types.MONSTER_CRYSTAL => g.evn.crystal => g.evn.amoeba
                 if (m.exists != 0) && (m.x == p.x) && (m.y == p.y) {   ;; (m->killer == PLAYER_NONE) && ; FIXME dead monster kills transports ?
                     set pop3 = 0
@@ -1359,7 +1360,7 @@ func update_final_war (g) {
     }
     loop pi1 in g.players {
         val e1 = g.eto@pi1
-        loop pi2 in (pi1 + 1, g.players - 1) {
+        loop pi2 in (pi1 + 1, g.players) {
             val e2 = g.eto@pi2
             if boolvec.IS1(g.refuse, pi1) == boolvec.IS1(g.refuse, pi2) {
                 set e1.treaty@pi2 = types.TREATY_ALLIANCE
@@ -1387,7 +1388,7 @@ func check_end (g, ge) {
     if g.end == types.GAME_END_LOST_EXILE {
         set ge.type = types.GAME_END_LOST_EXILE
         if pih == g.winner {
-            loop i in (pih + 1, g.players - 1) {
+            loop i in (pih + 1, g.players) {
                 if game.IS_HUMAN(g, i) && game.IS_ALIVE(g, i) {
                     set pih = i
                     break

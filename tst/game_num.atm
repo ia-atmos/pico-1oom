@@ -1,6 +1,7 @@
 ;; game_num.atm of the port: every number, as tst/c/game_num.c prints it.
 ;; Generated with it.
 
+import io, string, vector
 val numbers = import "../src/game/game_num.atm"
 
 pin out = []
@@ -83,4 +84,4 @@ loop i0 in #numbers.ng_tech { loop i1 in #numbers.ng_tech@i0 { loop i2 in #numbe
 loop i0 in #numbers.tbl_trait1 { loop i1 in #numbers.tbl_trait1@i0 { set out@+ = string.format("game_num_tbl_trait1[%i][%i] = %i\n", i0, i1, numbers.tbl_trait1@i0@i1) } }
 loop i0 in #numbers.tbl_trait2 { loop i1 in #numbers.tbl_trait2@i0 { set out@+ = string.format("game_num_tbl_trait2[%i][%i] = %i\n", i0, i1, numbers.tbl_trait2@i0@i1) } }
 loop i0 in #numbers.tbl_tech_autoadj { set out@+ = string.format("game_num_tbl_tech_autoadj[%i] = %i\n", i0, numbers.tbl_tech_autoadj@i0) }
-io.write(string.join(out, ""))
+io.write(vector.join(out, ""))

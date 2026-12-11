@@ -2,6 +2,7 @@
 ;; game_battle_human.c and game_battle_human.h (below): one module, as each
 ;; of the two calls the other in C.
 
+import math
 val ai = import "game_ai.atm"
 val boolvec = import "../boolvec.atm"
 val cmp = import "../comp.atm"
@@ -400,7 +401,7 @@ func prepare (bt, party_r, party_l, planet_i) {
         ;; strncpy of the name, its last byte 0
         val nm = strings.tbl_monsh_names@mi
         loop k in shipdesign.SHIP_NAME_LEN {
-            set sp.name@k = if k < #nm => string.byte(nm, k) => 0
+            set sp.name@k = if k < #nm => nm@k => 0
         }
         set sp.name@(shipdesign.SHIP_NAME_LEN - 1) = 0
         item_add(bt, sp, SIDE_R)
@@ -424,7 +425,7 @@ func finish (bt) {
             planet_c.destroy(g, bt.planet_i, bt.s@SIDE_R.party)
         }
     }
-    loop side in (SIDE_L, SIDE_R) {
+    loop side in (SIDE_L, SIDE_R + 1) {
         if bt.s@side.party < types.PLAYER_NUM {
             val e = g.eto@(bt.s@side.party)
             val sd = g.srd@(bt.s@side.party).design
@@ -502,7 +503,7 @@ func battle_area_get (bt, y, x) {
 func with_human_init_sub1 (bt) {
     ;; from ui_battle_do_sub1
     set bt.items_num = bt.s@SIDE_L.items + bt.s@SIDE_R.items
-    loop i in (0, bt.items_num) {
+    loop i in (0, bt.items_num + 1) {
         val b = bt.item@i
         var flag_no_missiles = true
         loop j in shipdesign.WEAPON_SLOT_NUM {
@@ -533,21 +534,21 @@ func with_human_init_sub1 (bt) {
             set def_from = bt.s@SIDE_L.items + 1
             set def_to = bt.items_num
         }
-        loop i in (att_from, att_to) {
+        loop i in (att_from, att_to + 1) {
             if bt.item@i.subspace > 0 {
                 set bt.item@i.subspace = -1
                 set flag_att_have_teleporter = true
             }
         }
         if flag_att_have_teleporter {
-            loop i in (def_from, def_to) {
+            loop i in (def_from, def_to + 1) {
                 if bt.item@i.subspace > 0 {
                     set bt.item@i.subspace = -1
                 }
             }
         }
     }
-    loop i in (0, bt.items_num) {
+    loop i in (0, bt.items_num + 1) {
         set bt.item@i.hp1 = bt.item@i.hp2
     }
     loop i in BATTLE_ROCK_MAX {     ;; BUG? this is done only up to 6
@@ -573,11 +574,11 @@ func place_items (bt) {
         set bt.item@0.sx = x
         set bt.item@0.sy = y
     }
-    loop i in (1, bt.s@SIDE_L.items) {
+    loop i in (1, bt.s@SIDE_L.items + 1) {
         set bt.item@i.sx = 0
         set bt.item@i.sy = tbl_starty@(i - 1)
     }
-    loop i in (1, bt.s@SIDE_R.items) {
+    loop i in (1, bt.s@SIDE_R.items + 1) {
         set bt.item@(i + bt.s@SIDE_L.items).sx = 9
         set bt.item@(i + bt.s@SIDE_L.items).sy = tbl_starty@(i - 1)
     }
@@ -652,7 +653,7 @@ func item_destroy (bt, item_i) {
         if bt.cur_item > item_i {
             set bt.cur_item = bt.cur_item - 1
         }
-        loop i in (0, bt.items_num2) {
+        loop i in (0, bt.items_num2 + 1) {
             val b2 = bt.item@i
             if bt.priority@i == item_i {
                 set bt.priority@i = 50
@@ -692,7 +693,7 @@ func item_destroy (bt, item_i) {
         }
         if bt.have_subspace_int {
             set bt.have_subspace_int = false
-            loop i in (0, bt.items_num2) {
+            loop i in (0, bt.items_num2 + 1) {
                 val b2 = bt.item@i
                 if b2.subspace == -1 {
                     set b2.subspace = 1
@@ -979,7 +980,7 @@ func with_human_init (bt) {
     set bt.item@0.side = bt.planet_side
     with_human_init_sub1(bt)
     place_items(bt)
-    loop i in (1, bt.items_num) {
+    loop i in (1, bt.items_num + 1) {
         val b = bt.item@i
         loop j in shipdesign.WEAPON_SLOT_NUM {
             if b.wpn@j.n > 0 {
@@ -1005,10 +1006,10 @@ func get_priority (b, race) {
 }
 
 func build_priority (bt) {
-    loop i in (0, bt.items_num) {
+    loop i in (0, bt.items_num + 1) {
         set bt.priority@i = bt.items_num - i
     }
-    loop i in (1, bt.items_num) {
+    loop i in (1, bt.items_num + 1) {
         var j = i - 1
         val itemi = bt.priority@i
         var b = bt.item@itemi
@@ -1054,7 +1055,7 @@ func missile_turn_done (bt) {
 
 func reset_specials (bt) {
     val itemi = bt.cur_item
-    loop i in (0, bt.items_num) {
+    loop i in (0, bt.items_num + 1) {
         val bi = bt.item@i
         if bi.repulsor > 0 {
             set bi.repulsor = 1
@@ -1087,7 +1088,7 @@ func reset_specials (bt) {
         return nil
     }
     set b.can_retaliate = true
-    loop i in (0, bt.items_num) {
+    loop i in (0, bt.items_num + 1) {
         val b2 = bt.item@i
         if b2.stasisby == itemi {
             set b2.stasisby = 0
@@ -1196,7 +1197,7 @@ func extend_route_from_tbl (route, tblx, tbly, len) {
         while route@pos != BATTLE_XY_INVALID
         set pos = pos + 1
     }
-    loop i in (pos, pos + len - 1) {
+    loop i in (pos, pos + len) {
         val j = i - pos
         set route@i = BATTLE_XY_SET(tblx@j, tbly@j)
     }
@@ -1303,7 +1304,7 @@ func pulsar (bt, attacker_i, ptype) {
     pin dmgtbl = ctypes.carray(BATTLE_ITEM_MAX)    ;; uint32_t[]
     val ndiv = if ptype == 0 => 2 => 1
     val rbase = if ptype == 0 => 5 => 10
-    loop i in (0, bt.items_num) {
+    loop i in (0, bt.items_num + 1) {
         val bd = bt.item@i
         if (bd.stasisby == 0) && (util_math.dist_maxabs(b.sx, b.sy, bd.sx, bd.sy) == 1) {
             val v = rnd.rnd_1_n((b.num // ndiv) + rbase, bt.g)
@@ -1334,7 +1335,7 @@ func special (bt, attacker_i, target_i, dist0) {
         var n = 0
         val num = bt.s@SIDE_L.items   ;; AI is always on SIDE_R
         set flag_use_stasis = false
-        loop i in (1, num) {
+        loop i in (1, num + 1) {
             if bt.item@i.stasisby > 0 {
                 set n = n + 1
             }
@@ -1468,7 +1469,7 @@ func special (bt, attacker_i, target_i, dist0) {
         var t
         if (bd.unman >= bd.man) || (dist > 3) || (target_i == 0) {
             set t = -1
-            loop i in (1, bt.items_num) {
+            loop i in (1, bt.items_num + 1) {
                 val bi = bt.item@i
                 if ((b.side + bi.side) == 1) && (util_math.dist_maxabs(b.sx, b.sy, bi.sx, bi.sy) <= 3) && (bi.unman < bi.man) {
                     set t = i
@@ -1578,12 +1579,12 @@ func repulse (bt, attacker_i, target_i) {
     if (sx >= 0) && (sx < BATTLE_AREA_W) && (sy >= 0) && (sy < BATTLE_AREA_H) && ((bt.area@sy@sx == 0) || (bt.area@sy@sx == 1) || (bt.area@sy@sx == (target_i + 10))) {
         repulse_do(bt, target_i, sx, sy, attacker_i)
     } else {
-        loop xo in (-1, 1) {
+        loop xo in (-1, 2) {
             val x = sx + xo
             if (x < 0) || (x >= BATTLE_AREA_W) {
                 skip
             }
-            loop yo in (-1, 1) {
+            loop yo in (-1, 2) {
                 val y = sy + yo
                 if (y < 0) || (y >= BATTLE_AREA_H) {
                     skip
@@ -1602,7 +1603,7 @@ func move_retaliate (bt, itemi) {
     val b = bt.item@itemi
     var num_repulsed = 0
     var destroyed = false
-    loop i in (1, bt.items_num) {
+    loop i in (1, bt.items_num + 1) {
         val b2 = bt.item@i
         if b2.repulsor > 1 {
             set b2.repulsor = 1
@@ -1664,7 +1665,7 @@ func with_human_do_turn_ai (bt) {
     }
     ;; 5a96e
     if (!bt.autoresolve) && ui.battle_ai_post(bt) {
-        loop i in (SIDE_L, SIDE_R) {
+        loop i in (SIDE_L, SIDE_R + 1) {
             if bt.s@i.flag_human {
                 set bt.s@i.flag_auto = 0
             }
@@ -1686,7 +1687,7 @@ func bt_quick (bt) {
 func with_human_do_sub3 (bt) {
     var vc = 0
     var flag_round_done
-    loop i in (0, bt.items_num) {
+    loop i in (0, bt.items_num + 1) {
         val b = bt.item@i
         set b.actman = b.man - b.unman
         set b.can_retaliate = false
@@ -1926,7 +1927,7 @@ func with_human_do (bt) {
         while winner == SIDE_NONE
         match with_human_do_sub2(bt) {
             BATTLE_TURN_RETREAT => {
-                loop i in (bt.s@SIDE_L.items + 1, bt.items_num) {
+                loop i in (bt.s@SIDE_L.items + 1, bt.items_num + 1) {
                     val b = bt.item@i
                     set b.retreat = b.retreat + 1
                 }
@@ -1947,7 +1948,7 @@ func with_human_do (bt) {
         }
     }
     ;; SETMAX(bt->item[0].num, 0);
-    loop i in (1, bt.items_num) {
+    loop i in (1, bt.items_num + 1) {
         val b = bt.item@i
         set bt.s@(b.side).tbl_ships@(b.shiptbli) = b.num
     }
@@ -2360,7 +2361,7 @@ func area_setup (bt) {
         val r = bt.rock@i
         set bt.area@(r.sy)@(r.sx) = -100
     }
-    loop i in (0, bt.items_num) {
+    loop i in (0, bt.items_num + 1) {
         val b2 = bt.item@i
         if b2.side != SIDE_NONE {
             var v
@@ -2503,7 +2504,7 @@ func handle_all (g) {
     pin bt = battle_s()
     pin monster_planet = ctypes.carray(types.MONSTER_NUM, planets.PLANET_NONE)   ;; uint8_t[]
     set bt.g = g
-    loop i in (types.MONSTER_CRYSTAL, types.MONSTER_AMOEBA) {
+    loop i in (types.MONSTER_CRYSTAL, types.MONSTER_AMOEBA + 1) {
         val m = if i == types.MONSTER_CRYSTAL => g.evn.crystal => g.evn.amoeba
         if m.exists != 0 {
             val p = g.planet@(m.dest)

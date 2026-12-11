@@ -516,7 +516,7 @@ pin id_tbl = [
 ;; `find_match(strid, i)`: the item, where C gives `&s->ptr[i]`.
 func find_match (strid, i) {
     loop _, s in id_tbl {
-        if s.strid == strid {
+        if s.strid ?? strid {
             if i < s.size {
                 return s
             } else {

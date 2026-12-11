@@ -1,6 +1,7 @@
 ;; Port of c/src/ui/cmdline/uicmdline.c: the textual interface. It includes
 ;; its screens and sets the functions of ui.atm that the logic calls.
 
+import io, string
 val game = import "../../game/game.atm"
 val lib = import "../../lib.atm"
 val turn = import "../../game/game_turn.atm"

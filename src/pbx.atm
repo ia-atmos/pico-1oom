@@ -43,13 +43,13 @@ pin patchfiles = []
 
 ;; `str_from_buf(buf, buf_size)`: the bytes as a string of C (up to a 0).
 func str_from_buf (buf, offs, buf_size) {
-    val cs = []
+    val s = *""
     loop k in buf_size {
         val b = buf@(offs + k)
         while b != 0
-        set cs@+ = string.char(b)
+        set s@+ = b
     }
-    string.join(cs, "")
+    s
 }
 
 func cb_name (ctx, filename, pbxi, data, len) {
@@ -139,7 +139,7 @@ func add_file (filename, cbs_in, ctx) {
         log.log_error("reading header of file '%s'!\n", filename)
         return -1
     }
-    if str_from_buf(buf, 0, 8) != MAGIC {
+    if str_from_buf(buf, 0, 8) !? MAGIC {
         log.log_error("invalid PBX header on file '%s'!\n", filename)
         return -1
     }

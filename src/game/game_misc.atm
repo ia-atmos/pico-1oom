@@ -421,7 +421,7 @@ func update_empire_contact (g) {
     }
     loop pi1 in g.players {
         val e1 = g.eto@pi1
-        loop pi2 in (pi1 + 1, g.players - 1) {
+        loop pi2 in (pi1 + 1, g.players) {
             val e2 = g.eto@pi2
             val frange = cmp.MAX(e1.fuel_range, e2.fuel_range)
             var mindist = 0xff

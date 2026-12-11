@@ -6,6 +6,7 @@
 ;; name, as the C writes a save (tst/save_bin.atm): the saves that the port
 ;; and the C write in a session are compared so (tst/cmdline.sh).
 
+import os
 val game = import "../src/game/game.atm"
 val gsave = import "../src/game/game_save.atm"
 val save = import "save_bin.atm"

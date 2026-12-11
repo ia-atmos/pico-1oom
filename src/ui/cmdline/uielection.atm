@@ -1,5 +1,6 @@
 ;; Port of c/src/ui/cmdline/uielection.c.
 
+import io, string
 val ctypes = import "../../ctypes.atm"
 val election = import "../../game/game_election.atm"
 val lib = import "../../lib.atm"

@@ -1,5 +1,5 @@
 ;; The saves of the game, in a format of Atmos (#30): a table written with
-;; `X.dump` and read with `X.load`, in place of the bytes of
+;; `data.dump` and read with `data.load`, in place of the bytes of
 ;; c/src/game/game_save.c:
 ;;
 ;;   ;; 1oom save
@@ -15,6 +15,7 @@
 ;; too, and a load sets the rest as the C does (`load_game`). The saves of
 ;; the C are read by the tests only (tst/save_bin.atm).
 
+import data, io, string
 val boolvec = import "../boolvec.atm"
 val game = import "game.atm"
 val log = import "../log.atm"
@@ -50,61 +51,61 @@ loop i in NUM_ALL_SAVES {
 ;; use, is not here: `game_out` takes it apart.
 pin KEEP = [
     game = [
-        "players", "is_ai", "refuse", "ai_id", "active_player", "difficulty",
-        "galaxy_size", "galaxy_w", "galaxy_h", "galaxy_stars", "galaxy_maxx",
-        "galaxy_maxy", "galaxy_seed", "seed", "year", "enroute_num",
-        "transport_num", "end", "winner", "election_held", "nebula_num",
-        "nebula_x", "nebula_y", "nebula_x0", "nebula_x1", "nebula_y0",
-        "nebula_y1", "emperor_names", "planet_focus_i",
+        :players, :is_ai, :refuse, :ai_id, :active_player, :difficulty,
+        :galaxy_size, :galaxy_w, :galaxy_h, :galaxy_stars, :galaxy_maxx,
+        :galaxy_maxy, :galaxy_seed, :seed, :year, :enroute_num,
+        :transport_num, :end, :winner, :election_held, :nebula_num,
+        :nebula_x, :nebula_y, :nebula_x0, :nebula_x1, :nebula_y0,
+        :nebula_y1, :emperor_names, :planet_focus_i,
     ],
     planet = [
-        "name", "x", "y", "star_type", "look", "frame", "rocks", "max_pop1",
-        "max_pop2", "max_pop3", "type", "battlebg", "infogfx", "growth",
-        "special", "bc_to_ecoproj", "bc_to_ship", "bc_to_factory", "reserve",
-        "waste", "owner", "prev_owner", "claim", "pop", "pop_prev",
-        "factories", "slider", "slider_lock", "buildship", "reloc",
-        "missile_bases", "bc_to_base", "bc_upgrade_base", "have_stargate",
-        "shield", "bc_to_shield", "trans_num", "trans_dest", "pop_tenths",
-        "explored", "unrefuel", "pop_oper_fact", "bc_to_refit", "rebels",
-        "unrest", "unrest_reported", "finished",
+        :name, :x, :y, :star_type, :look, :frame, :rocks, :max_pop1,
+        :max_pop2, :max_pop3, :type, :battlebg, :infogfx, :growth,
+        :special, :bc_to_ecoproj, :bc_to_ship, :bc_to_factory, :reserve,
+        :waste, :owner, :prev_owner, :claim, :pop, :pop_prev,
+        :factories, :slider, :slider_lock, :buildship, :reloc,
+        :missile_bases, :bc_to_base, :bc_upgrade_base, :have_stargate,
+        :shield, :bc_to_shield, :trans_num, :trans_dest, :pop_tenths,
+        :explored, :unrefuel, :pop_oper_fact, :bc_to_refit, :rebels,
+        :unrest, :unrest_reported, :finished,
     ],
-    seen = [ "owner", "pop", "bases", "factories" ],
-    enroute = [ "owner", "x", "y", "dest", "speed", "retreat", "ships" ],
-    transport = [ "owner", "x", "y", "dest", "speed", "pop" ],
+    seen = [ :owner, :pop, :bases, :factories ],
+    enroute = [ :owner, :x, :y, :dest, :speed, :retreat, :ships ],
+    transport = [ :owner, :x, :y, :dest, :speed, :pop ],
     eto = [
-        "race", "banner", "trait1", "trait2", "ai_p3_countdown",
-        "ai_p2_countdown", "contact", "contact_broken", "relation1",
-        "relation2", "diplo_type", "diplo_val", "diplo_p1", "diplo_p2",
-        "trust", "broken_treaty", "blunder", "tribute_field", "tribute_tech",
-        "mood_treaty", "mood_trade", "mood_tech", "mood_peace", "treaty",
-        "trade_bc", "trade_percent", "spymode_next", "offer_field",
-        "offer_tech", "offer_bc", "attack_gift_bc", "attack_gift_tech",
-        "attack_gift_field", "attack_bounty", "bounty_collect", "hatred",
-        "have_met", "trade_established_bc", "spying", "spyfund", "spymode",
-        "security", "spies", "reserve_bc", "tax", "base_shield", "base_comp",
-        "base_weapon", "colonist_oper_factories", "shipdesigns_num",
-        "spyreportfield", "spyreportyear", "shipi_colony", "shipi_bomber",
+        :race, :banner, :trait1, :trait2, :ai_p3_countdown,
+        :ai_p2_countdown, :contact, :contact_broken, :relation1,
+        :relation2, :diplo_type, :diplo_val, :diplo_p1, :diplo_p2,
+        :trust, :broken_treaty, :blunder, :tribute_field, :tribute_tech,
+        :mood_treaty, :mood_trade, :mood_tech, :mood_peace, :treaty,
+        :trade_bc, :trade_percent, :spymode_next, :offer_field,
+        :offer_tech, :offer_bc, :attack_gift_bc, :attack_gift_tech,
+        :attack_gift_field, :attack_bounty, :bounty_collect, :hatred,
+        :have_met, :trade_established_bc, :spying, :spyfund, :spymode,
+        :security, :spies, :reserve_bc, :tax, :base_shield, :base_comp,
+        :base_weapon, :colonist_oper_factories, :shipdesigns_num,
+        :spyreportfield, :spyreportyear, :shipi_colony, :shipi_bomber,
     ],
     tech = [
-        "percent", "slider", "slider_lock", "investment", "project", "cost",
-        "completed",
+        :percent, :slider, :slider_lock, :investment, :project, :cost,
+        :completed,
     ],
     design = [
-        "name", "cost", "space", "hull", "look", "wpnt", "wpnn", "engine",
-        "engines", "special", "shield", "jammer", "comp", "armor", "man", "hp",
+        :name, :cost, :space, :hull, :look, :wpnt, :wpnn, :engine,
+        :engines, :special, :shield, :jammer, :comp, :armor, :man, :hp,
     ],
-    srd = [ "researchlist", "researchcompleted", "year" ],
-    monster = [ "exists", "x", "y", "killer", "dest", "counter", "nuked" ],
+    srd = [ :researchlist, :researchcompleted, :year ],
+    monster = [ :exists, :x, :y, :killer, :dest, :counter, :nuked ],
     evn = [
-        "year", "done", "diplo_msg_subtype", "have_plague", "plague_player",
-        "plague_planet_i", "plague_val", "have_nova", "nova_player",
-        "nova_planet_i", "nova_years", "nova_val", "have_accident",
-        "accident_planet_i", "have_comet", "comet_player", "comet_planet_i",
-        "comet_years", "comet_hp", "comet_dmg", "have_pirates",
-        "pirates_planet_i", "pirates_hp", "planet_orion_i", "have_guardian",
-        "home", "report_stars", "new_ships", "spies_caught", "ceasefire",
-        "help_shown", "build_finished_num", "voted", "best_ecorestore",
-        "best_wastereduce", "best_roboctrl", "best_terraform",
+        :year, :done, :diplo_msg_subtype, :have_plague, :plague_player,
+        :plague_planet_i, :plague_val, :have_nova, :nova_player,
+        :nova_planet_i, :nova_years, :nova_val, :have_accident,
+        :accident_planet_i, :have_comet, :comet_player, :comet_planet_i,
+        :comet_years, :comet_hp, :comet_dmg, :have_pirates,
+        :pirates_planet_i, :pirates_hp, :planet_orion_i, :have_guardian,
+        :home, :report_stars, :new_ships, :spies_caught, :ceasefire,
+        :help_shown, :build_finished_num, :voted, :best_ecorestore,
+        :best_wastereduce, :best_roboctrl, :best_terraform,
     ],
 ]
 
@@ -112,7 +113,7 @@ pin KEEP = [
 func pick (t, keys) {
     val r = []
     loop _, k in keys {
-        set r@k = X.copy(t@k)
+        set r@k = data.copy(t@k)
     }
     r
 }
@@ -138,7 +139,7 @@ func game_out (g) {
         val t = pick(e, KEEP.eto)
         set t.tech = pick(e.tech, KEEP.tech)
         ;; the ships in orbit of each planet
-        set t.orbit = head(e.orbit, stars, \{ [ ships = X.copy(it.ships) ] })
+        set t.orbit = head(e.orbit, stars, \{ [ ships = data.copy(it.ships) ] })
         t
     })
     set r.srd = []
@@ -159,7 +160,7 @@ func game_out (g) {
 ;; table of the same key.
 func merge (dst, src) {
     loop k, v in src {
-        if (type(v) == "table") && (type(dst@k) == "table") {
+        if (type(v) ?? :table) && (type(dst@k) ?? :table) {
             merge(dst@k, v)
         } else {
             set dst@k = v
@@ -259,9 +260,9 @@ func read_save (filename) {
     val text = io.read(fd, :all)
     io.close(fd)
     val ok, t = catch true {
-        X.load(text)
+        data.load(text)
     }
-    if !ok || (type(t) != "table") || (type(t.name) != "string") || (type(t.game) != "table") || (t.version != VERSION) {
+    if !ok || (type(t) !? :table) || (type(t.name) !? :bytes) || (type(t.game) !? :table) || (t.version != VERSION) {
         return nil
     }
     t
@@ -269,7 +270,7 @@ func read_save (filename) {
 
 ;; The name of a save as C keeps it: at most SAVE_NAME_LEN - 1 characters.
 func short_name (s) {
-    string.sub(s, 0, SAVE_NAME_LEN - 2)
+    data.copy(s@(0, SAVE_NAME_LEN - 1))
 }
 
 func do_save_do (filename, savename, g, savei) {
@@ -281,7 +282,7 @@ func do_save_do (filename, savename, g, savei) {
         set tbl_have_save@savei = false
         set tbl_name@savei = ""
     }
-    val text = ";; 1oom save\n" ++ X.dump([ version = VERSION, name = short_name(savename), game = game_out(g) ]) ++ "\n"
+    val text = ";; 1oom save\n" ++ data.dump([ version = VERSION, name = short_name(savename), game = game_out(g) ]) ++ "\n"
     pin fd = io.open(filename, "w")
     if !fd {
         log.log_error("Save: failed to save '%s'\n", filename)
@@ -292,7 +293,7 @@ func do_save_do (filename, savename, g, savei) {
     if slot {
         set tbl_have_save@savei = true
         ;; C keeps here the 20 bytes of the header, not ended by a zero
-        set tbl_name@savei = string.sub(savename, 0, SAVE_NAME_LEN - 1)
+        set tbl_name@savei = data.copy(savename@(0, SAVE_NAME_LEN))
     }
     log.message("Save: save '%s' '%s'\n", filename, savename)
     0

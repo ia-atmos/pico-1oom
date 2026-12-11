@@ -4,6 +4,7 @@
 ;; of the program (game_str) is an Atmos string. `cstr` reads a vector as C
 ;; reads a string, up to its first zero.
 
+import string
 val log = import "log.atm"
 
 pin lib = []
@@ -11,19 +12,18 @@ pin lib = []
 ;; The string of C at `offs` (0 by default) of a vector of bytes; a string is
 ;; itself.
 func cstr (src, offs) {
-    if type(src) == "string" {
+    if type(src) ?? :bytes {
         return src
     }
-    val o = offs || 0
-    val cs = []
-    var i = o
+    val s = *""
+    var i = offs || 0
     loop {
         val b = src@i
         while (b != nil) && (b != 0)
-        set cs@+ = string.char(b)
+        set s@+ = b
         set i = i + 1
     }
-    string.join(cs, "")
+    s
 }
 
 ;; `strcpy` into a vector of bytes, with the check of 1oom: the string and
@@ -34,7 +34,7 @@ func strcpy (dst, src, dst_bufsize) {
         log.fatal_and_die("lib_strcpy: destination buffer too small, need %d, have %d\n", #s + 1, dst_bufsize)
     }
     loop i in #s {
-        set dst@i = string.byte(s, i)
+        set dst@i = s@i
     }
     set dst@(#s) = 0
     dst
@@ -46,8 +46,8 @@ func strcasecmp (a, b) {
     val y = string.lower(cstr(b))
     var i = 0
     loop {
-        val ca = if i < #x => string.byte(x, i) => 0
-        val cb = if i < #y => string.byte(y, i) => 0
+        val ca = if i < #x => x@i => 0
+        val cb = if i < #y => y@i => 0
         if (ca != cb) || (ca == 0) {
             return ca - cb
         }
@@ -62,7 +62,7 @@ func sprintf (buf, bufsize, fmt, ...) {
         log.fatal_and_die("lib_sprintf: buffer too small, need %d, have %d", #s, bufsize)
     }
     loop i in #s {
-        set buf@i = string.byte(s, i)
+        set buf@i = s@i
     }
     set buf@(#s) = 0
     #s
@@ -77,7 +77,7 @@ func strcat (dst, src, dst_bufsize) {
         log.fatal_and_die("lib_strcat: destination buffer too small, need %d, have %d\n", combined_len + 1, dst_bufsize)
     }
     loop i in #s {
-        set dst@(#d + i) = string.byte(s, i)
+        set dst@(#d + i) = s@i
     }
     set dst@combined_len = 0
     dst
@@ -134,7 +134,7 @@ func strbuild_catf (str, fmt, ...) {
         strbuild_fatal_too_small(str)
     }
     loop i in bytes_added {
-        set str.buf@(str.str_end + i) = string.byte(s, i)
+        set str.buf@(str.str_end + i) = s@i
     }
     set str.buf@(str.str_end + bytes_added) = 0
     set str.str_end = str.str_end + bytes_added

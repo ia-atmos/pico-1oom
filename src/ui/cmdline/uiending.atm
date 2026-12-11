@@ -1,5 +1,6 @@
 ;; Port of c/src/ui/cmdline/uiending.c. `name` is a string.
 
+import io
 pin uiending = []
 
 func play_ending_good (race, name) {

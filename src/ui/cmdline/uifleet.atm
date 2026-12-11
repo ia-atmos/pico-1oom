@@ -1,6 +1,7 @@
 ;; Port of c/src/ui/cmdline/uifleet.c. A fleet or transport enroute is
 ;; given by its index (`r - g->enroute` in C).
 
+import io, string
 val boolvec = import "../../boolvec.atm"
 val ctypes = import "../../ctypes.atm"
 val design = import "../../game/game_design.atm"
@@ -150,17 +151,17 @@ func redir (g, api, param, num_param, var_) {
         num_param == 1 => { return -1 }
         else => {
             val s = param@0.str
-            if string.byte(s, 0) != 35 {   ;; '#'
+            if s@0 != 35 {   ;; '#'
                 return -1
             }
-            val c1 = uiinput.c_tolower(string.byte(s, 1) || 0)
+            val c1 = uiinput.c_tolower(s@1 || 0)
             var is_fleet
             ifs {
                 c1 == 102 => { set is_fleet = true }    ;; 'f'
                 c1 == 116 => { set is_fleet = false }   ;; 't'
                 else => { return -1 }
             }
-            val ok, n = util.parse_signed_number(string.sub(s, 2, #s - 1))
+            val ok, n = util.parse_signed_number(s@(2, #))
             if false
               || (!ok)
               || (n < 0)
