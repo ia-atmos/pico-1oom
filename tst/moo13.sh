@@ -3,8 +3,9 @@
 # into a save of MOO1 v1.3 (by 1oom_saveconv of the C, in a temporary
 # directory: never kept), then loaded by both (tst/c/state.c and
 # tst/state.atm, mode moo13), and the whole state compared, also after a
-# few operations.
-#   tst/moo13.sh DATADIR SAVE...       (and a save with a value out of range)       (ATMOS: the compiler, default `atmos`)
+# few operations; then the last one with a value out of range, refused by
+# both with the same message.
+#   tst/moo13.sh DATADIR SAVE...       (ATMOS: the compiler, default `atmos`)
 set -e
 ATMOS=${ATMOS:-atmos}
 DIR=$(cd "$(dirname "$0")" && pwd)
