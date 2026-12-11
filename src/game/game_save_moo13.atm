@@ -19,6 +19,17 @@ val SAVE_MOO13_LEN = 59036
 var savebuf = nil
 var savelen = 0
 
+;; `M13_GET_16_CHECK`: the value at `addr`, or the error logged and
+;; `:m13.range` thrown (`de_moo13` gives -1) if it is not in `lo..hi`.
+func m13_check_16 (name, addr, lo, hi) {
+    val t = bits.GET_LE_16(savebuf, addr)
+    if (t < lo) || (t > hi) {
+        log.log_error("%s at 0x%04x is %i and not in range %i..%i\n", name, addr, t, lo, hi)
+        throw :m13.range
+    }
+    t
+}
+
 func m13_owner (t) {
     if t == 0xffff => types.PLAYER_NONE => t
 }
@@ -82,7 +93,7 @@ func savetype_de_moo13_sd (sd, sb) {
     return 0
 }
 
-func de_moo13 (g, fname) {
+func de_moo13_do (g, fname) {
     set savebuf = nil
     set savelen = 0
     set savebuf, savelen = util_file_load(fname)
@@ -94,69 +105,20 @@ func de_moo13 (g, fname) {
         return -1
     }
     m13_clear_game(g)
-    do {
-        val t_ = bits.GET_LE_16(savebuf, 0xe2d2)
-        if (t_ < 2) || (t_ > 6) {
-            log.log_error("g->players at 0x%04x is %i and not in range %i..%i\n", 0xe2d2, t_, 2, 6)
-            return -1
-        }
-        set g.players = ctypes.u8(t_)
-    }
+    set g.players = ctypes.u8(m13_check_16("g->players", 0xe2d2, 2, 6))
     set g.is_ai@0 = ctypes.u8(((1 << g.players) - 1) & (~1))
     set g.active_player = types.PLAYER_0
-    do {
-        val t_ = bits.GET_LE_16(savebuf, 0xe2d4)
-        if (t_ < 0) || (t_ > 4) {
-            log.log_error("g->difficulty at 0x%04x is %i and not in range %i..%i\n", 0xe2d4, t_, 0, 4)
-            return -1
-        }
-        set g.difficulty = ctypes.u32(t_)
-    }
-    do {
-        val t_ = bits.GET_LE_16(savebuf, 0xe2d8)
-        if (t_ < 0) || (t_ > 3) {
-            log.log_error("g->galaxy_size at 0x%04x is %i and not in range %i..%i\n", 0xe2d8, t_, 0, 3)
-            return -1
-        }
-        set g.galaxy_size = ctypes.u32(t_)
-    }
-    do {
-        val t_ = bits.GET_LE_16(savebuf, 0xe238)
-        if (t_ < 0) || (t_ > 4) {
-            log.log_error("g->nebula_num at 0x%04x is %i and not in range %i..%i\n", 0xe238, t_, 0, 4)
-            return -1
-        }
-        set g.nebula_num = ctypes.u8(t_)
-    }
-    do {
-        val t_ = bits.GET_LE_16(savebuf, 0xe2d6)
-        if (t_ < 24) || (t_ > 108) {
-            log.log_error("g->galaxy_stars at 0x%04x is %i and not in range %i..%i\n", 0xe2d6, t_, 24, 108)
-            return -1
-        }
-        set g.galaxy_stars = ctypes.u8(t_)
-    }
+    set g.difficulty = ctypes.u32(m13_check_16("g->difficulty", 0xe2d4, 0, 4))
+    set g.galaxy_size = ctypes.u32(m13_check_16("g->galaxy_size", 0xe2d8, 0, 3))
+    set g.nebula_num = ctypes.u8(m13_check_16("g->nebula_num", 0xe238, 0, 4))
+    set g.galaxy_stars = ctypes.u8(m13_check_16("g->galaxy_stars", 0xe2d6, 24, 108))
     set g.galaxy_w = ctypes.u8(bits.GET_LE_16(savebuf, 0xe2da))
     set g.galaxy_h = ctypes.u8(bits.GET_LE_16(savebuf, 0xe2dc))
     set g.galaxy_maxx = ctypes.u16(bits.GET_LE_16(savebuf, 0xe2de))
     set g.galaxy_maxy = ctypes.u16(bits.GET_LE_16(savebuf, 0xe2e0))
     set g.year = ctypes.u16(bits.GET_LE_16(savebuf, 0xe232))
-    do {
-        val t_ = bits.GET_LE_16(savebuf, 0xe1b6)
-        if (t_ < 0) || (t_ > 259) {
-            log.log_error("g->enroute_num at 0x%04x is %i and not in range %i..%i\n", 0xe1b6, t_, 0, 259)
-            return -1
-        }
-        set g.enroute_num = ctypes.u16(t_)
-    }
-    do {
-        val t_ = bits.GET_LE_16(savebuf, 0xe1b8)
-        if (t_ < 0) || (t_ > 99) {
-            log.log_error("g->transport_num at 0x%04x is %i and not in range %i..%i\n", 0xe1b8, t_, 0, 99)
-            return -1
-        }
-        set g.transport_num = ctypes.u16(t_)
-    }
+    set g.enroute_num = ctypes.u16(m13_check_16("g->enroute_num", 0xe1b6, 0, 259))
+    set g.transport_num = ctypes.u16(m13_check_16("g->transport_num", 0xe1b8, 0, 99))
     set g.end = ctypes.u32(bits.GET_LE_16(savebuf, 0xe686))
     set g.refuse@0 = ctypes.u8(if g.end == 0 => 0 => 1)
     set g.winner = ctypes.u32(m13_owner(bits.GET_LE_16(savebuf, 0xe688)))
@@ -416,14 +378,7 @@ func de_moo13 (g, fname) {
         loop i_ in 6 {
             set e.tech.completed@i_ = ctypes.u16(bits.GET_LE_16(savebuf, (eb + 0x332 + 0x54) + (i_ * 2)))
         }
-        do {
-            val t_ = bits.GET_LE_16(savebuf, eb + 0x3a0)
-            if (t_ < 0) || (t_ > 6) {
-                log.log_error("e->shipdesigns_num at 0x%04x is %i and not in range %i..%i\n", eb + 0x3a0, t_, 0, 6)
-                return -1
-            }
-            set e.shipdesigns_num = ctypes.u8(t_)
-        }
+        set e.shipdesigns_num = ctypes.u8(m13_check_16("e->shipdesigns_num", eb + 0x3a0, 0, 6))
         loop j in g.galaxy_stars {
             var r = e.orbit@j
             var ob = 0
@@ -567,6 +522,13 @@ func de_moo13 (g, fname) {
         set savebuf = nil
     }
     return 0
+}
+
+func de_moo13 (g, fname) {
+    val ok, r = catch :m13.range {
+        de_moo13_do(g, fname)
+    }
+    if ok => r => -1
 }
 
 set save_moo13 ++= [

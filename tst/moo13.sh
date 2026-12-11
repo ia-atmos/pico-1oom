@@ -4,7 +4,7 @@
 # directory: never kept), then loaded by both (tst/c/state.c and
 # tst/state.atm, mode moo13), and the whole state compared, also after a
 # few operations.
-#   tst/moo13.sh DATADIR SAVE...       (ATMOS: the compiler, default `atmos`)
+#   tst/moo13.sh DATADIR SAVE...       (and a save with a value out of range)       (ATMOS: the compiler, default `atmos`)
 set -e
 ATMOS=${ATMOS:-atmos}
 DIR=$(cd "$(dirname "$0")" && pwd)
@@ -35,5 +35,16 @@ for f in "$@"; do
         bad=$((bad+1)); echo "FAIL: $f"
     fi
 done
+# a value out of range (g->players 7 at 0xe2d2) in the last one: both refuse
+# it with the same message
+if [ -f "$TMP/SAVE1.GAM" ]; then
+    n=$((n+1))
+    printf '\007\000' | dd of="$TMP/SAVE1.GAM" bs=1 seek=$((0xe2d2)) conv=notrunc 2> /dev/null
+    "$TMP/c" "$DATA" "$TMP/c.txt" moo13 "$TMP/SAVE1.GAM" > "$TMP/c.out" 2>&1 && echo "C loaded a bad save"
+    "$TMP/atm" "$DATA" "$TMP/a.txt" moo13 "$TMP/SAVE1.GAM" > "$TMP/a.out" 2>&1 && echo "atm loaded a bad save"
+    if ! cmp -s "$TMP/c.out" "$TMP/a.out" || ! grep -q 'not in range 2..6' "$TMP/a.out"; then
+        bad=$((bad+1)); echo "FAIL: out of range"
+    fi
+fi
 echo "moo13: $n saves, $bad failed"
 [ "$bad" -eq 0 ]

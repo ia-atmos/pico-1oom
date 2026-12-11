@@ -140,14 +140,7 @@ for raw in funcs.splitlines():
         elif mac == 'M13_GET_16_KILLER':
             emit('set %s = %s(m13_killer(GET_LE_16(savebuf, %s)))' % (d, conv(a[0]), ad))
         elif mac == 'M13_GET_16_CHECK':
-            emit('do {')
-            emit('    val t_ = GET_LE_16(savebuf, %s)' % ad)
-            emit('    if (t_ < %s) || (t_ > %s) {' % (ex(a[2]), ex(a[3])))
-            emit('        log_error("%s at 0x%%04x is %%i and not in range %%i..%%i\\n", %s, t_, %s, %s)' % (a[0], ad, ex(a[2]), ex(a[3])))
-            emit('        return -1')
-            emit('    }')
-            emit('    set %s = %s(t_)' % (d, conv(a[0])))
-            emit('}')
+            emit('set %s = %s(m13_check_16("%s", %s, %s, %s))' % (d, conv(a[0]), a[0], ad, ex(a[2]), ex(a[3])))
         elif mac in ('M13_GET_TBL_16', 'M13_GET_TBL_16_OWNER', 'M13_GET_TBL_16_HATED', 'M13_GET_TBL_32'):
             g = {'M13_GET_TBL_16': 'GET_LE_16(savebuf, (%s) + (i_ * 2))',
                  'M13_GET_TBL_16_OWNER': 'm13_owner(GET_LE_16(savebuf, (%s) + (i_ * 2)))',
@@ -256,6 +249,17 @@ val SAVE_MOO13_LEN = 59036
 var savebuf = nil
 var savelen = 0
 
+;; `M13_GET_16_CHECK`: the value at `addr`, or the error logged and
+;; `:m13.range` thrown (`de_moo13` gives -1) if it is not in `lo..hi`.
+func m13_check_16 (name, addr, lo, hi) {
+    val t = GET_LE_16(savebuf, addr)
+    if (t < lo) || (t > hi) {
+        log_error("%s at 0x%04x is %i and not in range %i..%i\\n", name, addr, t, lo, hi)
+        throw :m13.range
+    }
+    t
+}
+
 func m13_owner (t) {
     if t == 0xffff => PLAYER_NONE => t
 }
@@ -297,6 +301,17 @@ func m13_clear_game (g) {
 body = '\n'.join(out)
 body = body.replace('set savebuf = util_file_load(fname, &savelen)', 'set savebuf, savelen = util_file_load(fname)')
 body = body.replace('set savebuf = NULL', 'set savebuf = nil')
+# a value out of range ends the load with -1 (the `return -1` of the macro)
+body = body.replace('func game_save_de_moo13 (g, fname) {', 'func game_save_de_moo13_do (g, fname) {')
+body += '''
+func game_save_de_moo13 (g, fname) {
+    val ok, r = catch :m13.range {
+        game_save_de_moo13_do(g, fname)
+    }
+    if ok => r => -1
+}
+'''
+
 # the bytes of a BOOLVEC (uint8_t) written by C as a whole
 body = body.replace('set g.is_ai@(0) = ((1 << g.players) - 1) & (~1)', 'set g.is_ai@(0) = u8(((1 << g.players) - 1) & (~1))')
 body = body.replace('set g.refuse@(0) = ((g.end == 0)) ? 0 : 1', 'set g.refuse@(0) = u8(if g.end == 0 => 0 => 1)')
