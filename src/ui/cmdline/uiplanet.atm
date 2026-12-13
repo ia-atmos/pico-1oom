@@ -230,7 +230,7 @@ func ui_planet_look (g, api, planet_i, show_full) {
                     io.write(to.stringf(", pop %i, bases %i, factories %i, prod %i (%i), waste %i\n", p.pop, p.missile_bases, p.factories, p.prod_after_maint, p.total_prod, p.waste))
                     if show_full {
                         pin buf = ctypes.carray(10)
-                        val func lock (si) {
+                        val func lock_mark (si) {
                             if p.slider_lock@si != 0 => 42 => 32     ;; '*' ' '
                         }
                         var v = planet_c.get_slider_text(g, p, planets.PLANET_SLIDER_SHIP, buf, #buf)
@@ -240,13 +240,13 @@ func ui_planet_look (g, api, planet_i, show_full) {
                         } else {
                             io.write(to.stringf("%i %s\n", v, lib.cstr(g.srd@api.design@(p.buildship).name)))
                         }
-                        io.write(to.stringf("  - Slider %cSHIP %3i  %s\n", lock(planets.PLANET_SLIDER_SHIP), p.slider@(planets.PLANET_SLIDER_SHIP), lib.cstr(buf)))
+                        io.write(to.stringf("  - Slider %cSHIP %3i  %s\n", lock_mark(planets.PLANET_SLIDER_SHIP), p.slider@(planets.PLANET_SLIDER_SHIP), lib.cstr(buf)))
                         planet_c.get_slider_text(g, p, planets.PLANET_SLIDER_DEF, buf, #buf)
-                        io.write(to.stringf("  - Slider %c DEF %3i  %s\n", lock(planets.PLANET_SLIDER_DEF), p.slider@(planets.PLANET_SLIDER_DEF), lib.cstr(buf)))
+                        io.write(to.stringf("  - Slider %c DEF %3i  %s\n", lock_mark(planets.PLANET_SLIDER_DEF), p.slider@(planets.PLANET_SLIDER_DEF), lib.cstr(buf)))
                         planet_c.get_slider_text(g, p, planets.PLANET_SLIDER_IND, buf, #buf)
-                        io.write(to.stringf("  - Slider %c IND %3i  %s\n", lock(planets.PLANET_SLIDER_IND), p.slider@(planets.PLANET_SLIDER_IND), lib.cstr(buf)))
+                        io.write(to.stringf("  - Slider %c IND %3i  %s\n", lock_mark(planets.PLANET_SLIDER_IND), p.slider@(planets.PLANET_SLIDER_IND), lib.cstr(buf)))
                         set v = planet_c.get_slider_text_eco(g, p, true, buf, #buf)
-                        io.write(to.stringf("  - Slider %c ECO %3i  ", lock(planets.PLANET_SLIDER_ECO), p.slider@(planets.PLANET_SLIDER_ECO)))
+                        io.write(to.stringf("  - Slider %c ECO %3i  ", lock_mark(planets.PLANET_SLIDER_ECO), p.slider@(planets.PLANET_SLIDER_ECO)))
                         if v >= 0 {
                             if v < 100 {
                                 io.write(to.stringf("+%i.%i ", v // 10, v % 10))
@@ -256,7 +256,7 @@ func ui_planet_look (g, api, planet_i, show_full) {
                         }
                         io.write(to.stringf("%s\n", lib.cstr(buf)))
                         planet_c.get_slider_text(g, p, planets.PLANET_SLIDER_TECH, buf, #buf)
-                        io.write(to.stringf("  - Slider %cTECH %3i  %s RP\n", lock(planets.PLANET_SLIDER_TECH), p.slider@(planets.PLANET_SLIDER_TECH), lib.cstr(buf)))
+                        io.write(to.stringf("  - Slider %cTECH %3i  %s RP\n", lock_mark(planets.PLANET_SLIDER_TECH), p.slider@(planets.PLANET_SLIDER_TECH), lib.cstr(buf)))
                         if p.reloc != planet_i {
                             io.write(to.stringf("  - Reloc to %s\n", lib.cstr(g.planet@(p.reloc).name)))
                         }

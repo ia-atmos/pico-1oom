@@ -50,6 +50,9 @@ func add_patchfile (argv, var_) {
 
 ;; ---------------------------------------------------------------------------
 
+;; set below: it lists the tables of options, which name `show_usage`
+var options_show_usage = nil
+
 func show_usage (argv, var_) {
     options_show_usage()
     return -1
@@ -295,7 +298,7 @@ func parse (argv) {
     parse_do(argv, false)
 }
 
-func options_show_usage () {
+set options_show_usage = func () {
     var lmax = 0
     log.message_direct("1oom v1.11.9\n")
     if main.main_usage != nil {

@@ -66,6 +66,7 @@ Last update: 2026-12-02
 | #45 | Excerpt, good: `src/lib.atm:14`, `cstr` as a pipe, `src -> iter.v -> drop(offs || 0) -> take \{ it != 0 } -> to.bytes`; after the author asked (2026-12-11), byte-building loops became pipes or slice copies (lib, pbx, uiinput, cfile, lbx, game_aux) | report | reported |
 | #46 | Excerpt, bad (withdrawn): `src/game/game_main.atm:135` clamped a slice by hand with `cmp.SETMIN`; the author pointed out that a slice already clamps (2026-12-11), so it is `data.copy(argv@1@(0, 511))` (and two more in game_main); a residue of the C, not a gap of the language | report | reported, fixed |
 | #47 | lang main `7a60287b` (print-open, relayed by `atmos` 2026-12-13): `string.format` removed, `to.stringf`; 757 calls in 43 files by lang `etc/mig-stringf.py`; generators emit `to.stringf`; the std imports normalized by `tools/atmmod.py` (an unused `string` dropped) | work | done 2026-12-13: full suite plain and ASAN |
+| #48 | lang main `25166829` (rule U, reach; relayed by `atmos` 2026-12-13): `options_show_usage` a `var` declared before `show_usage` and set after the tables (a cycle); and `share`/`unshare`/`lock` reserved once `threads` merges (the author's decision): `func share` of game_tech is `tech_share`, the local `lock` of uiplanet is `lock_mark` | work | done: suite plain and ASAN pass on `25166829` |
 
 ## Pause
 

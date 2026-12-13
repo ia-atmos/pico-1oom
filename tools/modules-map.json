@@ -7696,7 +7696,7 @@
 "src/game/game_tech.atm|game_tech_player_has_tech": "player_has_tech",
 "src/game/game_tech.atm|game_tech_research": "research",
 "src/game/game_tech.atm|game_tech_set_to_max_bonus": "set_to_max_bonus",
-"src/game/game_tech.atm|game_tech_share": "share",
+"src/game/game_tech.atm|game_tech_share": "tech_share",
 "src/game/game_tech.atm|game_tech_start_next": "start_next",
 "src/game/game_tech.atm|game_update_tech_util": "update_tech_util",
 "src/game/game_tech.atm|get_base_cost_mod_armor": "get_base_cost_mod_armor",

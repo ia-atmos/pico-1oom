@@ -227,7 +227,7 @@ func ai_tech_next (g, player, field) {
     }
 }
 
-func share (g, f, accepted, from_dead) {
+func tech_share (g, f, accepted, from_dead) {
     pin tbl_source = ctypes.carray(game.TECH_MAX_LEVEL + 1)
     var maxtech = 0
     pin tbl_techcompl = boolvec.DECLARE(game.TECH_MAX_LEVEL + 1)
@@ -894,9 +894,9 @@ func get_artifact_loot (g, planet, player) {
 
 func final_war_share (g) {
     loop field_i in types.TECH_FIELD_NUM {
-        share(g, field_i, true, true)  ;; BUG MOO1 takes tech also from dead races
+        tech_share(g, field_i, true, true)  ;; BUG MOO1 takes tech also from dead races
         if !boolvec.ONLY1(g.refuse, types.PLAYER_NUM) {
-            share(g, field_i, false, false)
+            tech_share(g, field_i, false, false)
         }
     }
 }
