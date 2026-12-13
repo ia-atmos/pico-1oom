@@ -1,6 +1,6 @@
 ;; Port of c/src/ui/cmdline/uiground.c.
 
-import io, string
+import io, to
 val ctypes = import "../../ctypes.atm"
 val ground = import "../../game/game_ground.atm"
 val lib = import "../../lib.atm"
@@ -12,14 +12,14 @@ val uiswitch = import "uiswitch.atm"
 pin uiground = []
 
 func print_troops (gr, strrace) {
-    io.write(string.format("Ground | %i %s %s", gr.s@1.pop1, strrace@1, strings.gr_troops))
+    io.write(to.stringf("Ground | %i %s %s", gr.s@1.pop1, strrace@1, strings.gr_troops))
     loop i in gr.s@1.strnum {
-        io.write(string.format(", %s", lib.cstr(gr.s@1.str@i)))
+        io.write(to.stringf(", %s", lib.cstr(gr.s@1.str@i)))
     }
     io.write("\n")
-    io.write(string.format("Ground | %i %s %s", gr.s@0.pop1, if gr.flag_rebel => strings.gr_rebel => strrace@0, strings.gr_troops))
+    io.write(to.stringf("Ground | %i %s %s", gr.s@0.pop1, if gr.flag_rebel => strings.gr_rebel => strrace@0, strings.gr_troops))
     loop i in gr.s@0.strnum {
-        io.write(string.format(", %s", lib.cstr(gr.s@0.str@i)))
+        io.write(to.stringf(", %s", lib.cstr(gr.s@0.str@i)))
     }
     io.write("\n")
 }
@@ -31,13 +31,13 @@ set ui.ground = func (g, gr) {
         set strrace@i = strings.tbl_race@(g.eto@(gr.s@i.player).race)
     }
     io.write("Ground | ")
-    io.write(string.format("%s %s\n", strings.gr_gcon, lib.cstr(g.planet@(gr.planet_i).name)))
+    io.write(to.stringf("%s %s\n", strings.gr_gcon, lib.cstr(g.planet@(gr.planet_i).name)))
     io.write("Ground | ")
     if !gr.flag_rebel {
-        io.write(string.format("%i %s %i %s %s ", gr.inbound, strings.gr_outof, gr.total_inbound, strrace@(if gr.flag_swap => 1 => 0), strings.gr_transs))
-        io.write(string.format("%s %s %s\n", strings.gr_penetr, strrace@(if gr.flag_swap => 0 => 1), strings.gr_defenss))
+        io.write(to.stringf("%i %s %i %s %s ", gr.inbound, strings.gr_outof, gr.total_inbound, strrace@(if gr.flag_swap => 1 => 0), strings.gr_transs))
+        io.write(to.stringf("%s %s %s\n", strings.gr_penetr, strrace@(if gr.flag_swap => 0 => 1), strings.gr_defenss))
     } else {
-        io.write(string.format("%i %s\n", gr.inbound, strings.gr_reclaim))
+        io.write(to.stringf("%i %s\n", gr.inbound, strings.gr_reclaim))
     }
     print_troops(gr, strrace)
     io.write("Ground | ")
@@ -51,9 +51,9 @@ set ui.ground = func (g, gr) {
     io.write("Ground | ")
     if pop != 0 {
         ifs {
-            !gr.flag_swap => { io.write(string.format("%s%s ", strrace@0, strings.gr_scapt)) }
-            gr.flag_rebel => { io.write(string.format("%s ", strings.gr_itroops)) }
-            else => { io.write(string.format("%s%s ", strrace@1, strings.gr_scapt)) }
+            !gr.flag_swap => { io.write(to.stringf("%s%s ", strrace@0, strings.gr_scapt)) }
+            gr.flag_rebel => { io.write(to.stringf("%s ", strings.gr_itroops)) }
+            else => { io.write(to.stringf("%s%s ", strrace@1, strings.gr_scapt)) }
         }
     } else {
         val s = ifs {
@@ -61,13 +61,13 @@ set ui.ground = func (g, gr) {
             gr.flag_rebel => strings.gr_rebel
             else => strrace@0
         }
-        io.write(string.format("%s%s ", s, strings.gr_succd))
+        io.write(to.stringf("%s%s ", s, strings.gr_succd))
     }
-    io.write(string.format("%s\n", lib.cstr(g.planet@(gr.planet_i).name)))
+    io.write(to.stringf("%s\n", lib.cstr(g.planet@(gr.planet_i).name)))
     if (pop > 0) && (!gr.flag_rebel) {
         if gr.fact > 0 {
             io.write("Ground | ")
-            io.write(string.format("%i %s\n", gr.fact, strings.gr_fcapt))
+            io.write(to.stringf("%i %s\n", gr.fact, strings.gr_fcapt))
         }
         if gr.techchance > 0 {
             io.write("Ground | ")
@@ -76,7 +76,7 @@ set ui.ground = func (g, gr) {
                 loop i in gr.techchance {
                     pin buf = ctypes.carray(0x80)
                     techs.get_name(g.gaux, gr.got@i.field, gr.got@i.tech, buf, #buf)
-                    io.write(string.format("%s %s", if i > 0 => "," => ":", lib.cstr(buf)))
+                    io.write(to.stringf("%s %s", if i > 0 => "," => ":", lib.cstr(buf)))
                 }
             } else {
                 io.write(strings.gr_tnew)

@@ -49,7 +49,7 @@ func strcasecmp (a, b) {
 
 ;; `vsnprintf` into a vector of bytes, with the check of 1oom.
 func sprintf (buf, bufsize, fmt, ...) {
-    val s = string.format(fmt, ...)
+    val s = to.stringf(fmt, ...)
     if #s >= bufsize {
         log.fatal_and_die("lib_sprintf: buffer too small, need %d, have %d", #s, bufsize)
     }
@@ -119,7 +119,7 @@ func strbuild_append_char (str, c) {
 
 ;; Print text at the end of the current string.
 func strbuild_catf (str, fmt, ...) {
-    val s = string.format(fmt, ...)
+    val s = to.stringf(fmt, ...)
     val bytes_added = #s
     if bytes_added >= str.remaining {
         ;; Truncated

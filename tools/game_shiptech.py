@@ -101,16 +101,16 @@ for sname, tname, size, init in re.findall(r'struct (shiptech_\w+_s) (\w+)\[(\w+
     for fname, ctype, arr in fields:
         if '* const *' in ctype:
             cd.append('        printf("%s[%%i].%s = %%s\\n", i, *%s[i].%s);' % (tname, fname, tname, fname))
-            ad.append('    set out@+ = string.format("%s[%%i].%s = %%s\\n", i, e.%s())' % (tname, fname, fname))
+            ad.append('    set out@+ = to.stringf("%s[%%i].%s = %%s\\n", i, e.%s())' % (tname, fname, fname))
         elif arr:
             n = arr[1:-1]
             cd.append('        printf("%s[%%i].%s =", i); for (int k = 0; k < %s; ++k) { printf(" %%i", %s[i].%s[k]); } printf("\\n");' % (tname, fname, n, tname, fname))
-            ad.append('    set out@+ = string.format("%s[%%i].%s =", i)' % (tname, fname))
-            ad.append('    loop k in %s { set out@+ = string.format(" %%i", e.%s@(k)) }' % (n, fname))
+            ad.append('    set out@+ = to.stringf("%s[%%i].%s =", i)' % (tname, fname))
+            ad.append('    loop k in %s { set out@+ = to.stringf(" %%i", e.%s@(k)) }' % (n, fname))
             ad.append('    set out@+ = "\\n"')
         else:
             cd.append('        printf("%s[%%i].%s = %%i\\n", i, %s[i].%s);' % (tname, fname, tname, fname))
-            ad.append('    set out@+ = string.format("%s[%%i].%s = %%i\\n", i, if e.%s == true => 1 => (if e.%s == false => 0 => e.%s))' % (tname, fname, fname, fname, fname))
+            ad.append('    set out@+ = to.stringf("%s[%%i].%s = %%i\\n", i, if e.%s == true => 1 => (if e.%s == false => 0 => e.%s))' % (tname, fname, fname, fname, fname))
     cd.append('    }')
     ad.append('}')
 cd += ['    return 0;', '}']

@@ -1,6 +1,6 @@
 ;; Port of c/src/ui/cmdline/uiswitch.c.
 
-import io, string
+import io, to
 val boolvec = import "../../boolvec.atm"
 val ctypes = import "../../ctypes.atm"
 val game = import "../../game/game.atm"
@@ -18,10 +18,10 @@ func switch (g, tbl_pi, num_pi, allow_opts) {
     loop i in BLANK_LINES {
         io.write("\n")
     }
-    io.write(string.format("*** %i\n", g.year + game.YEAR_BASE))
+    io.write(to.stringf("*** %i\n", g.year + game.YEAR_BASE))
     loop i in num_pi {
         val pi = tbl_pi@i
-        io.write(string.format("* %s %i: %s\n", strings.player, pi + 1, lib.cstr(g.emperor_names@pi)))
+        io.write(to.stringf("* %s %i: %s\n", strings.player, pi + 1, lib.cstr(g.emperor_names@pi)))
     }
     ;; TODO if (allow_opts) { save, load, quit ... }
     uiinput.wait_enter()

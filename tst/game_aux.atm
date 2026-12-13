@@ -2,7 +2,7 @@
 ;; SAVE...` must print the same lines as tst/c/game_aux.c (see
 ;; tst/game_aux.sh).
 
-import io, math, string, vector
+import io, math, to, vector
 val aux = import "../src/game/game_aux.atm"
 val ctypes = import "../src/ctypes.atm"
 val game = import "../src/game/game.atm"
@@ -18,9 +18,9 @@ func dump (name, p, len) {
     loop j in len {
         set sum = ((sum * 31) + p@j) & 0xffffff
     }
-    set out@+ = string.format("%s len %i sum %d first", name, len, sum)
+    set out@+ = to.stringf("%s len %i sum %d first", name, len, sum)
     loop j in math.min(16, len) {
-        set out@+ = string.format(" %i", p@j)
+        set out@+ = to.stringf(" %i", p@j)
     }
     set out@+ = "\n"
 }
@@ -37,14 +37,14 @@ dump("diplomat.msg", gaux.diplomat.msg, #gaux.diplomat.msg)
 dump("diplomat.d0", gaux.diplomat.d0, aux.DIPLOMAT_D0_NUM)
 dump("eventmsg", gaux.eventmsg, #gaux.eventmsg)
 loop j in aux.NUM_SHIPLOOKS {
-    set out@+ = string.format("firing[%i]", j)
+    set out@+ = to.stringf("firing[%i]", j)
     loop i in 12 {
-        set out@+ = string.format(" %i", gaux.firing@j.d0@i)
+        set out@+ = to.stringf(" %i", gaux.firing@j.d0@i)
     }
-    set out@+ = string.format(" target %i %i param", gaux.firing@j.target_x, gaux.firing@j.target_y)
+    set out@+ = to.stringf(" target %i %i param", gaux.firing@j.target_x, gaux.firing@j.target_y)
     loop a2 in (1, 4) {
         loop dir in 2 {
-            set out@+ = string.format(" %i,%i", aux.get_firing_param_x(gaux, j, a2, dir != 0), aux.get_firing_param_y(gaux, j, a2, dir != 0))
+            set out@+ = to.stringf(" %i,%i", aux.get_firing_param_x(gaux, j, a2, dir != 0), aux.get_firing_param_y(gaux, j, a2, dir != 0))
         }
     }
     set out@+ = "\n"
@@ -55,11 +55,11 @@ loop k in (1, #args) {
         skip
     }
     aux.start(gaux, g)
-    set out@+ = string.format("save %i local_players %i move_temp %i\n", k - 1, gaux.local_players, ctypes.cint(gaux.move_temp != nil))
+    set out@+ = to.stringf("save %i local_players %i move_temp %i\n", k - 1, gaux.local_players, ctypes.cint(gaux.move_temp != nil))
     loop i in g.galaxy_stars {
-        set out@+ = string.format("star_dist[%i]", i)
+        set out@+ = to.stringf("star_dist[%i]", i)
         loop j in g.galaxy_stars {
-            set out@+ = string.format(" %i", gaux.star_dist@i@j)
+            set out@+ = to.stringf(" %i", gaux.star_dist@i@j)
         }
         set out@+ = "\n"
     }

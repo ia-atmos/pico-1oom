@@ -1,7 +1,7 @@
 ;; Port of c/src/ui/cmdline/uiinput.c and uiinput.h (without readline). The
 ;; input is a string here; a token is a part of it.
 
-import data, io, iter, string, to
+import data, io, iter, to
 val ctypes = import "../../ctypes.atm"
 val lib = import "../../lib.atm"
 val log = import "../../log.atm"
@@ -159,7 +159,7 @@ func list_dynamic (title, prompt, ld) {
                 set is_ok = true
             }
             if s != nil {
-                io.write(string.format("  %s) ", l.key))
+                io.write(to.stringf("  %s) ", l.key))
                 if !is_ok {
                     io.write("(")
                 }

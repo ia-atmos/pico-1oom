@@ -8,7 +8,7 @@
 ;; modules (`os_`, `hw_`, `ui_`, `main_cmdline_options`) are defined by the
 ;; files that the program includes before this one.
 
-import string
+import to
 val cfg = import "cfg.atm"
 val hwnop = import "hw/nop/hwnop.atm"
 val log = import "log.atm"
@@ -161,12 +161,12 @@ func find_nl (s, from) {
 }
 
 func show_options (opts, lmax) {
-    val fmt1 = string.format("    %%-%is ", lmax)
-    val fmt2 = string.format("%%s\n%%-%is", lmax + 5)
+    val fmt1 = to.stringf("    %%-%is ", lmax)
+    val fmt2 = to.stringf("%%s\n%%-%is", lmax + 5)
     loop i, o in opts {
         if o.str_help != nil {
             ;; buf[128]: the lines are shorter
-            val buf = string.format("%s %s", o.str, if o.str_param != nil => o.str_param => "")
+            val buf = to.stringf("%s %s", o.str, if o.str_param != nil => o.str_param => "")
             log.message(fmt1, buf)
             var p = 0
             loop {

@@ -8,7 +8,7 @@
 ;; defined by options.atm, game_main.atm, hwnop.atm and uicmdline.atm, which
 ;; the program includes before this file.
 
-import data, io, math, string, to, vector
+import data, io, math, to, vector
 val cfgdefs = import "cfgdefs.atm"
 val ctypes = import "ctypes.atm"
 val hwnop = import "hw/nop/hwnop.atm"
@@ -117,7 +117,7 @@ func cfgname () {
     val path = unix.get_path_user()
     var name = unix.get_fname_cfg(main.idstr_main, uicmdline.idstr_ui, hwnop.idstr_hw)
     if name == nil {
-        set name = string.format("1oom_config_%s_%s_%s.atm", main.idstr_main, uicmdline.idstr_ui, hwnop.idstr_hw)
+        set name = to.stringf("1oom_config_%s_%s_%s.atm", main.idstr_main, uicmdline.idstr_ui, hwnop.idstr_hw)
     }
     util.concat(path, osdefs.FSDEV_DIR_SEP_STR, name)
 }
@@ -143,7 +143,7 @@ func cfg_load (filename) {
         return -1
     }
     loop mkey, mv in tbl {
-        val mname = string.format("%s", mkey)   ;; a field is a tag: its name
+        val mname = to.stringf("%s", mkey)   ;; a field is a tag: its name
         var m = find_module(mname)
         if m == nil {
             log.log_error("Cfg: unknown module '%s'\n", mname)
@@ -154,7 +154,7 @@ func cfg_load (filename) {
             return -1
         }
         loop ikey, v in mv {
-            val iname = string.format("%s", ikey)
+            val iname = to.stringf("%s", ikey)
             var it = find_item(m.items, iname)
             if (it == nil) && (m.items == optionsdefs.cfg_items) {
                 ;; HACK handle audio option opt -> opta move (as C)
@@ -195,7 +195,7 @@ func str_out (s) {
             c == 34 => "\\\""
             c == 10 => "\\n"
             c == 9 => "\\t"
-            (c < 32) || (c == 127) => string.format("\\x%02x", c)
+            (c < 32) || (c == 127) => to.stringf("\\x%02x", c)
             else => to.bytes([c])
         }
     }
@@ -220,21 +220,21 @@ func save (filename) {
     io.write(fd, ";; 1oom configuration file\n[\n")
     loop _, module in items_tbl {
         if ((module.cond == nil) || module.cond()) && (#module.items > 0) {
-            io.write(fd, string.format("    %s = [\n", module.str))
+            io.write(fd, to.stringf("    %s = [\n", module.str))
             loop _, item in module.items {
                 match item.type {
                     cfgdefs.TYPE_INT => {
-                        io.write(fd, string.format("        %s = %i,\n", item.name, item.tbl@(item.key)))
+                        io.write(fd, to.stringf("        %s = %i,\n", item.name, item.tbl@(item.key)))
                     }
                     cfgdefs.TYPE_STR => {
                         val v = item.tbl@(item.key)
-                        io.write(fd, string.format("        %s = %s,\n", item.name, if v != nil => str_out(v) => "nil"))
+                        io.write(fd, to.stringf("        %s = %s,\n", item.name, if v != nil => str_out(v) => "nil"))
                     }
                     cfgdefs.TYPE_BOOL => {
-                        io.write(fd, string.format("        %s = %s,\n", item.name, if item.tbl@(item.key) => "true" => "false"))
+                        io.write(fd, to.stringf("        %s = %s,\n", item.name, if item.tbl@(item.key) => "true" => "false"))
                     }
                     cfgdefs.TYPE_COMMENT => {
-                        io.write(fd, string.format("        ;; %s\n", item.name))
+                        io.write(fd, to.stringf("        ;; %s\n", item.name))
                     }
                 }
             }

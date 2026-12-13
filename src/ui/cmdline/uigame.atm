@@ -1,6 +1,6 @@
 ;; Port of c/src/ui/cmdline/uigame.c.
 
-import io, string
+import io, to
 val boolvec = import "../../boolvec.atm"
 val game = import "../../game/game.atm"
 val lib = import "../../lib.atm"
@@ -83,7 +83,7 @@ func turn (g, load_game_i, pi) {
     turn_start.messages(g, pi)
     uifinished.print_all(g, pi)
     loop {
-        val prompt = string.format("%s | %i | %s > ", lib.cstr(g.emperor_names@pi), g.year + game.YEAR_BASE, uiplanet.ui_planet_str(g, pi, g.planet_focus_i@pi))
+        val prompt = to.stringf("%s | %i | %s > ", lib.cstr(g.emperor_names@pi), g.year + game.YEAR_BASE, uiplanet.ui_planet_str(g, pi, g.planet_focus_i@pi))
         val input = uiinput.ui_input_line(prompt)
         if (uiinput.tokenize(input, cmdsptr_turn) == 0) && (uidefs.data.input.num > 0) {
             if uidefs.data.input.tok@0.type == uidefs.INPUT_TOKEN_COMMAND {

@@ -1,6 +1,6 @@
 ;; Port of c/src/ui/cmdline/uiempirestats.c.
 
-import io, string
+import io, to
 val cmp = import "../../comp.atm"
 val ctypes = import "../../ctypes.atm"
 val game = import "../../game/game.atm"
@@ -12,20 +12,20 @@ pin uiempirestats = []
 func empirestats (g, api, param, num_param, var_) {
     pin st = stat.stats_s()
     var maxlen = 0
-    io.write(string.format("%s | %s: %i\n", strings.ra_stats, strings.year, g.year + game.YEAR_BASE))
+    io.write(to.stringf("%s | %s: %i\n", strings.ra_stats, strings.year, g.year + game.YEAR_BASE))
     stat.stats_all(g, api, st)
     loop i in st.num {
         val e = g.eto@(st.p@i)
         set maxlen = cmp.SETMAX(maxlen, #strings.tbl_race@(e.race))
     }
-    val fmt = string.format("%%-%is", maxlen)
-    io.write(string.format(fmt, ""))
+    val fmt = to.stringf("%%-%is", maxlen)
+    io.write(to.stringf(fmt, ""))
     io.write("   Fleet Tech  Prod  Pop Planets Total\n")
     loop i in st.num {
         val e = g.eto@(st.p@i)
-        io.write(string.format(fmt, strings.tbl_race@(e.race)))
+        io.write(to.stringf(fmt, strings.tbl_race@(e.race)))
         loop s in 6 {
-            io.write(string.format("   %3u", st.v@s@i))
+            io.write(to.stringf("   %3u", st.v@s@i))
         }
         io.write("\n")
     }

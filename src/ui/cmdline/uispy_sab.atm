@@ -1,6 +1,6 @@
 ;; Port of c/src/ui/cmdline/uispy_sab.c.
 
-import io, string
+import io, to
 val ctypes = import "../../ctypes.atm"
 val lib = import "../../lib.atm"
 val planets = import "../../game/game_planet.atm"
@@ -51,7 +51,7 @@ func cmd_sab (g, api, param, num_param, var_) {
         }
         val p = g.planet@planet
         if p.owner != target {
-            io.write(string.format("The planet does not belong to the %s\n", strings.tbl_race@(g.eto@target.race)))
+            io.write(to.stringf("The planet does not belong to the %s\n", strings.tbl_race@(g.eto@target.race)))
             return -1
         }
     }
@@ -74,7 +74,7 @@ set cmds_sab@0.var_ = cmdsptr_sab
 set ui.spy_sabotage_ask = func (g, spy, target) {
     pin sabdata = [ target = target, act = 0 ]
     uiswitch.ui_switch_1(g, spy)
-    io.write(string.format("Sabotage | %s | %s\n", strings.tbl_race@(g.eto@target.race), strings.sb_choose))
+    io.write(to.stringf("Sabotage | %s | %s\n", strings.tbl_race@(g.eto@target.race), strings.sb_choose))
     loop {
         val input = uiinput.ui_input_line("> ")
         if (uiinput.tokenize(input, cmdsptr_sab) == 0) && (uidefs.data.input.num > 0) {
@@ -101,31 +101,31 @@ set ui.spy_sabotage_ask = func (g, spy, target) {
 set ui.spy_sabotage_done = func (g, pi, spy, target, act, other1, other2, planet, snum) {
     val p = g.planet@planet
     uiswitch.ui_switch_1(g, pi)
-    io.write(string.format("Sabotage | %s | ", lib.cstr(p.name)))
+    io.write(to.stringf("Sabotage | %s | ", lib.cstr(p.name)))
     if spy == types.PLAYER_NONE {
-        io.write(string.format("%s ", strings.sb_unkn))
+        io.write(to.stringf("%s ", strings.sb_unkn))
     } else {
-        io.write(string.format("%s %s ", if spy == pi => strings.sb_your => strings.tbl_race@(g.eto@spy.race), strings.sb_spies))
+        io.write(to.stringf("%s %s ", if spy == pi => strings.sb_your => strings.tbl_race@(g.eto@spy.race), strings.sb_spies))
     }
     if snum > 0 {
         match act {
             ui.SABOTAGE_BASES => {
-                io.write(string.format("%s %i %s", strings.sb_destr, snum, if snum == 1 => strings.sb_mbase => strings.sb_mbases))
+                io.write(to.stringf("%s %i %s", strings.sb_destr, snum, if snum == 1 => strings.sb_mbase => strings.sb_mbases))
             }
             ui.SABOTAGE_REVOLT => {
                 if p.unrest == planets.PLANET_UNREST_REBELLION {
                     io.write(strings.sb_increv)
                 } else {
                     val v = if p.pop == 0 => 0 => ((p.rebels * 100) // p.pop)
-                    io.write(string.format("%s %i %s %i%%.", strings.sb_inc1, snum, strings.sb_inc2, v))
+                    io.write(to.stringf("%s %i %s %i%%.", strings.sb_inc1, snum, strings.sb_inc2, v))
                 }
             }
             else => {  ;; UI_SABOTAGE_FACT
-                io.write(string.format("%s %i %s", strings.sb_destr, snum, if snum == 1 => strings.sb_fact2 => strings.sb_facts))
+                io.write(to.stringf("%s %i %s", strings.sb_destr, snum, if snum == 1 => strings.sb_fact2 => strings.sb_facts))
             }
         }
     } else {
-        io.write(string.format("%s ", strings.sb_failed))
+        io.write(to.stringf("%s ", strings.sb_failed))
         match act {
             ui.SABOTAGE_BASES => {
                 if p.missile_bases == 0 {
@@ -158,7 +158,7 @@ set ui.spy_sabotage_done = func (g, pi, spy, target, act, other1, other2, planet
     set rl_in@0.display = strings.tbl_races@(g.eto@other1.race)
     set rl_in@0.value = other2
     set rl_in@0.display = strings.tbl_races@(g.eto@other2.race)
-    io.write(string.format("Sabotage | %s | %s\n", lib.cstr(p.name), strings.sb_frame))
+    io.write(to.stringf("Sabotage | %s | %s\n", lib.cstr(p.name), strings.sb_frame))
     uiinput.ui_input_list(strings.nt_victim, "> ", rl_in)
 }
 uispy_sab

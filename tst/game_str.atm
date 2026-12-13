@@ -1,12 +1,12 @@
 ;; game_str.atm of the port: every string, as tst/c/game_str.c prints it.
 ;; Generated with it.
 
-import io, string, vector
+import io, to, vector
 val strings = import "../src/game/game_str.atm"
 
 pin out = []
 func p (n, i, s) {
-    set out@+ = string.format("%s[%i] = %s\n", n, i, if s == nil => "(null)" => s)
+    set out@+ = to.stringf("%s[%i] = %s\n", n, i, if s == nil => "(null)" => s)
 }
 
 p("game_str_mm_continue", 0, strings.mm_continue)

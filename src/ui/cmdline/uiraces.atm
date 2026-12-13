@@ -1,6 +1,6 @@
 ;; Port of c/src/ui/cmdline/uiraces.c.
 
-import data, io, string
+import data, io, to
 val audience = import "../../game/game_audience.atm"
 val boolvec = import "../../boolvec.atm"
 val cmp = import "../../comp.atm"
@@ -99,31 +99,31 @@ func races (g, api, param, num_param, var_) {
     loop pi in g.players {
         if (pi != api) && boolvec.IS1(e.contact, pi) && game.IS_ALIVE(g, pi) {
             val eo = g.eto@pi
-            io.write(string.format("- %s, %s", strings.tbl_race@(eo.race), lib.cstr(g.emperor_names@pi)))
+            io.write(to.stringf("- %s, %s", strings.tbl_race@(eo.race), lib.cstr(g.emperor_names@pi)))
             do {
                 var rel = e.relation1@pi
                 var reltxti = (rel // 12) + 8
                 set reltxti = cmp.SETRANGE(reltxti, 0, 16)
                 set rel = cmp.SETRANGE(rel, -100, 100)
-                io.write(string.format(", %+3i %s, %s, ", rel, strings.tbl_ra_relat@reltxti, strings.tbl_ra_treaty@(e.treaty@pi)))
+                io.write(to.stringf(", %+3i %s, %s, ", rel, strings.tbl_ra_relat@reltxti, strings.tbl_ra_treaty@(e.treaty@pi)))
             }
             if e.trade_bc@pi != 0 {
-                io.write(string.format("%s: %i %s/%s", strings.ra_trade, e.trade_bc@pi, strings.bc, strings.year))
+                io.write(to.stringf("%s: %i %s/%s", strings.ra_trade, e.trade_bc@pi, strings.bc, strings.year))
             } else {
                 io.write(strings.ra_notrade)
             }
             if diplo.is_gone(g, api, pi) {
-                io.write(string.format(", %s %s", strings.ra_diplo, strings.ra_gone))
+                io.write(to.stringf(", %s %s", strings.ra_diplo, strings.ra_gone))
             }
             do {
                 var spies = e.spies@pi
                 if spies == 0 {
-                    io.write(string.format(", %s", strings.ra_nospies))
+                    io.write(to.stringf(", %s", strings.ra_nospies))
                 } else {
-                    io.write(string.format(", %i %s", spies, if spies == 1 => strings.ra_spy => strings.ra_spies))
+                    io.write(to.stringf(", %i %s", spies, if spies == 1 => strings.ra_spy => strings.ra_spies))
                 }
                 val spying = e.spying@pi
-                io.write(string.format(", %i.%i%%, ", spying // 10, spying % 10))
+                io.write(to.stringf(", %i.%i%%, ", spying // 10, spying % 10))
                 val spyprod = (e.total_production_bc * spying) // 1000
                 var spyspend = spyprod + e.spyfund@pi
                 var spycost = (e.tech.percent@(types.TECH_FIELD_COMPUTER) * 2) + 25
@@ -138,7 +138,7 @@ func races (g, api, param, num_param, var_) {
                         set spyspend = spyspend - spycost
                         set spycost = spycost * 2
                     }
-                    io.write(string.format("%i%c%s", spies, if spies == 1 => 32 => 47, strings.y))
+                    io.write(to.stringf("%i%c%s", spies, if spies == 1 => 32 => 47, strings.y))
                 } else {
                     if spyprod == 0 {
                         io.write(strings.st_none)
@@ -148,7 +148,7 @@ func races (g, api, param, num_param, var_) {
                         if (left % spyprod) != 0 {
                             set years = years + 1
                         }
-                        io.write(string.format("%i %s", years, strings.y))
+                        io.write(to.stringf("%i %s", years, strings.y))
                     }
                 }
             }

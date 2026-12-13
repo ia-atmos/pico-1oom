@@ -60,7 +60,7 @@ Building the oracle (the textual interface, with no screen):
     ./src/1oom_cmdline -data PATH_TO_LBX -new 300:0:0:12345
 
 Running the port (needs the compiler of Atmos, `ia-atmos/lang` at main
-`cdb27c3e`; the port uses no environment of Atmos):
+`7a60287b` or later (tested on `e4612d6b`); the port uses no environment of Atmos):
 
     atmos src/main -data PATH_TO_LBX -new 300:0:0:12345
 

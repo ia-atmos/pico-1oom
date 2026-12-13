@@ -1,6 +1,6 @@
 ;; Port of c/src/ui/cmdline/uiview.c.
 
-import io, string
+import io, to
 val boolvec = import "../../boolvec.atm"
 val ctypes = import "../../ctypes.atm"
 val misc = import "../../game/game_misc.atm"
@@ -46,7 +46,7 @@ func display (g, api, item, filter) {
     val dist = item >> 24
     val itype = (item >> 22) & 3
     val i = item & 0xfff
-    io.write(string.format("Dist %2i: ", dist))
+    io.write(to.stringf("Dist %2i: ", dist))
     match itype {
         0 => uifleet.print_transport_enroute(g, api, i)
         1 => uifleet.print_fleet_enroute(g, api, i, planets.PLANET_NONE)
@@ -216,7 +216,7 @@ func view (g, api, param, num_param, var_) {
                         }
                     }
                     if f == nil {
-                        io.write(string.format("Invalid filter '%c'\n", c))
+                        io.write(to.stringf("Invalid filter '%c'\n", c))
                         return -1
                     }
                     set filter = filter | f.m1

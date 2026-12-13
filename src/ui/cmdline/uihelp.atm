@@ -1,6 +1,6 @@
 ;; Port of c/src/ui/cmdline/uihelp.c.
 
-import io, string
+import io, to
 pin uihelp = []
 
 func get_cmds_w (cmds, lmax0) {
@@ -33,8 +33,8 @@ func get_cmdsptr_w (cmdsptr, lmax0) {
 }
 
 func show_cmds (cmdsptr, lmax) {
-    val fmt1 = string.format("    %%-%is ", lmax)
-    val fmt2 = string.format("%%s\n%%-%is", lmax + 5)
+    val fmt1 = to.stringf("    %%-%is ", lmax)
+    val fmt2 = to.stringf("%%s\n%%-%is", lmax + 5)
     loop k in #cmdsptr {
         val cmds = cmdsptr@k
         if cmds == nil {
@@ -45,8 +45,8 @@ func show_cmds (cmdsptr, lmax) {
             while cmds@i.str_cmd != nil
             val c = cmds@i
             if c.str_help != nil {
-                val buf = string.format("%s %s", c.str_cmd, if c.str_param != nil => c.str_param => "")
-                io.write(string.format(fmt1, buf))
+                val buf = to.stringf("%s %s", c.str_cmd, if c.str_param != nil => c.str_param => "")
+                io.write(to.stringf(fmt1, buf))
                 var p = c.str_help
                 loop {
                     var q = -1
@@ -57,7 +57,7 @@ func show_cmds (cmdsptr, lmax) {
                         }
                     }
                     while q >= 0
-                    io.write(string.format(fmt2, p@(0, q), ""))
+                    io.write(to.stringf(fmt2, p@(0, q), ""))
                     set p = p@(q + 1, #)
                 }
                 io.write(p ++ "\n")

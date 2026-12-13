@@ -1,6 +1,6 @@
 ;; Port of c/src/ui/cmdline/uiempire.c.
 
-import io, string
+import io, to
 val cmp = import "../../comp.atm"
 val ctypes = import "../../ctypes.atm"
 val lib = import "../../lib.atm"
@@ -24,12 +24,12 @@ func slider (param, base) {
 func look (g, api, param, num_param, var_) {
     val e = g.eto@api
     pin buf = ctypes.carray(64)
-    io.write(string.format("%s, %s\n", strings.tbl_races@(e.race), lib.cstr(g.emperor_names@api)))
-    io.write(string.format("- %s: ", strings.pl_spending))
+    io.write(to.stringf("%s, %s\n", strings.tbl_races@(e.race), lib.cstr(g.emperor_names@api)))
+    io.write(to.stringf("- %s: ", strings.pl_spending))
     misc.print_prod_of_total(g, api, e.ship_maint_bc, buf, #buf)
-    io.write(string.format("Ships %s", lib.cstr(buf)))
+    io.write(to.stringf("Ships %s", lib.cstr(buf)))
     misc.print_prod_of_total(g, api, e.bases_maint_bc, buf, #buf)
-    io.write(string.format(", Bases %s", lib.cstr(buf)))
+    io.write(to.stringf(", Bases %s", lib.cstr(buf)))
     do {
         var v = 0
         loop i in types.PLAYER_NUM {
@@ -37,25 +37,25 @@ func look (g, api, param, num_param, var_) {
                 set v = v + e.spying@i
             }
         }
-        io.write(string.format(", Spying %i.%i%%", v // 10, v % 10))
+        io.write(to.stringf(", Spying %i.%i%%", v // 10, v % 10))
     }
     do {
         val v = e.security
-        io.write(string.format(", Security %i.%i%%\n", v // 10, v % 10))
+        io.write(to.stringf(", Security %i.%i%%\n", v // 10, v % 10))
     }
-    io.write(string.format("- %s: Trade %i %s, Planets %i %s\n", strings.pl_tincome, e.total_trade_bc, strings.bc, e.total_production_bc, strings.bc))
-    io.write(string.format("- %s: %i %s\n", strings.pl_reserve, e.reserve_bc, strings.bc))
+    io.write(to.stringf("- %s: Trade %i %s, Planets %i %s\n", strings.pl_tincome, e.total_trade_bc, strings.bc, e.total_production_bc, strings.bc))
+    io.write(to.stringf("- %s: %i %s\n", strings.pl_reserve, e.reserve_bc, strings.bc))
     do {
         val tax = e.tax
         val bc = (tax * e.total_production_bc) // 2000
-        io.write(string.format("- Tax: %i.%i%% +%i %s\n", tax // 10, tax % 10, bc, strings.bc))
+        io.write(to.stringf("- Tax: %i.%i%% +%i %s\n", tax // 10, tax % 10, bc, strings.bc))
     }
     do {
         var v = e.security // 5
         if e.race == types.RACE_DARLOK {
             set v = v + 20
         }
-        io.write(string.format("- Security: %i%%\n", v))
+        io.write(to.stringf("- Security: %i%%\n", v))
     }
     0
 }

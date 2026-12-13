@@ -1,6 +1,6 @@
 ;; Port of c/src/ui/cmdline/uispy_esp.c.
 
-import io, string
+import io, to
 val ctypes = import "../../ctypes.atm"
 val lib = import "../../lib.atm"
 val strings = import "../../game/game_str.atm"
@@ -38,7 +38,7 @@ set ui.spy_steal = func (g, spy, target, flags_field) {
                 set usean = true
             }
         }
-        io.write(string.format("%s%s %s %s. ", strings.es_youresp1, if usean => "N" => "", rbuf, strings.es_youresp2))
+        io.write(to.stringf("%s%s %s %s. ", strings.es_youresp1, if usean => "N" => "", rbuf, strings.es_youresp2))
     }
     loop i in types.TECH_FIELD_NUM {
         if (flags_field & (1 << i)) != 0 {
@@ -66,7 +66,7 @@ set ui.spy_stolen = func (g, pi, spy, field, tech) {
     pin buf = ctypes.carray(0x80)
     val s = if spy != types.PLAYER_NONE => strings.tbl_race@(g.eto@spy.race) => strings.es_unkn
     uiswitch.ui_switch_1(g, pi)
-    io.write(string.format("%s %s | %s %s %s\n", s, strings.es_thesp1, s, strings.es_thesp2, lib.cstr(techs.get_name(g.gaux, field, tech, buf, #buf))))
+    io.write(to.stringf("%s %s | %s %s %s\n", s, strings.es_thesp1, s, strings.es_thesp2, lib.cstr(techs.get_name(g.gaux, field, tech, buf, #buf))))
     uiswitch.wait(g)
 }
 uispy_esp

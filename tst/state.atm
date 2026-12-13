@@ -2,7 +2,7 @@
 ;; as tst/c/state.c does it (see that file for the usage). Some ops also
 ;; print, as the C does.
 
-import io, os, string, to, vector
+import io, os, to, vector
 val ai = import "../src/game/game_ai.atm"
 import "../src/game/game_ai_classic.atm"
 val audience = import "../src/game/game_audience.atm"
@@ -59,7 +59,7 @@ func arg (op, k) {
 pin outs = []
 pin spy_st = spies.spy_turn_s()
 func out (fmt, ...) {
-    set outs@+ = string.format(fmt, ...)
+    set outs@+ = to.stringf(fmt, ...)
 }
 
 ;; Every table of the design screen, for a design of a player.

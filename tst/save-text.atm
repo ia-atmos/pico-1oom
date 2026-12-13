@@ -6,7 +6,7 @@
 ;; A port of savetype_en_text of c/src/saveconv.c (the tool stays in C):
 ;; the same lines, in the same order, with the values as C prints them.
 
-import io, os, string, vector
+import io, os, to, vector
 val boolvec = import "../src/boolvec.atm"
 val ctypes = import "../src/ctypes.atm"
 val endecode = import "../src/game/game_endecode.atm"
@@ -26,7 +26,7 @@ func text_dump_prefix_add (str, sep) {
 }
 
 func text_dump_prefix_add_tbl (str, sep, index) {
-    text_dump_prefix_add(string.format("%s[%i]", str, index), sep)
+    text_dump_prefix_add(to.stringf("%s[%i]", str, index), sep)
 }
 
 func text_dump_prefix_del () {
@@ -58,17 +58,17 @@ func cs (bs) {
 
 func OUTLINEI (name, v) {
     OUTPRE()
-    OUTADD(string.format("%s = %i\n", name, ci(v)))
+    OUTADD(to.stringf("%s = %i\n", name, ci(v)))
 }
 
 func OUTLINEX (name, v) {
     OUTPRE()
-    OUTADD(string.format("%s = 0x%x\n", name, v))
+    OUTADD(to.stringf("%s = 0x%x\n", name, v))
 }
 
 func OUTLINES (name, v) {
     OUTPRE()
-    OUTADD(string.format("%s = \"%s\"\n", name, if type(v) ?? :bytes => v => cs(v)))
+    OUTADD(to.stringf("%s = \"%s\"\n", name, if type(v) ?? :bytes => v => cs(v)))
 }
 
 func savetype_en_bv (bv, len) {
@@ -81,13 +81,13 @@ func savetype_en_bv (bv, len) {
 
 func OUTLINEBV (name, v, num) {
     OUTPRE()
-    OUTADD(string.format("%s = %s\n", name, savetype_en_bv(v, num)))
+    OUTADD(to.stringf("%s = %s\n", name, savetype_en_bv(v, num)))
 }
 
 func OUTTBL (name, num, v) {
-    OUTADD(string.format("%s[] = { ", name))
+    OUTADD(to.stringf("%s[] = { ", name))
     loop i in num {
-        OUTADD(string.format("%i", ci(v@i)))
+        OUTADD(to.stringf("%i", ci(v@i)))
         if i != (num - 1) {
             OUTADD(", ")
         }
@@ -184,7 +184,7 @@ func savetype_en_text (g, savename) {
     }
     loop i in g.players {
         OUTPRE()
-        OUTADD(string.format("emperor_names[%i] = \"%s\"\n", i, cs(g.emperor_names@i)))
+        OUTADD(to.stringf("emperor_names[%i] = \"%s\"\n", i, cs(g.emperor_names@i)))
     }
     OUTLINETBL("planet_focus_i", g.players, g.planet_focus_i)
     loop i in g.galaxy_stars {
@@ -243,22 +243,22 @@ func savetype_en_text (g, savename) {
         loop i in g.galaxy_stars {
             val s = g.seen@j@i
             OUTPRE()
-            OUTADD(string.format("seen[%i][%i] = { .owner = %i, .pop = %i, .bases = %i, .factories = %i }\n", j, i, s.owner, s.pop, s.bases, s.factories))
+            OUTADD(to.stringf("seen[%i][%i] = { .owner = %i, .pop = %i, .bases = %i, .factories = %i }\n", j, i, s.owner, s.pop, s.bases, s.factories))
         }
     }
     loop i in g.enroute_num {
         val r = g.enroute@i
         OUTPRE()
         OUTADD("enroute")
-        OUTADD(string.format("[%i] = { .owner = %i, .x = %i, .y = %i, .dest = %i, .speed = %i, ", i, r.owner, r.x, r.y, r.dest, r.speed))
-        OUTADD(string.format(".ships[] = { %i, %i, %i, %i, %i, %i } }\n", r.ships@0, r.ships@1, r.ships@2, r.ships@3, r.ships@4, r.ships@5))
+        OUTADD(to.stringf("[%i] = { .owner = %i, .x = %i, .y = %i, .dest = %i, .speed = %i, ", i, r.owner, r.x, r.y, r.dest, r.speed))
+        OUTADD(to.stringf(".ships[] = { %i, %i, %i, %i, %i, %i } }\n", r.ships@0, r.ships@1, r.ships@2, r.ships@3, r.ships@4, r.ships@5))
     }
     loop i in g.transport_num {
         val r = g.transport@i
         OUTPRE()
         OUTADD("transport")
-        OUTADD(string.format("[%i] = { .owner = %i, .x = %i, .y = %i, .dest = %i, .speed = %i, ", i, r.owner, r.x, r.y, r.dest, r.speed))
-        OUTADD(string.format(".pop = %i }\n", r.pop))
+        OUTADD(to.stringf("[%i] = { .owner = %i, .x = %i, .y = %i, .dest = %i, .speed = %i, ", i, r.owner, r.x, r.y, r.dest, r.speed))
+        OUTADD(to.stringf(".pop = %i }\n", r.pop))
     }
     loop pl in g.players {
         val e = g.eto@pl

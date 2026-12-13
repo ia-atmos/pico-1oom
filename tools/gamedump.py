@@ -87,7 +87,7 @@ def emit(sname, cpath, apath, prefix, ind, pargs):
             else:
                 cv, av = '(long long)%s%s' % (cp, idx_c), '%s%s' % (ap, idx_a)
             cl.append('    ' * k + 'fprintf(f, "%s = %%lld\\n"%s, (long long)%s);' % (fmt, args_c, cv))
-            al.append('    ' * k + 'set out@+ = string.format("%s = %%d\\n"%s, %s)' % (fmt, args_a, av))
+            al.append('    ' * k + 'set out@+ = to.stringf("%s = %%d\\n"%s, %s)' % (fmt, args_a, av))
         for j in range(len(loops) - 1, -1, -1):
             cl.append('    ' * (ind + j) + '}')
             al.append('    ' * (ind + j) + '}')

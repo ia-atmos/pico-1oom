@@ -1,6 +1,6 @@
 ;; Port of c/src/ui/cmdline/uielection.c.
 
-import io, string
+import io, to
 val ctypes = import "../../ctypes.atm"
 val election = import "../../game/game_election.atm"
 val lib = import "../../lib.atm"
@@ -22,14 +22,14 @@ set ui.election_show = func (el) {
     if el.flag_show_votes {
         pin vbuf = ctypes.carray(0x20)
         var n = el.got_votes@0
-        io.write(string.format("%s %s, ", election.print_votes(n, vbuf, #vbuf), lib.cstr(g.emperor_names@(el.candidate@0))))
+        io.write(to.stringf("%s %s, ", election.print_votes(n, vbuf, #vbuf), lib.cstr(g.emperor_names@(el.candidate@0))))
         set n = el.got_votes@1
-        io.write(string.format("%s %s, ", election.print_votes(n, vbuf, #vbuf), lib.cstr(g.emperor_names@(el.candidate@1))))
+        io.write(to.stringf("%s %s, ", election.print_votes(n, vbuf, #vbuf), lib.cstr(g.emperor_names@(el.candidate@1))))
         set n = el.total_votes
-        io.write(string.format("%s %s | ", election.print_votes(n, vbuf, #vbuf), strings.el_total))
+        io.write(to.stringf("%s %s | ", election.print_votes(n, vbuf, #vbuf), strings.el_total))
     }
     if el.cur_i != types.PLAYER_NONE {
-        io.write(string.format("(%s) | ", strings.tbl_race@(g.eto@(el.tbl_ei@(el.cur_i)).race)))
+        io.write(to.stringf("(%s) | ", strings.tbl_race@(g.eto@(el.tbl_ei@(el.cur_i)).race)))
     }
     if el.str != nil {
         io.write(lib.cstr(el.str) ++ "\n")

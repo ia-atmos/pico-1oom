@@ -2,7 +2,7 @@
 ;; an option (`get_display`) change the design, as in C: they are called in
 ;; the same order and number of times by ui_input_list_dynamic.
 
-import io, string
+import io, to
 val cmp = import "../../comp.atm"
 val ctypes = import "../../ctypes.atm"
 val design = import "../../game/game_design.atm"
@@ -43,57 +43,57 @@ func cmd_design_look (g, api, param, num_param, var_) {
             set v = v | shiptech.tbl_shiptech_special@(sd.special@i).boolmask
         }
         set v = shiptech.tbl_shiptech_comp@(sd.comp).level + (if (v & (1 << shiptech.SHIP_SPECIAL_BOOL_SCANNER)) != 0 => 1 => 0)
-        io.write(string.format("%c%s: %s, %s %u\n", flag_c(d.flag_disable_comp), strings.sd_comp, shiptech.tbl_shiptech_comp@(sd.comp).nameptr(), strings.sd_att, v))
+        io.write(to.stringf("%c%s: %s, %s %u\n", flag_c(d.flag_disable_comp), strings.sd_comp, shiptech.tbl_shiptech_comp@(sd.comp).nameptr(), strings.sd_att, v))
     }
-    io.write(string.format("%c%s: %s", flag_c(d.flag_disable_shield), strings.sd_shield, shiptech.tbl_shiptech_shield@(sd.shield).nameptr()))
+    io.write(to.stringf("%c%s: %s", flag_c(d.flag_disable_shield), strings.sd_shield, shiptech.tbl_shiptech_shield@(sd.shield).nameptr()))
     if sd.shield != 0 {
         val v = shiptech.tbl_shiptech_shield@(sd.shield).absorb
-        io.write(string.format(", %s %i %s", strings.sd_absorbs, v, if v == 1 => strings.sd_hit => strings.sd_hits))
+        io.write(to.stringf(", %s %i %s", strings.sd_absorbs, v, if v == 1 => strings.sd_hit => strings.sd_hits))
     }
     io.write("\n")
     do {
         val v = extraman + sd.man + shiptech.tbl_shiptech_jammer@(sd.jammer).level + shiptech.tbl_shiptech_hull@(sd.hull).defense + 1
-        io.write(string.format("%c%s: %s, %s %u\n", flag_c(d.flag_disable_jammer), strings.sd_ecm, shiptech.tbl_shiptech_jammer@(sd.jammer).nameptr(), strings.sd_misdef, v))
+        io.write(to.stringf("%c%s: %s, %s %u\n", flag_c(d.flag_disable_jammer), strings.sd_ecm, shiptech.tbl_shiptech_jammer@(sd.jammer).nameptr(), strings.sd_misdef, v))
     }
-    io.write(string.format("%c%s: %s, %s %i\n", flag_c(d.flag_disable_armor), strings.sd_armor, shiptech.tbl_shiptech_armor@(sd.armor).nameptr(), strings.sd_hp, sd.hp))
+    io.write(to.stringf("%c%s: %s, %s %i\n", flag_c(d.flag_disable_armor), strings.sd_armor, shiptech.tbl_shiptech_armor@(sd.armor).nameptr(), strings.sd_hp, sd.hp))
     do {
         val warp = shiptech.tbl_shiptech_engine@(sd.engine).warp
         val def = extraman + sd.man + shiptech.tbl_shiptech_hull@(sd.hull).defense + 1
-        io.write(string.format("%c%s: %s, %s %u, %s %u\n", flag_c(d.flag_disable_engine), strings.sd_engine, shiptech.tbl_shiptech_engine@(sd.engine).nameptr(), strings.sd_warp, warp, strings.sd_def, def))
+        io.write(to.stringf("%c%s: %s, %s %u, %s %u\n", flag_c(d.flag_disable_engine), strings.sd_engine, shiptech.tbl_shiptech_engine@(sd.engine).nameptr(), strings.sd_warp, warp, strings.sd_def, def))
     }
     do {
         val man = extraman + sd.man + 1
         val cspeed = (extraman // 2) + ((sd.man + 3) // 2)
-        io.write(string.format("%c%s: %u, %s %u\n", flag_c(d.flag_disable_cspeed), strings.sd_man, man, strings.sd_cspeed, cspeed))
+        io.write(to.stringf("%c%s: %u, %s %u\n", flag_c(d.flag_disable_cspeed), strings.sd_man, man, strings.sd_cspeed, cspeed))
     }
     loop i in shipdesign.WEAPON_SLOT_NUM {
         val wi = sd.wpnt@i
-        io.write(string.format("%c%s:", flag_c(d.flag_tbl_weapon@i), strings.tbl_sd_weap@i))
+        io.write(to.stringf("%c%s:", flag_c(d.flag_tbl_weapon@i), strings.tbl_sd_weap@i))
         if wi != shiptech.WEAPON_NONE {
             val w = shiptech.tbl_shiptech_weap@wi
             val dmin = w.damagemin
             val dmax = w.damagemax
-            io.write(string.format(" %c%c %2i x %s, %s ", if d.flag_tbl_weap_dn@i != 0 => 32 => 45, if d.flag_tbl_weap_up@i != 0 => 32 => 43, sd.wpnn@i, w.nameptr(), strings.sd_damage))
+            io.write(to.stringf(" %c%c %2i x %s, %s ", if d.flag_tbl_weap_dn@i != 0 => 32 => 45, if d.flag_tbl_weap_up@i != 0 => 32 => 43, sd.wpnn@i, w.nameptr(), strings.sd_damage))
             if dmin != dmax {
-                io.write(string.format("%i-", dmin))
+                io.write(to.stringf("%i-", dmin))
             }
-            io.write(string.format("%i, %s %i", dmax, strings.sd_rng, w.range))
+            io.write(to.stringf("%i, %s %i", dmax, strings.sd_rng, w.range))
             val str = w.extratextptr()
             if (str != nil) && (#str > 0) {
-                io.write(string.format(", %s", str))
+                io.write(to.stringf(", %s", str))
             }
         }
         io.write("\n")
     }
     loop i in shipdesign.SPECIAL_SLOT_NUM {
         val si = sd.special@i
-        io.write(string.format("%c%s:", flag_c(d.flag_tbl_special@i), strings.tbl_sd_spec@i))
+        io.write(to.stringf("%c%s:", flag_c(d.flag_tbl_special@i), strings.tbl_sd_spec@i))
         if si != shiptech.SHIP_SPECIAL_NONE {
-            io.write(string.format(" %s", shiptech.tbl_shiptech_special@si.nameptr()))
+            io.write(to.stringf(" %s", shiptech.tbl_shiptech_special@si.nameptr()))
         }
         io.write("\n")
     }
-    io.write(string.format(" '%s', %s, %s %i %s, %s %i/%i\n", lib.cstr(sd.name), shiptech.tbl_shiptech_hull@(sd.hull).nameptr(), strings.sd_cost, sd.cost, strings.bc, strings.sd_space, sd.space, design.get_hull_space(gd)))
+    io.write(to.stringf(" '%s', %s, %s %i %s, %s %i/%i\n", lib.cstr(sd.name), shiptech.tbl_shiptech_hull@(sd.hull).nameptr(), strings.sd_cost, sd.cost, strings.bc, strings.sd_space, sd.space, design.get_hull_space(gd)))
     0
 }
 
@@ -410,7 +410,7 @@ func cmd_set_wpnn (d, wslot, param) {
     val sd = gd.sd
     var v
     if sd.wpnt@wslot == 0 {
-        io.write(string.format("No weapon in slot %i\n", wslot))
+        io.write(to.stringf("No weapon in slot %i\n", wslot))
         return -1
     }
     ifs {

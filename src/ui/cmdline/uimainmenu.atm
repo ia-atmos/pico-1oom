@@ -1,7 +1,7 @@
 ;; Port of c/src/ui/cmdline/uimainmenu.c. The names of the new game options
 ;; (`playername`, `homename`) are strings here.
 
-import io, string
+import io, to
 val ai = import "../../game/game_ai.atm"
 val game = import "../../game/game.atm"
 val newgame = import "../../game/game_new.atm"
@@ -104,16 +104,16 @@ func have_human (newopts) {
 func new_game_display (newopts) {
     loop i in newopts.players {
         val d = newopts.pdata@i
-        io.write(string.format("%s %i: %s, %s", if d.is_ai => strings.ng_computer => strings.ng_player, i + 1, strings.tbl_race@(d.race), strings.tbl_banner@(d.banner)))
+        io.write(to.stringf("%s %i: %s, %s", if d.is_ai => strings.ng_computer => strings.ng_player, i + 1, strings.tbl_race@(d.race), strings.tbl_banner@(d.banner)))
         if #d.playername > 0 {
-            io.write(string.format(", Emperor %s", d.playername))
+            io.write(to.stringf(", Emperor %s", d.playername))
         }
         if #d.homename > 0 {
-            io.write(string.format(", Home world %s", d.homename))
+            io.write(to.stringf(", Home world %s", d.homename))
         }
         io.write("\n")
     }
-    io.write(string.format("%s: %s\n", strings.ng_ai, ai.ais@(newopts.ai_id).name))
+    io.write(to.stringf("%s: %s\n", strings.ng_ai, ai.ais@(newopts.ai_id).name))
     if !have_human(newopts) {
         io.write(strings.ng_allai ++ "\n")
     }

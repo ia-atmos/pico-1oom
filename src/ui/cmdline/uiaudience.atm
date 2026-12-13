@@ -1,6 +1,6 @@
 ;; Port of c/src/ui/cmdline/uiaudience.c.
 
-import data, io, string
+import data, io, to
 val audience = import "../../game/game_audience.atm"
 val lib = import "../../lib.atm"
 val strings = import "../../game/game_str.atm"
@@ -20,7 +20,7 @@ func show (au) {
         4 => 1
         else => 2
     }
-    io.write(string.format("Audience | %s | %s | %s\n", strings.tbl_race@(g.eto@(au.pa).race), mood@moodi, if au.buf == nil => "(null)" => lib.cstr(au.buf)))
+    io.write(to.stringf("Audience | %s | %s | %s\n", strings.tbl_race@(g.eto@(au.pa).race), mood@moodi, if au.buf == nil => "(null)" => lib.cstr(au.buf)))
 }
 
 func ask (au) {

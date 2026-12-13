@@ -15,7 +15,7 @@
 ;; too, and a load sets the rest as the C does (`load_game`). The saves of
 ;; the C are read by the tests only (tst/save_bin.atm).
 
-import data, io, string
+import data, io, to
 val boolvec = import "../boolvec.atm"
 val game = import "game.atm"
 val log = import "../log.atm"
@@ -334,12 +334,12 @@ func do_load_do (filename, g, savei) {
 
 ;; The file of a slot.
 func get_slot_fname (i) {
-    val namebuf = unix.get_fname_save_slot(i + 1) || string.format("1oom_save%i.atm", i + 1)
+    val namebuf = unix.get_fname_save_slot(i + 1) || to.stringf("1oom_save%i.atm", i + 1)
     util.concat(unix.get_path_user(), osdefs.FSDEV_DIR_SEP_STR, namebuf)
 }
 
 func get_year_fname (year) {
-    val namebuf = unix.get_fname_save_year(year) || string.format("1oom_save_%i.atm", year)
+    val namebuf = unix.get_fname_save_year(year) || to.stringf("1oom_save_%i.atm", year)
     util.concat(unix.get_path_user(), osdefs.FSDEV_DIR_SEP_STR, namebuf)
 }
 
@@ -380,7 +380,7 @@ func do_load_year (year, g) {
 func do_save_year (savename, g) {
     make_path_user()
     val year = g.year + game.YEAR_BASE
-    do_save_do(get_year_fname(year), savename || string.format("Year %i", year), g, -1)
+    do_save_do(get_year_fname(year), savename || to.stringf("Year %i", year), g, -1)
 }
 
 set save ++= [

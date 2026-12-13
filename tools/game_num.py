@@ -52,16 +52,16 @@ for ctype, name, dims, init in decls:
         for k in range(len(dl)):
             al += 'loop i%d in #%s { ' % (k, acc)
             acc += '@(i%d)' % k
-        al += 'set out@+ = string.format("%s%s = %%i\\n"%s, %s)' % (name, '[%i]' * len(dl), ''.join(', i%d' % k for k in range(len(dl))), acc)
+        al += 'set out@+ = to.stringf("%s%s = %%i\\n"%s, %s)' % (name, '[%i]' * len(dl), ''.join(', i%d' % k for k in range(len(dl))), acc)
         al += ' }' * len(dl)
         ad.append(al)
     else:
         if ctype == 'bool':
             atm.append('    %s = %s,' % (field, init.strip()))
-            ad.append('set out@+ = string.format("%s = %%i\\n", if %s => 1 => 0)' % (name, aname))
+            ad.append('set out@+ = to.stringf("%s = %%i\\n", if %s => 1 => 0)' % (name, aname))
         else:
             atm.append('    %s = %s,    ;; %s' % (field, init.strip(), ctype))
-            ad.append('set out@+ = string.format("%s = %%i\\n", %s)' % (name, aname))
+            ad.append('set out@+ = to.stringf("%s = %%i\\n", %s)' % (name, aname))
         cd.append('    printf("%s = %%i\\n", %s);' % (name, name))
 atm.append(']')
 cd += ['    return 0;', '}']

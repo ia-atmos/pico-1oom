@@ -4,7 +4,7 @@
 ;; of pico is ported, as `hw/nop` does it (to the standard output: Atmos has
 ;; no standard error).
 
-import io, os, string
+import io, os, to
 pin log = []
 
 var fd = nil
@@ -65,19 +65,19 @@ func error_direct (msg) {
 }
 
 func message (format, ...) {
-    message_direct(string.format(format, ...))
+    message_direct(to.stringf(format, ...))
 }
 
 func warning (format, ...) {
-    warning_direct("warning: " ++ string.format(format, ...))
+    warning_direct("warning: " ++ to.stringf(format, ...))
 }
 
 func log_error (format, ...) {
-    error_direct("error: " ++ string.format(format, ...))
+    error_direct("error: " ++ to.stringf(format, ...))
 }
 
 func fatal_and_die (format, ...) {
-    error_direct("FATAL: " ++ string.format(format, ...))
+    error_direct("FATAL: " ++ to.stringf(format, ...))
     os.exit(1)
 }
 

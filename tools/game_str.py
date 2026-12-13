@@ -27,7 +27,7 @@ cdump = ['/* The oracle of tst/%s.atm: every string of c/src/game/%s.c.' % (base
          '', 'int main(void)', '{']
 adump = [';; %s.atm of the port: every string, as tst/c/%s.c prints it.' % (base, base),
          ';; Generated with it.', '', 'include "../src/game/%s.atm"' % base, '',
-         'pin out = []', 'func p (n, i, s) {', '    set out@+ = string.format("%s[%i] = %s\\n", n, i, if s == nil => "(null)" => s)', '}', '']
+         'pin out = []', 'func p (n, i, s) {', '    set out@+ = to.stringf("%s[%i] = %s\\n", n, i, if s == nil => "(null)" => s)', '}', '']
 for name, arr, init in decls:
     if arr:
         items = lit.findall(init)

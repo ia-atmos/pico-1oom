@@ -1,6 +1,6 @@
 ;; Port of c/src/ui/cmdline/uitech.c.
 
-import io, string
+import io, to
 val cmp = import "../../comp.atm"
 val ctypes = import "../../ctypes.atm"
 val lib = import "../../lib.atm"
@@ -35,14 +35,14 @@ func look_sliders (g, api) {
     val e = g.eto@api
     val t = e.tech
     loop f in types.TECH_FIELD_NUM {
-        io.write(string.format("%c%c %12s: %3i ", if t.slider_lock@f != 0 => 42 => 32, slchars@f, strings.tbl_te_field@f, t.slider@f))
+        io.write(to.stringf("%c%c %12s: %3i ", if t.slider_lock@f != 0 => 42 => 32, slchars@f, strings.tbl_te_field@f, t.slider@f))
         if (t.percent@f < 99) || (t.project@f != 0) {
             var complpercent = techs.current_research_percent2(g, api, f)
             if complpercent > 0 {
                 if complpercent < 10 {
                     io.write(" ")
                 }
-                io.write(string.format("%i%%", complpercent))
+                io.write(to.stringf("%i%%", complpercent))
             } else {
                 set complpercent = techs.current_research_percent1(g, api, f)
                 val pos = (complpercent * LIGHTBULB_CHARS) // 100

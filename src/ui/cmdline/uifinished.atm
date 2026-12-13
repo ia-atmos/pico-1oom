@@ -1,6 +1,6 @@
 ;; Port of c/src/ui/cmdline/uifinished.c.
 
-import io, string
+import io, to
 val boolvec = import "../../boolvec.atm"
 val lib = import "../../lib.atm"
 val planet_c = import "../../game/game_planet_c.atm"
@@ -19,7 +19,7 @@ func print_all (g, api) {
                 loop ftype in planets.FINISHED_NUM {
                     if (ftype != planets.FINISHED_SHIP) && boolvec.IS1(p.finished, ftype) {
                         boolvec.SET0(p.finished, ftype)
-                        io.write(string.format("- %s\n", lib.cstr(planet_c.get_finished_text(g, p, ftype, uidefs.data.strbuf, ui.STRBUF_SIZE))))
+                        io.write(to.stringf("- %s\n", lib.cstr(planet_c.get_finished_text(g, p, ftype, uidefs.data.strbuf, ui.STRBUF_SIZE))))
                     }
                 }
             }
