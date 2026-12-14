@@ -1,0 +1,1632 @@
+;; Port of c/src/ui/classic/uiobj.c: the objects of a screen (buttons,
+;; toggles, text lines, text inputs, sliders, mouse areas, keys) and the
+;; input that acts on them; at scale 1. The lists to select from
+;; (uiobj_select_from_list*) and uiobj_read_str come with the screens that
+;; use them.
+;;
+;; The objects are a table of UIOBJ_MAX slots, as in C: a slot is reused
+;; and keeps the fields of what it held (the union of C), slot 0 is "none".
+;; A value that an object changes (`int16_t *vptr` of C) is a reference
+;; `ref(t, k)`, the field k of the table t.
+
+import data, is, iter, math, to
+val ctypes = import "../../ctypes.atm"
+val kbd = import "../../kbd.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val log = import "../../log.atm"
+val mouse = import "../../mouse.atm"
+val hw = import "../../hw/hw.atm"
+val video = import "../../hw/video.atm"
+val uicursor = import "uicursor.atm"
+val uidefs = import "uidefs.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
+val uipal = import "uipal.atm"
+
+pin uiobj = []
+
+val W = video.W
+val H = video.H
+
+val UIOBJI_NONE = 0
+val UIOBJI_ESC = -1
+val UIOBJI_INVALID = -1000
+val UIOBJI_OUTSIDE = -10000
+
+val UIOBJ_MAX = (108 * 7) + 260 + 100 + 32
+;; 320 * UI_SCALE_MAX + 100 of C
+val OFFSCREEN = (320 * 6) + 100
+
+val TYPE_BUTTON = 0
+val TYPE_TOGGLE = 1
+val TYPE_SET = 2
+val TYPE_SETVAL = 3
+val TYPE_TEXTINPUT = 4
+val TYPE_SLIDER = 6
+val TYPE_MOUSEAREA = 7
+val TYPE_ALTSTR = 8
+val TYPE_TEXTLINE = 0xa
+val TYPE_SCROLLAREA = 0xb
+val TYPE_WHEELAREA = 0xc
+
+;; a place that an object reads and writes: the field k of the table t
+func ref (t, k) {
+    [t = t, k = k]
+}
+
+func rget (r) {
+    r.t@(r.k)
+}
+
+;; as the int16_t of C
+func rset (r, v) {
+    set r.t@(r.k) = ctypes.i16(v)
+}
+
+func zero_obj () {
+    [x0 = 0, y0 = 0, x1 = 0, y1 = 0, type = 0, scale = 0, vptr = nil, key = 0]
+}
+
+pin tbl = (UIOBJ_MAX -> iter.range -> map \{ zero_obj() } -> to.vector)
+
+;; the state of C (uiobj_table_num, uiobj_focus_oi, ...)
+pin st = [
+    table_num = 0, table_num_old = 0, focus_oi = -1, clicked_oi = 0,
+    xoff = 1, yoff = -1, mouseoff = 0, handle_downcount = 0, kbd_alt_oi = 0,
+    delay = 2, help_id = -1, flag_select_list_active = false,
+    flag_select_list_multipage = false, kbd_movey = -1, flag_skip_delay = false,
+    flag_have_cb = false, callback = nil, cbdata = nil,
+]
+
+;; uiobj_minx, ...: the limits of the lines and of the limited areas
+pin lim = [minx = 0, miny = 0, maxx = 0, maxy = 0]
+
+;; the first i of from..to-1 with f(i), or nil
+func first (from, to_, f) {
+    var i = from
+    loop {
+        while i < to_
+        if f(i) {
+            return i
+        }
+        set i = i + 1
+    }
+    nil
+}
+
+func alloc () {
+    if st.table_num < (UIOBJ_MAX - 1) {
+        val oi = st.table_num
+        set st.table_num = st.table_num + 1
+        oi
+    } else {
+        log.fatal_and_die("uiobj_table size exceeded")
+    }
+}
+
+func smidx (p) { p.x0 + ((p.x1 - p.x0) // 2) }
+func smidy (p) { p.y0 + ((p.y1 - p.y0) // 2) }
+
+func smidtexty (p) {
+    var v = ctypes.i16(lbxfont.get_height()) - 1
+    if v < 0 {
+        set v = v + 1
+    }
+    smidy(p) - (v // 2)
+}
+
+func is_at_xy (p, x0, y0) {
+    if p.x0 == OFFSCREEN {
+        return false
+    }
+    val x = x0 + st.mouseoff
+    val y = y0 + st.mouseoff
+    val scale = p.scale
+    !((x < (p.x0 * scale)) || (x > (((p.x1 * scale) + scale) - 1)) || (y < (p.y0 * scale)) || (y > (((p.y1 * scale) + scale) - 1)))
+}
+
+func do_callback () {
+    if st.flag_have_cb {
+        st.callback(st.cbdata)
+    }
+}
+
+func finish_frame () {
+    val mx = mouse.m.x
+    val my = mouse.m.y
+    handle_objects()
+    uicursor.update_gfx_i(mx, my)
+    uicursor.store_bg1(mx, my)
+    uicursor.draw1(mx, my)
+    video.draw_buf()
+    ;; HACK of C: MOO1 keeps the background of both buffers; the cursor is
+    ;; erased right after the draw
+    uicursor.copy_bg1_to_bg0()
+    uicursor.erase0()
+}
+
+func handle_t03_cond (p, cond) {
+    val img = p.lbxdata
+    if cond {
+        lbxgfx.set_frame(img, 0)
+        lbxgfx.draw_frame(p.x0, p.y0, img)
+        lbxfont.select(p.fontnum, p.fonta2, 0, 0)
+        lbxfont.print_str_center(smidx(p), smidtexty(p), p.str)
+    } else {
+        if !p.indep {
+            lbxgfx.set_frame(img, 0)
+            lbxgfx.draw_frame(p.x0, p.y0, img)
+        } else {
+            lbxgfx.set_new_frame(img, 1)
+        }
+        lbxgfx.draw_frame(p.x0, p.y0, img)
+        lbxfont.select(p.fontnum, p.fonta2, 0, 0)
+        lbxfont.print_str_center(smidx(p) + st.xoff, smidtexty(p) + st.yoff, p.str)
+    }
+}
+
+;; the text of a text input with its cursor, as an animation step a4
+func handle_t4_sub2 (p, len, a4, str) {
+    var si = ctypes.i16(a4)
+    uidelay.prepare()
+    pin strbuf = data.copy(str@(0, 63))
+    do_callback()
+    lbxfont.select(p.fontnum, p.fonta2, p.fonta4, 0)
+    val va = ctypes.i16(lbxfont.get_height() - 1)
+    if p.rectcolor != 0 {
+        uidraw.filled_rect(p.x0, p.y0, p.x1, p.y1, p.rectcolor)
+    }
+    val x = (lbxfont.calc_str_width(strbuf@(0, len)) + p.x0) & 0xffff
+    val c = strbuf@len || 0
+    val w = lbxfont.get_char_w(if c != 0 => c => 0x20) & 0xffff
+    ifs {
+        (si > 0) && (si <= va) => {
+            val vc = (p.y0 + va) & 0xffff
+            var l = 0
+            loop {
+                while si > 0
+                uidraw.line1(x, (vc - si) + 1, x + w + 1, (vc - si) + 1, p.colortbl@l)
+                set l = l + 1
+                set si = si - 1
+            }
+        }
+        si != 0 => {
+            set si = va - (si - va)
+            var l = 0
+            loop {
+                while si > 0
+                uidraw.line1(x, (p.y0 + si) - 1, x + w + 1, (p.y0 + si) - 1, p.colortbl@((va - l) - 1))
+                set l = l + 1
+                set si = si - 1
+            }
+        }
+    }
+    lbxfont.select_subcolors_13not1()
+    lbxfont.print_str_normal(p.x0, p.y0, strbuf)
+    uipal.set_n()
+    finish_frame()
+    uidelay.ticks_or_click(st.delay)
+}
+
+;; the text input: the text edited in buf (a mutable string); true if
+;; escaped
+func textinput_do (p, w, buf, max_chars, allow_lcase, copy_truncated) {
+    hw.textinput_start()
+    var strbuf = data.copy(buf@(0, 63))
+    if lbxfont.calc_str_width(strbuf) > w {
+        set strbuf = data.copy("")
+    }
+    var len = #strbuf
+    var pos = math.min(len, max_chars)
+    var animpos = 0
+    var flag_mouse_button = false
+    var flag_quit = false
+    var flag_got_first = false
+    var key = kbd.KEY_UNKNOWN
+    if copy_truncated {
+        strset(buf, strbuf@(0, max_chars))
+    }
+    val fonth = lbxfont.get_height()
+    handle_t4_sub2(p, pos, animpos, strbuf)
+    ;; strbuf with c at position len, its width
+    val width_with = \(c) { lbxfont.calc_str_width(strbuf ++ to.bytes([c])) }
+    loop {
+        while (key != kbd.KEY_RETURN) && !flag_mouse_button
+        loop {
+            while !(kbd.have_keypress() || flag_mouse_button)
+            hw.event_handle()
+            if (mouse.m.buttons != 0) || mouse.getclear_click_hw() {
+                set flag_mouse_button = true
+                break
+            }
+            set animpos = animpos + 1
+            if ((fonth << 1) - 1) < animpos {
+                set animpos = 0
+            }
+            handle_t4_sub2(p, pos, animpos, strbuf)
+        }
+        if flag_mouse_button {
+            break
+        }
+        val keyp = kbd.get_keypress()
+        set key = kbd.GET_KEY(keyp)
+        var c = kbd.GET_CHAR(keyp)
+        ifs {
+            key == kbd.KEY_BACKSPACE => {
+                ifs {
+                    !flag_got_first => {
+                        set strbuf = data.copy("")
+                        set len = 0
+                        set pos = 0
+                        set animpos = 0
+                        set flag_got_first = true
+                    }
+                    len > 0 => {
+                        ifs {
+                            pos >= len => {
+                                set len = len - 1
+                                set pos = pos - 1
+                                set animpos = 0
+                            }
+                            pos > 0 => {
+                                set strbuf = strbuf@(0, pos - 1) ++ strbuf@(pos, #)
+                                set len = len - 1
+                                set pos = pos - 1
+                            }
+                        }
+                        set strbuf = data.copy(strbuf@(0, len))
+                    }
+                }
+            }
+            key == kbd.KEY_DELETE => {
+                if (len > 0) && (pos < len) {
+                    set strbuf = strbuf@(0, pos) ++ strbuf@(pos + 1, #)
+                    set len = len - 1
+                    set animpos = 0
+                }
+            }
+            key == kbd.KEY_LEFT => {
+                set flag_got_first = true
+                if pos > 0 {
+                    set pos = pos - 1
+                    set animpos = 0
+                }
+            }
+            key == kbd.KEY_RIGHT => {
+                if (pos < max_chars) && (pos < len) {
+                    set pos = pos + 1
+                    set animpos = 0
+                    if pos >= len {
+                        if (pos >= max_chars) || (width_with(0x20) > w) {
+                            set pos = pos - 1
+                        }
+                    }
+                }
+            }
+            key == kbd.KEY_ESCAPE => {
+                set flag_mouse_button = true
+                set flag_quit = true
+            }
+            else => {
+                if !allow_lcase && (c >= 0x61) && (c <= 0x7a) {
+                    set c = c - 0x20
+                }
+                val flag_ok = ((c >= 0x41) && (c < 0x5d)) || (allow_lcase && (c >= 0x61) && (c < 0x7b)) || ((c >= 0x2d) && (c < 0x3b)) || (c == 0x20) || (c == 0x2d)
+                if flag_ok {
+                    set flag_got_first = true
+                    if (len < max_chars) && (width_with(c) <= w) {
+                        if pos < len {
+                            set strbuf = strbuf@(0, pos) ++ to.bytes([c]) ++ strbuf@(pos, #)
+                            set len = len + 1
+                            set pos = pos + 1
+                        } else {
+                            set strbuf = strbuf ++ to.bytes([c])
+                            set len = len + 1
+                            if (len < max_chars) && (width_with(0x20) <= w) {
+                                set pos = pos + 1
+                            }
+                        }
+                        set animpos = 0
+                    }
+                }
+            }
+        }
+        handle_t4_sub2(p, pos, animpos, strbuf)
+    }
+    hw.textinput_stop()
+    strset(buf, strbuf@(0, max_chars))
+    if flag_mouse_button {
+        loop {
+            while mouse.m.buttons != 0
+            hw.event_handle()
+        }
+    }
+    set st.focus_oi = -1
+    mouse.getclear_click_hw()
+    mouse.getclear_click_sw()
+    flag_quit
+}
+
+;; the bytes of the string buf become those of s (lib_strcpy into a buffer)
+func strset (buf, s) {
+    pin t = data.copy(s)
+    loop {
+        while #buf > 0
+        set buf@# = nil
+    }
+    set buf ++= t
+}
+
+func handle_t4_sub1 (p) {
+    loop {
+        while mouse.m.buttons != 0
+        hw.event_handle()
+        do_callback()
+    }
+    lbxfont.select(p.fontnum, p.fonta2, p.fonta4, 0)
+    textinput_do(p, p.x1 - p.x0, p.buf, p.max_chars, p.allow_lcase, true)
+}
+
+func slider_input (p) {
+    val di = mouse.m.x + st.mouseoff
+    val slideroff = ctypes.i16(((p.vmax - p.vmin) * (di - p.x0)) // (p.x1 - p.x0))
+    var v = ifs {
+        p.x1 <= di => p.vmax
+        p.x0 >= di => p.vmin
+        else => p.vmin + slideroff
+    }
+    set v = math.min(math.max(ctypes.i16(v), p.vmin), p.vmax)
+    rset(p.vptr, v)
+    if p.cb {
+        p.cb(p.ctx, p.slideri, ctypes.i16(v))
+    }
+}
+
+func handle_ta_sub1 (x0, y0, x1, y1, subtype, p0v) {
+    ifs {
+        subtype == 1 => uidraw.filled_rect(x0, y0, x1, y1, p0v)
+        subtype == 0xf => lbxgfx.apply_colortable(x0, y0, x1, y1, p0v)
+    }
+}
+
+;; the highlight of a text line in focus
+func ta_mark (p) {
+    var gap_h = ctypes.i16(lbxfont.get_gap_h())
+    if gap_h < 0 {
+        set gap_h = gap_h + 1
+    }
+    set gap_h = gap_h // 2
+    if gap_h == 0 {
+        set gap_h = 1
+    }
+    val char_h = lbxfont.get_height()
+    handle_ta_sub1(p.x0 - 1, (p.y0 - gap_h) + 1, p.x1, p.y0 + char_h + 1, p.subtype, p.sp0v)
+    lbxfont.print_str_normal(p.x0, p.y0 + 1, p.str)
+}
+
+func handle_objects_sub1 (i) {
+    val p = tbl@i
+    ifs {
+        p.type == TYPE_BUTTON => handle_t03_cond(p, true)
+        p.type == TYPE_TOGGLE => handle_t03_cond(p, rget(p.vptr) == 0)
+        p.type == TYPE_SET => handle_t03_cond(p, rget(p.vptr) == 0)
+        p.type == TYPE_SETVAL => handle_t03_cond(p, rget(p.vptr) != p.z18)
+        p.type == TYPE_TEXTLINE => {
+            lbxfont.select(p.fontnum, p.fonta2, 0, 0)
+            if rget(p.vptr) != p.z18 {
+                if !p.z12 {
+                    lbxfont.select(p.fontnum, p.fonta2b, 0, 0)
+                }
+                lbxfont.print_str_normal(p.x0, p.y0 + 1, p.str)
+            } else {
+                ta_mark(p)
+            }
+        }
+        p.type == TYPE_TEXTINPUT => {
+            if st.focus_oi != i {
+                lbxfont.select(p.fontnum, p.fonta2, p.fonta4, 0)
+                uidraw.filled_rect(p.x0, p.y0, p.x1, p.y1, p.rectcolor)
+                if !p.align_right {
+                    lbxfont.print_str_normal(p.x0, p.y0, p.buf)
+                } else {
+                    lbxfont.print_str_right(p.x1, p.y0, p.buf)
+                }
+            }
+        }
+        p.type == TYPE_SLIDER => {
+            val v = ctypes.u16(rget(p.vptr))
+            rset(p.vptr, math.min(math.max(v, p.vmin), p.vmax))
+        }
+    }
+}
+
+func handle_click (i, in_focus) {
+    val p = tbl@i
+    ifs {
+        p.type == TYPE_BUTTON => handle_t03_cond(p, !in_focus)
+        p.type == TYPE_TOGGLE => handle_t03_cond(p, !in_focus || (rget(p.vptr) == 1))
+        p.type == TYPE_SET => handle_t03_cond(p, !in_focus && (rget(p.vptr) == 0))
+        p.type == TYPE_SETVAL => {
+            rset(p.vptr, if !in_focus => UIOBJI_INVALID => p.z18)
+            handle_t03_cond(p, rget(p.vptr) != p.z18)
+        }
+        p.type == TYPE_TEXTLINE => {
+            if !in_focus {
+                rset(p.vptr, 0)
+            } else {
+                if p.z12 {
+                    rset(p.vptr, p.z18)
+                }
+            }
+            lbxfont.select(p.fontnum, p.fonta2, 0, 0)
+            if rget(p.vptr) != p.z18 {
+                if p.z12 {
+                    lbxfont.print_str_normal(p.x0, p.y0, p.str)
+                } else {
+                    lbxfont.select(p.fontnum, p.fonta2b, 0, 0)
+                    lbxfont.print_str_normal(p.x0, p.y0 + 1, p.str)
+                    lbxfont.select_subcolors_0()
+                }
+            } else {
+                ta_mark(p)
+            }
+        }
+        p.type == TYPE_SCROLLAREA => {
+            if in_focus {
+                rset(p.xptr, (mouse.m.x - p.x0) // p.xdiv)
+                rset(p.yptr, (mouse.m.y - p.y0) // p.ydiv)
+            }
+        }
+        ;; MOO1 checks in_focus here, which makes dragging to the ends hard
+        p.type == TYPE_SLIDER => slider_input(p)
+        p.type == TYPE_TEXTINPUT => handle_t4_sub1(p)
+    }
+}
+
+func handle_objects () {
+    loop i in (1, st.table_num) {
+        if (i == st.focus_oi) && (tbl@i.type != TYPE_TEXTINPUT) {
+            handle_click(i, true)
+        } else {
+            handle_objects_sub1(i)
+        }
+    }
+}
+
+func is_textline (oi) {
+    tbl@oi.type == TYPE_TEXTLINE
+}
+
+func kbd_dir_key_dy_list (diry) {
+    val n = st.table_num
+    var oi2 = at_cursor()
+    var oi = oi2
+    if oi != 0 {
+        if diry == 1 {
+            loop {
+                set oi = oi + 1
+                while (oi < (n - 1)) && is_textline(oi)
+                until tbl@oi.z12
+            }
+            if !((oi < (n - 1)) && is_textline(oi)) {
+                if st.flag_select_list_multipage {
+                    set oi = oi2
+                    set st.kbd_movey = 1
+                } else {
+                    set oi = 0
+                    loop {
+                        while oi < n
+                        set oi = oi + 1
+                        until is_textline(oi) && tbl@oi.z12
+                    }
+                    if oi >= n {
+                        set oi = oi2
+                    }
+                }
+            }
+        } else {
+            if st.flag_select_list_multipage && (oi == 1) {
+                set st.kbd_movey = -1
+                set oi = 1
+            } else {
+                set oi = if oi > 1 => (oi - 1) => (n - 2)
+                loop {
+                    while (oi != 0) && !is_textline(oi)
+                    set oi = oi - 1
+                }
+                loop {
+                    while (oi != 0) && is_textline(oi) && !tbl@oi.z12
+                    set oi = oi - 1
+                }
+                if oi <= 0 {
+                    if st.flag_select_list_multipage {
+                        set st.kbd_movey = -1
+                        set oi = 1
+                    } else {
+                        set oi = n - 2
+                        loop {
+                            while (oi != 0) && is_textline(oi) && tbl@oi.z12
+                            set oi = oi - 1
+                        }
+                        loop {
+                            while (oi != 0) && is_textline(oi) && !tbl@oi.z12
+                            set oi = oi - 1
+                        }
+                        if oi == 0 {
+                            set oi = oi2
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        val p = tbl@1
+        if p.vptr && (rget(p.vptr) >= 0) {
+            set oi2 = rget(p.vptr) + 1
+            if oi2 >= n {
+                set oi2 = 0
+            }
+            set oi = oi2
+            if diry == 1 {
+                loop {
+                    set oi = oi + 1
+                    while (oi < (n - 1)) && is_textline(oi)
+                    until tbl@oi.z12
+                }
+                if !((oi < n) && is_textline(oi)) {
+                    ifs {
+                        st.flag_select_list_multipage => set st.kbd_movey = 1
+                        oi < n => {
+                            set oi = 1
+                            loop {
+                                while (oi != 0) && is_textline(oi) && !tbl@oi.z12
+                                set oi = oi + 1
+                            }
+                            if oi >= n {
+                                set oi = oi2
+                            }
+                        }
+                    }
+                }
+            } else {
+                if (oi == 1) && st.flag_select_list_multipage {
+                    set st.kbd_movey = -1
+                } else {
+                    set oi = if oi <= 1 => (n - 2) => (oi - 1)
+                    loop {
+                        while (oi != 0) && is_textline(oi) && !tbl@oi.z12
+                        set oi = oi - 1
+                    }
+                    if oi == 0 {
+                        set oi = n - 2
+                        loop {
+                            while (oi != 0) && is_textline(oi) && !tbl@oi.z12
+                            set oi = oi - 1
+                        }
+                        if oi == 0 {
+                            set oi = oi2
+                        }
+                    }
+                }
+            }
+        } else {
+            set oi = 1
+            loop {
+                while oi < n
+                until is_textline(oi) && tbl@oi.z12
+                set oi = oi + 1
+            }
+            if oi >= n {
+                set oi = 0
+            }
+        }
+    }
+    if (oi < 0) || (oi >= n) {
+        set oi = 0
+    }
+    if oi > 0 {
+        val p = tbl@oi
+        set mouse.m.stored_x = smidx(p)
+        set mouse.m.stored_y = smidy(p)
+        if (mouse.m.x != mouse.m.stored_x) || (mouse.m.y != mouse.m.stored_y) {
+            uicursor.update_gfx_i(mouse.m.stored_x, mouse.m.stored_y)
+            set st.mouseoff = uicursor.c.mouseoff
+            set mouse.m.stored_x = mouse.m.stored_x - st.mouseoff
+            set mouse.m.stored_y = mouse.m.stored_y - st.mouseoff
+            hw.mouse_set_xy(mouse.m.stored_x, mouse.m.stored_y)
+            if p.type == TYPE_TEXTLINE {
+                rset(p.vptr, p.z18)
+            }
+        }
+    }
+    oi
+}
+
+func kbd_dir_obj_ok (p) {
+    (p.type < TYPE_SCROLLAREA) && (p.x0 != OFFSCREEN) && ((p.type != TYPE_TEXTLINE) || p.z12)
+}
+
+;; the objects for the search of a direction key: from 1, skipping oi2
+;; (none after it when oi2 is the last)
+func dir_objs (oi2, f) {
+    var i = 1
+    loop {
+        while i < st.table_num
+        if i == oi2 {
+            if i != (st.table_num - 1) {
+                set i = i + 1
+            } else {
+                break
+            }
+        }
+        val p = tbl@i
+        if kbd_dir_obj_ok(p) {
+            f(i, p)
+        }
+        set i = i + 1
+    }
+}
+
+func kbd_dir_key_dxdy (dirx, diry, oi2, mx0, my0) {
+    val fixbugs = uidefs.opt.fixbugs_enabled
+    val keysfix = uidefs.opt.kbd_cursor_keys_fix
+    val mx = if fixbugs => (mx0 + uicursor.c.mouseoff) => mx0
+    val my = if fixbugs => (my0 + uicursor.c.mouseoff) => my0
+    var mind = OFFSCREEN * OFFSCREEN
+    var oi = oi2
+    if first(1, st.table_num, \{ kbd_dir_obj_ok(tbl@it) }) == nil {
+        return UIOBJI_NONE
+    }
+    if (diry != 0) && (dirx == 0) {
+        if !keysfix {
+            dir_objs(oi2, func (i, p) {
+                val dy = if diry < 0 => (my - smidy(p)) => (smidy(p) - my)
+                var dx = smidx(p) - mx
+                if (p.x0 <= mx) && (p.x1 >= mx) && ((dx < -6) || (dx > 6)) {
+                    set dx = 6
+                }
+                if (dx > -6) && (dx < 6) && (dy > 0) && (dy < mind) {
+                    set mind = dy
+                    set oi = i
+                }
+            })
+        }
+        if (oi == oi2) || keysfix {
+            dir_objs(oi2, func (i, p) {
+                var dy = if diry < 0 => (my - smidy(p)) => (smidy(p) - my)
+                var dx = smidx(p) - mx
+                if !keysfix && (p.x0 <= mx) && (p.x1 >= mx) && ((dx < -6) || (dx > 6)) {
+                    set dx = 6
+                }
+                set dx = math.abs(dx)
+                if dy < 0 {
+                    set dx = OFFSCREEN
+                }
+                if dy == 0 {
+                    if keysfix {
+                        return nil
+                    }
+                    set dy = 1
+                }
+                val slope = (dx * 100) // dy
+                if (slope >= 0) && (slope < 0x2c) {
+                    val dist = (dx * dx) + (dy * dy)
+                    if dist < mind {
+                        set mind = dist
+                        set oi = i
+                    }
+                }
+            })
+        }
+    }
+    if (dirx != 0) && (diry == 0) {
+        if !keysfix {
+            dir_objs(oi2, func (i, p) {
+                val dx = if dirx < 0 => (mx - smidx(p)) => (smidx(p) - mx)
+                var dy = smidy(p) - my
+                if (p.y0 <= my) && (p.y1 >= my) && ((dy < -6) || (dy > 6)) {
+                    set dy = 6
+                }
+                if (dy > -6) && (dy < 6) && (dx > 0) && (dx < mind) {
+                    set mind = dx
+                    set oi = i
+                }
+            })
+        }
+        if (oi == oi2) || keysfix {
+            dir_objs(oi2, func (i, p) {
+                var dx = if dirx < 0 => (mx - smidx(p)) => (smidx(p) - mx)
+                var dy = smidy(p) - my
+                if !keysfix && (p.y0 <= my) && (p.y1 >= my) && ((dy < -6) || (dy > 6)) {
+                    set dy = 6
+                }
+                set dy = math.abs(dy)
+                if dx < 0 {
+                    set dy = OFFSCREEN
+                }
+                if dx == 0 {
+                    if keysfix {
+                        return nil
+                    }
+                    set dx = 1
+                }
+                val slope = (dy * 100) // dx
+                if (slope >= 0) && (slope < 0x2c) {
+                    val dist = (dx * dx) + (dy * dy)
+                    if dist < mind {
+                        set mind = dist
+                        set oi = i
+                    }
+                }
+            })
+        }
+    }
+    if (dirx != 0) && (diry != 0) {
+        var slope = OFFSCREEN
+        dir_objs(oi2, func (i, p) {
+            val dx = if dirx < 0 => (mx - smidx(p)) => (smidx(p) - mx)
+            val dy = if diry < 0 => (my - smidy(p)) => (smidy(p) - my)
+            if (dx < 0) || (dy < 0) {
+                set slope = OFFSCREEN
+                return nil
+            }
+            if (dx >= dy) && (dy != 0) {
+                set slope = (dy * 100) // dx
+            }
+            if (dy > dx) && (dx != 0) {
+                set slope = (dx * 100) // dy
+            }
+            if (dx == 0) || (dy == 0) {
+                set slope = OFFSCREEN
+            }
+            if (slope >= 34) && (slope <= 105) {
+                val dist = (dx * dx) + (dy * dy)
+                if dist < mind {
+                    set mind = dist
+                    set oi = i
+                }
+            }
+        })
+    }
+    oi
+}
+
+func kbd_dir_key (dirx, diry) {
+    if st.flag_select_list_active && (diry != 0) {
+        return kbd_dir_key_dy_list(diry)
+    }
+    val mx = mouse.m.x
+    val my = mouse.m.y
+    var oi2 = 0
+    var oi = st.table_num - 1
+    loop {
+        while oi > 0
+        val p = tbl@oi
+        if (p.type < TYPE_SCROLLAREA) && is_at_xy(p, mx, my) {
+            if p.type == TYPE_TEXTLINE {
+                if p.z12 {
+                    set oi2 = oi
+                }
+            } else {
+                set oi2 = oi
+            }
+        }
+        set oi = oi - 1
+    }
+    if (dirx == 0) && (diry == 0) {
+        return oi2
+    }
+    set oi = kbd_dir_key_dxdy(dirx, diry, oi2, mx, my)
+    if (oi != oi2) && (oi != UIOBJI_NONE) {
+        set_focus_forced(oi)
+    }
+    oi
+}
+
+func get_keychar (key) {
+    val k = kbd.GET_KEY(key)
+    if ((k >= kbd.KEY_SPACE) && (k < kbd.KEY_a)) || ((k >= kbd.KEY_KP0) && (k <= kbd.KEY_KP_EQUALS)) {
+        kbd.GET_CHAR(key)
+    } else {
+        0
+    }
+}
+
+func handle_kbd_find_alt (oi0, key) {
+    val k = kbd.GET_KEY(key)
+    val kmod = kbd.GET_KEYMOD(key)
+    val c = get_keychar(key)
+    var oi = oi0
+    loop {
+        while oi != st.table_num
+        val p = tbl@oi
+        until (p.type != TYPE_ALTSTR) && ((kmod == p.key) || ((c != 0) && (c == p.key)))
+        until (p.type == TYPE_ALTSTR) && kbd.MOD_ONLY_ALT(key) && (k == p.key)
+        set oi = oi + 1
+    }
+    oi
+}
+
+;; the key pressed, and the object it acts on (oi_in: before, as *oiptr)
+func handle_kbd (oi_in) {
+    var key = kbd.get_keypress()
+    var oiret = oi_in
+    if st.kbd_alt_oi >= st.table_num {
+        set st.kbd_alt_oi = 0
+    }
+    var oi = handle_kbd_find_alt(st.kbd_alt_oi + 1, key)
+    if oi == st.table_num {
+        set oi = handle_kbd_find_alt(1, key)
+    }
+    set st.kbd_alt_oi = oi
+    var flag_reset_alt_str = true
+    if oi < st.table_num {
+        set oiret = oi
+        set_focus(oi)
+        val p = tbl@oi
+        if p.type == TYPE_ALTSTR {
+            set p.pos = p.pos + 1
+            if p.pos >= p.len {
+                set p.pos = 0
+            } else {
+                set oiret = 0
+                set key = kbd.KEY_UNKNOWN
+            }
+            set p.key = p.str@(p.pos) || 0
+            set flag_reset_alt_str = false
+        }
+    } else {
+        val km = kbd.GET_KEYMOD(key)
+        val dirx = ifs {
+            is.in(km, [kbd.KEY_LEFT, kbd.KEY_KP4, kbd.KEY_KP7, kbd.KEY_KP1]) => -1
+            is.in(km, [kbd.KEY_RIGHT, kbd.KEY_KP6, kbd.KEY_KP9, kbd.KEY_KP3]) => 1
+            else => 0
+        }
+        val diry = ifs {
+            is.in(km, [kbd.KEY_UP, kbd.KEY_KP8, kbd.KEY_KP7, kbd.KEY_KP9]) => -1
+            is.in(km, [kbd.KEY_DOWN, kbd.KEY_KP2, kbd.KEY_KP1, kbd.KEY_KP3]) => 1
+            else => 0
+        }
+        if ((dirx != 0) || (diry != 0)) && (kbd.GET_MOD(key) == 0) {
+            set oiret = kbd_dir_key(dirx, diry)
+        }
+    }
+    if flag_reset_alt_str {
+        loop oi3 in st.table_num {
+            val p = tbl@oi3
+            if p.type == TYPE_ALTSTR {
+                set p.pos = 0
+                set p.key = p.str@0
+            }
+        }
+    }
+    (key, oiret)
+}
+
+func click_obj (oi, mx0, my0) {
+    if (mx0 < 0) || (mx0 >= W) || (my0 < 0) || (my0 >= H) {
+        return nil
+    }
+    val p = tbl@oi
+    if st.focus_oi != oi {
+        if st.focus_oi != -1 {
+            val q = tbl@(st.focus_oi)
+            if (q.type != TYPE_SETVAL) || (p.type == TYPE_SETVAL) {
+                if q.type == TYPE_TEXTLINE {
+                    if (p.type == TYPE_TEXTLINE) && p.z12 {
+                        handle_click(st.focus_oi, false)
+                    }
+                } else {
+                    handle_click(st.focus_oi, false)
+                }
+            }
+        }
+        set st.focus_oi = oi
+        handle_click(oi, true)
+        val mx, my = if p.type == TYPE_TEXTINPUT => (mouse.m.x, mouse.m.y) => (mx0, my0)
+        if !uidefs.opt.mouse_warp_disabled {
+            hw.mouse_set_xy(mx, my)
+        }
+    }
+}
+
+func finish_callback_delay_p (delay) {
+    uidelay.prepare()
+    if st.flag_have_cb {
+        do_callback()
+    }
+    uipal.set_n()
+    finish_frame()
+    ;; MOO1 does not wait with no callback; 1oom does, to update the mouse
+    uidelay.ticks_or_click(delay)
+}
+
+func slider_cb (p, value) {
+    if p.cb {
+        p.cb(p.ctx, p.slideri, ctypes.i16(value))
+    }
+}
+
+func slider_plus (p, adj) {
+    val vmin = p.vmin
+    val value = ctypes.u16(rget(p.vptr))
+    val vdiff = ctypes.u16(p.vmax - vmin)
+    var newval = (((value - vmin) * 100) // vdiff) + adj
+    if newval <= 100 {
+        set newval = ((newval * vdiff) // 100) + vmin
+        if newval == value {
+            set newval = newval + 1
+        }
+    } else {
+        set newval = p.vmax
+    }
+    val v = math.min(ctypes.u16(newval), p.vmax)
+    rset(p.vptr, v)
+    slider_cb(p, v)
+}
+
+func slider_minus (p, adj) {
+    val vmin = p.vmin
+    val value = ctypes.u16(rget(p.vptr))
+    val vdiff = ctypes.u16(p.vmax - vmin)
+    var newval = (((value - vmin) * 100) // vdiff) - adj
+    if newval >= 0 {
+        set newval = ((newval * vdiff) // 100) + vmin
+    } else {
+        set newval = p.vmin
+    }
+    val v = math.max(ctypes.u16(newval), p.vmin)
+    rset(p.vptr, v)
+    slider_cb(p, v)
+}
+
+;; a toggle flips, a set is set, by a key or a click
+func toggle_or_set (p) {
+    ifs {
+        p.type == TYPE_TOGGLE => rset(p.vptr, if rget(p.vptr) == 0 => 1 => 0)
+        p.type == TYPE_SET => {
+            if rget(p.vptr) == 0 {
+                rset(p.vptr, 1)
+            }
+        }
+    }
+}
+
+func handle_input_kbd () {
+    var mx = mouse.m.x
+    var my = mouse.m.y
+    val key, oi = handle_kbd(0)
+    val k = kbd.GET_KEY(key)
+    val kmod = kbd.GET_KEYMOD(key)
+    val c = get_keychar(key)
+    if k == kbd.KEY_UNKNOWN {
+        return 0
+    }
+    ;; the debug keys F11 and F12 of MOO1 are left out, as in C
+    if kmod == kbd.KEY_F1 {
+        if st.help_id != -1 {
+            uiobj.help(st.help_id)
+        }
+        return 0
+    }
+    if kmod == kbd.KEY_ESCAPE {
+        return -1
+    }
+    var p = tbl@oi
+    if p.type == TYPE_ALTSTR {
+        return oi
+    }
+    if (kmod == p.key) || ((c != 0) && (c == p.key)) {
+        if p.type == TYPE_SLIDER {
+            return 0
+        }
+        if oi != 0 {
+            if p.x0 == OFFSCREEN {
+                set mx = OFFSCREEN
+                set my = OFFSCREEN
+            } else {
+                set mx = smidx(p)
+                set my = smidy(p)
+            }
+            click_obj(oi, mx, my)
+            toggle_or_set(p)
+        }
+        finish_callback_delay_p(1)
+        set st.focus_oi = -1
+        return oi
+    }
+    if k == kbd.KEY_RETURN {
+        val oi4 = find_obj_at_cursor()
+        if oi4 != 0 {
+            set p = tbl@oi4
+            if p.type != TYPE_SLIDER {
+                click_obj(oi4, mx, my)
+            }
+            toggle_or_set(p)
+            if !st.flag_skip_delay {
+                finish_callback_delay_p(1)
+            }
+            set st.focus_oi = -1
+            return oi4
+        } else {
+            if st.flag_select_list_active {
+                loop oi5 in (1, st.table_num) {
+                    val q = tbl@oi5
+                    if (q.type == TYPE_TEXTLINE) && (rget(q.vptr) == q.z18) && q.z12 {
+                        set st.focus_oi = -1
+                        return oi5
+                    }
+                }
+            }
+        }
+    }
+    if (c == 0x2b) || (c == 0x2d) {
+        val oi6 = find_obj_at_cursor()
+        if oi6 != 0 {
+            val q = tbl@oi6
+            if q.type == TYPE_SLIDER {
+                if c == 0x2b {
+                    slider_plus(q, 5)
+                } else {
+                    slider_minus(q, 5)
+                }
+                set st.focus_oi = -1
+                return oi6
+            }
+        }
+    }
+    set st.focus_oi = -1
+    0
+}
+
+func handle_input_scroll (mx, my) {
+    var scroll = mouse.m.scroll
+    set mouse.m.scroll = 0
+    set st.focus_oi = -1
+    uicursor.update_gfx_i(mx, my)
+    set st.mouseoff = uicursor.c.mouseoff
+    val oi = first(1, st.table_num, \{
+        is.in(tbl@it.type, [TYPE_SLIDER, TYPE_SCROLLAREA, TYPE_WHEELAREA]) && is_at_xy(tbl@it, mx, my)
+    })
+    if oi == nil {
+        return 0
+    }
+    val p = tbl@oi
+    ifs {
+        p.type == TYPE_SLIDER => {
+            if uidefs.opt.mwi_slider {
+                set scroll = - scroll
+            }
+            if scroll > 0 {
+                slider_plus(p, scroll)
+            } else {
+                slider_minus(p, - scroll)
+            }
+            oi
+        }
+        p.type == TYPE_SCROLLAREA => {
+            var z = rget(p.zptr) & 0xff
+            if scroll < 0 {
+                if z < p.zmax {
+                    set z = z + 1
+                } else {
+                    return 0
+                }
+            } else {
+                if z > 1 {
+                    set z = z - 1
+                } else {
+                    return 0
+                }
+            }
+            set p.zptr.t@(p.zptr.k) = z
+            rset(p.xptr, -1)
+            rset(p.yptr, -1)
+            oi
+        }
+        else => {
+            rset(p.vptr, rget(p.vptr) + scroll)
+            oi
+        }
+    }
+}
+
+func handle_input_sub0 () {
+    var oi = 0
+    var mx = mouse.m.x
+    var my = mouse.m.y
+    set st.focus_oi = -1
+    set st.clicked_oi = 0
+    set st.mouseoff = uicursor.c.mouseoff
+    if kbd.have_keypress() {
+        return handle_input_kbd()
+    }
+    if mouse.m.scroll != 0 {
+        return handle_input_scroll(mx, my)
+    }
+    if mouse.m.buttons == 0 {
+        if !mouse.getclear_click_hw() {
+            return 0
+        }
+        if mouse.m.click_buttons == mouse.BUTTON_MASK_RIGHT {
+            mouse.getclear_click_hw()
+            mouse.getclear_click_sw()
+            return -1
+        }
+        set mx = mouse.m.click_x
+        set my = mouse.m.click_y
+        uicursor.update_gfx_i(mx, my)
+        set st.mouseoff = uicursor.c.mouseoff
+        set oi = first(0, st.table_num, \{ is_at_xy(tbl@it, mx, my) }) || 0
+        if oi != 0 {
+            set st.clicked_oi = oi
+            click_obj(oi, mx, my)
+            finish_callback_delay_p(1)
+        }
+        set st.focus_oi = -1
+        if oi != 0 {
+            mouse.getclear_click_sw()
+        }
+        set st.clicked_oi = oi
+        return oi
+    }
+    val mb = mouse.m.buttons
+    if mb == mouse.BUTTON_MASK_RIGHT {
+        loop {
+            while mouse.m.buttons == mouse.BUTTON_MASK_RIGHT
+            finish_callback_delay_p(1)
+        }
+        mouse.getclear_click_hw()
+        mouse.getclear_click_sw()
+        return -1
+    }
+    val lmbfix = uidefs.opt.mouse_lmb_fix
+    if lmbfix {
+        set oi = find_obj_at_cursor()
+    }
+    loop {
+        while mouse.m.buttons != 0
+        set mx = mouse.m.x
+        set my = mouse.m.y
+        set st.mouseoff = uicursor.c.mouseoff
+        if lmbfix {
+            if is.in(tbl@oi.type, [TYPE_TEXTLINE, TYPE_SETVAL]) {
+                val oi_next = find_obj_at_cursor()
+                if (oi_next != 0) && (tbl@oi.type == tbl@oi_next.type) {
+                    set oi = oi_next
+                }
+            }
+        } else {
+            set oi = find_obj_at_cursor()
+        }
+        if oi == 0 {
+            if st.focus_oi != -1 {
+                val q = tbl@(st.focus_oi)
+                if q.type == TYPE_SLIDER {
+                    do_callback()
+                }
+                if (q.type != TYPE_SETVAL) && (q.type != TYPE_TEXTLINE) {
+                    handle_click(st.focus_oi, false)
+                    hw.mouse_set_xy(mx, my)
+                }
+                set st.focus_oi = -1
+            }
+            mouse.set_click_xy(mx, my)
+            break
+        }
+        val p = tbl@oi
+        if (oi != st.focus_oi) && (p.type != TYPE_TEXTINPUT) {
+            if (st.focus_oi >= 0) && (tbl@(st.focus_oi).type == TYPE_SLIDER) {
+                do_callback()
+            }
+            click_obj(oi, mx, my)
+        }
+        set st.clicked_oi = oi
+        if st.flag_skip_delay {
+            break
+        }
+        if mouse.m.buttons != 0 {
+            finish_callback_delay_p(st.delay)
+        }
+    }
+    if tbl@(st.clicked_oi).type == TYPE_SLIDER {
+        do_callback()
+    }
+    set st.clicked_oi = 0
+    if oi != 0 {
+        mouse.getclear_click_hw()
+        mouse.getclear_click_sw()
+        val p = tbl@oi
+        ifs {
+            p.type == TYPE_TEXTINPUT => click_obj(oi, mx, my)
+            else => toggle_or_set(p)
+        }
+    }
+    set st.focus_oi = -1
+    if lmbfix && (oi != find_obj_at_cursor()) && (tbl@oi.type != TYPE_TEXTINPUT) {
+        return 0
+    }
+    if mb == mouse.BUTTON_MASK_RIGHT => (- oi) => oi
+}
+
+func set_focus_forced (oi) {
+    val p = tbl@oi
+    var x = smidx(p)
+    var y = smidy(p)
+    if (y < 0) || (y >= H) || (x < 0) || (x >= W) {
+        return nil
+    }
+    uicursor.update_gfx_i(x, y)
+    set st.mouseoff = uicursor.c.mouseoff
+    set x = x - st.mouseoff
+    set y = y - st.mouseoff
+    hw.mouse_set_xy(x, y)
+    set mouse.m.stored_x = x
+    set mouse.m.stored_y = y
+}
+
+func set_focus (oi) {
+    if !uidefs.opt.mouse_warp_disabled {
+        set_focus_forced(oi)
+    }
+}
+
+func find_obj_at_cursor () {
+    val x = mouse.m.x
+    val y = mouse.m.y
+    uicursor.update_gfx_i(x, y)
+    set st.mouseoff = uicursor.c.mouseoff
+    first(1, st.table_num, \{ is_at_xy(tbl@it, x, y) }) || 0
+}
+
+func at_cursor () {
+    uicursor.update_gfx_i(mouse.m.x, mouse.m.y)
+    set st.mouseoff = uicursor.c.mouseoff
+    val i = find_obj_at_cursor()
+    val p = tbl@i
+    if (p.type == TYPE_TEXTLINE) && !p.z12 => 0 => i
+}
+
+;; the slot to fill (C writes the next slot, then allocates it)
+func next_slot () {
+    tbl@(st.table_num)
+}
+
+func set_xys (p, x0, y0, x1, y1) {
+    set p.scale = 1
+    set p.x0 = x0 & 0xffff
+    set p.y0 = y0 & 0xffff
+    set p.x1 = x1 & 0xffff
+    set p.y1 = y1 & 0xffff
+}
+
+func add_t03_do (x, y, str, img, key, otype, vptr) {
+    val p = next_slot()
+    set_xys(p, x, y, (x + lbxgfx.get_w(img)) - 1, (y + lbxgfx.get_h(img)) - 1)
+    set p.str = str
+    set p.fontnum = lbxfont.get_current_fontnum()
+    set p.fonta2 = lbxfont.get_current_fonta2()
+    set p.lbxdata = img
+    set p.indep = img@0x10 != 0
+    set p.key = key
+    set p.type = otype
+    set p.vptr = vptr
+    p
+}
+
+func add_offscreen (key, otype) {
+    val p = next_slot()
+    set p.x0 = OFFSCREEN
+    set p.y0 = OFFSCREEN
+    set p.x1 = OFFSCREEN
+    set p.y1 = OFFSCREEN
+    set p.scale = 1
+    set p.type = otype
+    set p.vptr = nil
+    set p.key = key
+    p
+}
+
+func add_t0 (x, y, str, img, key) {
+    add_t03_do(x, y, str, img, key, TYPE_BUTTON, nil)
+    alloc()
+}
+
+func add_t1 (x, y, str, img, vptr, key) {
+    add_t03_do(x, y, str, img, key, TYPE_TOGGLE, vptr)
+    alloc()
+}
+
+func add_t2 (x, y, str, img, vptr, key) {
+    add_t03_do(x, y, str, img, key, TYPE_SET, vptr)
+    alloc()
+}
+
+func add_t3 (x, y, str, img, vptr, z18, key) {
+    val p = add_t03_do(x, y, str, img, key, TYPE_SETVAL, vptr)
+    set p.z18 = ctypes.i16(z18)
+    alloc()
+}
+
+func add_textinput (x, y, w, buf, max_chars, rcolor, alignr, allow_lcase, colortbl, key) {
+    val p = next_slot()
+    set_xys(p, x, y, x + w, y + lbxfont.get_height())
+    set p.fontnum = lbxfont.get_current_fontnum()
+    set p.fonta2 = lbxfont.get_current_fonta2()
+    set p.fonta4 = lbxfont.get_current_fonta2b()
+    set p.max_chars = max_chars
+    set p.buf = buf
+    set p.rectcolor = rcolor
+    set p.align_right = alignr
+    set p.allow_lcase = allow_lcase
+    set p.colortbl = colortbl
+    set p.type = TYPE_TEXTINPUT
+    set p.vptr = nil
+    set p.key = key
+    alloc()
+}
+
+func add_slider_func (x0, y0, vmin, vmax, w, h, vptr, cb, ctx, slideri) {
+    val p = next_slot()
+    set_xys(p, x0, y0, x0 + w, y0 + h)
+    set p.vmin = vmin & 0xffff
+    set p.vmax = vmax & 0xffff
+    set p.type = TYPE_SLIDER
+    set p.key = kbd.KEY_UNKNOWN
+    set p.vptr = vptr
+    set p.cb = cb
+    set p.ctx = ctx
+    set p.slideri = slideri
+    alloc()
+}
+
+func add_mousearea (x0, y0, x1, y1, key) {
+    val p = next_slot()
+    set_xys(p, x0, y0, x1, y1)
+    set p.type = TYPE_MOUSEAREA
+    set p.vptr = nil
+    set p.key = key
+    alloc()
+}
+
+func add_mousearea_limited (x00, y00, x10, y10, key) {
+    val x0, y0, x1, y1 = x00 & 0xffff, y00 & 0xffff, x10 & 0xffff, y10 & 0xffff
+    if (x1 < lim.minx) || (x0 > lim.maxx) || (y1 < lim.miny) || (y0 > lim.maxy) {
+        return UIOBJI_OUTSIDE
+    }
+    add_mousearea(math.max(x0, lim.minx), math.max(y0, lim.miny), math.min(x1, lim.maxx), math.min(y1, lim.maxy), key)
+}
+
+func add_mousewheel (x0, y0, x1, y1, vptr) {
+    val p = next_slot()
+    set_xys(p, x0, y0, x1, y1)
+    set p.type = TYPE_WHEELAREA
+    set p.vptr = vptr
+    set p.key = kbd.KEY_UNKNOWN
+    alloc()
+}
+
+func add_alt_str (str) {
+    val p = add_offscreen(0, TYPE_ALTSTR)
+    set p.str = str
+    set p.pos = 0
+    set p.len = math.min(#str, 0x1e)
+    val b = str@0
+    set p.key = if (b >= 0x61) && (b <= 0x7a) => (b - 0x20) => b
+    alloc()
+}
+
+func add_ta (x, y, w, str, z12, vptr, z18, subtype, sp0v, key) {
+    val p = next_slot()
+    set_xys(p, x, y - 1, x + w, y + lbxfont.get_height() + 1)
+    set p.fontnum = lbxfont.get_current_fontnum()
+    set p.fonta2 = lbxfont.get_current_fonta2()
+    set p.fonta2b = lbxfont.get_current_fonta2b()
+    set p.z18 = ctypes.i16(z18)
+    set p.z12 = z12
+    set p.str = str
+    set p.subtype = subtype
+    set p.sp0v = sp0v
+    set p.type = TYPE_TEXTLINE
+    set p.vptr = vptr
+    set p.key = key
+    alloc()
+}
+
+func add_tb (x, y, w, h, xscale, yscale, xptr, yptr, zptr, zmax) {
+    val p = next_slot()
+    set_xys(p, x, y, x + (w * xscale), y + (h * yscale))
+    set p.xdiv = w
+    set p.ydiv = h
+    set p.xptr = xptr
+    set p.yptr = yptr
+    set p.zptr = zptr
+    set p.zmax = zmax
+    set p.type = TYPE_SCROLLAREA
+    set p.vptr = nil
+    set p.key = kbd.KEY_UNKNOWN
+    alloc()
+}
+
+func set_limits (minx0, miny0, maxx0, maxy0) {
+    var minx = math.max(minx0, 0)
+    var miny = math.max(miny0, 0)
+    var maxx = math.min(maxx0, W - 1)
+    var maxy = math.min(maxy0, H - 1)
+    if minx > maxx {
+        set minx, maxx = maxx, minx
+    }
+    if miny > maxy {
+        set miny, maxy = maxy, miny
+    }
+    set lim.minx = minx
+    set lim.miny = miny
+    set lim.maxx = maxx
+    set lim.maxy = maxy
+}
+
+func input_flush () {
+    set st.clicked_oi = 0
+    loop {
+        while kbd.have_keypress()
+        kbd.get_keypress()
+    }
+    loop {
+        while mouse.m.buttons != 0
+        finish_callback_delay_p(st.delay)
+    }
+}
+
+func input_wait () {
+    var got_any = false
+    var got_mb = false
+    input_flush()
+    loop {
+        while !got_any
+        if (mouse.m.buttons != 0) || mouse.getclear_click_hw() {
+            set got_any = true
+            set got_mb = true
+        }
+        if kbd.have_keypress() {
+            val k = kbd.GET_KEY(kbd.get_keypress())
+            if (k != kbd.KEY_UNKNOWN) && ((k < kbd.KEY_NUMLOCK) || (k > kbd.KEY_COMPOSE)) {
+                set got_any = true
+                mouse.getclear_click_hw()
+            }
+        }
+        finish_callback_delay_p(st.delay)
+    }
+    if got_mb {
+        loop {
+            while mouse.m.buttons != 0
+            finish_callback_delay_p(st.delay)
+        }
+    }
+    mouse.getclear_click_hw()
+    mouse.getclear_click_sw()
+}
+
+set uiobj ++= [
+    OFFSCREEN = OFFSCREEN,
+    UIOBJI_ESC = UIOBJI_ESC,
+    UIOBJI_INVALID = UIOBJI_INVALID,
+    UIOBJI_NONE = UIOBJI_NONE,
+    UIOBJI_OUTSIDE = UIOBJI_OUTSIDE,
+    add_alt_str = add_alt_str,
+    add_inputkey = func (key) {
+        add_offscreen(key, TYPE_MOUSEAREA)
+        alloc()
+    },
+    add_mousearea = add_mousearea,
+    add_mousearea_all = func (key) {
+        val p = next_slot()
+        set_xys(p, 0, 0, W - 1, H - 1)
+        set p.type = TYPE_MOUSEAREA
+        set p.vptr = nil
+        set p.key = key
+        alloc()
+    },
+    add_mousearea_limited = add_mousearea_limited,
+    add_mousewheel = add_mousewheel,
+    add_slider_func = add_slider_func,
+    add_slider_int = \(x0, y0, vmin, vmax, w, h, vptr) { add_slider_func(x0, y0, vmin, vmax, w, h, vptr, nil, nil, 0) },
+    add_t0 = add_t0,
+    add_t1 = add_t1,
+    add_t2 = add_t2,
+    add_t3 = add_t3,
+    add_ta = add_ta,
+    add_tb = add_tb,
+    add_textinput = add_textinput,
+    at_cursor = at_cursor,
+    dec_y1 = \(oi) { set tbl@oi.y1 = (tbl@oi.y1 - 1) & 0xffff },
+    do_callback = do_callback,
+    find_obj_at_cursor = find_obj_at_cursor,
+    finish_frame = finish_frame,
+    get_clicked_oi = \{ st.clicked_oi },
+    handle_input_cond = func () {
+        if st.handle_downcount > 0 {
+            set st.handle_downcount = st.handle_downcount - 1
+            return 0
+        }
+        set st.handle_downcount = 0
+        if st.table_num <= 1 {
+            return 0
+        }
+        handle_input_sub0()
+    },
+    ;; ui_help, set by uihelp
+    help = \{ nil },
+    input_flush = input_flush,
+    input_wait = input_wait,
+    lim = lim,
+    ref = ref,
+    rget = rget,
+    rset = rset,
+    set_callback_and_delay = func (cb, data_, delay) {
+        set st.callback = cb
+        set st.cbdata = data_
+        set st.flag_have_cb = true
+        set st.delay = if (delay > 0) && (delay < 10) => delay => 2
+    },
+    set_downcount = func (v) {
+        set st.handle_downcount = v
+        mouse.getclear_click_hw()
+        mouse.getclear_click_sw()
+    },
+    set_focus = set_focus,
+    set_focus_forced = set_focus_forced,
+    set_help_id = \(v) { set st.help_id = v },
+    set_limits = set_limits,
+    set_limits_all = func () {
+        set lim.minx = 0
+        set lim.miny = 0
+        set lim.maxx = W - 1
+        set lim.maxy = H - 1
+    },
+    set_skip_delay = \(v) { set st.flag_skip_delay = v },
+    set_xyoff = func (xoff, yoff) {
+        set st.xoff = xoff
+        set st.yoff = yoff
+    },
+    st = st,
+    ta_set_val_0 = func (oi) {
+        if tbl@oi.type == TYPE_TEXTLINE {
+            rset(tbl@oi.vptr, 0)
+        }
+    },
+    ta_set_val_1 = func (oi) {
+        if tbl@oi.type == TYPE_TEXTLINE {
+            rset(tbl@oi.vptr, 1)
+        }
+    },
+    table_clear = func () {
+        set st.table_num = 1
+        set st.focus_oi = -1
+        set st.clicked_oi = 0
+    },
+    table_num_restore = func () {
+        set st.table_num = st.table_num_old
+        if st.callback {
+            set st.flag_have_cb = true
+        }
+    },
+    table_num_store = func () {
+        set st.table_num_old = st.table_num
+        set st.table_num = 0
+        set st.flag_have_cb = false
+    },
+    table_set_last = func (oi) {
+        set st.table_num = oi + 1
+        set st.focus_oi = -1
+    },
+    tbl = tbl,
+    textinput_do = textinput_do,
+    unset_callback = func () {
+        set st.callback = nil
+        set st.cbdata = nil
+        set st.flag_have_cb = false
+    },
+]
+set uidraw.uiobj = uiobj
+uiobj

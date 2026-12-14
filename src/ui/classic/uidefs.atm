@@ -3,6 +3,33 @@
 
 pin uidefs = []
 
+;; the options of the interface (ui_extra_enabled, ui_fixbugs_enabled, ...
+;; of uiclassic.c), read by its parts
+pin opt = [
+    extra_enabled = false,
+    fixbugs_enabled = false,
+    illogical_hotkey_fix = false,
+    load_opts_extra = false,
+    space_combat_autoresolve = false,
+    sm_ships_enabled = false,
+    sm_expanded_scroll = false,
+    sm_no_question_mark_cursor = false,
+    sm_explicit_cursor_context = false,
+    mouse_lmb_fix = false,
+    mouse_warp_disabled = false,
+    copyprotection_disabled = false,
+    sm_mouseover_focus = false,
+    sm_smoother_scrolling = false,
+    sm_mouse_scroll = false,
+    sm_uhjk_scroll = false,
+    kbd_cursor_keys_fix = false,
+    mwi_slider = false,
+    mwi_counter = false,
+    sm_scroll_speed = 3,
+    kbd_repeat = true,
+    use_audio = true,
+]
+
 pin ui_data = [
     seed = 0,
     music_i = -1,
@@ -10,6 +37,7 @@ pin ui_data = [
 ]
 
 set uidefs ++= [
+    opt = opt,
     ui_data = ui_data,
 ]
 uidefs
