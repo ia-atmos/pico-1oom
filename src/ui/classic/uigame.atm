@@ -1,0 +1,147 @@
+;; Port of c/src/ui/classic/uigame.c: the start and the end of a game (the
+;; images of its galaxy) and the main loop of a turn, which goes from
+;; screen to screen by `ui_data.ui_main_loop_action`.
+;;
+;; Of the screens only the star map is ported so far; the others throw.
+;; `turn` returns the action and the save to load (the `load_game_i_ptr`
+;; of C).
+
+import to
+val boolvec = import "../../boolvec.atm"
+val lbx = import "../../lbx.atm"
+val lbxpal = import "../../lbxpal.atm"
+val video = import "../../hw/video.atm"
+val game = import "../../game/game.atm"
+val planets = import "../../game/game_planet.atm"
+val turn_start = import "../../game/game_turn_start.atm"
+val types = import "../../game/game_types.atm"
+val ui = import "../../ui.atm"
+val uicursor = import "uicursor.atm"
+val uidefs = import "uidefs.atm"
+val uidraw = import "uidraw.atm"
+val uipal = import "uipal.atm"
+val uistarmap = import "uistarmap.atm"
+val common = import "uistarmap_common.atm"
+
+pin uigame = []
+
+val ui_data = uidefs.ui_data
+val sm = ui_data.starmap
+
+func not_ported (name) {
+    throw "uigame: " ++ name ++ " is not ported yet"
+}
+
+;; the items of the game (nebulae, bmap) to release at its end: [f, p, offs]
+var items = []
+
+;; the image i of the LBX file f, released by `end`
+func item (f, i) {
+    val p, offs = lbx.item_get(f, i)
+    set items@+ = [f, p, offs]
+    p@(offs, #)
+}
+
+func turn (g, load_game_i, pi) {
+    if g.gaux.local_players > 1 {
+        not_ported("ui_switch_1_opts")
+    }
+    set ui_data.start_planet_focus_i = g.planet_focus_i@pi
+    turn_start.messages(g, pi)
+    boolvec.CLEAR(sm.select_prio_fleet, types.FLEET_ENROUTE_MAX)
+    boolvec.CLEAR(sm.select_prio_trans, types.TRANSPORT_MAX)
+    loop {
+        uicursor.setup_area(1, uicursor.area_tbl, 0)
+        set sm.xhold = 0
+        set sm.yhold = 0
+        if g.evn.build_finished_num@pi > 0 {
+            var pli = 0
+            loop {
+                while (pli < g.galaxy_stars) && ((g.planet@pli.finished@0 & (~(1 << planets.FINISHED_SHIP))) == 0)
+                set pli = pli + 1
+            }
+            if pli < g.galaxy_stars {
+                set g.planet_focus_i@pi = pli
+            } else {
+                set g.evn.build_finished_num@pi = 0
+                if uidefs.opt.extra_enabled {
+                    set g.planet_focus_i@pi = ui_data.start_planet_focus_i
+                }
+            }
+            if ui_data.ui_main_loop_action != :planet_ships {
+                set ui_data.ui_main_loop_action = :starmap
+            }
+            common.set_pos_focus(g, pi)
+        }
+        set ui_data.flag_scrap_for_new_design = false
+        match ui_data.ui_main_loop_action {
+            :starmap => {
+                uicursor.setup_area(2, uicursor.area_tbl, 3)
+                uistarmap.do_(g, pi)
+            }
+            :next_turn => {
+                set ui_data.ui_main_loop_action = :starmap
+                set ui_data.news.flag_also = false
+                return (ui.TURN_ACT_NEXT_TURN, load_game_i)
+            }
+            else => not_ported("ui_main_loop_action " ++ to.string(ui_data.ui_main_loop_action))
+        }
+    }
+}
+
+func start (g) {
+    val smg = ui_data.gfx.starmap
+    loop i in g.nebula_num {
+        set smg.nebula@i = item(lbx.LBXFILE_STARMAP, 0xf + g.nebula_type@i)
+        set smg.smnebula@i = smg.smneb@(g.nebula_type@i + (g.galaxy_size * 10))
+    }
+    set smg.bmap = item(lbx.LBXFILE_V11, 1 + g.galaxy_size)
+    ;; HACK remove visual glitch on load game
+    uidraw.erase_buf()
+    video.draw_buf()
+    video.copy_buf()
+    lbxpal.select(0, -1, 0)
+    lbxpal.build_colortables()
+    ;; HACK Fix wrong palette after new game via main menu.
+    ;; MOO1 goes from orion.exe to starmap.exe in between and the palette is
+    ;; initialized before coming here. We only need to set the update flags
+    ;; of this range.
+    lbxpal.set_update_range(248, 255)
+    uipal.set_n()
+    set uidraw.finish_mode = 1
+    set ui_data.ui_main_loop_action = :starmap
+    loop i in g.players {
+        if game.IS_HUMAN(g, i) {
+            common.set_pos_focus(g, i)
+            break
+        }
+    }
+    boolvec.CLEAR(ui_data.players_viewing, types.PLAYER_NUM)
+    loop pli in g.galaxy_stars {
+        set ui_data.star_frame@pli = g.planet@pli.frame
+    }
+    set ui_data.seed = g.seed
+}
+
+func end (g) {
+    val smg = ui_data.gfx.starmap
+    loop i in #smg.nebula {
+        set smg.nebula@i = nil
+        set smg.smnebula@i = nil
+    }
+    set smg.bmap = nil
+    loop _, it in items {
+        lbx.item_release(it@0, it@1, it@2)
+    }
+    set items = []
+}
+
+set ui.game_start = start
+set ui.game_turn = turn
+set ui.game_end = end
+set uigame ++= [
+    end = end,
+    start = start,
+    turn = turn,
+]
+uigame

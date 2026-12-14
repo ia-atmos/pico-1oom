@@ -1,0 +1,55 @@
+-nolog -skipintro
+# the star map by the mouse: hover of the buttons, stars clicked, the
+# sliders (lock, minus, plus, drag), the ship to build, the scroll
+wait 40
+key g
+key n
+wait 60
+key Space
+wait 80
+key Return
+wait 40
+key Return
+wait 40
+key Return
+wait 40
+key Return
+wait 80
+key Space
+wait 40
+key Space
+wait 40
+wait 40
+move 30 186
+move 120 186
+move 280 186
+click 184 85
+wait 30
+click 122 122
+wait 30
+click 122 101
+wait 30
+click 260 93
+wait 30
+click 249 104
+wait 30
+click 281 115
+wait 30
+click 235 104
+wait 30
+click 265 104
+wait 30
+down
+move 270 104
+up
+wait 30
+click 250 155
+wait 30
+scroll 1
+wait 30
+scroll -1
+wait 30
+click 20 20
+wait 30
+click 200 150
+wait 60

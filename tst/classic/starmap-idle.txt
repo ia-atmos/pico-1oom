@@ -1,0 +1,23 @@
+-nolog -skipintro
+# a new game to the star map: the three pages of the help of the first year
+# closed, then idle
+wait 40
+key g
+key n
+wait 60
+key Space
+wait 80
+key Return
+wait 40
+key Return
+wait 40
+key Return
+wait 40
+key Return
+wait 80
+key Space
+wait 40
+key Space
+wait 40
+key Space
+wait 200

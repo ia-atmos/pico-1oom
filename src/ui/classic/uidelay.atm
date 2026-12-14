@@ -67,6 +67,7 @@ set uidelay ++= [
     enabled = true,
     prepare = prepare,
     ticks_or_click = ticks_or_click,
+    ticks_to_us = ticks_to_us,
     us_or_click = us_or_click,
     delay_1 = func () {
         prepare()

@@ -2,7 +2,10 @@
 ;; (`struct ui_data_s ui_data`), filled as its parts are ported.
 
 import vector
+val boolvec = import "../../boolvec.atm"
+val ctypes = import "../../ctypes.atm"
 val gfxaux = import "../../gfxaux.atm"
+val types = import "../../game/game_types.atm"
 
 pin uidefs = []
 
@@ -33,6 +36,14 @@ pin opt = [
     use_audio = true,
 ]
 
+;; ui_starmap_star_text_t
+val SM_STAR_TEXT_NAME = 0
+val SM_STAR_TEXT_POPULATION = 1
+val SM_STAR_TEXT_DISTANCE = 2
+val SM_STAR_TEXT_ENVIRONMENT = 3
+val SM_STAR_TEXT_SPECIAL = 4
+val SM_STAR_TEXT_NUM = 5
+
 pin ui_data = [
     seed = 0,
     ;; the sounds (images of their LBX items) and the music
@@ -50,10 +61,39 @@ pin ui_data = [
         ship_overlay = gfxaux.new(),
         btemp = gfxaux.new(),
     ],
-    starmap = [stars_xoff1 = 0, stars_xoff2 = 0],
+    starmap = [
+        x = 0, y = 0, x2 = 0, y2 = 0, xhold = 0, yhold = 0,
+        flag_show_grid = false,
+        flag_show_own_routes = false,
+        star_text_type = SM_STAR_TEXT_NAME,
+        line_anim_phase = 0,
+        frame_ship = 0, frame_scanner = 0, scanner_delay = 0,
+        stars_xoff1 = 0, stars_xoff2 = 0,
+        star_aux = gfxaux.new(),
+        fleet_selected = 0,
+        orbit_player = 0,
+        select_prio_fleet = boolvec.DECLARE(types.FLEET_ENROUTE_MAX),
+        select_prio_trans = boolvec.DECLARE(types.TRANSPORT_MAX),
+    ],
+    news = [flag_also = false],
+    star_frame = ctypes.carray(types.PLANETS_MAX),  ;; uint8_t[]
+    ;; ui_main_loop_action_t: a tag (:starmap, :gameopts, ... of
+    ;; UI_MAIN_LOOP_*), nil for UI_MAIN_LOOP_NUM
+    ui_main_loop_action = :starmap,
+    ui_main_loop_action_prev = :starmap,
+    ui_main_loop_action_next = :starmap,
+    start_planet_focus_i = 0,
+    flag_scrap_for_new_design = false,
+    players_viewing = boolvec.DECLARE(types.PLAYER_NUM),
 ]
 
 set uidefs ++= [
+    SM_STAR_TEXT_DISTANCE = SM_STAR_TEXT_DISTANCE,
+    SM_STAR_TEXT_ENVIRONMENT = SM_STAR_TEXT_ENVIRONMENT,
+    SM_STAR_TEXT_NAME = SM_STAR_TEXT_NAME,
+    SM_STAR_TEXT_NUM = SM_STAR_TEXT_NUM,
+    SM_STAR_TEXT_POPULATION = SM_STAR_TEXT_POPULATION,
+    SM_STAR_TEXT_SPECIAL = SM_STAR_TEXT_SPECIAL,
     opt = opt,
     ui_data = ui_data,
 ]

@@ -1,0 +1,160 @@
+;; Port of c/src/ui/classic/uihelp.c: the help of the screens (HELP.LBX),
+;; boxes of text with lines to what they explain, until a key or a click.
+;; Importing it sets `uiobj.help` (F1) and gives `help` to the screens.
+
+import iter, math, to
+val bits = import "../../bits.atm"
+val lbx = import "../../lbx.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxpal = import "../../lbxpal.atm"
+val video = import "../../hw/video.atm"
+val uidefs = import "uidefs.atm"
+val uidraw = import "uidraw.atm"
+val uiobj = import "uiobj.atm"
+
+pin uihelp = []
+
+val OFFS_10 = 0x10
+val OFFS_XTBL = 0x2c
+val OFFS_YTBL = 0x44
+val OFFS_WTBL = 0x5c
+val OFFS_LXTBL = 0x74
+val OFFS_LYTBL = 0x8c
+val OFFS_LTTBL = 0xa4
+val OFFS_STR0 = 0xbc
+val OFFS_STR1 = 0xe4
+val OFFS_STR2 = 0x21e
+val OFFS_STR3 = 0x246
+val OFFS_STBL = 0x380
+val OFFS_NEXT = 0x5f6
+val ITEM_SIZE = 0x5f8
+val STBL_SIZE = 70
+
+;; the string of C at offset o of h (up to its zero)
+func str_at (h, o) {
+    (h -> iter.v -> drop(o) -> take \{ it != 0 } -> to.bytes)
+}
+
+;; the colours of a box: ctbl (5), c0..c6 and the position in ctbl
+func draw (str0, str1, x, y, w, ltype, lx1, ly1, c, colorpos) {
+    if #str1 == 0 {
+        return nil
+    }
+    val line = \(a0, b0, a1, b1, color) { uidraw.line1(a0, b0, a1, b1, color) }
+    val x1 = (x + w) - 1
+    var y1 = lbxfont.calc_split_str_h(w - 12, str1) + y + 11
+    if #str0 != 0 {
+        set y1 = y1 + lbxfont.get_height() + 4
+    }
+    uidraw.box_fill(x, y, x1, y1, c.ctbl, 0, 5, 1, colorpos)
+    if ltype != 0 {
+        if (lx1 >= x) && (lx1 <= x1) {
+            val lx0 = (x + x1) // 2
+            val ly0 = if ly1 < y => y - 1 => y1 + 1
+            line(lx0, ly0 + 1, lx1, ly1 + 1, 0)
+            line(lx0, ly0, lx1, ly1 + 1, c.c6)
+        } else {
+            val ly0 = (y + y1) // 2
+            ;; a line from (lx0, ly0), or two through (v, ly0)
+            val straight = func (lx0) {
+                line(lx0, ly0 + 1, lx1, ly1 + 1, 0)
+                line(lx0, ly0, lx1, ly1 + 1, c.c6)
+            }
+            if lx1 < x {
+                val v = lx1 + math.abs(ly1 - ly0)
+                if (ltype == 1) || (v > x) {
+                    straight(x - 1)
+                } else {
+                    line(v, ly0 + 1, x - 1, ly0 + 1, 0)
+                    line(lx1, ly1 + 1, v, ly0 + 1, 0)
+                    line(v, ly0, x - 1, ly0, c.c6)
+                    line(lx1, ly1, v, ly0, c.c6)
+                }
+            } else {
+                val v = lx1 - math.abs(ly1 - ly0)
+                if (ltype == 1) || (v < x1) {
+                    straight(x1 + 1)
+                } else {
+                    line(x1 + 1, ly0 + 1, v, ly0 + 1, 0)
+                    line(v, ly0 + 1, lx1, ly1 + 1, 0)
+                    line(x1 + 1, ly0, v, ly0, c.c6)
+                    line(v, ly0, lx1, ly1, c.c6)
+                }
+            }
+        }
+    }
+    uidraw.box2(x, y, x1, y1, c.c0, c.c1, c.c2, c.c3)
+    uidraw.pixel(x, y, c.c4)
+    uidraw.pixel(x + 1, y + 1, c.c5)
+    uidraw.pixel(x + 2, y + 1, c.c5)
+    uidraw.pixel(x + 1, y + 2, c.c5)
+    uidraw.pixel(x + 1, y + 3, c.c5)
+    line(x + 1, y1 + 1, x1 + 1, y1 + 1, 0)
+    line(x1 + 1, y + 1, x1 + 1, y1, 0)
+    var yt = y
+    if #str0 != 0 {
+        lbxfont.select_subcolors_13not1()
+        lbxfont.print_str_center(x + (w // 2), yt + 6, str0)
+        lbxfont.select_subcolors_0()
+        set yt = yt + lbxfont.get_height() + 5
+    }
+    lbxfont.print_str_split(x + 6, yt + 6, w - 12, str1, 0, video.H)
+}
+
+func help (help_index0) {
+    if (help_index0 < 0) || !uidefs.ui_data.have_help {
+        return nil
+    }
+    val fc = lbxpal.find_closest
+    val ctbl = (5 -> iter.range -> map \{ fc((it * 3) + 7, (it * 3) + 7, (it * 4) + 15) } -> to.vector)
+    val c0 = fc(0x3f, 0x3f, 0x3f)
+    val c1 = fc(0x31, 0x31, 0x31)
+    val c3 = fc(0x1d, 0x1d, 0x27)
+    val c4 = fc(0x27, 0x27, 0x2f)
+    val c5 = fc(0x19, 0x19, 0x23)
+    val c8 = fc(0x2d, 0x2d, 0x33)
+    ;; as the call of C: c0..c6 of ui_help_draw are c3, c4, c5, c3, c4, c8, c0
+    val c = [ctbl = ctbl, c0 = c3, c1 = c4, c2 = c5, c3 = c3, c4 = c4, c5 = c8, c6 = c0]
+    uiobj.table_num_store()
+    video.copy_buf()
+    video.copy_back_to_page3()
+    val ptr, offs = lbx.item_get(lbx.LBXFILE_HELP, 0)
+    var help_index = help_index0
+    loop {
+        val old_fontnum = lbxfont.get_current_fontnum()
+        val old_fonta2 = lbxfont.get_current_fonta2()
+        lbxfont.select(0, 0, 0, 0)
+        lbxfont.set_gap_h(3)
+        lbxfont.set_14_24(c1, c0)
+        val p = offs + 4 + (ITEM_SIZE * help_index)
+        val g16 = \(o) { bits.GET_LE_16(ptr, p + o) }
+        ;; the box j (0: the title, 1..: the others) with its strings
+        val box = func (j, str0, str1, colorpos) {
+            draw(str0, str1, g16(OFFS_XTBL + (j * 2)), g16(OFFS_YTBL + (j * 2)), g16(OFFS_WTBL + (j * 2)),
+                g16(OFFS_LTTBL + (j * 2)), g16(OFFS_LXTBL + (j * 2)), g16(OFFS_LYTBL + (j * 2)), c, colorpos)
+        }
+        box(0, str_at(ptr, p + OFFS_STR0), str_at(ptr, p + OFFS_STR1), 1)
+        if g16(OFFS_10) < 3 {
+            loop i in 9 {
+                box(i + 2, "", str_at(ptr, p + OFFS_STBL + (i * STBL_SIZE)), (i + 10040) & 0xff)
+            }
+        } else {
+            box(1, str_at(ptr, p + OFFS_STR2), str_at(ptr, p + OFFS_STR3), 10040 & 0xff)
+        }
+        lbxfont.select(old_fontnum, old_fonta2, 0, 0)
+        uiobj.finish_frame()
+        video.copy_buf()
+        uiobj.input_wait()
+        video.copy_back_from_page3()
+        set help_index = g16(OFFS_NEXT)
+        until help_index == 0
+    }
+    uiobj.table_num_restore()
+    lbx.item_release(lbx.LBXFILE_HELP, ptr, offs)
+}
+
+set uiobj.help = help
+set uihelp ++= [
+    help = help,
+]
+uihelp
