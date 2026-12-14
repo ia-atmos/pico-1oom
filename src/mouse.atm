@@ -1,0 +1,57 @@
+;; Port of c/src/mouse.c: the mouse, as the hardware gives it (its place
+;; in the screen of 320x200, its buttons, its wheel), and the last click,
+;; which a hardware (`hw`) or the interface itself (`sw`) may take.
+
+pin mouse = []
+
+val BUTTON_MASK_LEFT = 1
+val BUTTON_MASK_RIGHT = 2
+
+;; moouse_x, moouse_y, mouse_buttons, ... of C
+pin m = [
+    x = 0, y = 0, buttons = 0, scroll = 0,
+    stored_x = 0, stored_y = 0,
+    click_x = 0, click_y = 0, click_buttons = 0,
+    cursor_scale = 1,
+    have_click_hw = false, have_click_sw = false,
+]
+
+func set_buttons_from_hw (b) {
+    val buttons = b & (BUTTON_MASK_LEFT | BUTTON_MASK_RIGHT)
+    set m.buttons = buttons
+    if buttons != 0 {
+        set m.click_buttons = buttons
+        set m.click_x = m.x
+        set m.click_y = m.y
+        set m.have_click_hw = true
+        set m.have_click_sw = true
+    }
+}
+
+set mouse ++= [
+    BUTTON_MASK_LEFT = BUTTON_MASK_LEFT,
+    BUTTON_MASK_RIGHT = BUTTON_MASK_RIGHT,
+    m = m,
+    set_xy_from_hw = func (mx, my) {
+        set m.x = mx
+        set m.y = my
+    },
+    set_buttons_from_hw = set_buttons_from_hw,
+    set_scroll_from_hw = \(scroll) { set m.scroll = m.scroll + scroll },
+    set_click_xy = func (mx, my) {
+        set m.have_click_sw = true
+        set m.click_x = mx
+        set m.click_y = my
+    },
+    getclear_click_hw = func () {
+        val r = m.have_click_hw
+        set m.have_click_hw = false
+        r
+    },
+    getclear_click_sw = func () {
+        val r = m.have_click_sw
+        set m.have_click_sw = false
+        r
+    },
+]
+mouse

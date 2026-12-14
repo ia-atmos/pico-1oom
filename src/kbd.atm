@@ -1,0 +1,383 @@
+;; Port of c/src/kbd.c and kbd.h: the keyboard. A key press is a number,
+;; as in C: the key (its low byte, `KEY_*`, after the keysyms of SDL), the
+;; modifiers (`MOD_*`) and the character typed (the byte at 8).
+
+import is, vector
+val log = import "log.atm"
+
+pin kbd = []
+
+val KEY_UNKNOWN = 0
+val KEY_FIRST = 0
+val KEY_RELEASE = 1
+val KEY_BACKSPACE = 8
+val KEY_TAB = 9
+val KEY_CLEAR = 12
+val KEY_RETURN = 13
+val KEY_PAUSE = 19
+val KEY_ESCAPE = 27
+val KEY_SPACE = 32
+val KEY_EXCLAIM = 33
+val KEY_QUOTEDBL = 34
+val KEY_HASH = 35
+val KEY_DOLLAR = 36
+val KEY_AMPERSAND = 38
+val KEY_QUOTE = 39
+val KEY_LEFTPAREN = 40
+val KEY_RIGHTPAREN = 41
+val KEY_ASTERISK = 42
+val KEY_PLUS = 43
+val KEY_COMMA = 44
+val KEY_MINUS = 45
+val KEY_PERIOD = 46
+val KEY_SLASH = 47
+val KEY_0 = 48
+val KEY_1 = 49
+val KEY_2 = 50
+val KEY_3 = 51
+val KEY_4 = 52
+val KEY_5 = 53
+val KEY_6 = 54
+val KEY_7 = 55
+val KEY_8 = 56
+val KEY_9 = 57
+val KEY_COLON = 58
+val KEY_SEMICOLON = 59
+val KEY_LESS = 60
+val KEY_EQUALS = 61
+val KEY_GREATER = 62
+val KEY_QUESTION = 63
+val KEY_AT = 64
+val KEY_LEFTBRACKET = 91
+val KEY_BACKSLASH = 92
+val KEY_RIGHTBRACKET = 93
+val KEY_CARET = 94
+val KEY_UNDERSCORE = 95
+val KEY_BACKQUOTE = 96
+val KEY_a = 97
+val KEY_b = 98
+val KEY_c = 99
+val KEY_d = 100
+val KEY_e = 101
+val KEY_f = 102
+val KEY_g = 103
+val KEY_h = 104
+val KEY_i = 105
+val KEY_j = 106
+val KEY_k = 107
+val KEY_l = 108
+val KEY_m = 109
+val KEY_n = 110
+val KEY_o = 111
+val KEY_p = 112
+val KEY_q = 113
+val KEY_r = 114
+val KEY_s = 115
+val KEY_t = 116
+val KEY_u = 117
+val KEY_v = 118
+val KEY_w = 119
+val KEY_x = 120
+val KEY_y = 121
+val KEY_z = 122
+val KEY_DELETE = 127
+val KEY_KP0 = 128
+val KEY_KP1 = 129
+val KEY_KP2 = 130
+val KEY_KP3 = 131
+val KEY_KP4 = 132
+val KEY_KP5 = 133
+val KEY_KP6 = 134
+val KEY_KP7 = 135
+val KEY_KP8 = 136
+val KEY_KP9 = 137
+val KEY_KP_PERIOD = 138
+val KEY_KP_DIVIDE = 139
+val KEY_KP_MULTIPLY = 140
+val KEY_KP_MINUS = 141
+val KEY_KP_PLUS = 142
+val KEY_KP_NONE1 = 143
+val KEY_KP_EQUALS = 144
+val KEY_UP = 145
+val KEY_DOWN = 146
+val KEY_RIGHT = 147
+val KEY_LEFT = 148
+val KEY_INSERT = 149
+val KEY_HOME = 150
+val KEY_END = 151
+val KEY_PAGEUP = 152
+val KEY_PAGEDOWN = 153
+val KEY_F1 = 154
+val KEY_F2 = 155
+val KEY_F3 = 156
+val KEY_F4 = 157
+val KEY_F5 = 158
+val KEY_F6 = 159
+val KEY_F7 = 160
+val KEY_F8 = 161
+val KEY_F9 = 162
+val KEY_F10 = 163
+val KEY_F11 = 164
+val KEY_F12 = 165
+val KEY_F13 = 166
+val KEY_F14 = 167
+val KEY_F15 = 168
+val KEY_NUMLOCK = 169
+val KEY_CAPSLOCK = 170
+val KEY_SCROLLOCK = 171
+val KEY_RSHIFT = 172
+val KEY_LSHIFT = 173
+val KEY_RCTRL = 174
+val KEY_LCTRL = 175
+val KEY_RALT = 176
+val KEY_LALT = 177
+val KEY_RMETA = 178
+val KEY_LMETA = 179
+val KEY_LSUPER = 180
+val KEY_RSUPER = 181
+val KEY_MODE = 182
+val KEY_COMPOSE = 183
+val KEY_HELP = 184
+val KEY_PRINT = 185
+val KEY_SYSREQ = 186
+val KEY_BREAK = 187
+val KEY_MENU = 188
+val KEY_POWER = 189
+val KEY_EURO = 190
+val KEY_UNDO = 191
+val KEY_LAST = 192
+
+val MOD_SHIFT = 1 << 16
+val MOD_ALT = 1 << 17
+val MOD_CTRL = 1 << 18
+val MOD_META = 1 << 19
+val MOD_ALL = MOD_SHIFT | MOD_ALT | MOD_CTRL | MOD_META
+
+val BUFSIZE = 16
+
+pin st = [full = false, head = 0, tail = 0, mod = 0, buf = vector.repeat([0], BUFSIZE), pressed = vector.repeat([false], KEY_LAST)]
+
+func GET_KEY (k) { k & 0xff }
+func GET_CHAR (k) { (k >> 8) & 0xff }
+func GET_MOD (k) { k & MOD_ALL }
+func GET_KEYMOD (k) { k & (MOD_ALL | 0xff) }
+func MOD_ONLY_SHIFT (k) { GET_MOD(k) == MOD_SHIFT }
+func MOD_ONLY_CTRL (k) { GET_MOD(k) == MOD_CTRL }
+func MOD_ONLY_ALT (k) { ((k & (MOD_ALT | MOD_META)) != 0) && ((k & (MOD_SHIFT | MOD_CTRL)) == 0) }
+
+func clear () {
+    set st.full = false
+    set st.head = 0
+    set st.tail = 0
+    set st.mod = 0
+    loop i in KEY_LAST {
+        set st.pressed@i = false
+    }
+}
+
+func is_pressed (key, modon, modoff) {
+    ((st.mod & modon) == modon) && ((st.mod & modoff) == 0) && st.pressed@key
+}
+
+;; c: the character as a byte (a `char` of C)
+func add_keypress (key, mod, c) {
+    val value = key | mod | ((c & 0xff) << 8)
+    if key == KEY_LAST {
+        return nil
+    }
+    if is.in(key, [KEY_RSHIFT, KEY_LSHIFT, KEY_RCTRL, KEY_LCTRL, KEY_RALT, KEY_LALT]) && is_pressed(key, 0, 0) {
+        return nil
+    }
+    if st.full {
+        log.warning("kbd: full while inserting 0x%x\n", value)
+    } else {
+        set st.buf@(st.head) = value
+        set st.head = (st.head + 1) % BUFSIZE
+        if st.head == st.tail {
+            set st.full = true
+        }
+    }
+}
+
+func have_keypress () {
+    st.full || (st.head != st.tail)
+}
+
+func get_keypress () {
+    if !have_keypress() {
+        return KEY_UNKNOWN
+    }
+    val key = st.buf@(st.tail)
+    set st.tail = (st.tail + 1) % BUFSIZE
+    set st.full = false
+    key
+}
+
+func set_pressed (key, mod, pressed) {
+    set st.mod = mod
+    if (key != KEY_UNKNOWN) && (key < KEY_LAST) {
+        set st.pressed@key = pressed
+    }
+}
+
+set kbd ++= [
+    KEY_UNKNOWN = KEY_UNKNOWN,
+    KEY_FIRST = KEY_FIRST,
+    KEY_RELEASE = KEY_RELEASE,
+    KEY_BACKSPACE = KEY_BACKSPACE,
+    KEY_TAB = KEY_TAB,
+    KEY_CLEAR = KEY_CLEAR,
+    KEY_RETURN = KEY_RETURN,
+    KEY_PAUSE = KEY_PAUSE,
+    KEY_ESCAPE = KEY_ESCAPE,
+    KEY_SPACE = KEY_SPACE,
+    KEY_EXCLAIM = KEY_EXCLAIM,
+    KEY_QUOTEDBL = KEY_QUOTEDBL,
+    KEY_HASH = KEY_HASH,
+    KEY_DOLLAR = KEY_DOLLAR,
+    KEY_AMPERSAND = KEY_AMPERSAND,
+    KEY_QUOTE = KEY_QUOTE,
+    KEY_LEFTPAREN = KEY_LEFTPAREN,
+    KEY_RIGHTPAREN = KEY_RIGHTPAREN,
+    KEY_ASTERISK = KEY_ASTERISK,
+    KEY_PLUS = KEY_PLUS,
+    KEY_COMMA = KEY_COMMA,
+    KEY_MINUS = KEY_MINUS,
+    KEY_PERIOD = KEY_PERIOD,
+    KEY_SLASH = KEY_SLASH,
+    KEY_0 = KEY_0,
+    KEY_1 = KEY_1,
+    KEY_2 = KEY_2,
+    KEY_3 = KEY_3,
+    KEY_4 = KEY_4,
+    KEY_5 = KEY_5,
+    KEY_6 = KEY_6,
+    KEY_7 = KEY_7,
+    KEY_8 = KEY_8,
+    KEY_9 = KEY_9,
+    KEY_COLON = KEY_COLON,
+    KEY_SEMICOLON = KEY_SEMICOLON,
+    KEY_LESS = KEY_LESS,
+    KEY_EQUALS = KEY_EQUALS,
+    KEY_GREATER = KEY_GREATER,
+    KEY_QUESTION = KEY_QUESTION,
+    KEY_AT = KEY_AT,
+    KEY_LEFTBRACKET = KEY_LEFTBRACKET,
+    KEY_BACKSLASH = KEY_BACKSLASH,
+    KEY_RIGHTBRACKET = KEY_RIGHTBRACKET,
+    KEY_CARET = KEY_CARET,
+    KEY_UNDERSCORE = KEY_UNDERSCORE,
+    KEY_BACKQUOTE = KEY_BACKQUOTE,
+    KEY_a = KEY_a,
+    KEY_b = KEY_b,
+    KEY_c = KEY_c,
+    KEY_d = KEY_d,
+    KEY_e = KEY_e,
+    KEY_f = KEY_f,
+    KEY_g = KEY_g,
+    KEY_h = KEY_h,
+    KEY_i = KEY_i,
+    KEY_j = KEY_j,
+    KEY_k = KEY_k,
+    KEY_l = KEY_l,
+    KEY_m = KEY_m,
+    KEY_n = KEY_n,
+    KEY_o = KEY_o,
+    KEY_p = KEY_p,
+    KEY_q = KEY_q,
+    KEY_r = KEY_r,
+    KEY_s = KEY_s,
+    KEY_t = KEY_t,
+    KEY_u = KEY_u,
+    KEY_v = KEY_v,
+    KEY_w = KEY_w,
+    KEY_x = KEY_x,
+    KEY_y = KEY_y,
+    KEY_z = KEY_z,
+    KEY_DELETE = KEY_DELETE,
+    KEY_KP0 = KEY_KP0,
+    KEY_KP1 = KEY_KP1,
+    KEY_KP2 = KEY_KP2,
+    KEY_KP3 = KEY_KP3,
+    KEY_KP4 = KEY_KP4,
+    KEY_KP5 = KEY_KP5,
+    KEY_KP6 = KEY_KP6,
+    KEY_KP7 = KEY_KP7,
+    KEY_KP8 = KEY_KP8,
+    KEY_KP9 = KEY_KP9,
+    KEY_KP_PERIOD = KEY_KP_PERIOD,
+    KEY_KP_DIVIDE = KEY_KP_DIVIDE,
+    KEY_KP_MULTIPLY = KEY_KP_MULTIPLY,
+    KEY_KP_MINUS = KEY_KP_MINUS,
+    KEY_KP_PLUS = KEY_KP_PLUS,
+    KEY_KP_NONE1 = KEY_KP_NONE1,
+    KEY_KP_EQUALS = KEY_KP_EQUALS,
+    KEY_UP = KEY_UP,
+    KEY_DOWN = KEY_DOWN,
+    KEY_RIGHT = KEY_RIGHT,
+    KEY_LEFT = KEY_LEFT,
+    KEY_INSERT = KEY_INSERT,
+    KEY_HOME = KEY_HOME,
+    KEY_END = KEY_END,
+    KEY_PAGEUP = KEY_PAGEUP,
+    KEY_PAGEDOWN = KEY_PAGEDOWN,
+    KEY_F1 = KEY_F1,
+    KEY_F2 = KEY_F2,
+    KEY_F3 = KEY_F3,
+    KEY_F4 = KEY_F4,
+    KEY_F5 = KEY_F5,
+    KEY_F6 = KEY_F6,
+    KEY_F7 = KEY_F7,
+    KEY_F8 = KEY_F8,
+    KEY_F9 = KEY_F9,
+    KEY_F10 = KEY_F10,
+    KEY_F11 = KEY_F11,
+    KEY_F12 = KEY_F12,
+    KEY_F13 = KEY_F13,
+    KEY_F14 = KEY_F14,
+    KEY_F15 = KEY_F15,
+    KEY_NUMLOCK = KEY_NUMLOCK,
+    KEY_CAPSLOCK = KEY_CAPSLOCK,
+    KEY_SCROLLOCK = KEY_SCROLLOCK,
+    KEY_RSHIFT = KEY_RSHIFT,
+    KEY_LSHIFT = KEY_LSHIFT,
+    KEY_RCTRL = KEY_RCTRL,
+    KEY_LCTRL = KEY_LCTRL,
+    KEY_RALT = KEY_RALT,
+    KEY_LALT = KEY_LALT,
+    KEY_RMETA = KEY_RMETA,
+    KEY_LMETA = KEY_LMETA,
+    KEY_LSUPER = KEY_LSUPER,
+    KEY_RSUPER = KEY_RSUPER,
+    KEY_MODE = KEY_MODE,
+    KEY_COMPOSE = KEY_COMPOSE,
+    KEY_HELP = KEY_HELP,
+    KEY_PRINT = KEY_PRINT,
+    KEY_SYSREQ = KEY_SYSREQ,
+    KEY_BREAK = KEY_BREAK,
+    KEY_MENU = KEY_MENU,
+    KEY_POWER = KEY_POWER,
+    KEY_EURO = KEY_EURO,
+    KEY_UNDO = KEY_UNDO,
+    KEY_LAST = KEY_LAST,
+    MOD_ALL = MOD_ALL,
+    MOD_ALT = MOD_ALT,
+    MOD_CTRL = MOD_CTRL,
+    MOD_META = MOD_META,
+    MOD_SHIFT = MOD_SHIFT,
+    GET_CHAR = GET_CHAR,
+    GET_KEY = GET_KEY,
+    GET_KEYMOD = GET_KEYMOD,
+    GET_MOD = GET_MOD,
+    MOD_ONLY_ALT = MOD_ONLY_ALT,
+    MOD_ONLY_CTRL = MOD_ONLY_CTRL,
+    MOD_ONLY_SHIFT = MOD_ONLY_SHIFT,
+    add_keypress = add_keypress,
+    clear = clear,
+    get_keypress = get_keypress,
+    have_keypress = have_keypress,
+    is_modifier = \(mod) { (st.mod & mod) != 0 },
+    is_pressed = is_pressed,
+    set_pressed = set_pressed,
+]
+kbd
