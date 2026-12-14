@@ -388,6 +388,7 @@ set save ++= [
     I_INIT = I_INIT,
     I_UNDO = I_UNDO,
     NUM_ALL_SAVES = NUM_ALL_SAVES,
+    NUM_SAVES = NUM_SAVES,
     SAVE_NAME_LEN = SAVE_NAME_LEN,
     check_saves = check_saves,
     do_load_fname = do_load_fname,
