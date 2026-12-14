@@ -1,0 +1,510 @@
+;; Port of c/src/ui/classic/uidraw.c: lines, boxes, grains of colour, the
+;; stars of the background, and the end of a frame, at scale 1.
+;;
+;; The limits of the lines (uiobj_minx, ...) and uiobj_finish_frame are
+;; uiobj's, which draws with these: uiobj sets `uidraw.uiobj` (a cycle).
+
+import math, vector
+val lbxfont = import "../../lbxfont.atm"
+val mouse = import "../../mouse.atm"
+val rnd = import "../../rnd.atm"
+val video = import "../../hw/video.atm"
+val uicursor = import "uicursor.atm"
+val uidefs = import "uidefs.atm"
+val uidelay = import "uidelay.atm"
+val uipal = import "uipal.atm"
+
+pin uidraw = []
+
+val W = video.W
+val H = video.H
+
+pin tbl_banner_color = &[0xeb, 0x6f, 0xcd, 0x40, 0x06, 0x50]
+pin tbl_banner_color2 = &[0xed, 0x71, 0xcd, 0x44, 0xb, 0xa3]
+pin tbl_banner_fontparam = &[1, 0xe, 0xc, 5, 0, 0xd]
+
+pin colortbl_textbox = &[0x18, 0x17, 0x16, 0x15, 0x14]
+
+pin tbl_color_grain = &[
+    0x29,0x24,0x3f,0x05,0x62,0x6d,0x57,0x2f,0x53,0x11,0x4a,0x72,0x72,0x3c,0x6a,0x6c,
+    0x33,0x27,0x5c,0x3d,0x08,0x0d,0x3f,0x1a,0x25,0x5f,0x0e,0x1d,0x07,0x38,0x48,0x5f,
+    0x33,0x13,0x4e,0x49,0x44,0x3c,0x0c,0x27,0x20,0x04,0x5b,0x7e,0x0a,0x39,0x26,0x20,
+    0x5d,0x55,0x4c,0x7d,0x17,0x76,0x46,0x3c,0x14,0x0e,0x0a,0x0b,0x1d,0x5c,0x2f,0x33,
+    0x20,0x1b,0x51,0x6f,0x41,0x79,0x37,0x7e,0x13,0x4a,0x33,0x77,0x1f,0x7e,0x4a,0x5d,
+    0x2d,0x50,0x15,0x73,0x45,0x41,0x67,0x51,0x6c,0x45,0x31,0x38,0x33,0x3c,0x22,0x23,
+    0x76,0x23,0x12,0x1e,0x62,0x0c,0x20,0x5b,0x31,0x4b,0x1a,0x03,0x3a,0x73,0x1e,0x4a,
+    0x2c,0x01,0x7f,0x46,0x1a,0x56,0x6a,0x00,0x33,0x6b,0x4a,0x4d,0x54,0x40,0x68,0x57,
+    0x3f,0x15,0x57,0x7f,0x2e,0x5d,0x0f,0x67,0x04,0x70,0x58,0x4a,0x62,0x7f,0x6a,0x10,
+    0x61,0x4e,0x52,0x1f,0x1e,0x1d,0x17,0x73,0x73,0x67,0x1e,0x71,0x05,0x50,0x4b,0x78,
+    0x02,0x58,0x69,0x3a,0x2d,0x54,0x4c,0x4a,0x13,0x1f,0x34,0x75,0x1f,0x0d,0x75,0x56,
+    0x54,0x20,0x55,0x25,0x5a,0x7f,0x36,0x50,0x33,0x23,0x75,0x4d,0x50,0x54,0x11,0x2e,
+    0x48,0x54,0x10,0x76,0x67,0x5a,0x1e,0x2b,0x66,0x41,0x78,0x2c,0x79,0x02,0x08,0x45,
+    0x0e,0x60,0x51,0x01,0x55,0x62,0x0e,0x3f,0x7c,0x06,0x16,0x08,0x3c,0x34,0x03,0x20,
+    0x18,0x71,0x13,0x5b,0x65,0x55,0x4f,0x32,0x06,0x3f,0x6a,0x16,0x79,0x47,0x6b,0x05,
+    0x16,0x74,0x0f,0x5a,0x17,0x30,0x68,0x69,0x55,0x78,0x4b,0x4b,0x51,0x58,0x69,0x77,
+]
+
+pin box_fill_tbl = vector.repeat([0], 0x40)
+
+func box_fill_sub1 (num, colorptr, color0) {
+    var p = 0
+    if colorptr {
+        loop k in num {
+            set box_fill_tbl@p = colorptr@k
+            set p = p + 1
+        }
+        loop k in num {
+            set box_fill_tbl@p = colorptr@((num - 1) - k)
+            set p = p + 1
+        }
+    } else {
+        var c = color0
+        loop in num {
+            set box_fill_tbl@p = c & 0xff
+            set p = p + 1
+            set c = c + 1
+        }
+        loop in num {
+            set c = c - 1
+            set box_fill_tbl@p = c & 0xff
+            set p = p + 1
+        }
+    }
+}
+
+func erase_buf () {
+    color_buf(0)
+}
+
+func color_buf (color) {
+    val buf = video.get_buf()
+    loop i in W * H {
+        set buf@i = color
+    }
+}
+
+func pixel (x, y, color) {
+    set video.get_buf()@((y * W) + x) = color
+}
+
+func filled_rect (x0, y0, x1, y1, color) {
+    if x1 < x0 {
+        return nil
+    }
+    val buf = video.get_buf()
+    loop y in (y0, y1 + 1) {
+        loop x in (x0, x1 + 1) {
+            set buf@((y * W) + x) = color
+        }
+    }
+}
+
+;; a line from x0, y0 to x1, y1: each pixel the colour `color(i)` of the
+;; i-th pixel; with skip0, colour 0 is not drawn
+func line_do (x0i, y0i, x1i, y1i, color, skip0) {
+    val x0, y0, x1, y1 = if x1i < x0i => (x1i, y1i, x0i, y0i) => (x0i, y0i, x1i, y1i)
+    val dx = x1 - x0
+    var dy = y1 - y0
+    var yinc = W
+    if dy < 0 {
+        set dy = - dy
+        set yinc = - W
+    }
+    var xslope = 0
+    var yslope = 0
+    var numpixels = 0
+    if dx < dy {
+        set numpixels = dy + 1
+        set yslope = 0x100
+        if dy != 0 {
+            set xslope = (dx << 8) // dy
+        }
+    } else {
+        set numpixels = dx + 1
+        if dx != 0 {
+            set xslope = 0x100
+            set yslope = (dy << 8) // dx
+        }
+    }
+    val buf = video.get_buf()
+    var p = (y0 * W) + x0
+    var xerr = 0x80
+    var yerr = 0x80
+    loop i in numpixels {
+        val c = color(i)
+        if (c != 0) || !skip0 {
+            set buf@p = c
+        }
+        set xerr = xerr + xslope
+        if (xerr & 0xff00) != 0 {
+            set xerr = xerr & 0xff
+            set p = p + 1
+        }
+        set yerr = yerr + yslope
+        if (yerr & 0xff00) != 0 {
+            set yerr = yerr & 0xff
+            set p = p + yinc
+        }
+    }
+}
+
+;; ui_draw_line1: as C, colour 0 is drawn too
+func line1 (x0, y0, x1, y1, color) {
+    line_do(x0, y0, x1, y1, \{ color }, false)
+}
+
+func line_ctbl (x0, y0, x1, y1, colortbl, colornum, pos0) {
+    var pos = pos0
+    line_do(x0, y0, x1, y1, func (i) {
+        val c = colortbl@pos
+        set pos = pos + 1
+        if pos >= colornum {
+            set pos = 0
+        }
+        c
+    }, true)
+}
+
+;; a line cut to the limits of uiobj: by colour, or by a table of colours
+func line_limit_do (x0i, y0i, x1i, y1i, color, colortbl, colornum, colorpos0) {
+    val o = uidraw.uiobj.lim
+    var x0, y0, x1, y1, colorpos = x0i, y0i, x1i, y1i, colorpos0
+    if x0 == x1 {
+        if (x0 < o.minx) || (x0 > o.maxx) {
+            return nil
+        }
+        if y1 < y0 {
+            set y0, y1 = y1, y0
+            set colorpos = (colornum - 1) - colorpos
+        }
+        if (y1 < o.miny) || (y0 > o.maxy) {
+            return nil
+        }
+        set y0 = math.max(y0, o.miny)
+        set y1 = math.min(y1, o.maxy)
+    } else {
+        if x1 < x0 {
+            set x0, x1 = x1, x0
+            set y0, y1 = y1, y0
+            set colorpos = (colornum - 1) - colorpos
+        }
+        val dy = y1 - y0
+        val dx = x1 - x0
+        if x0 < o.minx {
+            set y0 = y0 + ((dy * (o.minx - x0)) // dx)
+            set x0 = o.minx
+        }
+        if x0 > x1 {
+            return nil
+        }
+        if x1 > o.maxx {
+            set y1 = y0 + ((dy * (o.maxx - x0)) // dx)
+            set x1 = o.maxx
+        }
+        if x1 < x0 {
+            return nil
+        }
+    }
+    if y0 == y1 {
+        if (y0 < o.miny) || (y0 > o.maxy) {
+            return nil
+        }
+        if x1 < x0 {
+            set x0, x1 = x1, x0
+        }
+        if (x1 < o.minx) || (x0 > o.maxx) {
+            return nil
+        }
+        set x0 = math.max(x0, o.minx)
+        set x1 = math.min(x1, o.maxx)
+    } else {
+        if y1 < y0 {
+            set x0, x1 = x1, x0
+            set y0, y1 = y1, y0
+        }
+        val dx = x1 - x0
+        val dy = y1 - y0
+        if y0 < o.miny {
+            set x0 = x0 + ((dx * (o.miny - y0)) // dy)
+            set y0 = o.miny
+        }
+        if y0 > y1 {
+            return nil
+        }
+        if y1 > o.maxy {
+            set x1 = x0 + ((dx * (o.maxy - y0)) // dy)
+            set y1 = o.maxy
+        }
+        if y1 < y0 {
+            return nil
+        }
+    }
+    if colortbl {
+        line_ctbl(x0, y0, x1, y1, colortbl, colornum, colorpos)
+    } else {
+        line1(x0, y0, x1, y1, color)
+    }
+}
+
+func box1 (x0, y0, x1, y1, color1, color2) {
+    line1(x0, y0, x1, y0, color1)
+    line1(x0, y0, x0, y1, color1)
+    line1(x0 + 1, y1, x1, y1, color2)
+    line1(x1, y0 + 1, x1, y1, color2)
+}
+
+func box2 (x0, y0, x1, y1, color1, color2, color3, color4) {
+    box1(x0, y0, x1, y1, color1, color3)
+    box1(x0 + 1, y0 + 1, x1 - 1, y1 - 1, color2, color4)
+}
+
+;; a box of grains of the colours (colorptr, or color0 up), as MOO1 drew it
+func box_fill (x0, y0, x1, y1, colorptr, color0, colorhalf, ac, colorpos0) {
+    val buf = video.get_buf()
+    val colornum = (colorhalf << 1) & 0xffff
+    box_fill_sub1(colorhalf, colorptr, color0)
+    var w = ((x1 - x0) + 1) & 0xffff
+    val xstep = ((colorhalf * 0x80 * ac) // w) & 0xffff
+    val h = ((y1 - y0) + 1) & 0xffff
+    val ystep = ((colorhalf * 0x80 * ac) // h) & 0xffff
+    var colorpos = colorpos0 & 0xff
+    var vx = 0
+    var s = (y0 * W) + x0
+    loop {
+        set vx = (vx + xstep) & 0xffff
+        var vy = vx
+        var p = s
+        set s = s + 1
+        loop in h {
+            set vy = (vy + ystep) & 0xffff
+            var c = (((tbl_color_grain@colorpos << 1) + vy) >> 8) & 0x3f
+            set colorpos = (colorpos + 1) & 0xff
+            loop {
+                while c >= colornum
+                set c = c - colornum
+            }
+            set buf@p = box_fill_tbl@c
+            set p = p + W
+        }
+        set w = (w - 1) & 0xffff
+        until w == 0
+    }
+}
+
+func text_overlay (x, y, str) {
+    lbxfont.select(0, 0, 0, 0)
+    val h = lbxfont.get_height()
+    val w = lbxfont.calc_str_width(str)
+    filled_rect(math.max(x - 3, 0), math.max(y - 3, 0), math.min(x + w + 4, W - 1), math.min(y + h + 5, H - 1), 0)
+    lbxfont.print_str_normal(x + 1, y + 1, str)
+}
+
+;; the 4 pixels from p by the bits of m (bit 0 first)
+func put4 (buf, p, m, color) {
+    loop xa in 4 {
+        if ((m >> xa) & 1) != 0 {
+            set buf@(p + xa) = color
+        }
+    }
+}
+
+;; a box of color0 with grains of color1, by groups of 4 columns (the
+;; planes of the VGA)
+func box_grain (x0, y0, x1, y1, color0, color1, ae) {
+    if (x0 // 4) == (x1 // 4) {
+        filled_rect(x0, y0, x1, y1, color0)
+        return nil
+    }
+    pin mask_x0 = &[0xf, 0xe, 0xc, 0x8]
+    pin mask_x1 = &[0x1, 0x3, 0x7, 0xf]
+    val buf = video.get_buf()
+    val s = y0 * W
+    val h = ((y1 - y0) + 1) & 0xffff
+    var v6 = rnd.bitfiddle(ae)
+    loop k in 2 {
+        val xx, ah = if k == 0 => (x0, mask_x0@(x0 & 3)) => (x1, mask_x1@(x1 & 3))
+        var q = s + (xx & (~ 3))
+        var bl = v6 & 0xff
+        loop in h {
+            put4(buf, q, ah, color0)
+            put4(buf, q, tbl_color_grain@bl & ah, color1)
+            set bl = (bl + 1) & 0xff
+            set q = q + W
+        }
+        set v6 = rnd.bitfiddle(v6)
+    }
+    val wp4 = (((x1 // 4) - (x0 // 4)) - 1) & 0xffff
+    if wp4 == 0 {
+        return nil
+    }
+    var p = s + (x0 & (~ 3)) + 4
+    loop in h {
+        var bl = v6 & 0xff
+        loop in wp4 {
+            put4(buf, p, 0xf, color0)
+            put4(buf, p, tbl_color_grain@bl & 0xf, color1)
+            set bl = (bl + 1) & 0xff
+            set p = p + 4
+        }
+        set p = p + (W - (wp4 * 4))
+        set v6 = rnd.bitfiddle(v6)
+    }
+}
+
+;; a line of the back buffer to the front one (across or down)
+func copy_line (x0, y0, x1, y1) {
+    val dx = x1 - x0
+    val dy = y1 - y0
+    val numpixels, step = if dx < dy => (dy + 1, W) => (dx + 1, 1)
+    val q = video.get_buf()
+    val p = video.get_buf_front()
+    var i = (y0 * W) + x0
+    loop in numpixels {
+        set p@i = q@i
+        set i = i + step
+    }
+}
+
+func finish_wipe_anim () {
+    loop f in 10 {
+        uidelay.prepare()
+        loop xi in W // 20 {
+            val x = xi * 20
+            loop yi in H // 20 {
+                val y = yi * 20
+                val vx = (x + 19) - f
+                val vy = (y + 19) - f
+                copy_line(x + f, y + f, vx, y + f)
+                copy_line(x + f, y + f, x + f, vy)
+                copy_line(vx, y + f, vx, vy)
+            }
+        }
+        video.redraw_front()
+        uidelay.us_or_click(uidelay.ticks_to_us(1) // 2)
+    }
+    uicursor.store_bg0(mouse.m.x, mouse.m.y)
+    video.draw_buf()
+    ;; HACK of C: enable the cursor for -nextturn
+    uicursor.setup_area(1, uicursor.area_tbl, 0)
+}
+
+func finish () {
+    ifs {
+        uidraw.finish_mode == 0 => {
+            uipal.set_n()
+            uidraw.uiobj.finish_frame()
+        }
+        uidraw.finish_mode == 1 => finish_wipe_anim()
+        uidraw.finish_mode == 2 => {
+            uidraw.uiobj.finish_frame()
+            uipal.fadein_4b_19_1()
+        }
+    }
+    set uidraw.finish_mode = 0
+}
+
+pin sx1 = &[2, 6, 30, 34, 48, 74, 88, 96, 99, 103, 119, 123, 136, 137, 152, 159]
+pin sy1 = &[15, 2, 16, 24, 19, 4, 11, 23, 22, 10, 21, 11, 4, 12, 22, 10]
+pin sx2 = &[0, 6, 11, 33, 36, 46, 52, 67, 84, 86, 91, 95, 98, 103, 107, 112, 123, 125, 139, 142, 148, 151, 159]
+pin sy2 = &[22, 8, 18, 19, 3, 18, 7, 24, 14, 17, 11, 1, 13, 15, 5, 6, 19, 1, 13, 10, 6, 23, 13]
+
+;; one layer of stars, xo its offset, in colour col
+func stars_layer (x, y, sxs, sys, xo, xoff2, col) {
+    if ((W // 2) - xoff2) > xo {
+        val tx = xo + xoff2
+        loop i, sx in sxs {
+            if (sx >= xo) && (sx < tx) {
+                pixel((sx - xo) + x, sys@i + y, col)
+            }
+        }
+    } else {
+        loop i, sx in sxs {
+            if sx >= xo {
+                pixel((sx - xo) + x, sys@i + y, col)
+            }
+        }
+        val tx = (xo + xoff2) % 160
+        loop i, sx in sxs {
+            if sx < tx {
+                pixel((sx - xo) + x + 160, sys@i + y, col)
+            }
+        }
+    }
+}
+
+func stars (x, y, xoff1, xoff2) {
+    val sm = uidefs.ui_data.starmap
+    stars_layer(x, y, sx1, sy1, (sm.stars_xoff1 + xoff1) % 160, xoff2, 4)
+    stars_layer(x, y, sx2, sy2, (sm.stars_xoff2 + (xoff1 * 2)) % 160, xoff2, 6)
+}
+
+func set_stars_xoffs (flag_right) {
+    val sm = uidefs.ui_data.starmap
+    val x1, x2 = if flag_right => (159, 158) => (1, 2)
+    set sm.stars_xoff1 = (sm.stars_xoff1 + x1) % (W // 2)
+    set sm.stars_xoff2 = (sm.stars_xoff2 + x2) % (W // 2)
+}
+
+func textbox_2str (str1, str2, y00) {
+    var y0 = y00
+    val x0 = 48
+    val w = 132
+    val x1 = (x0 + w) - 1
+    lbxfont.select_set_12_1(0, 0, 0, 0)
+    lbxfont.set_gap_h(3)
+    lbxfont.set_14_24(0xb, 0xe)
+    var y1 = lbxfont.calc_split_str_h(w - 8, str2) + y0 + 7
+    if #str1 != 0 {
+        set y1 = y1 + lbxfont.get_height() + 4
+    }
+    box_fill(x0 + 2, y0 + 2, x1 - 2, y1 - 2, colortbl_textbox, 0, 5, 1, 0x37)
+    box2(x0, y0, x1, y1, 0x7, 0x10, 0x13, 0x12)
+    pixel(x0, y0, 0x10)
+    pixel(x0 + 1, y0 + 1, 0xf)
+    pixel(x0 + 2, y0 + 1, 0xf)
+    pixel(x0 + 1, y0 + 2, 0xf)
+    pixel(x0 + 1, y0 + 3, 0xf)
+    line1(x0 + 1, y1 + 1, x1 + 1, y1 + 1, 0)
+    line1(x1 + 1, y0 + 1, x1 + 1, y1, 0)
+    if #str1 != 0 {
+        lbxfont.select_subcolors_13not1()
+        lbxfont.print_str_center(x0 + (w // 2), y0 + 4, str1)
+        lbxfont.select_subcolors_0()
+        set y0 = y0 + lbxfont.get_height() + 5
+    }
+    lbxfont.print_str_split(x0 + 4, y0 + 4, w - 8, str2, 2, H)
+}
+
+set uidraw ++= [
+    box1 = box1,
+    box2 = box2,
+    box_fill = box_fill,
+    box_grain = box_grain,
+    color_buf = color_buf,
+    copy_buf = \{ video.copy_buf() },
+    erase_buf = erase_buf,
+    filled_rect = filled_rect,
+    finish = finish,
+    ;; ui_draw_finish_mode
+    finish_mode = 0,
+    line1 = line1,
+    line_ctbl = line_ctbl,
+    line_limit = \(x0, y0, x1, y1, color) { line_limit_do(x0, y0, x1, y1, color, nil, 0, 0) },
+    line_limit_ctbl = \(x0, y0, x1, y1, colortbl, colornum, pos) { line_limit_do(x0, y0, x1, y1, 0, colortbl, colornum, pos) },
+    pixel = pixel,
+    set_stars_xoffs = set_stars_xoffs,
+    slider = func (x, y, w, wdiv, xoff, color) {
+        val x1 = x + xoff + (w // wdiv)
+        val xa, xb = if x1 < x => (x1, x) => (x, x1)
+        filled_rect(xa, y, xb, y + 2, color)
+    },
+    stars = stars,
+    tbl_banner_color = tbl_banner_color,
+    tbl_banner_color2 = tbl_banner_color2,
+    tbl_banner_fontparam = tbl_banner_fontparam,
+    text_overlay = text_overlay,
+    textbox_2str = textbox_2str,
+    ;; uiobj, set by uiobj.atm
+    uiobj = nil,
+]
+uidraw

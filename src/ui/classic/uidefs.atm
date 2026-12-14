@@ -1,0 +1,15 @@
+;; Port of c/src/ui/classic/uidefs.h: the state of the interface of 1993
+;; (`struct ui_data_s ui_data`), filled as its parts are ported.
+
+pin uidefs = []
+
+pin ui_data = [
+    seed = 0,
+    music_i = -1,
+    starmap = [stars_xoff1 = 0, stars_xoff2 = 0],
+]
+
+set uidefs ++= [
+    ui_data = ui_data,
+]
+uidefs
