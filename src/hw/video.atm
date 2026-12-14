@@ -4,7 +4,8 @@
 ;; each an index into the palette of 256 colours of 6 bits (r, g, b); there
 ;; are 4 of them: two that swap (the one drawn, `bufi`, and the one shown)
 ;; and two pages kept by the screens.
-;; What shows a buffer is the hardware's: `video.show` (none here).
+;; What shows a buffer is the hardware's: `video.show(buf, palette, what)`,
+;; what "frame" (a new one) or "front" (the one shown, drawn again).
 
 import iter, to, vector
 
@@ -27,7 +28,7 @@ func blit (dst, src) {
 }
 
 func refresh (front) {
-    video.show(bufs@(bufi ^ front), palette)
+    video.show(bufs@(bufi ^ front), palette, if front != 0 => "front" => "frame")
 }
 
 func set_palette (pal, first, num) {

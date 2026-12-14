@@ -1,0 +1,407 @@
+;; Port of c/src/ui/classic/uiclassic.c: the interface of 1993, its options
+;; and config items, and its start: the images of the LBX files it keeps
+;; (in uidefs.ui_data.gfx), the sounds, the icon. Importing it makes it the
+;; interface (ui.atm).
+;;
+;; Scale 1 only (#50): no "-uiscale" and no "uiscale" item. The images are
+;; slices of their LBX items (lbxgfx.atm).
+
+import iter, to, vector
+val cfgdefs = import "../../cfgdefs.atm"
+val gfxaux = import "../../gfxaux.atm"
+val kbd = import "../../kbd.atm"
+val lbx = import "../../lbx.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxpal = import "../../lbxpal.atm"
+val log = import "../../log.atm"
+val optionsdefs = import "../../optionsdefs.atm"
+val hw = import "../../hw/hw.atm"
+val video = import "../../hw/video.atm"
+val game_opt = import "../../game/game_opt.atm"
+val shiptech = import "../../game/game_shiptech.atm"
+val ui = import "../../ui.atm"
+val uicursor = import "uicursor.atm"
+val uidefs = import "uidefs.atm"
+val uidelay = import "uidelay.atm"
+val uimainmenu = import "uimainmenu.atm"
+val uiobj = import "uiobj.atm"
+val uisound = import "uisound.atm"
+
+pin uiclassic = []
+
+val UI_ICON_MAX = 147
+val UI_SCROLL_SPEED_MAX = 10
+
+pin st = [ui_icon = 146]    ;; the guardian
+
+val o = uidefs.opt
+
+func extra_toggle_preset (enabled) {
+    set o.extra_enabled = enabled
+    set o.load_opts_extra = enabled
+    set game_opt.skip_intro_always = enabled
+    set o.space_combat_autoresolve = enabled
+    set o.sm_ships_enabled = enabled
+    set o.sm_expanded_scroll = enabled
+    set o.sm_explicit_cursor_context = enabled
+    set o.illogical_hotkey_fix = enabled
+    set o.sm_smoother_scrolling = enabled
+    set o.kbd_cursor_keys_fix = enabled
+    set o.mouse_lmb_fix = enabled
+    set o.mouse_warp_disabled = enabled
+}
+
+func check_ui_icon (v) {
+    if (v >= 0) && (v < UI_ICON_MAX) {
+        true
+    } else {
+        log.log_error("invalid ui_icon %i, must be 0 <= N < %i\n", v, UI_ICON_MAX)
+        false
+    }
+}
+
+func check_ui_sm_scroll_speed (v) {
+    if (v >= 0) && (v <= UI_SCROLL_SPEED_MAX) {
+        true
+    } else {
+        log.log_error("invalid ui_sm_scroll_speed %i, must be 0 <= N <= %i\n", v, UI_SCROLL_SPEED_MAX)
+        false
+    }
+}
+
+pin cfg_items = [
+    cfgdefs.ITEM_BOOL("uiextra", o, :extra_enabled),
+    cfgdefs.ITEM_BOOL("ui_delay_enabled", uidelay, :enabled),
+    cfgdefs.ITEM_BOOL("illogical_hotkey_fix", o, :illogical_hotkey_fix),
+    cfgdefs.ITEM_BOOL("load_opts_extra", o, :load_opts_extra),
+    cfgdefs.ITEM_BOOL("space_combat_autoresolve", o, :space_combat_autoresolve),
+    cfgdefs.ITEM_BOOL("ui_sm_ships_enabled", o, :sm_ships_enabled),
+    cfgdefs.ITEM_BOOL("sm_expanded_scroll", o, :sm_expanded_scroll),
+    cfgdefs.ITEM_BOOL("sm_explicit_cursor_context", o, :sm_explicit_cursor_context),
+    cfgdefs.ITEM_BOOL("mouse_lmb_fix", o, :mouse_lmb_fix),
+    cfgdefs.ITEM_BOOL("mouse_warp_disabled", o, :mouse_warp_disabled),
+    cfgdefs.ITEM_BOOL("copy_protection_disabled", o, :copyprotection_disabled),
+    cfgdefs.ITEM_BOOL("sm_mouseover_focus", o, :sm_mouseover_focus),
+    cfgdefs.ITEM_BOOL("sm_smoother_scrolling", o, :sm_smoother_scrolling),
+    cfgdefs.ITEM_BOOL("sm_mouse_scroll", o, :sm_mouse_scroll),
+    cfgdefs.ITEM_BOOL("sm_uhjk_scroll", o, :sm_uhjk_scroll),
+    cfgdefs.ITEM_BOOL("kbd_cursor_keys_fix", o, :kbd_cursor_keys_fix),
+    cfgdefs.ITEM_COMMENT("0..146"),
+    cfgdefs.ITEM_INT("uiicon", st, :ui_icon, check_ui_icon),
+    cfgdefs.ITEM_COMMENT("Invert mouse wheel for sliders"),
+    cfgdefs.ITEM_BOOL("mwislider", o, :mwi_slider),
+    cfgdefs.ITEM_COMMENT("Invert mouse wheel for counters"),
+    cfgdefs.ITEM_BOOL("mwicounter", o, :mwi_counter),
+    cfgdefs.ITEM_COMMENT("Starmap scroll speed (1..10, 0 = instant)"),
+    cfgdefs.ITEM_INT("sm_scroll_speed", o, :sm_scroll_speed, check_ui_sm_scroll_speed),
+    cfgdefs.ITEM_BOOL("kbd_repeat", o, :kbd_repeat),
+]
+
+func bool_opt (name, key, help_on, help_off) {
+    [
+        optionsdefs.OPT("-" ++ name, 0, optionsdefs.enable_bool_var, [tbl = o, key = key], nil, help_on),
+        optionsdefs.OPT("-no" ++ name, 0, optionsdefs.disable_bool_var, [tbl = o, key = key], nil, help_off),
+    ]
+}
+
+pin options = (
+    bool_opt("uiextra", :extra_enabled, "Enable UI extras", "Disable UI extras")
+    ++ bool_opt("mwislider", :mwi_slider, "Invert mouse wheel for sliders", "Do not invert mouse wheel for sliders")
+    ++ bool_opt("mwicounter", :mwi_counter, "Invert mouse wheel for counters", "Do not invert mouse wheel for counters")
+    ++ [
+        optionsdefs.OPT("-uismscroll", 1, func (argv, var_) {
+            val v = optionsdefs.atoi(argv@1)
+            if check_ui_sm_scroll_speed(v) {
+                set o.sm_scroll_speed = v
+                0
+            } else {
+                -1
+            }
+        }, nil, "SPEED", "Starmap scroll speed (1..10, 0 = instant)"),
+    ]
+)
+
+;; --------------------------------------------------------------------------
+;; the images
+
+;; the image i of the LBX file f
+func item (f, i) {
+    val p, offs = lbx.item_get(f, i)
+    p@(offs, #)
+}
+
+func items (f, i0, n) {
+    (n -> iter.range -> map \{ item(f, i0 + it) } -> to.vector)
+}
+
+func init_gfx () {
+    val S = lbx.LBXFILE_STARMAP
+    val g = uidefs.ui_data.gfx
+    val sm = g.starmap
+    set sm.nebula = [nil, nil, nil, nil]
+    set sm.smnebula = [nil, nil, nil, nil]
+    set sm.mainview = item(S, 0)
+    set sm.starback = item(S, 1)
+    set sm.starbak2 = item(S, 2)
+    pin jtbl12 = &[0, 1, 2, 4, 3, 5, 6, 7, 8, 10, 9, 11]
+    set sm.stars = vector.repeat([nil], 12)
+    loop i in 12 {
+        set sm.stars@(jtbl12@i) = item(S, 3 + i)
+    }
+    set sm.planbord = item(S, 0x19)
+    set sm.yourplnt = item(S, 0x1a)
+    set sm.unexplor = item(S, 0x1b)
+    set sm.en_colny = item(S, 0x1c)
+    set sm.no_colny = item(S, 0x1d)
+    set sm.col_butt_ship = item(S, 0x1e)
+    set sm.col_butt_reloc = item(S, 0x1f)
+    set sm.col_butt_trans = item(S, 0x20)
+    set sm.sky = item(S, 0x2f)
+    pin jtbl6 = &[0, 1, 2, 4, 3, 5]
+    set sm.smstars = vector.repeat([nil], 6)
+    loop i in 6 {
+        set sm.smstars@(jtbl6@i) = item(S, 0x21 + i)
+    }
+    set sm.smalflag = items(S, 0x27, 6)
+    set sm.stargate = item(S, 0x2d)
+    set sm.smallstr = item(S, 0x2e)
+    set sm.smneb = items(S, 0x35, 0xa) ++ items(lbx.LBXFILE_NEBULA, 0, 0x1e)
+    set sm.relocate = item(S, 0x3f)
+    set sm.reloc_bu_cancel = item(S, 0x40)
+    set sm.reloc_bu_accept = item(S, 0x41)
+    set sm.tran_bar = item(S, 0x42)
+    set sm.smalship = []
+    set sm.smaltran = []
+    set sm.tinyship = []
+    set sm.tinytran = []
+    loop i in 6 {
+        set sm.smalship@+ = item(S, 0x43 + i)
+        set sm.smaltran@+ = item(S, 0x49 + i)
+        set sm.tinyship@+ = item(S, 0x4f + i)
+        set sm.tinytran@+ = item(S, 0x55 + i)
+    }
+    pin names = &[
+        :move_shi, :move_but_p, :move_but_m, :move_but_a, :move_but_n, :shipbord,
+        :movextra, :movextr2, :movextr3, :scanner, :tranship, :tranbord, :tranxtra,
+        :dismiss, :fleetbut_view, :fleetbut_scrap, :fleetbut_ok, :fleetbut_down,
+        :fleetbut_up, :viewship, :viewshp2, :viewshbt, :scrap, :scrapbut_no,
+        :scrapbut_yes,
+    ]
+    loop i, n in names {
+        set sm@n = item(S, 0x5b + i)
+    }
+    set sm.reprtbut_ok = item(S, 0x75)
+    set sm.reprtbut_up = item(S, 0x76)
+    set sm.reprtbut_down = item(S, 0x77)
+    set sm.gr_arrow_u = item(S, 0x78)
+    set sm.gr_arrow_d = item(S, 0x79)
+    set sm.slanbord = item(S, 0x74)
+    val P = lbx.LBXFILE_PLANETS
+    set g.planets = [planet = items(P, 0, 0x23), race = items(P, 0x23, 10), smonster = item(P, 0x2d), tmonster = item(P, 0x2e)]
+    val SC = lbx.LBXFILE_SCREENS
+    set g.screens = [
+        tech_but_up = item(SC, 1), tech_but_down = item(SC, 2), tech_but_ok = item(SC, 3),
+        litebulb_off = item(SC, 4), litebulb_on = item(SC, 5), techback = item(SC, 6),
+        race_pnt = item(SC, 8),
+        races_bu = [
+            sabotage = item(SC, 0x9), espionage = item(SC, 0xa), hiding = item(SC, 0xb),
+            status = item(SC, 0xc), report = item(SC, 0xd), audience = item(SC, 0xe),
+            ok = item(SC, 0xf),
+        ],
+    ]
+    val D = lbx.LBXFILE_DESIGN
+    set g.design = [
+        blank = item(D, 1), icon_up = item(D, 3), icon_dn = item(D, 2),
+        count_up = item(D, 4), count_dn = item(D, 5), bg = item(D, 0),
+        pop1_ul = item(D, 6), pop1_ur = item(D, 7), pop1_dl = item(D, 9),
+        pop1_dr = item(P, 0x31), titlebox = item(D, 8),
+        popscrol_u = item(D, 0xb), popscrol_d = item(D, 0xc),
+    ]
+    val SP = lbx.LBXFILE_SPACE
+    set g.space = [bg = items(SP, 0x1a, 5)]
+    pin space_items = &[
+        [:box, 1], [:box_x, 0x32], [:box_y, 0x33], [:box_xy, 0x34], [:done, 3],
+        [:retreat, 5], [:retr_off, 2], [:wait, 6], [:autob, 0x11], [:special, 0x12],
+        [:spec_off, 0x20], [:scan, 0x15], [:scan_off, 0x14], [:planet, 0x16],
+        [:planet_off, 0x1f],
+    ]
+    loop _, s in space_items {
+        set g.space@(s@0) = item(SP, s@1)
+    }
+    set g.space.explos = items(SP, 7, 10)
+    pin space_items2 = &[
+        [:warp1, 0x17], [:warp2, 0x2d], [:warp3, 0x2e], [:warp4, 0x2f],
+        [:technull, 0x18], [:misbutt, 0x19], [:misl_off, 4], [:warpout, 0x21],
+        [:envterm, 0x22], [:enviro, 0x13], [:base_btn, 0x23], [:dis_bem2, 0x24],
+        [:stasis2, 0x25], [:vs2, 0x27], [:vp2_top, 0x2a], [:vp2_data, 0x2b],
+        [:vp2_line, 0x2c], [:vp2_bottom, 0x39], [:blk_hole, 0x26], [:bombs, 0x30],
+        [:biologic, 0x31], [:circle, 0x35], [:sphere2, 0x36],
+    ]
+    loop _, s in space_items2 {
+        set g.space@(s@0) = item(SP, s@1)
+    }
+    set g.space.asteroid = [item(SP, 0x28), item(SP, 0x29), item(SP, 0x37), item(SP, 0x38)]
+    val M = lbx.LBXFILE_MISSILE
+    set g.missile = [missiles = [], antimatr = [], hellfire = [], proton = [], plasmaqt = []]
+    loop i in 8 {
+        set g.missile.missiles@+ = item(M, i)
+        set g.missile.antimatr@+ = item(M, 0x8 + i)
+        set g.missile.hellfire@+ = item(M, 0x10 + i)
+        set g.missile.proton@+ = item(M, 0x18 + i)
+        set g.missile.plasmaqt@+ = item(M, 0x20 + i)
+    }
+    set sm.stargate2 = item(lbx.LBXFILE_V11, 5)
+    set g.colonies = [d = items(lbx.LBXFILE_COLONIES, 0, 0x1c), current = nil]
+    val N = lbx.LBXFILE_NEWSCAST
+    set g.news = [tv = item(N, 0), gnn = item(N, 1), nc = item(N, 2), world = item(N, 3), icon = nil]
+    set g.vgafileh = vector.repeat(to.bytes([0]), video.W * video.H)
+    val a = uidefs.ui_data.aux
+    gfxaux.setup_wh(a.screen, video.W, video.H)
+    gfxaux.setup_wh(a.ship_overlay, 34, 26)
+    gfxaux.setup_wh(a.btemp, 50, 40)
+    set g.initialized = true
+}
+
+func init_lbx_ships () {
+    val ships = vector.repeat([nil], (0x48 * 2) + 3)
+    loop i in 0x48 {
+        set ships@i = ifs {
+            i < 0x46 => item(lbx.LBXFILE_SHIPS2, i)
+            i == 0x46 => item(lbx.LBXFILE_PLANETS, i - 0x17)
+            else => item(lbx.LBXFILE_SCREENS, 7)
+        }
+        set ships@(0x48 + i) = item(lbx.LBXFILE_SHIPS, i)
+    }
+    loop i in 3 {
+        set ships@((0x48 * 2) + i) = item(lbx.LBXFILE_SHIPS2, 0x48 + i)
+    }
+    set uidefs.ui_data.gfx.ships = ships
+    gfxaux.setup_wh(uidefs.ui_data.aux.ship_p1, 34, 26)
+    0
+}
+
+func set_ui_icon () {
+    val a = uidefs.ui_data.aux.ship_p1
+    val img = uidefs.ui_data.gfx.ships@(st.ui_icon)
+    val p, offs = lbx.item_get(lbx.LBXFILE_FONTS, 2)
+    loop i in 256 * 3 {
+        set lbxpal.palette@i = p@(offs + i)
+    }
+    gfxaux.draw_frame_to(img, a)
+    ;; as C: whether the icon was set is not checked
+    hw.icon_set(a.data, p@(offs, #), a.w, a.h)
+    lbx.item_release(lbx.LBXFILE_FONTS, p, offs)
+    0
+}
+
+func late_init () {
+    if !lbx.exists(lbx.LBXFILE_V11) {
+        log.log_error("V11.LBX not found! Make sure that your MOO1 is updated to v1.3.\n")
+        return 1
+    }
+    ;; ui_fix_1_3a
+    set o.fixbugs_enabled = true
+    set o.sm_no_question_mark_cursor = true
+    uicursor.init()
+    log.message("UI: scale %i -> %ix%i\n", 1, video.W, video.H)
+    uiobj.set_limits_all()
+    if (lbxfont.init() != 0) || (init_lbx_ships() != 0) || (set_ui_icon() != 0) || (lbxpal.init() != 0) {
+        return 1
+    }
+    if optionsdefs.opt.audio_enabled {
+        ;; the sounds the interface or the game play, the most common first
+        pin sounds = &[0x24, 0x06, 0x02, 0x09, 0x0e, 0x11, 0x13, 0x15, 0x16, 0x18, 0x1d, 0x20]
+        pin added = vector.repeat([false], uisound.NUM_SOUNDS)
+        val sfx = uidefs.ui_data.sfx
+        val t0 = hw.get_time_us()
+        val res = hw.audio_sfx_batch_start(uisound.NUM_SOUNDS)
+        if res < 0 {
+            return -1
+        }
+        if res == 0 {
+            log.message("Preparing sounds, this may take a while...\n")
+        } else {
+            log.message("Preparing sounds in a thread\n")
+        }
+        val add = func (i) {
+            if !added@i {
+                set added@i = true
+                val p, offs, len = lbx.item_get_with_len(lbx.LBXFILE_SOUNDFX, i)
+                set sfx@i = p@(offs, #)
+                hw.audio_sfx_init(i, sfx@i, len)
+            }
+        }
+        loop _, i in sounds {
+            add(i)
+        }
+        loop ti in shiptech.WEAPON_NUM {
+            add(shiptech.tbl_shiptech_weap@ti.sound)
+        }
+        val res2 = hw.audio_sfx_batch_end()
+        if res2 < 0 {
+            return -1
+        }
+        if res2 == 0 {
+            log.message("Preparing sounds took %i ms\n", (hw.get_time_us() - t0) // 1000)
+        }
+    }
+    set uidefs.ui_data.music_i = -1
+    init_gfx()
+    set uidefs.ui_data.have_help = lbx.exists(lbx.LBXFILE_HELP)
+    if !uidefs.ui_data.have_help {
+        log.warning("Help disabled due to missing %s\n", lbx.name(lbx.LBXFILE_HELP))
+    }
+    uiobj.table_clear()
+    kbd.clear()
+    hw.kbd_set_repeat(o.kbd_repeat)
+    0
+}
+
+func shutdown () {
+    hw.audio_music_stop()
+    hw.audio_sfx_stop()
+    val d = uidefs.ui_data
+    if d.mus {
+        hw.audio_music_release(0)
+        lbx.item_release(lbx.LBXFILE_MUSIC, d.mus, d.mus_offs)
+    }
+    loop i in uisound.NUM_SOUNDS {
+        if d.sfx@i {
+            hw.audio_sfx_release(i)
+        }
+    }
+    if d.gfx.initialized {
+        pin files = &[
+            lbx.LBXFILE_STARMAP, lbx.LBXFILE_NEBULA, lbx.LBXFILE_SHIPS, lbx.LBXFILE_SHIPS2,
+            lbx.LBXFILE_SCREENS, lbx.LBXFILE_RESEARCH, lbx.LBXFILE_DIPLOMAT, lbx.LBXFILE_DESIGN,
+            lbx.LBXFILE_SPACE, lbx.LBXFILE_MISSILE, lbx.LBXFILE_V11, lbx.LBXFILE_COLONIES,
+            lbx.LBXFILE_NEWSCAST,
+        ]
+        loop _, f in files {
+            lbx.item_release_file(f)
+        }
+        set d.gfx.initialized = false
+    }
+    lbxfont.shutdown()
+}
+
+loop _, x in cfg_items {
+    set ui.cfg_items@+ = x
+}
+loop _, x in options {
+    set ui.options@+ = x
+}
+set ui.idstr_ui = "classic"
+set ui.use_audio = true
+set ui.early_init = \{ 0 }
+set ui.init = \{ 0 }
+set ui.late_init = late_init
+set ui.shutdown = shutdown
+set ui.early_show_message_box = \(msg) { log.message("%s\n", msg) }
+set uimainmenu.extra_toggle_preset = extra_toggle_preset
+
+set uiclassic ++= [
+    extra_toggle_preset = extra_toggle_preset,
+    late_init = late_init,
+]
+uiclassic

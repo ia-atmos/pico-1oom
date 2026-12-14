@@ -66,6 +66,15 @@ environment of Atmos):
 
     atmos src/main -data PATH_TO_LBX -new 300:0:0:12345
 
+The interface of 1993 (step g, in course) is checked on a test hardware
+of the C, linked with a build of the classic interface (needs the SDL2
+development files, for the build only):
+
+    mkdir build-classic && cd build-classic
+    ../configure --disable-hwsdl1 --disable-hwalleg4 --without-readline \
+        --without-samplerate
+    make
+
 Checking the port against the C (needs the compiler of Atmos,
 `ia-atmos/lang`, the C built as above, and saves written by the C):
 

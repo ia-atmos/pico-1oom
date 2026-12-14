@@ -1,0 +1,52 @@
+;; Port of c/src/ui/classic/uisound.c: the sounds and the music of the
+;; interface, given to the hardware.
+
+val hw = import "../../hw/hw.atm"
+val lbx = import "../../lbx.atm"
+val log = import "../../log.atm"
+val uidefs = import "uidefs.atm"
+
+pin uisound = []
+
+val NUM_SOUNDS = 0x29
+val NUM_MUSICS = 0x28
+
+func play_sfx (sfxi) {
+    if (sfxi < 0) || (sfxi >= NUM_SOUNDS) {
+        log.log_error("uisound: invalid sfx num %i\n", sfxi)
+        hw.audio_sfx_stop()
+        return nil
+    }
+    hw.audio_sfx_play(sfxi)
+}
+
+func play_music (musici) {
+    if (musici < 0) || (musici >= NUM_MUSICS) {
+        log.log_error("uisound: invalid music num %i\n", musici)
+        return nil
+    }
+    val d = uidefs.ui_data
+    hw.audio_music_stop()
+    val p, offs, len = lbx.item_get_with_len(lbx.LBXFILE_MUSIC, musici)
+    if d.mus {
+        hw.audio_music_release(0)
+        lbx.item_release(lbx.LBXFILE_MUSIC, d.mus, d.mus_offs)
+    }
+    hw.audio_music_init(0, p@(offs, #), len)
+    set d.mus = p
+    set d.mus_offs = offs
+    set d.music_i = musici
+    hw.audio_music_play(0)
+}
+
+set uisound ++= [
+    NUM_MUSICS = NUM_MUSICS,
+    NUM_SOUNDS = NUM_SOUNDS,
+    play_music = play_music,
+    play_sfx = play_sfx,
+    play_sfx_06 = \{ play_sfx(0x06) },
+    play_sfx_24 = \{ play_sfx(0x24) },
+    stop_music = \{ hw.audio_music_stop() },
+    stop_sfx = \{ hw.audio_sfx_stop() },
+]
+uisound

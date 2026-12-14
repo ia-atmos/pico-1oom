@@ -1,6 +1,9 @@
 ;; Port of c/src/ui/classic/uidefs.h: the state of the interface of 1993
 ;; (`struct ui_data_s ui_data`), filled as its parts are ported.
 
+import vector
+val gfxaux = import "../../gfxaux.atm"
+
 pin uidefs = []
 
 ;; the options of the interface (ui_extra_enabled, ui_fixbugs_enabled, ...
@@ -32,7 +35,21 @@ pin opt = [
 
 pin ui_data = [
     seed = 0,
+    ;; the sounds (images of their LBX items) and the music
+    sfx = vector.repeat([nil], 0x29),
+    mus = nil,
+    mus_offs = 0,
     music_i = -1,
+    have_help = false,
+    ;; the images (uiclassic.init_gfx), filled at the start
+    gfx = [initialized = false, starmap = []],
+    ;; the images off the screen
+    aux = [
+        screen = gfxaux.new(),
+        ship_p1 = gfxaux.new(),
+        ship_overlay = gfxaux.new(),
+        btemp = gfxaux.new(),
+    ],
     starmap = [stars_xoff1 = 0, stars_xoff2 = 0],
 ]
 

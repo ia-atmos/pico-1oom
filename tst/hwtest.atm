@@ -1,0 +1,225 @@
+;; The test hardware of the port, the twin of tst/c/hwtest.c (see there):
+;; no screen, a fake clock, the input a script on the standard input, a
+;; line per frame shown with sums of the pixels and of the palette. Not part
+;; of the port. Importing it makes it the hardware (hw.atm, video.atm).
+
+import data, io, is, iter, to, vector
+val kbd = import "../src/kbd.atm"
+val mouse = import "../src/mouse.atm"
+val hw = import "../src/hw/hw.atm"
+val video = import "../src/hw/video.atm"
+val unix = import "../src/os/unix/os.atm"
+
+pin hwtest = []
+
+val END_POLLS = 2000
+
+pin st = [
+    now_us = 0, frame = 0, polls = 0, idle = 0, gap = 20, extra_wait = 0,
+    script_end = false, end_polls = 0, key_up = kbd.KEY_UNKNOWN, key_up_mod = 0,
+    click_up = false, text_rest = nil,
+]
+
+func sum_bytes (p, n) {
+    var sum = 0
+    loop i in n {
+        set sum = ((sum * 31) + p@i) & 0xffffff
+    }
+    sum
+}
+
+func say (s) {
+    io.write(s)
+}
+
+pin key_names = [
+    ["Return", kbd.KEY_RETURN], ["Escape", kbd.KEY_ESCAPE], ["Space", kbd.KEY_SPACE],
+    ["Backspace", kbd.KEY_BACKSPACE], ["Tab", kbd.KEY_TAB], ["Delete", kbd.KEY_DELETE],
+    ["Up", kbd.KEY_UP], ["Down", kbd.KEY_DOWN], ["Left", kbd.KEY_LEFT], ["Right", kbd.KEY_RIGHT],
+    ["Home", kbd.KEY_HOME], ["End", kbd.KEY_END], ["PageUp", kbd.KEY_PAGEUP],
+    ["PageDown", kbd.KEY_PAGEDOWN], ["Insert", kbd.KEY_INSERT],
+]
+
+func press (key, mod, c) {
+    kbd.add_keypress(key, mod, c)
+    kbd.set_pressed(key, mod, true)
+    set st.key_up = key
+    set st.key_up_mod = mod
+}
+
+;; a character as the key that types it
+func press_char (c) {
+    ifs {
+        (c >= 0x41) && (c <= 0x5a) => press((c - 0x41) + 0x61, kbd.MOD_SHIFT, c)
+        c == 0x20 => press(kbd.KEY_SPACE, 0, 0x20)
+        else => press(c, 0, c)
+    }
+}
+
+func do_key (args) {
+    pin ws = (args, " ") -> iter.slices -> filter \{ #it > 0 } -> to.vector
+    if #ws == 0 {
+        return nil
+    }
+    val name = ws@0
+    var mod = 0
+    loop i in (1, #ws) {
+        ifs {
+            ws@i ?? ("shift") => set mod = mod | kbd.MOD_SHIFT
+            ws@i ?? ("ctrl") => set mod = mod | kbd.MOD_CTRL
+            ws@i ?? ("alt") => set mod = mod | kbd.MOD_ALT
+        }
+    }
+    var key = kbd.KEY_UNKNOWN
+    var c = 0
+    ifs {
+        #name == 1 => {
+            set c = name@0
+            set key = c
+            if (c >= 0x41) && (c <= 0x5a) {
+                set key = (c - 0x41) + 0x61
+                set mod = mod | kbd.MOD_SHIFT
+            }
+            if (mod & (kbd.MOD_CTRL | kbd.MOD_ALT)) != 0 {
+                set c = 0
+            }
+        }
+        (name@0 == 0x46) && (to.number(name@(1, #)) != nil) && (to.number(name@(1, #)) >= 1) && (to.number(name@(1, #)) <= 12) => {
+            set key = (kbd.KEY_F1 + to.number(name@(1, #))) - 1
+        }
+        (#name == 3) && (name@(0, 2) ?? ("KP")) && (name@2 >= 0x30) && (name@2 <= 0x39) => {
+            set key = kbd.KEY_KP0 + (name@2 - 0x30)
+            set c = name@2
+        }
+        else => {
+            set key = key_names -> iter.v -> filter \{ it@0 ?? name } -> map \{ it@1 } -> iter.min -> run
+            if key == nil {
+                io.write(io.stderr, to.stringf("hwtest: unknown key '%s'\n", name))
+                unix.exit(2)
+            }
+            if is.in(key, [kbd.KEY_RETURN, kbd.KEY_ESCAPE, kbd.KEY_SPACE, kbd.KEY_BACKSPACE, kbd.KEY_TAB]) {
+                set c = key
+            }
+        }
+    }
+    press(key, mod, c)
+}
+
+;; the two numbers of "X Y ..."
+func xy (rest) {
+    pin ws = (rest, " ") -> iter.slices -> filter \{ #it > 0 } -> to.vector
+    (to.number(ws@0), to.number(ws@1))
+}
+
+func next_text_char () {
+    press_char(st.text_rest@0)
+    set st.text_rest = data.copy(st.text_rest@(1, #))
+    if #st.text_rest == 0 {
+        set st.text_rest = nil
+    }
+}
+
+;; the next line of the script; false at its end
+func next_event () {
+    loop {
+        val line0 = io.read()
+        if line0 == nil {
+            return false
+        }
+        val line = if (#line0 > 0) && (line0@# == 0x0a) => line0@(0, #line0 - 1) => line0
+        pin ws = (line, " ") -> iter.slices -> filter \{ #it > 0 } -> to.vector
+        if (#ws == 0) || (ws@0@0 == 0x23) {
+            skip
+        }
+        val cmd = ws@0
+        ;; the rest of the line after the command and one blank (strtok)
+        val rest = line@(#cmd + 1, #)
+        say(if #rest > 0 => to.stringf("> %s %s\n", cmd, rest) => to.stringf("> %s\n", cmd))
+        ifs {
+            cmd ?? ("key") => do_key(rest)
+            cmd ?? ("text") => {
+                set st.text_rest = data.copy(rest)
+                next_text_char()
+            }
+            cmd ?? ("move") => {
+                val x, y = xy(rest)
+                mouse.set_xy_from_hw(x, y)
+            }
+            cmd ?? ("down") => mouse.set_buttons_from_hw(if vector.find(rest, "right") => mouse.BUTTON_MASK_RIGHT => mouse.BUTTON_MASK_LEFT)
+            cmd ?? ("up") => mouse.set_buttons_from_hw(0)
+            cmd ?? ("click") => {
+                val x, y = xy(rest)
+                mouse.set_xy_from_hw(x, y)
+                mouse.set_buttons_from_hw(if vector.find(rest, "right") => mouse.BUTTON_MASK_RIGHT => mouse.BUTTON_MASK_LEFT)
+                set st.click_up = true
+            }
+            cmd ?? ("scroll") => mouse.set_scroll_from_hw(to.number(rest))
+            cmd ?? ("gap") => {
+                set st.gap = to.number(rest)
+                skip
+            }
+            cmd ?? ("wait") => {
+                set st.extra_wait = to.number(rest)
+                skip
+            }
+            else => {
+                io.write(io.stderr, to.stringf("hwtest: unknown event '%s'\n", cmd))
+                unix.exit(2)
+            }
+        }
+        return true
+    }
+}
+
+func show (bi, what) {
+    set st.frame = st.frame + 1
+    say(to.stringf("%s %d t %d p %d: %d pal %d\n", what, st.frame, st.now_us, st.polls, sum_bytes(bi, video.W * video.H), sum_bytes(video.palette, 256 * 3)))
+}
+
+set video.show = func (buf, pal, what) {
+    show(buf, what)
+}
+
+set hw.idstr_hw = "test"
+set hw.get_time_us = func () {
+    set st.now_us = st.now_us + 100
+    st.now_us
+}
+set hw.event_handle = func () {
+    set st.now_us = st.now_us + 10000
+    set st.polls = st.polls + 1
+    if st.key_up != kbd.KEY_UNKNOWN {
+        kbd.set_pressed(st.key_up, st.key_up_mod, false)
+        set st.key_up = kbd.KEY_UNKNOWN
+    }
+    if st.script_end {
+        set st.end_polls = st.end_polls + 1
+        if st.end_polls >= END_POLLS {
+            say(to.stringf("end p %d\n", st.polls))
+            unix.exit(0)
+        }
+        return 0
+    }
+    set st.idle = st.idle + 1
+    if st.idle < (st.gap + st.extra_wait) {
+        return 0
+    }
+    set st.idle = 0
+    set st.extra_wait = 0
+    ifs {
+        st.click_up => {
+            set st.click_up = false
+            say("> up\n")
+            mouse.set_buttons_from_hw(0)
+        }
+        st.text_rest != nil => next_text_char()
+        !next_event() => {
+            set st.script_end = true
+            say("> end of script\n")
+        }
+    }
+    0
+}
+set hw.mouse_set_xy = \(mx, my) { mouse.set_xy_from_hw(mx, my) }
+
+hwtest

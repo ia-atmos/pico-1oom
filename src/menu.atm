@@ -1,0 +1,131 @@
+;; Port of c/src/menu.c and menu.h: the items of a page of the main menu of
+;; the interface of 1993. An item is a table: its type, text, key, and by
+;; type the action, the page, the value (a reference [tbl, key], as cfg),
+;; its range, the functions that give its text or act on it.
+
+val kbd = import "kbd.atm"
+
+pin menu = []
+
+val MAX_ITEMS_PER_PAGE = 32
+
+val TYPE_NONE = 0
+val TYPE_RETURN = 1
+val TYPE_PAGE = 2
+val TYPE_PAGE_BACK = 3
+val TYPE_FUNCTION = 4
+val TYPE_BOOL = 5
+val TYPE_INT = 6
+val TYPE_ENUM = 7
+val TYPE_STR = 8
+
+pin items = []
+
+func item () {
+    [type = TYPE_NONE, text = "", key = kbd.KEY_UNKNOWN, value_ptr = nil,
+     get_text_value = nil, get_text_value2 = nil, func_ = nil, is_active = nil,
+     action_i = 0, value_min = 0, value_max = 0, need_restart = false]
+}
+
+;; a new item at the end of the page (menu_allocate_item)
+func allocate_item () {
+    val d = item()
+    set items@+ = d
+    d
+}
+
+set menu ++= [
+    MAX_ITEMS_PER_PAGE = MAX_ITEMS_PER_PAGE,
+    TYPE_BOOL = TYPE_BOOL,
+    TYPE_ENUM = TYPE_ENUM,
+    TYPE_FUNCTION = TYPE_FUNCTION,
+    TYPE_INT = TYPE_INT,
+    TYPE_NONE = TYPE_NONE,
+    TYPE_PAGE = TYPE_PAGE,
+    TYPE_PAGE_BACK = TYPE_PAGE_BACK,
+    TYPE_RETURN = TYPE_RETURN,
+    TYPE_STR = TYPE_STR,
+    allocate_item = allocate_item,
+    clear = func () {
+        loop {
+            while #items > 0
+            set items@# = nil
+        }
+    },
+    get_item = \(i) { items@i },
+    get_item_count = \{ #items },
+    item_force_restart = func (d) {
+        set d.need_restart = true
+        d
+    },
+    make_page = func (d, text, page, key) {
+        set d.type = TYPE_PAGE
+        set d.text = text
+        set d.key = key
+        set d.action_i = page
+    },
+    make_page_conditional = func (d, text, page, is_active, key) {
+        menu.make_page(d, text, page, key)
+        set d.is_active = is_active
+    },
+    make_action = func (d, text, action, key) {
+        set d.type = TYPE_RETURN
+        set d.text = text
+        set d.key = key
+        set d.action_i = action
+    },
+    make_action_conditional = func (d, text, action, is_active, key) {
+        menu.make_action(d, text, action, key)
+        set d.is_active = is_active
+    },
+    make_func = func (d, text, f, key) {
+        set d.type = TYPE_FUNCTION
+        set d.text = text
+        set d.key = key
+        set d.func_ = f
+    },
+    make_bool = func (d, text, value_ptr, key) {
+        set d.type = TYPE_BOOL
+        set d.text = text
+        set d.key = key
+        set d.value_ptr = value_ptr
+    },
+    make_bool_func = func (d, text, value_ptr, f, key) {
+        menu.make_bool(d, text, value_ptr, key)
+        set d.func_ = f
+    },
+    make_int = func (d, text, value_ptr, value_min, value_max, key) {
+        set d.type = TYPE_INT
+        set d.text = text
+        set d.key = key
+        set d.value_ptr = value_ptr
+        set d.value_min = value_min
+        set d.value_max = value_max
+    },
+    make_int_func = func (d, text, value_ptr, value_min, value_max, f, key) {
+        menu.make_int(d, text, value_ptr, value_min, value_max, key)
+        set d.func_ = f
+    },
+    make_enum = func (d, text, get_text_value, value_ptr, value_min, value_max, key) {
+        set d.type = TYPE_ENUM
+        set d.text = text
+        set d.key = key
+        set d.value_ptr = value_ptr
+        set d.get_text_value = get_text_value
+        set d.value_min = value_min
+        set d.value_max = value_max
+    },
+    make_str_func = func (d, text, get_text, f, key) {
+        set d.type = TYPE_STR
+        set d.text = text
+        set d.key = key
+        set d.get_text_value2 = get_text
+        set d.func_ = f
+    },
+    make_back = func (d) {
+        set d.type = TYPE_PAGE_BACK
+        set d.text = "Back"
+        set d.key = kbd.KEY_b
+    },
+]
+menu

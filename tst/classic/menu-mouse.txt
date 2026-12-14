@@ -1,0 +1,15 @@
+-nolog -skipintro
+# the mouse over the main menu: the highlight, clicks, the wheel
+wait 40
+move 160 130
+move 160 145
+move 160 162
+click 160 146
+move 100 140
+click 100 140
+scroll 1
+scroll -1
+click 160 200
+key Escape
+move 10 10
+key Escape

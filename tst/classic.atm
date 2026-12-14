@@ -1,0 +1,10 @@
+;; The program of the interface of 1993 on the test hardware (see
+;; tst/hwtest.atm and tst/classic.sh): as `1oom_classic` of the C with the
+;; hardware of tst/c/hwtest.c. Not part of the port.
+
+import "hwtest.atm"
+import "../src/ui/classic/uiclassic.atm"
+val main1oom = import "../src/main1oom.atm"
+val unix = import "../src/os/unix/os.atm"
+
+unix.exit(main1oom.main_1oom([...]))

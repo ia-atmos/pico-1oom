@@ -494,6 +494,7 @@ set lbx ++= [
     id = id,
     init = init,
     item_get = item_get,
+    exists = exists,
     item_get_with_len = item_get_with_len,
     item_len = item_len,
     item_name = item_name,

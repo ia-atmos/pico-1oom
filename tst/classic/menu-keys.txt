@@ -1,0 +1,25 @@
+-nolog -skipintro
+# the pages of the main menu by their keys, and back
+wait 60
+key o
+key i
+key k
+key w
+key b
+key a
+key u
+key Escape
+key b
+key b
+key r
+key d
+key Down
+key Down
+key Right
+key Up
+key b
+key t
+key b
+key b
+key g
+key b

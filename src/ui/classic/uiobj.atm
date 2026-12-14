@@ -7,7 +7,7 @@
 ;; The objects are a table of UIOBJ_MAX slots, as in C: a slot is reused
 ;; and keeps the fields of what it held (the union of C), slot 0 is "none".
 ;; A value that an object changes (`int16_t *vptr` of C) is a reference
-;; `ref(t, k)`, the field k of the table t.
+;; `ref(t, k)`, the field k of the table t, as the references of cfg ([tbl, key]).
 
 import data, is, iter, math, to
 val ctypes = import "../../ctypes.atm"
@@ -52,16 +52,16 @@ val TYPE_WHEELAREA = 0xc
 
 ;; a place that an object reads and writes: the field k of the table t
 func ref (t, k) {
-    [t = t, k = k]
+    [tbl = t, key = k]
 }
 
 func rget (r) {
-    r.t@(r.k)
+    r.tbl@(r.key)
 }
 
 ;; as the int16_t of C
 func rset (r, v) {
-    set r.t@(r.k) = ctypes.i16(v)
+    set r.tbl@(r.key) = ctypes.i16(v)
 }
 
 func zero_obj () {
@@ -1120,7 +1120,7 @@ func handle_input_scroll (mx, my) {
                     return 0
                 }
             }
-            set p.zptr.t@(p.zptr.k) = z
+            set p.zptr.tbl@(p.zptr.key) = z
             rset(p.xptr, -1)
             rset(p.yptr, -1)
             oi
