@@ -1,25 +1,358 @@
-;; Port of c/src/lbxgfx.h: the macros that lbx.c uses so far. The rest of
-;; lbxgfx.c comes with the interface of 1993.
-;; A pointer of C is a buffer and a position.
+;; Port of c/src/lbxgfx.c and lbxgfx.h: the images of the LBX files, drawn
+;; into the screen (a buffer of video.W x video.H bytes), at scale 1.
+;;
+;; An image is a slice of its LBX item (`img@0` is the first byte of the
+;; header, as `data[0]` in C). The header holds the current frame, which
+;; drawing advances, as in C: the item is written, and lbx restores it on
+;; release. Each frame is a run of columns: a column is `0xff` (empty) or a
+;; mode, a length, and runs of (pixels, rows to skip, pixels...); in mode
+;; 0x80 a byte over 0xdf repeats the next one. In format 1 a colour over
+;; 0xe7 is a colour table applied to the pixel under it (a shadow).
 
 val bits = import "bits.atm"
+val log = import "log.atm"
+val lbxpal = import "lbxpal.atm"
+val video = import "hw/video.atm"
 
 pin lbxgfx = []
 
-func set_frame (data, offs, v) {
-    bits.SET_LE_16(data, offs + 0x04, v)
+func u8 (v) {
+    v & 0xff
 }
 
-func set_frame_0 (data, offs) {
-    set_frame(data, offs, 0)
+func get_w (img) { bits.GET_LE_16(img, 0x00) }
+func get_h (img) { bits.GET_LE_16(img, 0x02) }
+func get_frame (img) { bits.GET_LE_16(img, 0x04) }
+func set_frame (img, v) { bits.SET_LE_16(img, 0x04, v) }
+func get_frames (img) { bits.GET_LE_16(img, 0x06) }
+func get_frames2 (img) { bits.GET_LE_16(img, 0x08) }
+func get_epage (img) { img@0x0b }
+func set_epage (img, v) { set img@0x0b = v }
+func get_paloffs (img) { bits.GET_LE_16(img, 0x0e) }
+func has_palette (img) { get_paloffs(img) != 0 }
+func get_format (img) { img@0x11 }
+func get_frameoffs0 (img, frame) { bits.GET_LE_32(img, 0x12 + (4 * frame)) }
+
+;; the pixel b put at q: in format 1 a colour over 0xe7 is a colour table
+func put (buf, q, b, fmt1) {
+    set buf@q = if fmt1 && (b >= 0xe8) => lbxpal.colortable@(b - 0xe8)@(buf@q) => b
 }
 
-func set_epage (data, offs, v) {
-    set data@(offs + 0x0b) = v
+;; lbxgfx_draw_pixels_fmt0 and _fmt1: w columns from buf@pos, data from
+;; img@i. In format 1 a run of one colour over 0xe7 applies its table to
+;; each pixel; a single pixel is never over 0xdf.
+func draw_pixels (buf, pos, w, img, i0, pitch, fmt1) {
+    var i = i0
+    loop x in w {
+        var q = pos + x
+        val mode = img@i
+        set i = i + 1
+        if mode != 0xff {
+            var len_total = img@i
+            set i = i + 1
+            loop {
+                var len_run = img@i
+                set q = q + (pitch * img@(i + 1))
+                set i = i + 2
+                set len_total = u8(len_total - (len_run + 2))
+                loop {
+                    val b = img@i
+                    set i = i + 1
+                    if ((mode & 0x80) != 0) && (b > 0xdf) {
+                        set len_run = u8(len_run - 1)
+                        val c = img@i
+                        set i = i + 1
+                        loop in b - 0xdf {
+                            put(buf, q, c, fmt1)
+                            set q = q + pitch
+                        }
+                    } else {
+                        put(buf, q, b, fmt1 && ((mode & 0x80) == 0))
+                        set q = q + pitch
+                    }
+                    set len_run = u8(len_run - 1)
+                    until len_run == 0
+                }
+                until len_total == 0
+            }
+        }
+    }
+}
+
+;; lbxgfx_draw_pixels_offs_fmt0: w columns of h rows from (x0, y0), with
+;; xskip columns and yskip rows of the image cut. In C a mess of gotos; here
+;; a machine of states named after its labels.
+func draw_pixels_offs (x0, y0, w, h, xskip, yskip, img, i0) {
+    val buf = video.get_buf()
+    val pitch = video.W
+    var i = i0
+    loop in xskip {
+        val b = img@i
+        set i = i + 1
+        if b != 0xff {
+            set i = i + 1 + img@i
+        }
+    }
+    loop x in w {
+        var q = (y0 * pitch) + x0 + x
+        val mode = img@i
+        set i = i + 1
+        if mode != 0xff {
+            var len_total = img@i
+            set i = i + 1
+            var ylen = yskip
+            var len_run = 0
+            var len_compr = 0
+            var b = 0
+            ;; :skip the rows above y0; :run, the next run; :skipped, the
+            ;; rows to skip are in len_run; :pixels, the pixels of a run
+            ;; (from :pix, or from a pixel :one or a repeat :rep in b)
+            var st = :skip
+            var entry = :pix
+            loop {
+                until st == :done
+                ifs {
+                    st == :skip => {
+                        if ylen == 0 {
+                            set ylen = h
+                            set st = :run
+                        } else {
+                            set ylen = ylen - img@(i + 1)
+                            ifs {
+                                ylen <= 0 => {
+                                    set len_run = u8(- ylen)
+                                    set ylen = h
+                                    set st = :skipped
+                                }
+                                (mode & 0x80) == 0 => {
+                                    set len_run = img@i
+                                    set i = i + 1
+                                    set ylen = ylen - len_run
+                                    set len_total = u8(len_total - (len_run + 2))
+                                    if ylen >= 0 {
+                                        set i = i + len_run + 1
+                                        set st = if len_total != 0 => :skip => :done
+                                    } else {
+                                        set i = i + 1 + ylen + len_run
+                                        set len_run = u8(- ylen)
+                                        set ylen = h
+                                        set entry = :pix
+                                        set st = :pixels
+                                    }
+                                }
+                                else => {
+                                    set len_run = img@i
+                                    set i = i + 2
+                                    set len_total = u8(len_total - (len_run + 2))
+                                    set st = loop {
+                                        set b = img@i
+                                        set i = i + 1
+                                        if b <= 0xdf {
+                                            set ylen = ylen - 1
+                                            if ylen < 0 {
+                                                set len_run = u8(len_run + ylen + 1)
+                                                set ylen = h - 1
+                                                set entry = :one
+                                                break :pixels
+                                            }
+                                        } else {
+                                            set ylen = ylen - (b - 0xdf)
+                                            set b = img@i
+                                            set i = i + 1
+                                            set len_run = u8(len_run - 1)
+                                            if ylen < 0 {
+                                                set len_compr = u8(- ylen)
+                                                set ylen = h
+                                                set entry = :rep
+                                                break :pixels
+                                            }
+                                        }
+                                        set len_run = u8(len_run - 1)
+                                        if len_run == 0 {
+                                            break (if len_total != 0 => :skip => :done)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    st == :run => {
+                        set len_run = img@(i + 1)
+                        set st = :skipped
+                    }
+                    st == :skipped => {
+                        set ylen = ylen - len_run
+                        set q = q + (len_run * pitch)
+                        set len_run = img@i
+                        set i = i + 2
+                        set len_total = u8(len_total - (len_run + 2))
+                        set entry = :pix
+                        set st = :pixels
+                    }
+                    st == :pixels => {
+                        loop {
+                            if entry == :pix {
+                                set ylen = ylen - 1
+                                if ylen < 0 {
+                                    set i = i + len_run
+                                    break
+                                }
+                                set b = img@i
+                                set i = i + 1
+                                ifs {
+                                    ((mode & 0x80) == 0) || (b <= 0xdf) => {
+                                        set entry = :one
+                                    }
+                                    else => {
+                                        set len_compr = u8(b - 0xdf)
+                                        set b = img@i
+                                        set i = i + 1
+                                        set len_run = u8(len_run - 1)
+                                        set ylen = ylen + 1
+                                        set entry = :rep
+                                    }
+                                }
+                            }
+                            if entry == :one {
+                                set buf@q = b
+                                set q = q + pitch
+                            } else {
+                                val cut = loop {
+                                    set ylen = ylen - 1
+                                    if ylen < 0 {
+                                        set len_run = u8(len_run - 1)
+                                        break true
+                                    }
+                                    set buf@q = b
+                                    set q = q + pitch
+                                    set len_compr = u8(len_compr - 1)
+                                    if len_compr == 0 {
+                                        break false
+                                    }
+                                }
+                                if cut {
+                                    set i = i + len_run
+                                    break
+                                }
+                            }
+                            set entry = :pix
+                            set len_run = u8(len_run - 1)
+                            until len_run == 0
+                        }
+                        set st = if len_total != 0 => :run => :done
+                    }
+                }
+            }
+        }
+    }
+}
+
+func draw_frame_do (buf, pos, img, pitch) {
+    val frame = get_frame(img)
+    draw_pixels(buf, pos, get_w(img), img, get_frameoffs0(img, frame) + 1, pitch, get_format(img) != 0)
+    var next_frame = frame + 1
+    if next_frame >= get_frames(img) {
+        set next_frame = get_frames2(img)
+    }
+    set_frame(img, next_frame)
+}
+
+func apply_palette (img) {
+    if has_palette(img) {
+        val po = get_paloffs(img)
+        val d = bits.GET_LE_16(img, po)
+        val first = bits.GET_LE_16(img, po + 2)
+        val num = bits.GET_LE_16(img, po + 4)
+        lbxpal.set_palette(img@(d, #), first, num)
+    }
+}
+
+func draw_frame (x, y, img) {
+    draw_frame_do(video.get_buf(), (y * video.W) + x, img, video.W)
+}
+
+func draw_frame_pal (x, y, img) {
+    if get_frame(img) == 0 {
+        apply_palette(img)
+    }
+    draw_frame(x, y, img)
+}
+
+;; the image at x, y cut to lx0..lx1, ly0..ly1; the next frame if `next`
+func draw_frame_offs_delay (x, y, next, img, lx0, ly0, lx1, ly1) {
+    val x1 = (x + get_w(img)) - 1
+    val y1 = (y + get_h(img)) - 1
+    if (x > lx1) || (y > ly1) || (x1 < lx0) || (y1 < ly0) {
+        return nil
+    }
+    val xskip, x0 = if x >= lx0 => (0, x) => (lx0 - x, lx0)
+    val yskip, y0 = if y >= ly0 => (0, y) => (ly0 - y, ly0)
+    val w = ((if x1 < lx1 => x1 => lx1) - x0) + 1
+    val h = ((if y1 < ly1 => y1 => ly1) - y0) + 1
+    if get_epage(img) == 0 {
+        set_epage(img, 1)
+        apply_palette(img)
+    }
+    var frame = get_frame(img)
+    if get_format(img) != 0 {
+        log.fatal_and_die("%s: offs_fmt1 unimpl\n", "lbxgfx_draw_frame_offs_delay")
+    }
+    draw_pixels_offs(x0, y0, w, h, xskip, yskip, img, get_frameoffs0(img, frame) + 1)
+    if next {
+        set frame = frame + 1
+        if frame >= get_frames(img) {
+            set frame = get_frames2(img)
+        }
+        set_frame(img, frame)
+    }
+}
+
+func draw_frame_offs (x, y, img, lx0, ly0, lx1, ly1) {
+    draw_frame_offs_delay(x, y, true, img, lx0, ly0, lx1, ly1)
+}
+
+func set_new_frame (img, newframe) {
+    val frames = get_frames(img)
+    var f = newframe & 0xffff
+    if f >= frames {
+        val frames2 = get_frames2(img)
+        set f = frames2 + ((f - frames) % (frames - frames2))
+    }
+    set_frame(img, f)
+}
+
+func apply_colortable (x0, y0, x1, y1, ctbli) {
+    val buf = video.get_buf()
+    val tbl = lbxpal.colortable@ctbli
+    loop y in (y0, y1 + 1) {
+        loop x in (x0, x1 + 1) {
+            val q = (y * video.W) + x
+            set buf@q = tbl@(buf@q)
+        }
+    }
 }
 
 set lbxgfx ++= [
+    apply_colortable = apply_colortable,
+    apply_palette = apply_palette,
+    draw_frame = draw_frame,
+    draw_frame_do = draw_frame_do,
+    draw_frame_offs = draw_frame_offs,
+    draw_frame_offs_delay = draw_frame_offs_delay,
+    draw_frame_pal = draw_frame_pal,
+    get_epage = get_epage,
+    get_format = get_format,
+    get_frame = get_frame,
+    get_frameoffs0 = get_frameoffs0,
+    get_frames = get_frames,
+    get_frames2 = get_frames2,
+    get_h = get_h,
+    get_paloffs = get_paloffs,
+    get_w = get_w,
+    has_palette = has_palette,
     set_epage = set_epage,
-    set_frame_0 = set_frame_0,
+    set_frame = set_frame,
+    set_frame_0 = \{ set_frame(it, 0) },
+    set_new_frame = set_new_frame,
 ]
 lbxgfx

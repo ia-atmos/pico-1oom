@@ -1,0 +1,775 @@
+;; Port of c/src/gfxaux.c: images drawn off the screen (a ship, a planet),
+;; changed (flipped, scaled, recoloured, cloaked, overlaid) and drawn to the
+;; screen, straight, cut to a rectangle, or rotated, at scale 1.
+;;
+;; An aux is a table [w, h, frame, size, data]: data is a buffer of `size`
+;; bytes, of which the first w*h are the image, row by row; colour 0 is
+;; transparent.
+;;
+;; A bug of C kept out (#26): the rotation clips its pixels by
+;; `lx0 * pitch` and `(lx1 + 1) * pitch`, not by the rows, so with a limit
+;; past row 200 a pixel may fall out of the screen: such a pixel is skipped
+;; here; a pixel read out of the image is taken as transparent.
+
+import math, to, vector
+val lbxgfx = import "lbxgfx.atm"
+val lbxpal = import "lbxpal.atm"
+val rnd = import "rnd.atm"
+val util_math = import "util_math.atm"
+val video = import "hw/video.atm"
+
+pin gfxaux = []
+
+pin tbl_cloak = &[
+    0x2a, 0x44, 0x23, 0x01, 0x46, 0x19, 0x4f, 0x3b, 0x3f, 0x41, 0x06, 0x2e, 0x52, 0x1c, 0x3e, 0x5c,
+    0x60, 0x2b, 0x1c, 0x25, 0x5c, 0x05, 0x03, 0x36, 0x5d, 0x53, 0x16, 0x11, 0x13, 0x60, 0x30, 0x1b,
+    0x48, 0x27, 0x46, 0x0d, 0x44, 0x64, 0x24, 0x5f, 0x04, 0x0c, 0x17, 0x22, 0x4a, 0x41, 0x2a, 0x0c,
+    0x36, 0x45, 0x30, 0x2d, 0x3f, 0x3a, 0x26, 0x3c, 0x18, 0x2a, 0x1e, 0x4f, 0x11, 0x24, 0x5b, 0x2b,
+    0x59, 0x07, 0x29, 0x2b, 0x41, 0x31, 0x2f, 0x06, 0x5b, 0x1e, 0x47, 0x33, 0x07, 0x02, 0x5e, 0x31,
+    0x1e, 0x18, 0x55, 0x37, 0x39, 0x29, 0x43, 0x4d, 0x20, 0x09, 0x2d, 0x28, 0x1b, 0x18, 0x26, 0x27,
+    0x13, 0x53, 0x1e, 0x2a, 0x22, 0x10, 0x28, 0x3b, 0x05, 0x1f, 0x4e, 0x07, 0x4a, 0x57, 0x16, 0x2e,
+    0x19, 0x49, 0x47, 0x1e, 0x4e, 0x4a, 0x62, 0x0d, 0x57, 0x5b, 0x3e, 0x25, 0x38, 0x44, 0x38, 0x4b,
+    0x20, 0x35, 0x33, 0x33, 0x2a, 0x19, 0x43, 0x1f, 0x08, 0x5c, 0x08, 0x26, 0x3a, 0x58, 0x36, 0x54,
+    0x2e, 0x0a, 0x0a, 0x3b, 0x16, 0x59, 0x17, 0x2f, 0x07, 0x1f, 0x0e, 0x45, 0x01, 0x5c, 0x3f, 0x38,
+    0x0b, 0x3c, 0x19, 0x26, 0x31, 0x54, 0x60, 0x2a, 0x03, 0x33, 0x5c, 0x25, 0x4b, 0x15, 0x61, 0x16,
+    0x31, 0x64, 0x45, 0x55, 0x52, 0x23, 0x36, 0x64, 0x13, 0x27, 0x01, 0x59, 0x1c, 0x44, 0x1d, 0x5e,
+    0x31, 0x54, 0x08, 0x16, 0x0b, 0x12, 0x0e, 0x0f, 0x0a, 0x11, 0x24, 0x34, 0x01, 0x32, 0x14, 0x39,
+    0x63, 0x04, 0x19, 0x09, 0x2d, 0x0a, 0x5a, 0x03, 0x60, 0x56, 0x5e, 0x2c, 0x18, 0x58, 0x0f, 0x04,
+    0x31, 0x01, 0x3b, 0x13, 0x51, 0x61, 0x63, 0x52, 0x5a, 0x63, 0x0a, 0x3a, 0x49, 0x17, 0x27, 0x5d,
+    0x27, 0x50, 0x5b, 0x3a, 0x3b, 0x5c, 0x10, 0x59, 0x39, 0x0c, 0x03, 0x23, 0x49, 0x38, 0x1d, 0x2f,
+]
+
+func zeros (n) {
+    vector.repeat(to.bytes([0]), n)
+}
+
+;; an empty aux (`struct gfx_aux_s` of C, all 0)
+func new () {
+    [w = 0, h = 0, frame = 0, size = 0, data = zeros(0)]
+}
+
+func setup_wh (aux, w, h) {
+    val size = w * h
+    set aux.w = w
+    set aux.h = h
+    if size > aux.size {
+        set aux.data = zeros(size)
+        set aux.size = size
+    } else {
+        loop i in size {
+            set aux.data@i = 0
+        }
+    }
+    set aux.frame = 0
+}
+
+func setup (aux, img, frame) {
+    setup_wh(aux, lbxgfx.get_w(img), lbxgfx.get_h(img))
+    set aux.frame = frame
+}
+
+func free (aux) {
+    if aux {
+        set aux.data = zeros(0)
+        set aux.size = 0
+    }
+}
+
+func flipx (aux) {
+    val d = aux.data
+    val w = aux.w
+    loop y in aux.h {
+        val p = y * w
+        loop x in w // 2 {
+            val t = d@(p + x)
+            set d@(p + x) = d@((p + w) - 1 - x)
+            set d@((p + w) - 1 - x) = t
+        }
+    }
+}
+
+func scale_up (aux, xscale, yscale) {
+    val oldw = aux.w
+    val posold = (aux.w * aux.h) - 1
+    val w = (aux.w * xscale) // 100
+    val h = (aux.h * yscale) // 100
+    val d = aux.data
+    if (w * h) > aux.size {
+        ;; lib_realloc: the image grows, its size is not kept (as C)
+        loop in math.max((w * h) - #d, 0) {
+            set d@+ = 0
+        }
+    }
+    set aux.w = w
+    set aux.h = h
+    var p = (w * h) - 1
+    var q2 = posold
+    val xinc = (100 << 8) // xscale
+    val yinc = (100 << 8) // yscale
+    var yacc = 0
+    loop in h {
+        var xacc = 0
+        var q = q2
+        loop in w {
+            set d@p = d@q
+            set p = p - 1
+            set xacc = xacc + xinc
+            set q = q - (xacc >> 8)
+            set xacc = xacc & 0xff
+        }
+        set yacc = yacc + yinc
+        set q2 = q2 - ((yacc >> 8) * oldw)
+        set yacc = yacc & 0xff
+    }
+}
+
+func scale_down (aux, xscale, yscale) {
+    val oldw = aux.w
+    val w = (aux.w * xscale) // 100
+    val h = (aux.h * yscale) // 100
+    set aux.w = w
+    set aux.h = h
+    val d = aux.data
+    var p = 0
+    var q2 = 0
+    val xinc = (100 << 8) // xscale
+    val yinc = (100 << 8) // yscale
+    var yacc = 0
+    loop in h {
+        var xacc = 0
+        var q = q2
+        loop in w {
+            set d@p = d@q
+            set p = p + 1
+            set xacc = xacc + xinc
+            set q = q + (xacc >> 8)
+            set xacc = xacc & 0xff
+        }
+        set yacc = yacc + yinc
+        set q2 = q2 + ((yacc >> 8) * oldw)
+        set yacc = yacc & 0xff
+    }
+}
+
+func scale (aux, xscale, yscale) {
+    val w = aux.w
+    val h = aux.h
+    if (xscale <= 0) || (yscale <= 0) || (((w * xscale) // 100) < 1) || (((h * yscale) // 100) < 1) {
+        setup_wh(aux, w, h)
+    } else {
+        var xs = xscale
+        var ys = yscale
+        if (xs < 100) && (ys > 100) {
+            set xs = 100
+        }
+        if (xs > 100) && (ys < 100) {
+            set ys = 100
+        }
+        if (xs > 100) || (ys > 100) {
+            scale_up(aux, xs, ys)
+        }
+        set xs = math.min(xscale, 100)
+        set ys = math.min(yscale, 100)
+        if (xs < 100) || (ys < 100) {
+            scale_down(aux, xs, ys)
+        }
+    }
+}
+
+func color_replace (aux, from, to_) {
+    val d = aux.data
+    loop i in aux.w * aux.h {
+        if d@i == from {
+            set d@i = to_
+        }
+    }
+}
+
+func color_non0 (aux, color) {
+    val d = aux.data
+    loop i in aux.w * aux.h {
+        if d@i != 0 {
+            set d@i = color
+        }
+    }
+}
+
+;; for each colour of the image, the brightness of its colour in the
+;; palette; 0xff for a colour not in the image
+func make_paltbl (aux) {
+    val tbl = vector.repeat([0xff], 0x100)
+    val d = aux.data
+    loop i in aux.w * aux.h {
+        if d@i != 0 {
+            set tbl@(d@i) = 0
+        }
+    }
+    val q = lbxpal.palette
+    loop i in 0x100 {
+        if tbl@i != 0xff {
+            set tbl@i = (q@(i * 3) + q@((i * 3) + 1) + (q@((i * 3) + 2) // 2)) & 0xff
+        }
+    }
+    tbl
+}
+
+;; each colour of the image to the colour of ctbl of its brightness
+func recolor_ctbl (aux, ctbl, ctbllen) {
+    if ctbllen <= 0 {
+        return nil
+    }
+    pin paltbl = make_paltbl(aux)
+    var cmax = 0
+    var cmin = 0xff
+    loop i in 0x100 {
+        val c = paltbl@i
+        if c != 0xff {
+            set cmin = math.min(cmin, c)
+            set cmax = math.max(cmax, c)
+        }
+    }
+    val crange = (cmax - cmin) & 0xff
+    loop i in 0x100 {
+        val c = paltbl@i
+        if c != 0xff {
+            if crange != 0 {
+                val v = ((((c + ((crange // ctbllen) // 2)) - cmin) * (ctbllen - 1)) // crange)
+                set paltbl@i = if (v >= 0) && (v < ctbllen) => ctbl@v => 0xff
+            } else {
+                set paltbl@i = ctbl@0
+            }
+        }
+    }
+    loop i in 0x100 {
+        val c = paltbl@i
+        if c != 0xff {
+            color_replace(aux, i, c)
+        }
+    }
+}
+
+;; src over dest at x, y: with `clear`, only the colour 0 of src, else all
+;; but it
+func overlay_do (x, y, dest, src, clear) {
+    val destw = dest.w
+    val desth = dest.h
+    val srcx1 = (src.w + x) - 1
+    val srcy1 = (src.h + y) - 1
+    if (destw <= x) || (desth <= y) || (srcx1 < 0) || (srcy1 < 0) {
+        return nil
+    }
+    val xskip, x0 = if x >= 0 => (0, x) => (- x, 0)
+    val yskip, y0 = if y >= 0 => (0, y) => (- y, 0)
+    val w = math.min(if (destw - 1) > srcx1 => ((srcx1 - x0) + 1) => (destw - x0), destw)
+    val h = math.min(if (desth - 1) > srcy1 => ((srcy1 - y0) + 1) => (desth - y0), desth)
+    val dd = dest.data
+    val sd = src.data
+    var di = (destw * y0) + x0
+    ;; as C: the rows of src skipped by its height, not its width
+    var si = (src.h * yskip) + xskip
+    loop in h {
+        loop in w {
+            val c = sd@si
+            set si = si + 1
+            if (c == 0) == clear {
+                set dd@di = c
+            }
+            set di = di + 1
+        }
+        set si = si + (src.w - w)
+        set di = di + (destw - w)
+    }
+}
+
+func copy (dest, src) {
+    val size = src.w * src.h
+    if size > dest.size {
+        set dest.data = zeros(size)
+        set dest.size = size
+    }
+    set dest.w = src.w
+    set dest.h = src.h
+    set dest.frame = src.frame
+    loop i in size {
+        set dest.data@i = src.data@i
+    }
+}
+
+func draw_cloak (aux, percent, rndv0) {
+    var rndv = rndv0
+    loop y in aux.h {
+        set rndv = rnd.bitfiddle(rndv)
+        var pos = (rndv >> 8) & 0xff
+        loop x in aux.w {
+            val v = tbl_cloak@pos
+            set pos = (pos + 1) & 0xff
+            if v > percent {
+                set aux.data@((y * aux.w) + x) = 0
+            }
+        }
+    }
+}
+
+;; the frames of img up to its current one, drawn into aux
+func draw_frame_to (img, aux) {
+    val frame = lbxgfx.get_frame(img)
+    var f = if img@0x10 != 0 => frame => 0
+    if f == 0 {
+        lbxgfx.set_frame(img, 0)
+        lbxgfx.apply_palette(img)
+    }
+    setup(aux, img, frame)
+    loop {
+        while f <= frame
+        lbxgfx.draw_frame_do(aux.data, 0, img, aux.w)
+        set f = f + 1
+    }
+}
+
+func draw_1x (d, si, x0, y0, w, h, pitch_aux) {
+    val buf = video.get_buf()
+    loop y in h {
+        loop x in w {
+            val b = d@(si + (y * pitch_aux) + x)
+            if b != 0 {
+                set buf@((((y0 + y) * video.W) + x0) + x) = b
+            }
+        }
+    }
+}
+
+func draw_frame_from (x, y, aux) {
+    draw_1x(aux.data, 0, x, y, aux.w, aux.h, aux.w)
+}
+
+func draw_frame_from_limit (x, y, aux, lx0, ly0, lx1, ly1) {
+    val x1 = (x + aux.w) - 1
+    val y1 = (y + aux.h) - 1
+    if (x > lx1) || (y > ly1) || (x1 < lx0) || (y1 < ly0) {
+        return nil
+    }
+    val xskip, x0 = if x >= lx0 => (0, x) => (lx0 - x, lx0)
+    val yskip, y0 = if y >= ly0 => (0, y) => (ly0 - y, ly0)
+    val w = ((math.min(x1, lx1)) - x0) + 1
+    val h = ((math.min(y1, ly1)) - y0) + 1
+    draw_1x(aux.data, (yskip * aux.w) + xskip, x0, y0, w, h, aux.w)
+}
+
+;; A rotation (gfx_aux_draw_rotate_sub1): w columns of the screen from
+;; destx, desty, each of (h * 0x100 + the sum of hfrac) / 0x100 pixels
+;; down; each step on the screen and in the image is a step plus an add
+;; each time a fraction passes 0x100. The image is read by columns, as
+;; MOO1 kept it (C: "FIXME HACK columnwise -> regular").
+func rotate_sub1 (r, gfx) {
+    val dest = video.get_buf()
+    val pitch = video.W
+    val sw = r.srcw
+    val sh = r.srch
+    var destxskip = r.destxskip
+    var edest = 0x80
+    var ex1 = 0x80
+    var ex2 = 0x80
+    var hx100 = r.h * 0x100
+    var w = r.w
+    var di = (r.desty * pitch) + r.destx
+    var si = r.srcstart
+    loop {
+        if destxskip < 0 {
+            var loops = hx100 // 0x100
+            var i = di
+            var j = si
+            var esy1 = 0
+            var esy2 = 0
+            loop {
+                ;; out of the image (C reads out of it): nothing
+                val b = gfx@(((j % sh) * sw) + (j // sh)) || 0
+                if b != 0 {
+                    if (i >= r.destmin) && (i < r.destmax) && (i >= 0) && (i < #dest) {
+                        set dest@i = b
+                    }
+                }
+                set i = i + pitch
+                set j = j + r.srcystep
+                set esy1 = esy1 + r.srcyfrac1
+                if esy1 >= 0x100 {
+                    set esy1 = esy1 & 0xff
+                    set j = j + r.srcyadd1
+                }
+                set esy2 = esy2 + r.srcyfrac2
+                if esy2 >= 0x100 {
+                    set esy2 = esy2 & 0xff
+                    set j = j + r.srcyadd2
+                }
+                set loops = loops - 1
+                until loops == 0
+            }
+        }
+        set destxskip = destxskip - 1
+        set w = w - 1
+        until w <= 0
+        set di = di + r.destxstep + 1
+        set edest = edest + r.destxfrac
+        if edest >= 0x100 {
+            set edest = edest & 0xff
+            set di = di + r.destxadd
+        }
+        set hx100 = hx100 + r.hfrac
+        set si = si + r.srcxstep
+        set ex1 = ex1 + r.srcxfrac1
+        if ex1 >= 0x100 {
+            set ex1 = ex1 & 0xff
+            set si = si + r.srcxadd1
+        }
+        set ex2 = ex2 + r.srcxfrac2
+        if ex2 >= 0x100 {
+            set ex2 = ex2 & 0xff
+            set si = si + r.srcxadd2
+        }
+    }
+}
+
+;; a fraction of 0x100 or more: its whole part times add to the step
+func whole (frac, add) {
+    if frac >= 0x100 => ((frac // 0x100) * add, frac % 0x100) => (0, frac)
+}
+
+func rotate_limit_do (x0, y0, x1, y1, x2, y2, x3, y3, aux, lx0, ly0, lx1, ly1) {
+    pin tx = [x0, x1, x2, x3]
+    pin ty = [y0, y1, y2, y3]
+    pin ti = [1, 2, 3, 4]
+    var maxy = 0
+    var miny = 10000
+    val pitch = video.W
+    val w = aux.w
+    val h = aux.h
+    loop i in 4 {
+        set miny = math.min(miny, ty@i)
+        set maxy = math.max(maxy, ty@i)
+        loop j in 3 {
+            if tx@j > tx@(j + 1) {
+                set tx@j, tx@(j + 1) = tx@(j + 1), tx@j
+                set ty@j, ty@(j + 1) = ty@(j + 1), ty@j
+                set ti@j, ti@(j + 1) = ti@(j + 1), ti@j
+            }
+        }
+    }
+    if (tx@0 > lx1) || (tx@3 < lx0) || (miny > ly1) || (maxy < ly0) {
+        return nil
+    }
+    pin r = [
+        destx = 0, desty = 0, w = 0, h = 0, hfrac = 0,
+        destxstep = 0, destxfrac = 0, destxadd = 0, srcstart = 0,
+        srcxstep = 0, srcxfrac2 = 0, srcxadd2 = 0, srcxfrac1 = 0, srcxadd1 = 0,
+        srcystep = 0, srcyfrac2 = 0, srcyadd2 = 0, srcyfrac1 = 0, srcyadd1 = 0,
+        destxskip = 0, destmin = lx0 * pitch, destmax = (lx1 + 1) * pitch,
+        srcw = w, srch = h,
+    ]
+    val d = aux.data
+    if tx@0 == tx@1 {
+        if ty@0 > ty@1 {
+            set ty@0, ty@1 = ty@1, ty@0
+            set ti@0, ti@1 = ti@1, ti@0
+        }
+        set r.destx = tx@0
+        set r.desty = ty@0
+        set r.h = ((ty@1) - ty@0) + 1
+        set r.w = ((tx@2) - tx@0) + 1
+        ifs {
+            ti@0 == 2 => {
+                set r.srcstart = (w - 1) * h
+                set r.srcyadd2 = - h
+                set r.srcxadd1 = 1
+                set r.srcxfrac1 = (h << 8) // r.w
+                set r.srcyfrac2 = (w << 8) // r.h
+            }
+            ti@0 == 3 => {
+                set r.srcstart = (w * h) - 1
+                set r.srcyadd2 = -1
+                set r.srcxadd1 = - h
+                set r.srcxfrac1 = (w << 8) // r.w
+                set r.srcyfrac2 = (h << 8) // r.h
+            }
+            ti@0 == 4 => {
+                set r.srcstart = h - 1
+                set r.srcyadd2 = h
+                set r.srcxadd1 = -1
+                set r.srcxfrac1 = (h << 8) // r.w
+                set r.srcyfrac2 = (w << 8) // r.h
+            }
+            else => {
+                set r.srcstart = 0
+                set r.srcyadd2 = 1
+                set r.srcxadd1 = h
+                set r.srcxfrac1 = (w << 8) // r.w
+                set r.srcyfrac2 = (h << 8) // r.h
+            }
+        }
+        set r.srcxstep, r.srcxfrac1 = whole(r.srcxfrac1, r.srcxadd1)
+        set r.srcystep, r.srcyfrac2 = whole(r.srcyfrac2, r.srcyadd2)
+        if (tx@2 < lx0) || (tx@0 > lx1) {
+            return nil
+        }
+        set r.destxskip = (lx0 - tx@0) - 1
+        if lx1 < tx@2 {
+            set r.w = (lx1 - tx@0) + 1
+        }
+        set r.srcxadd2 = r.srcyadd2
+        set r.srcyadd1 = r.srcxadd1
+        rotate_sub1(r, d)
+        return nil
+    }
+    ;; three parts: from tx@0 to tx@1, to tx@2, to tx@3
+    val up = ty@1 < ty@2
+    val dx10 = tx@1 - tx@0
+    val dx20 = tx@2 - tx@0
+    val dx31 = tx@3 - tx@1
+    set r.destx = tx@0
+    set r.desty = ty@0
+    set r.w = dx10 + 1
+    val v4a = if ty@1 < ty@0 {
+        (((ty@2 - ty@0) * dx10) // dx20) + ((ty@0 - ty@1) + 1)
+    } else {
+        (((ty@0 - ty@2) * dx10) // dx20) + ((ty@1 - ty@0) + 1)
+    }
+    set r.h = 1
+    set r.hfrac = ((v4a - r.h) << 8) // (r.w - 1)
+    set r.destxadd = - pitch
+    set r.destxfrac = if up => (((ty@0 - ty@1) << 8) // dx10) => (((ty@0 - ty@2) << 8) // dx20)
+    set r.destxstep, r.destxfrac = whole(r.destxfrac, - pitch)
+    if (ti@0 == 1) || (ti@0 == 3) {
+        if up {
+            set r.srcyfrac1 = ((w - 1) << 8) // (v4a - 1)
+            set r.srcyfrac2 = ((dx10 * ((h - 1) << 8)) // (v4a - 1)) // dx20
+        } else {
+            set r.srcyfrac1 = ((dx10 * ((w - 1) << 8)) // (v4a - 1)) // dx20
+            set r.srcyfrac2 = ((h - 1) << 8) // (v4a - 1)
+        }
+    } else {
+        if up {
+            set r.srcyfrac1 = (((tx@3 - tx@2) * ((w - 1) << 8)) // (v4a - 1)) // dx31
+            set r.srcyfrac2 = ((h - 1) << 8) // (v4a - 1)
+        } else {
+            set r.srcyfrac1 = ((w - 1) << 8) // (v4a - 1)
+            set r.srcyfrac2 = ((dx10 * ((h - 1) << 8)) // (v4a - 1)) // dx20
+        }
+    }
+    val dxm = (if up => tx@1 => tx@2) - tx@0
+    ifs {
+        ti@0 == 2 => {
+            set r.srcstart = (w - 1) * h
+            set r.srcxadd2 = 1
+            set r.srcxadd1 = - h
+            set r.srcyadd2 = -1
+            set r.srcyadd1 = - h
+            set r.srcxfrac1 = 0
+            set r.srcxfrac2 = ((h - 1) << 8) // dxm
+        }
+        ti@0 == 3 => {
+            set r.srcstart = (w * h) - 1
+            set r.srcxadd2 = -1
+            set r.srcxadd1 = - h
+            set r.srcyadd2 = -1
+            set r.srcyadd1 = h
+            set r.srcxfrac2 = 0
+            set r.srcxfrac1 = ((w - 1) << 8) // dxm
+        }
+        ti@0 == 4 => {
+            set r.srcstart = h - 1
+            set r.srcxadd2 = -1
+            set r.srcxadd1 = h
+            set r.srcyadd2 = 1
+            set r.srcyadd1 = h
+            set r.srcxfrac1 = 0
+            set r.srcxfrac2 = ((h - 1) << 8) // dxm
+        }
+        else => {
+            set r.srcstart = 0
+            set r.srcxadd2 = 1
+            set r.srcxadd1 = h
+            set r.srcyadd2 = 1
+            set r.srcyadd1 = - h
+            set r.srcxfrac2 = 0
+            set r.srcxfrac1 = ((w - 1) << 8) // dxm
+        }
+    }
+    val func steps () {
+        val s2, f2 = whole(r.srcxfrac2, r.srcxadd2)
+        val s1, f1 = whole(r.srcxfrac1, r.srcxadd1)
+        set r.srcxstep = s2 + s1
+        set r.srcxfrac2 = f2
+        set r.srcxfrac1 = f1
+    }
+    steps()
+    val t2, g2 = whole(r.srcyfrac2, r.srcyadd2)
+    val t1, g1 = whole(r.srcyfrac1, r.srcyadd1)
+    set r.srcystep = t2 + t1
+    set r.srcyfrac2 = g2
+    set r.srcyfrac1 = g1
+    if (tx@1 >= lx0) && (tx@0 <= lx1) {
+        set r.destxskip = (lx0 - tx@0) - 1
+        if lx1 < tx@1 {
+            set r.w = (lx1 - tx@0) + 1
+        }
+        rotate_sub1(r, d)
+    }
+    ;; the middle part
+    set r.destx = tx@1
+    set r.w = ((tx@2) - tx@1) + 1
+    set r.h = v4a
+    set r.hfrac = 0
+    if up {
+        set r.desty = ty@1
+        set r.destxadd = pitch
+        set r.destxfrac = ((ty@3 - ty@1) << 8) // dx31
+        set r.destxstep, r.destxfrac = whole(r.destxfrac, pitch)
+    } else {
+        set r.desty = ty@0 - (((ty@0 - ty@2) * dx10) // dx20)
+    }
+    ifs {
+        ti@0 == 2 => {
+            if up {
+                set r.srcstart = (w * h) - 1
+                set r.srcxfrac1 = ((w - 1) << 8) // dx31
+                set r.srcxfrac2 = 0
+            } else {
+                set r.srcstart = ((w - 1) * h) + (((h - 1) * dx10) // dx20)
+            }
+        }
+        ti@0 == 3 => {
+            if up {
+                set r.srcstart = h - 1
+                set r.srcxfrac1 = 0
+                set r.srcxfrac2 = ((h - 1) << 8) // dx31
+            } else {
+                set r.srcstart = ((w * h) - 1) - (h * (((w - 1) * dx10) // dx20))
+            }
+        }
+        ti@0 == 4 => {
+            if up {
+                set r.srcstart = 0
+                set r.srcxfrac1 = ((w - 1) << 8) // dx31
+                set r.srcxfrac2 = 0
+            } else {
+                set r.srcstart = (h - 1) - (((h - 1) * dx10) // dx20)
+            }
+        }
+        else => {
+            if up {
+                set r.srcstart = (w - 1) * h
+                set r.srcxfrac1 = 0
+                set r.srcxfrac2 = ((h - 1) << 8) // dx31
+            } else {
+                set r.srcstart = h * (((w - 1) * dx10) // dx20)
+            }
+        }
+    }
+    if up {
+        steps()
+    }
+    if (tx@2 >= lx0) && (tx@1 <= lx1) {
+        set r.destxskip = (lx0 - tx@1) - 1
+        if lx1 < tx@2 {
+            set r.w = (lx1 - tx@1) + 1
+        }
+        rotate_sub1(r, d)
+    }
+    ;; the last part
+    val dx21 = tx@2 - tx@1
+    val dx32 = tx@3 - tx@2
+    set r.destx = tx@2
+    set r.w = dx32 + 1
+    set r.hfrac = - (((v4a - 1) << 8) // (r.w - 1))
+    if up {
+        set r.desty = ty@3 - (((ty@3 - ty@1) * dx32) // dx31)
+    } else {
+        set r.desty = ty@2
+        set r.destxadd = pitch
+        set r.destxfrac = ((ty@3 - ty@2) << 8) // dx32
+        set r.destxstep, r.destxfrac = whole(r.destxfrac, pitch)
+    }
+    ifs {
+        ti@0 == 2 => {
+            if up {
+                set r.srcstart = ((w * h) - 1) - (h * (((w - 1) * dx21) // dx31))
+            } else {
+                set r.srcstart = (w * h) - 1
+                set r.srcxfrac1 = ((w - 1) << 8) // dx32
+                set r.srcxfrac2 = 0
+            }
+        }
+        ti@0 == 3 => {
+            if up {
+                set r.srcstart = (h - 1) - (((h - 1) * dx21) // dx31)
+            } else {
+                set r.srcstart = h - 1
+                set r.srcxfrac1 = 0
+                set r.srcxfrac2 = ((h - 1) << 8) // dx32
+            }
+        }
+        ti@0 == 4 => {
+            if up {
+                set r.srcstart = h * (((w - 1) * dx21) // dx31)
+            } else {
+                set r.srcstart = 0
+                set r.srcxfrac1 = ((w - 1) << 8) // dx32
+                set r.srcxfrac2 = 0
+            }
+        }
+        else => {
+            if up {
+                set r.srcstart = ((w - 1) * h) + (((h - 1) * dx21) // dx31)
+            } else {
+                set r.srcstart = (w - 1) * h
+                set r.srcxfrac1 = 0
+                set r.srcxfrac2 = ((h - 1) << 8) // dx32
+            }
+        }
+    }
+    if !up {
+        steps()
+    }
+    if (tx@3 >= lx0) && (tx@2 <= lx1) {
+        set r.destxskip = (lx0 - tx@2) - 1
+        if lx1 < tx@3 {
+            set r.w = (lx1 - tx@2) + 1
+        }
+        rotate_sub1(r, d)
+    }
+}
+
+;; aux from x0, y0 to x1, y1, its height across
+func draw_frame_from_rotate_limit (x0, y0, x1, y1, aux, lx0, ly0, lx1, ly1) {
+    val h = aux.h
+    val angle = util_math.calc_angle(x1 - x0, y1 - y0)
+    val angle2 = if (90 - angle) < 0 => (450 - angle) => (90 - angle)
+    val xo = util_math.angle_dist_cos(angle2, h) // 2
+    val yo = util_math.angle_dist_sin(angle2, h) // 2
+    val ax0 = x0 + xo
+    val ay0 = y0 - yo
+    val ax1 = x1 + xo
+    val ay1 = y1 - yo
+    val v = util_math.angle_dist_sin(angle, h * 12) // 10
+    val vc = util_math.angle_dist_cos(angle, h)
+    rotate_limit_do(ax0, ay0, ax1, ay1, ax1 - v, ay1 + vc, ax0 - v, ay0 + vc, aux, lx0, ly0, lx1, ly1)
+}
+
+set gfxaux ++= [
+    color_non0 = color_non0,
+    color_replace = color_replace,
+    copy = copy,
+    draw_cloak = draw_cloak,
+    draw_frame_from = draw_frame_from,
+    draw_frame_from_limit = draw_frame_from_limit,
+    draw_frame_from_rotate_limit = draw_frame_from_rotate_limit,
+    draw_frame_to = draw_frame_to,
+    flipx = flipx,
+    free = free,
+    new = new,
+    overlay = \(x, y, dest, src) { overlay_do(x, y, dest, src, false) },
+    overlay_clear_unused = \(x, y, dest, src) { overlay_do(x, y, dest, src, true) },
+    recolor_ctbl = recolor_ctbl,
+    scale = scale,
+    setup = setup,
+    setup_wh = setup_wh,
+]
+gfxaux

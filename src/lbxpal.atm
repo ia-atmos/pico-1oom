@@ -1,0 +1,187 @@
+;; Port of c/src/lbxpal.c: the palette of the game (256 colours of 6 bits,
+;; r, g, b), the flags of the colours changed since the last update, and
+;; the 0x18 colour tables (each maps a colour to the nearest one of another
+;; tint: shadows, glows).
+;;
+;; The palettes are the items 2 to 11 of fonts.lbx; each also holds the
+;; colours of the fonts (at 0x300), the cursors (at 0x500) and the
+;; parameters of the colour tables (at 0x1500). A pointer of C into it is a
+;; slice of the item.
+
+import iter, math, to, vector
+val lbx = import "lbx.atm"
+val video = import "hw/video.atm"
+
+pin lbxpal = []
+
+val NUM_PALETTES = 10
+
+pin palette = vector.repeat([0], 256 * 3)
+pin update_flag = vector.repeat([0], 256)
+pin colortable = (0x18 -> iter.range -> map \{ vector.repeat([0], 256) } -> to.vector)
+
+;; the item of fonts.lbx in use, as lbx gives it, and slices of it
+var inlbx = nil
+var inlbx_offs = 0
+
+;; the nearest colour of the palette in the item to r, g, b, each component
+;; nearer than 0x15; 0 when none is
+func nearest (r, g, b) {
+    val pal = lbxpal.palette_inlbx
+    var min_error_i = 0
+    var min_error_v = 0x2710
+    loop j in 256 {
+        val dr = math.abs(pal@(j * 3) - r)
+        val dg = math.abs(pal@((j * 3) + 1) - g)
+        val db = math.abs(pal@((j * 3) + 2) - b)
+        if (dr < 0x15) && (dg < 0x15) && (db < 0x15) {
+            val col_error = (dr * dr) + (dg * dg) + (db * db)
+            if col_error < min_error_v {
+                set min_error_v = col_error
+                set min_error_i = j
+            }
+        }
+    }
+    min_error_i
+}
+
+func build_colortable (ctablei, pr, pg, pb, percent) {
+    val tbl = colortable@ctablei
+    val v = 100 - percent
+    ifs {
+        v <= 0 => {
+            val c = nearest(pr, pg, pb)
+            loop i in 256 {
+                set tbl@i = c
+            }
+        }
+        v >= 100 => {
+            loop i in 256 {
+                set tbl@i = i
+            }
+        }
+        else => {
+            val pal = lbxpal.palette_inlbx
+            val temp_scale = (v * 0x100) // 100
+            val temp_mul = (percent * 0x100) // 100
+            val r_add = (pr * temp_mul) >> 8
+            val g_add = (pg * temp_mul) >> 8
+            val b_add = (pb * temp_mul) >> 8
+            loop k in 256 {
+                val r = (((pal@(k * 3) * temp_scale) >> 8) + r_add) & 0xff
+                val g = (((pal@((k * 3) + 1) * temp_scale) >> 8) + g_add) & 0xff
+                val b = (((pal@((k * 3) + 2) * temp_scale) >> 8) + b_add) & 0xff
+                set tbl@k = nearest(r, g, b)
+            }
+        }
+    }
+}
+
+func set_update_range (from, last) {
+    loop i in (from, last + 1) {
+        set update_flag@i = 1
+    }
+}
+
+;; first: or -1, for the whole palette
+func select (pal_index, first, last) {
+    val p, offs = lbx.item_get(lbx.LBXFILE_FONTS, pal_index + 2)
+    if inlbx {
+        lbx.item_release(lbx.LBXFILE_FONTS, inlbx, inlbx_offs)
+    }
+    set inlbx = p
+    set inlbx_offs = offs
+    val pal = p@(offs, #)
+    set lbxpal.palette_inlbx = pal
+    set lbxpal.fontcolors = p@(offs + 0x300, #)
+    set lbxpal.cursors = p@(offs + 0x500, #)
+    set lbxpal.ctableparam = p@(offs + 0x1500, #)
+    val i0, n = if first < 0 => (0, 256) => (first, (last - first) + 1)
+    loop j in (i0, i0 + n) {
+        loop c in 3 {
+            val i = (j * 3) + c
+            if pal@i != palette@i {
+                set update_flag@j = 1
+            }
+            set palette@i = pal@i
+        }
+    }
+    ;; not done in MOO: hw_video_set_palette
+    lbxpal.lbxfont.select(0, 0, 0, 0)
+}
+
+func set_palette (pal, first, num) {
+    loop i in num * 3 {
+        set palette@((first * 3) + i) = pal@i
+    }
+    set_update_range(first, (first + num) - 1)
+}
+
+func update () {
+    loop i in 256 {
+        set update_flag@i = 0
+    }
+    video.set_palette(palette, 0, 256)
+}
+
+func build_colortables () {
+    build_colortable(0, 0, 0, 0, 0x32)
+    loop i in (1, 0x18) {
+        val p = lbxpal.ctableparam@((i * 4), #)
+        build_colortable(i, p@0, p@1, p@2, p@3)
+    }
+}
+
+func find_closest (r, g, b) {
+    var min_c = 0
+    var min_dist = 10000
+    loop i in 256 {
+        val dist = math.abs(r - palette@(i * 3)) + math.abs(g - palette@((i * 3) + 1)) + math.abs(b - palette@((i * 3) + 2))
+        if dist < min_dist {
+            set min_dist = dist
+            set min_c = i
+            if dist == 0 {
+                break
+            }
+        }
+    }
+    min_c
+}
+
+func init () {
+    loop i in 256 * 3 {
+        set palette@i = 0
+    }
+    update()
+    0
+}
+
+func shutdown () {
+    if inlbx {
+        lbx.item_release(lbx.LBXFILE_FONTS, inlbx, inlbx_offs)
+        set inlbx = nil
+        set lbxpal.palette_inlbx = nil
+    }
+}
+
+set lbxpal ++= [
+    NUM_PALETTES = NUM_PALETTES,
+    build_colortables = build_colortables,
+    colortable = colortable,
+    ctableparam = nil,
+    cursors = nil,
+    find_closest = find_closest,
+    fontcolors = nil,
+    init = init,
+    ;; lbxfont, set by lbxfont.atm: select calls lbxfont_select (a cycle)
+    lbxfont = nil,
+    palette = palette,
+    palette_inlbx = nil,
+    select = select,
+    set_palette = set_palette,
+    set_update_range = set_update_range,
+    shutdown = shutdown,
+    update = update,
+    update_flag = update_flag,
+]
+lbxpal

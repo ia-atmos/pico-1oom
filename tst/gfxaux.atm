@@ -1,0 +1,172 @@
+;; gfxaux of the port against the C: `atmos tst/gfxaux.atm DATADIR` must
+;; print the same lines as tst/c/gfxaux.c (see tst/gfxaux.sh).
+
+import io, math, to
+val gfxaux = import "../src/gfxaux.atm"
+val lbx = import "../src/lbx.atm"
+val lbxfont = import "../src/lbxfont.atm"
+val lbxgfx = import "../src/lbxgfx.atm"
+val lbxpal = import "../src/lbxpal.atm"
+val unix = import "../src/os/unix/os.atm"
+val video = import "../src/hw/video.atm"
+
+val W = video.W
+val H = video.H
+
+func say (s) {
+    io.write(s)
+}
+
+func sum_bytes (p, n) {
+    var sum = 0
+    loop i in n {
+        set sum = ((sum * 31) + p@i) & 0xffffff
+    }
+    sum
+}
+
+func sum_aux (x) {
+    sum_bytes(x.data, x.w * x.h)
+}
+
+func sum_screen () {
+    sum_bytes(video.get_buf(), W * H)
+}
+
+func fill (n) {
+    val buf = video.get_buf()
+    loop i in W * H {
+        set buf@i = ((i * 7) + n) & 0xff
+    }
+}
+
+func le16 (p, i) {
+    p@i | (p@(i + 1) << 8)
+}
+
+;; the same test of tst/gfx.atm, for an image that fits the screen
+func is_image (p, len) {
+    if len < 0x16 {
+        return false
+    }
+    val w = lbxgfx.get_w(p)
+    val h = lbxgfx.get_h(p)
+    val n = lbxgfx.get_frames(p)
+    val n2 = lbxgfx.get_frames2(p)
+    if (w < 1) || (w > W) || (h < 1) || (h > H) || (n < 1) || (n > 200) || (n2 >= n) || (lbxgfx.get_format(p) > 1) {
+        return false
+    }
+    if (0x16 + (4 * n)) > len {
+        return false
+    }
+    loop f in n + 1 {
+        val o = lbxgfx.get_frameoffs0(p, f)
+        if (o < (0x12 + (4 * n))) || (o > len) {
+            return false
+        }
+        if (f > 0) && (o < lbxgfx.get_frameoffs0(p, f - 1)) {
+            return false
+        }
+    }
+    if lbxgfx.has_palette(p) {
+        val po = lbxgfx.get_paloffs(p)
+        if (po + 8) > len {
+            return false
+        }
+        if ((le16(p, po + 2) + le16(p, po + 4)) > 256) || ((le16(p, po) + (le16(p, po + 4) * 3)) > len) {
+            return false
+        }
+    }
+    true
+}
+
+pin scales = &[[50, 50], [150, 120], [80, 130], [200, 50], [0, 100], [33, 250]]
+pin ctbl = &[0x10, 0x20, 0x30, 0x40, 0x50]
+;; lines of the rotation: from the centre, to an end
+pin rot = &[[40, 0], [40, 7], [30, 30], [7, 40], [0, 40], [-20, 35], [-40, 3], [-30, -30], [10, -40], [45, -12]]
+
+unix.set_path_data(...)
+lbx.init()
+lbxpal.init()
+lbxfont.init()
+lbxpal.select(0, -1, 0)
+lbxpal.build_colortables()
+pin a = gfxaux.new()
+pin b = gfxaux.new()
+pin c = gfxaux.new()
+var k = 0
+loop f in lbx.LBXFILE_NUM {
+    if lbx.lbxfile_type(f) != 0 {
+        skip
+    }
+    loop i in lbx.num_items(f) {
+        val ptr, offs, len = lbx.item_get_with_len(f, i)
+        val p = ptr@(offs, #)
+        if !is_image(p, len) || ((lbxgfx.get_w(p) * lbxgfx.get_h(p)) > 3000) {
+            lbx.item_release(f, ptr, offs)
+            skip
+        }
+        val w = lbxgfx.get_w(p)
+        val h = lbxgfx.get_h(p)
+        val frames = lbxgfx.get_frames(p)
+        lbxgfx.set_new_frame(p, (k * 3) % frames)
+        gfxaux.draw_frame_to(p, a)
+        say(to.stringf("%s %d w %d h %d indep %d frame %d/%d: %d next %d\n", lbx.name(f), i, w, h, p@0x10, a.frame, frames, sum_aux(a), lbxgfx.get_frame(p)))
+        gfxaux.copy(b, a)
+        gfxaux.flipx(b)
+        say(to.stringf("  flip %d\n", sum_aux(b)))
+        loop _, s in scales {
+            gfxaux.copy(b, a)
+            gfxaux.scale(b, s@0, s@1)
+            say(to.stringf("  scale %d %d: %dx%d %d\n", s@0, s@1, b.w, b.h, sum_aux(b)))
+        }
+        gfxaux.copy(b, a)
+        gfxaux.color_replace(b, b.data@((b.w * b.h) // 2), 0x77)
+        say(to.stringf("  replace %d\n", sum_aux(b)))
+        gfxaux.color_non0(b, 0x33)
+        say(to.stringf("  non0 %d\n", sum_aux(b)))
+        gfxaux.copy(b, a)
+        gfxaux.recolor_ctbl(b, ctbl, 1 + (k % 5))
+        say(to.stringf("  recolor %d\n", sum_aux(b)))
+        gfxaux.copy(c, a)
+        gfxaux.scale(c, 70, 60)
+        gfxaux.flipx(c)
+        gfxaux.overlay(3, 4, b, c)
+        say(to.stringf("  overlay %d\n", sum_aux(b)))
+        gfxaux.overlay(-5, -3, b, c)
+        say(to.stringf("  overlay neg %d\n", sum_aux(b)))
+        gfxaux.overlay_clear_unused(w // 3, -1, b, c)
+        say(to.stringf("  clear %d\n", sum_aux(b)))
+        gfxaux.draw_cloak(b, (k * 17) % 101, (k * 1234) & 0xffff)
+        say(to.stringf("  cloak %d\n", sum_aux(b)))
+        fill(k)
+        val x = (k * 37) % ((W - w) + 1)
+        val y = (k * 23) % ((H - h) + 1)
+        gfxaux.draw_frame_from(x, y, a)
+        say(to.stringf("  from %d\n", sum_screen()))
+        gfxaux.draw_frame_from_limit(x - 4, y - 3, b, x, y, x + (w // 2), (y + h) - 2)
+        say(to.stringf("  limit %d\n", sum_screen()))
+        gfxaux.draw_frame_from_limit(310, 190, a, 0, 0, W - 1, H - 1)
+        say(to.stringf("  limit corner %d\n", sum_screen()))
+        if (h <= 30) && (w >= 20) && (w <= 60) {
+            loop r, l in rot {
+                val x0 = 160 - (l@0 // 2)
+                val y0 = 100 - (l@1 // 2)
+                fill(k + r)
+                gfxaux.draw_frame_from_rotate_limit(x0, y0, x0 + l@0, y0 + l@1, a, 20, 20, 300, 180)
+                say(to.stringf("  rot %d %d\n", r, sum_screen()))
+            }
+        }
+        set k = k + 1
+        lbx.item_release(f, ptr, offs)
+    }
+    lbx.item_release_file(f)
+}
+gfxaux.setup_wh(a, 10, 7)
+say(to.stringf("setup %dx%d %d\n", a.w, a.h, sum_aux(a)))
+gfxaux.free(a)
+gfxaux.free(b)
+gfxaux.free(c)
+lbxfont.shutdown()
+lbxpal.shutdown()
+lbx.shutdown()

@@ -1,0 +1,267 @@
+;; lbxpal, lbxgfx and lbxfont of the port against the C: `atmos tst/gfx.atm
+;; DATADIR` must print the same lines as tst/c/gfx.c (see tst/gfx.sh).
+
+import io, iter, math, to
+val lbx = import "../src/lbx.atm"
+val lbxfont = import "../src/lbxfont.atm"
+val lbxgfx = import "../src/lbxgfx.atm"
+val lbxpal = import "../src/lbxpal.atm"
+val unix = import "../src/os/unix/os.atm"
+val video = import "../src/hw/video.atm"
+
+val W = video.W
+val H = video.H
+
+func say (s) {
+    io.write(s)
+}
+
+func sum_bytes (p, n) {
+    var sum = 0
+    loop i in n {
+        set sum = ((sum * 31) + p@i) & 0xffffff
+    }
+    sum
+}
+
+;; the pixels of the rectangle x0..x1, y0..y1 (inclusive, clamped)
+func sum_rect (x0, y0, x1, y1) {
+    val buf = video.get_buf()
+    var sum = 0
+    loop y in (math.max(y0, 0), math.min(y1, H - 1) + 1) {
+        loop x in (math.max(x0, 0), math.min(x1, W - 1) + 1) {
+            set sum = ((sum * 31) + buf@((y * W) + x)) & 0xffffff
+        }
+    }
+    sum
+}
+
+func fill (k) {
+    val buf = video.get_buf()
+    loop i in W * H {
+        set buf@i = ((i * 7) + k) & 0xff
+    }
+}
+
+func sum_pal () {
+    sum_bytes(lbxpal.palette, 256 * 3) ^ (sum_bytes(lbxpal.update_flag, 256) << 1)
+}
+
+func sum_ctbl () {
+    var sum = 0
+    loop _, t in lbxpal.colortable {
+        loop i in 256 {
+            set sum = ((sum * 31) + t@i) & 0xffffff
+        }
+    }
+    sum
+}
+
+func bits_le16 (p, i) {
+    p@i | (p@(i + 1) << 8)
+}
+
+;; an item that has the header of an image whose frames lie in it
+func is_image (p, len) {
+    if len < 0x16 {
+        return false
+    }
+    val w = lbxgfx.get_w(p)
+    val h = lbxgfx.get_h(p)
+    val n = lbxgfx.get_frames(p)
+    val n2 = lbxgfx.get_frames2(p)
+    if (w < 1) || (w > W) || (h < 1) || (h > H) || (n < 1) || (n > 200) || (n2 >= n) || (lbxgfx.get_format(p) > 1) {
+        return false
+    }
+    if (0x16 + (4 * n)) > len {
+        return false
+    }
+    loop f in n + 1 {
+        val o = lbxgfx.get_frameoffs0(p, f)
+        if (o < (0x12 + (4 * n))) || (o > len) {
+            return false
+        }
+        if (f > 0) && (o < lbxgfx.get_frameoffs0(p, f - 1)) {
+            return false
+        }
+    }
+    if lbxgfx.has_palette(p) {
+        val po = lbxgfx.get_paloffs(p)
+        if (po + 8) > len {
+            return false
+        }
+        val d = bits_le16(p, po)
+        val first = bits_le16(p, po + 2)
+        val num = bits_le16(p, po + 4)
+        if ((first + num) > 256) || ((d + (num * 3)) > len) {
+            return false
+        }
+    }
+    true
+}
+
+func palettes () {
+    loop i in lbxpal.NUM_PALETTES {
+        lbxpal.select(i, -1, 0)
+        lbxpal.build_colortables()
+        say(to.stringf("pal %d sum %d ctbl %d\n", i, sum_pal(), sum_ctbl()))
+        lbxpal.update()
+        say(to.stringf("  update %d hw %d\n", sum_pal(), sum_bytes(video.palette, 256 * 3)))
+        lbxpal.select((i + 3) % lbxpal.NUM_PALETTES, i * 20, (i * 20) + 30)
+        say(to.stringf("  part %d\n", sum_pal()))
+        lbxpal.set_update_range(i * 7, (i * 7) + 5)
+        say(to.stringf("  range %d closest %d %d %d\n", sum_pal(), lbxpal.find_closest(i * 6, 63 - (i * 6), 20), lbxpal.find_closest(0, 0, 0), lbxpal.find_closest(63, 63, 63)))
+    }
+    lbxpal.select(0, -1, 0)
+    lbxpal.build_colortables()
+    lbxpal.update()
+}
+
+func images () {
+    var k = 0
+    loop f in lbx.LBXFILE_NUM {
+        if lbx.lbxfile_type(f) != 0 {
+            skip
+        }
+        loop i in lbx.num_items(f) {
+            val ptr, offs, len = lbx.item_get_with_len(f, i)
+            val p = ptr@(offs, #)
+            if !is_image(p, len) {
+                say(to.stringf("%s %d not an image\n", lbx.name(f), i))
+                lbx.item_release(f, ptr, offs)
+                skip
+            }
+            val w = lbxgfx.get_w(p)
+            val h = lbxgfx.get_h(p)
+            val frames = lbxgfx.get_frames(p)
+            var x = math.max(((W - w) // 2) + (k % 3) - 1, 0)
+            var y = math.max(((H - h) // 2) + (k % 5) - 2, 0)
+            if (x + w) > W {
+                set x = W - w
+            }
+            if (y + h) > H {
+                set y = H - h
+            }
+            say(to.stringf("%s %d w %d h %d frames %d/%d fmt %d pal %d at %d,%d\n", lbx.name(f), i, w, h, frames, lbxgfx.get_frames2(p), lbxgfx.get_format(p), if lbxgfx.has_palette(p) => 1 => 0, x, y))
+            fill(k)
+            set k = k + 1
+            loop fr in frames {
+                lbxgfx.draw_frame_pal(x, y, p)
+                say(to.stringf("  %d %d next %d pal %d\n", fr, sum_rect(x, y, (x + w) - 1, (y + h) - 1), lbxgfx.get_frame(p), sum_pal()))
+            }
+            lbxgfx.set_new_frame(p, frames + k)
+            say(to.stringf("  new %d\n", lbxgfx.get_frame(p)))
+            if lbxgfx.get_format(p) == 0 {
+                val lx0 = x + (w // 4)
+                val ly0 = y + (h // 4)
+                val lx1 = x + ((3 * w) // 4)
+                val ly1 = y + ((3 * h) // 4)
+                fill(k)
+                lbxgfx.set_epage(p, 0)
+                lbxgfx.set_new_frame(p, 0)
+                loop fr in math.min(frames, 4) {
+                    lbxgfx.draw_frame_offs(x, y, p, lx0, ly0, lx1, ly1)
+                    say(to.stringf("  offs %d %d next %d\n", fr, sum_rect(x, y, (x + w) - 1, (y + h) - 1), lbxgfx.get_frame(p)))
+                }
+                lbxgfx.draw_frame_offs_delay(x - (w // 2), y + (h // 3), false, p, 0, 0, W - 1, H - 1)
+                say(to.stringf("  delay %d next %d\n", sum_rect(x - (w // 2), y + (h // 3), (x + (w // 2)) - 1, ((y + (h // 3)) + h) - 1), lbxgfx.get_frame(p)))
+            }
+            lbxgfx.apply_colortable(x, y, x + (w // 2), y + (h // 2), k % 0x18)
+            say(to.stringf("  ctbl %d\n", sum_rect(x, y, (x + w) - 1, (y + h) - 1)))
+            lbx.item_release(f, ptr, offs)
+        }
+        lbx.item_release_file(f)
+    }
+}
+
+pin texts = &[
+    "The quick brown fox jumps over the lazy dog 0123456789",
+    " !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~ ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+    "a\x01b\x02c\x03d\x04e\x02f\x03g",
+    "cut\x15here",
+    "tab\x0d\x28x\x14\x50y",
+    "Moving the pointer over a star system shows its name; a long line of text that must be split into several lines by the width given\x14\x10and more after a tab stop, then the end.",
+    "",
+]
+
+func fonts () {
+    val ALL = W - 1
+    val BOT = H - 1
+    var k = 0
+    loop fnt in 7 {
+        loop c in (0, 0x11) -> iter.range -> filter \{ (it % 3) == 0 } {
+            loop ti, t in texts {
+                val x = (k * 13) % 60
+                val y = 2 + ((k * 7) % 150)
+                fill(k)
+                ifs {
+                    (k % 4) == 0 => lbxfont.select(fnt, c, (c + 5) & 0xf, (c + 9) & 0xf)
+                    (k % 4) == 1 => lbxfont.select_set_12_1(fnt, c, c + 1, c + 2)
+                    (k % 4) == 2 => lbxfont.select_set_12_4(fnt, c, 2, 3)
+                    else => lbxfont.select_set_12_5(fnt, c, 0x12, 1)
+                }
+                lbxfont.set_temp_color((k * 11) & 0xff)
+                say(to.stringf("font %d %d text %d h %d gap %d/%d w %d cw %d %d cur %d %d %d %d\n", fnt, c, ti,
+                    lbxfont.get_height(), lbxfont.get_gap_h(), lbxfont.get_gap_w(), lbxfont.calc_str_width(t),
+                    lbxfont.get_char_w(("W")@0), lbxfont.get_char_w(7),
+                    lbxfont.get_current_fontnum(), lbxfont.get_current_fonta2(), lbxfont.get_current_fonta2b(), lbxfont.get_current_fonta4()))
+                var r = lbxfont.print_str_normal(x, y, t)
+                say(to.stringf("  normal %d %d\n", r, sum_rect(0, 0, ALL, BOT)))
+                set r = lbxfont.print_str_center(160, y + 12, t)
+                set r = r + lbxfont.print_str_right(310, y + 24, t)
+                say(to.stringf("  center right %d %d\n", r, sum_rect(0, 0, ALL, BOT)))
+                val tw = lbxfont.calc_str_width(t)
+                set r = 0
+                if ((x - 5) + tw) < (200 + 120) {
+                    set r = r + lbxfont.print_str_normal_limit(x - 5, y + 2, t, 10, y + 4, 200, y + 9)
+                }
+                if (100 + (tw // 2)) < (160 + 120) {
+                    set r = r + lbxfont.print_str_center_limit(100, y + 30, t, 40, 0, 160, BOT)
+                }
+                say(to.stringf("  limit %d %d\n", r, sum_rect(0, 0, ALL, BOT)))
+                if ti != 1 {
+                    val line_h = lbxfont.get_height() + lbxfont.get_gap_h()
+                    val maxw = 150 + (k % 50)
+                    val align = if (ti == 0) || (ti == 5) => (k % 4) => (k % 3)
+                    lbxfont.print_str_split(x, 20, maxw, t, align, 20 + (8 * line_h))
+                    say(to.stringf("  split %d\n", sum_rect(0, 0, ALL, BOT)))
+                    if (ti != 5) && (ti != 6) {
+                        say(to.stringf("  split h %d\n", lbxfont.calc_split_str_h(maxw, t)))
+                    }
+                }
+                set r = lbxfont.print_num_normal(5, 5, (k * 37) - 50)
+                set r = r + lbxfont.print_num_center(160, 5, k)
+                set r = r + lbxfont.print_num_right(300, 5, - k)
+                set r = r + lbxfont.print_range_right(300, 180, k, k * 3)
+                say(to.stringf("  num %d %d\n", r, sum_rect(0, 0, ALL, BOT)))
+                set k = k + 1
+            }
+        }
+    }
+    lbxfont.select(0, 0, 0, 0)
+    lbxfont.set_gap_h(3)
+    lbxfont.set_space_w(9)
+    lbxfont.set_14_24(4, 5)
+    lbxfont.select_subcolors(1)
+    lbxfont.set_color0(7)
+    lbxfont.set_color_c_n(9, 3)
+    pin cols = &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    lbxfont.set_colors_n(cols, 5)
+    fill(1)
+    say(to.stringf("set gap %d w %d %d\n", lbxfont.get_gap_h(), lbxfont.calc_str_width(texts@0), lbxfont.print_str_normal(3, 3, texts@0)))
+    lbxfont.set_colors(cols)
+    val r2 = lbxfont.print_str_normal(3, 30, texts@1)
+    say(to.stringf("  %d %d\n", r2, sum_rect(0, 0, ALL, BOT)))
+}
+
+unix.set_path_data(...)
+lbx.init()
+lbxpal.init()
+say(to.stringf("init %d hw %d\n", sum_pal(), sum_bytes(video.palette, 256 * 3)))
+lbxfont.init()
+palettes()
+images()
+fonts()
+lbxfont.shutdown()
+lbxpal.shutdown()
+lbx.shutdown()

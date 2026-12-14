@@ -9,7 +9,6 @@ import os, string, to, vector
 val bits = import "bits.atm"
 val cfile = import "cfile.atm"
 val ctypes = import "ctypes.atm"
-val lbxgfx = import "lbxgfx.atm"
 val log = import "log.atm"
 val osdefs = import "os/unix/osdefs.atm"
 val unix = import "os/unix/os.atm"
@@ -339,9 +338,11 @@ func item_release (file_id, ptr, offs) {
     }
     if lb.mode == MODE_MEMORY {
         if lb.type == TYPE_GFX {
-            ;; restore gfx data to original state
-            lbxgfx.set_frame_0(ptr, offs)
-            lbxgfx.set_epage(ptr, offs, 0)
+            ;; restore gfx data to original state: the frame and the epage
+            ;; of the header (lbxgfx_set_frame_0, lbxgfx_set_epage; lbxgfx
+            ;; is not imported, it imports lbx)
+            bits.SET_LE_16(ptr, offs + 0x04, 0)
+            set ptr@(offs + 0x0b) = 0
         }
     }
     set lb.num_in_use = lb.num_in_use - 1
@@ -453,12 +454,40 @@ func add_overwrite (file_id, i, itemoffs, data, len, patchfilename) {
 }
 
 set lbx ++= [
+    LBXFILE_BACKGRND = LBXFILE_BACKGRND,
+    LBXFILE_COLONIES = LBXFILE_COLONIES,
+    LBXFILE_COUNCIL = LBXFILE_COUNCIL,
+    LBXFILE_DESIGN = LBXFILE_DESIGN,
     LBXFILE_DIPLOMAT = LBXFILE_DIPLOMAT,
+    LBXFILE_EMBASSY = LBXFILE_EMBASSY,
     LBXFILE_EVENTMSG = LBXFILE_EVENTMSG,
     LBXFILE_FIRING = LBXFILE_FIRING,
+    LBXFILE_FONTS = LBXFILE_FONTS,
+    LBXFILE_HELP = LBXFILE_HELP,
+    LBXFILE_INTRO = LBXFILE_INTRO,
+    LBXFILE_INTRO2 = LBXFILE_INTRO2,
+    LBXFILE_INTROSND = LBXFILE_INTROSND,
+    LBXFILE_LANDING = LBXFILE_LANDING,
+    LBXFILE_MISSILE = LBXFILE_MISSILE,
+    LBXFILE_MUSIC = LBXFILE_MUSIC,
     LBXFILE_NAMES = LBXFILE_NAMES,
+    LBXFILE_NEBULA = LBXFILE_NEBULA,
+    LBXFILE_NEWSCAST = LBXFILE_NEWSCAST,
     LBXFILE_NUM = LBXFILE_NUM,
+    LBXFILE_PLANETS = LBXFILE_PLANETS,
     LBXFILE_RESEARCH = LBXFILE_RESEARCH,
+    LBXFILE_SCREENS = LBXFILE_SCREENS,
+    LBXFILE_SHIPS = LBXFILE_SHIPS,
+    LBXFILE_SHIPS2 = LBXFILE_SHIPS2,
+    LBXFILE_SOUNDFX = LBXFILE_SOUNDFX,
+    LBXFILE_SPACE = LBXFILE_SPACE,
+    LBXFILE_SPIES = LBXFILE_SPIES,
+    LBXFILE_STARMAP = LBXFILE_STARMAP,
+    LBXFILE_STARVIEW = LBXFILE_STARVIEW,
+    LBXFILE_TECHNO = LBXFILE_TECHNO,
+    LBXFILE_V11 = LBXFILE_V11,
+    LBXFILE_VORTEX = LBXFILE_VORTEX,
+    LBXFILE_WINLOSE = LBXFILE_WINLOSE,
     add_overwrite = add_overwrite,
     add_patch = add_patch,
     find_dir = find_dir,

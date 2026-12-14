@@ -1,0 +1,69 @@
+;; Port of the buffers that every hardware of c/src/hw keeps for the
+;; interface of 1993 (c/src/hw/sdl/hwsdl_video.c, `hw_video_*`), and of
+;; c/src/palette.h (`ui_palette`). The screen is a buffer of 320x200 bytes,
+;; each an index into the palette of 256 colours of 6 bits (r, g, b); there
+;; are 4 of them: two that swap (the one drawn, `bufi`, and the one shown)
+;; and two pages kept by the screens.
+;; What shows a buffer is the hardware's: `video.show` (none here).
+
+import iter, to, vector
+
+pin video = []
+
+val W = 320
+val H = 200
+val NUM_VIDEOBUF = 4
+
+pin bufs = (NUM_VIDEOBUF -> iter.range -> map \{ vector.repeat(to.bytes([0]), W * H) } -> to.vector)
+var bufi = 0
+
+;; ui_palette, 6 bits a component
+pin palette = vector.repeat([0], 256 * 3)
+
+func blit (dst, src) {
+    loop i in W * H {
+        set dst@i = src@i
+    }
+}
+
+func refresh (front) {
+    video.show(bufs@(bufi ^ front), palette)
+}
+
+func set_palette (pal, first, num) {
+    loop i in num * 3 {
+        set palette@((first * 3) + i) = pal@i
+    }
+}
+
+func set_palette_color (i, r, g, b) {
+    set palette@(i * 3) = r & 0x3f
+    set palette@((i * 3) + 1) = g & 0x3f
+    set palette@((i * 3) + 2) = b & 0x3f
+}
+
+set video ++= [
+    H = H,
+    W = W,
+    palette = palette,
+    ;; what shows a buffer with a palette: set by the hardware
+    show = \{ nil },
+    set_palette = set_palette,
+    set_palette_color = set_palette_color,
+    refresh_palette = \{ nil },
+    get_buf = \{ bufs@bufi },
+    get_buf_front = \{ bufs@(bufi ^ 1) },
+    draw_buf = func () {
+        refresh(0)
+        set bufi = bufi ^ 1
+        bufs@bufi
+    },
+    redraw_front = \{ refresh(1) },
+    copy_buf = \{ blit(bufs@bufi, bufs@(bufi ^ 1)) },
+    copy_buf_out = \{ blit(it, bufs@bufi) },
+    copy_back_to_page2 = \{ blit(bufs@2, bufs@bufi) },
+    copy_back_from_page2 = \{ blit(bufs@bufi, bufs@2) },
+    copy_back_to_page3 = \{ blit(bufs@3, bufs@bufi) },
+    copy_back_from_page3 = \{ blit(bufs@bufi, bufs@3) },
+]
+video
