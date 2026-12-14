@@ -1,5 +1,6 @@
 ;; Port of c/src/game/game_news.c and game_news.h.
 
+import bit
 val aux = import "game_aux.atm"
 val cmp = import "../comp.atm"
 val ctypes = import "../ctypes.atm"
@@ -62,9 +63,9 @@ func get_msg (g, ns, buf, buf_size) {
         while (i < aux.EVENTMSG_LEN) && (msg@(m0 + i) != 0)
         val c = msg@(m0 + i)
         ;; Fill in placeholders.
-        if (c & 0x80) != 0 {
+        if bit.and(c, 0x80) != 0 {
             pin techname = ctypes.carray(64)   ;; char[]
-            match c & 0x7f {
+            match bit.and(c, 0x7f) {
                 0 => lib.strbuild_catf(strbuild, "%s", lib.cstr(g.planet@(ns.planet_i).name))
                 1 => lib.strbuild_catf(strbuild, "%i", ns.num1)
                 2 => lib.strbuild_catf(strbuild, "%i", ns.num2)

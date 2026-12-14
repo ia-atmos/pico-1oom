@@ -4,7 +4,7 @@
 ;; palette. Not part
 ;; of the port. Importing it makes it the hardware (hw.atm, video.atm).
 
-import data, io, is, iter, os, to, vector
+import data, io, is, iter, os, to, vector, bit
 val kbd = import "../src/kbd.atm"
 val mouse = import "../src/mouse.atm"
 val hw = import "../src/hw/hw.atm"
@@ -26,7 +26,7 @@ pin st = [
 func sum_bytes (p, n) {
     var sum = 0
     loop i in n {
-        set sum = ((sum * 31) + p@i) & 0xffffff
+        set sum = bit.and((sum * 31) + p@i, 0xffffff)
     }
     sum
 }
@@ -68,9 +68,9 @@ func do_key (args) {
     var mod = 0
     loop i in (1, #ws) {
         ifs {
-            ws@i ?? ("shift") => set mod = mod | kbd.MOD_SHIFT
-            ws@i ?? ("ctrl") => set mod = mod | kbd.MOD_CTRL
-            ws@i ?? ("alt") => set mod = mod | kbd.MOD_ALT
+            ws@i ?? ("shift") => set mod = bit.or(mod, kbd.MOD_SHIFT)
+            ws@i ?? ("ctrl") => set mod = bit.or(mod, kbd.MOD_CTRL)
+            ws@i ?? ("alt") => set mod = bit.or(mod, kbd.MOD_ALT)
         }
     }
     var key = kbd.KEY_UNKNOWN
@@ -81,9 +81,9 @@ func do_key (args) {
             set key = c
             if (c >= 0x41) && (c <= 0x5a) {
                 set key = (c - 0x41) + 0x61
-                set mod = mod | kbd.MOD_SHIFT
+                set mod = bit.or(mod, kbd.MOD_SHIFT)
             }
-            if (mod & (kbd.MOD_CTRL | kbd.MOD_ALT)) != 0 {
+            if bit.and(mod, bit.or(kbd.MOD_CTRL, kbd.MOD_ALT)) != 0 {
                 set c = 0
             }
         }
@@ -182,7 +182,7 @@ func shot () {
     if (fname == nil) || (last_shown == nil) {
         return nil
     }
-    val c = \(v) { ((v << 2) | ((v >> 4) & 3)) & 0xff }
+    val c = \(v) { bit.and(bit.or(bit.shl(v, 2), bit.and(bit.shr(v, 4), 3)), 0xff) }
     val pal = video.palette
     val n = video.W * video.H
     val out = (n -> iter.range -> map \{

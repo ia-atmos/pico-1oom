@@ -21,7 +21,7 @@
 ;; out of the screen (the outline of a text at the top) is written out of
 ;; the buffer, and is skipped here.
 
-import data, is, iter, math, to, vector
+import data, is, iter, math, to, vector, bit
 val bits = import "bits.atm"
 val lbx = import "lbx.atm"
 val lbxpal = import "lbxpal.atm"
@@ -64,9 +64,9 @@ func copy (dst, src, n) {
 
 func select_subcolors (a0) {
     loop i in 0x10 {
-        set fd@i = fd@((a0 << 4) + 0x14 + i)
+        set fd@i = fd@(bit.shl(a0, 4) + 0x14 + i)
     }
-    set fd@0x13 = a0 & 0xff
+    set fd@0x13 = bit.and(a0, 0xff)
 }
 
 func select_subcolors_0 () {
@@ -96,7 +96,7 @@ func calc_str_width (str) {
             if (c - 0x20) <= 0x5e {
                 set w = w + fd@(0x4a + (c - 0x20))
             }
-            set w = (w + gap_w) & 0xffff
+            set w = bit.and(w + gap_w, 0xffff)
         }
     }
 }
@@ -113,17 +113,17 @@ func plotchar_1x (c, buf, pos, pitch) {
         val b = fd@p
         set p = p + 1
         ifs {
-            (b & 0x80) == 0 => {
-                val col = fd@(b & 0xf)
-                loop in times(b >> 4) {
+            bit.and(b, 0x80) == 0 => {
+                val col = fd@(bit.and(b, 0xf))
+                loop in times(bit.shr(b, 4)) {
                     if (q >= 0) && (q < #buf) {
                         set buf@q = col
                     }
                     set q = q + pitch
                 }
             }
-            (b & 0x7f) != 0 => {
-                set q = q + ((b & 0x7f) * pitch)
+            bit.and(b, 0x7f) != 0 => {
+                set q = q + (bit.and(b, 0x7f) * pitch)
             }
             else => {
                 set base = base + 1
@@ -164,15 +164,15 @@ func plotchar_limit (x, y, c, xskip, char_w, yskip, char_h) {
             val b = fd@p
             set p = p + 1
             ifs {
-                (b & 0x80) == 0 => {
-                    val colour = fd@(b & 0xf)
-                    loop in times(b >> 4) {
+                bit.and(b, 0x80) == 0 => {
+                    val colour = fd@(bit.and(b, 0xf))
+                    loop in times(bit.shr(b, 4)) {
                         set ybuf@qi = colour
                         set qi = qi + 1
                     }
                 }
-                (b & 0x7f) != 0 => {
-                    set qi = qi + (b & 0x7f)
+                bit.and(b, 0x7f) != 0 => {
+                    set qi = qi + bit.and(b, 0x7f)
                 }
                 else => {
                     break
@@ -482,24 +482,24 @@ func print_str_split (x, y, maxw, str, align, maxy) {
 }
 
 func select (b0, b1, b2, b3) {
-    val a0 = b0 & 0xff
-    val a1 = if (b1 & 0xff) >= 0x10 => 0 => (b1 & 0xff)
-    val a2 = if (b2 & 0xff) >= 0x10 => 0 => (b2 & 0xff)
-    val a3 = if (b3 & 0xff) >= 0x10 => 0 => (b3 & 0xff)
+    val a0 = bit.and(b0, 0xff)
+    val a1 = if bit.and(b1, 0xff) >= 0x10 => 0 => bit.and(b1, 0xff)
+    val a2 = if bit.and(b2, 0xff) >= 0x10 => 0 => bit.and(b2, 0xff)
+    val a3 = if bit.and(b3, 0xff) >= 0x10 => 0 => bit.and(b3, 0xff)
     set current_fontnum = a0
     set current_fonta2 = a1
     set current_fonta2b = a2
     set current_fonta4 = a3
     val fc = lbxpal.fontcolors
-    copy(0x00, fc@((a1 << 4), #), 0x10)
-    copy(0x14, fc@((a1 << 4), #), 0x10)
-    copy(0x24, fc@((a2 << 4), #), 0x10)
-    copy(0x34, fc@((a3 << 4), #), 0x10)
-    copy(0x10, fd@(((a0 << 1) + 0x16a), #), 2)
-    val t = bits.GET_LE_16(fd, (a0 << 1) + 0x18a)
+    copy(0x00, fc@(bit.shl(a1, 4), #), 0x10)
+    copy(0x14, fc@(bit.shl(a1, 4), #), 0x10)
+    copy(0x24, fc@(bit.shl(a2, 4), #), 0x10)
+    copy(0x34, fc@(bit.shl(a3, 4), #), 0x10)
+    copy(0x10, fd@((bit.shl(a0, 1) + 0x16a), #), 2)
+    val t = bits.GET_LE_16(fd, bit.shl(a0, 1) + 0x18a)
     bits.SET_LE_16(fd, 0x46, t)
-    bits.SET_LE_16(fd, 0x44, (t + bits.GET_LE_16(fd, 0x10)) & 0xffff)
-    bits.SET_LE_16(fd, 0x48, bits.GET_LE_16(fd, (a0 << 1) + 0x17a))
+    bits.SET_LE_16(fd, 0x44, bit.and(t + bits.GET_LE_16(fd, 0x10), 0xffff))
+    bits.SET_LE_16(fd, 0x48, bits.GET_LE_16(fd, bit.shl(a0, 1) + 0x17a))
     bits.SET_LE_16(fd, 0x12, 0)
     copy(0x4a, fd@(((a0 * 0x60) + 0x19a), #), 0x60)
     copy(0xaa, fd@(((a0 * 0xc0) + 0x49a), #), 0xc0)
@@ -578,8 +578,8 @@ set lbxfont ++= [
     },
     set_colors = \(colorptr) { copy(0x00, colorptr, 0x10) },
     set_colors_n = \(colorptr, num) { copy(0x00, colorptr, num) },
-    set_gap_h = \(value) { bits.SET_LE_16(fd, 0x44, (value + bits.GET_LE_16(fd, 0x10)) & 0xffff) },
-    set_space_w = \(w) { set fd@0x4a = w & 0xff },
+    set_gap_h = \(value) { bits.SET_LE_16(fd, 0x44, bit.and(value + bits.GET_LE_16(fd, 0x10), 0xffff)) },
+    set_space_w = \(w) { set fd@0x4a = bit.and(w, 0xff) },
     set_temp_color = \(color) { set temp_color = color },
     shutdown = shutdown,
 ]

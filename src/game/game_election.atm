@@ -1,5 +1,6 @@
 ;; Port of c/src/game/game_election.c and game_election.h.
 
+import bit
 val ai = import "game_ai.atm"
 val boolvec = import "../boolvec.atm"
 val ctypes = import "../ctypes.atm"
@@ -230,7 +231,7 @@ func game_election (g) {
             set el.got_votes@(votefor - 1) = el.got_votes@(votefor - 1) + n
             set g.evn.voted@player = pfor
             diplo.act(g, 24, player, pfor, 0, 0, 0)
-            diplo.act(g, -12, player, el.candidate@((votefor - 1) ^ 1), 0, 0, 0)
+            diplo.act(g, -12, player, el.candidate@(bit.xor(votefor - 1, 1)), 0, 0, 0)
         }
         set el.str = el.buf
         set el.ui_delay = 3
@@ -261,7 +262,7 @@ func game_election (g) {
             diplo.act(g, -6, player, el.candidate@0, 0, 0, 0)
         } else {
             val pfor = el.candidate@(votefor - 1)
-            val pnot = el.candidate@((votefor - 1) ^ 1)
+            val pnot = el.candidate@(bit.xor(votefor - 1, 1))
             set el.got_votes@(votefor - 1) = el.got_votes@(votefor - 1) + n
             set g.evn.voted@player = pfor
             if el.candidate@0 == player {

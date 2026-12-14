@@ -9,6 +9,7 @@
 ;; 0x80 a byte over 0xdf repeats the next one. In format 1 a colour over
 ;; 0xe7 is a colour table applied to the pixel under it (a shadow).
 
+import bit
 val bits = import "bits.atm"
 val log = import "log.atm"
 val lbxpal = import "lbxpal.atm"
@@ -17,7 +18,7 @@ val video = import "hw/video.atm"
 pin lbxgfx = []
 
 func u8 (v) {
-    v & 0xff
+    bit.and(v, 0xff)
 }
 
 func get_w (img) { bits.GET_LE_16(img, 0x00) }
@@ -58,7 +59,7 @@ func draw_pixels (buf, pos, w, img, i0, pitch, fmt1) {
                 loop {
                     val b = img@i
                     set i = i + 1
-                    if ((mode & 0x80) != 0) && (b > 0xdf) {
+                    if (bit.and(mode, 0x80) != 0) && (b > 0xdf) {
                         set len_run = u8(len_run - 1)
                         val c = img@i
                         set i = i + 1
@@ -67,7 +68,7 @@ func draw_pixels (buf, pos, w, img, i0, pitch, fmt1) {
                             set q = q + pitch
                         }
                     } else {
-                        put(buf, q, b, fmt1 && ((mode & 0x80) == 0))
+                        put(buf, q, b, fmt1 && (bit.and(mode, 0x80) == 0))
                         set q = q + pitch
                     }
                     set len_run = u8(len_run - 1)
@@ -124,7 +125,7 @@ func draw_pixels_offs (x0, y0, w, h, xskip, yskip, img, i0) {
                                     set ylen = h
                                     set st = :skipped
                                 }
-                                (mode & 0x80) == 0 => {
+                                bit.and(mode, 0x80) == 0 => {
                                     set len_run = img@i
                                     set i = i + 1
                                     set ylen = ylen - len_run
@@ -200,7 +201,7 @@ func draw_pixels_offs (x0, y0, w, h, xskip, yskip, img, i0) {
                                 set b = img@i
                                 set i = i + 1
                                 ifs {
-                                    ((mode & 0x80) == 0) || (b <= 0xdf) => {
+                                    (bit.and(mode, 0x80) == 0) || (b <= 0xdf) => {
                                         set entry = :one
                                     }
                                     else => {
@@ -313,7 +314,7 @@ func draw_frame_offs (x, y, img, lx0, ly0, lx1, ly1) {
 
 func set_new_frame (img, newframe) {
     val frames = get_frames(img)
-    var f = newframe & 0xffff
+    var f = bit.and(newframe, 0xffff)
     if f >= frames {
         val frames2 = get_frames2(img)
         set f = frames2 + ((f - frames) % (frames - frames2))

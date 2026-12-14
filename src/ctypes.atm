@@ -6,32 +6,33 @@
 ;; `int16_t pop`. A C `bool` is an Atmos boolean (`cbool`), and `cint` turns
 ;; it back into `0` or `1` where C uses it as a number.
 
+import bit
 pin ctypes = []
 
 func u8 (v) {
-    v & 0xff
+    bit.and(v, 0xff)
 }
 
 func i8 (v) {
-    val x = v & 0xff
+    val x = bit.and(v, 0xff)
     if x >= 0x80 => x - 0x100 => x
 }
 
 func u16 (v) {
-    v & 0xffff
+    bit.and(v, 0xffff)
 }
 
 func i16 (v) {
-    val x = v & 0xffff
+    val x = bit.and(v, 0xffff)
     if x >= 0x8000 => x - 0x10000 => x
 }
 
 func u32 (v) {
-    v & 0xffffffff
+    bit.and(v, 0xffffffff)
 }
 
 func i32 (v) {
-    val x = v & 0xffffffff
+    val x = bit.and(v, 0xffffffff)
     if x >= 0x80000000 => x - 0x100000000 => x
 }
 

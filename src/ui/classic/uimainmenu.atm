@@ -7,7 +7,7 @@
 ;; custom, challenge, load) are uinewgame's and uiload's, set in `ui` by
 ;; them.
 
-import iter, math, to
+import iter, math, to, bit
 val kbd = import "../../kbd.atm"
 val lbx = import "../../lbx.atm"
 val lbxfont = import "../../lbxfont.atm"
@@ -98,7 +98,7 @@ func item_string (it) {
 
 func set_item_wh (it) {
     lbxfont.select(it.font_i, 7, 0, 0)
-    set it.w = lbxfont.calc_str_width(item_string(it)) & 0xffff
+    set it.w = bit.and(lbxfont.calc_str_width(item_string(it)), 0xffff)
     set it.h = lbxfont.get_height()
 }
 
@@ -477,7 +477,7 @@ func load_page (d, page_i) {
             val x0 = it.x - (it.w // 2)
             val x1 = it.x + (it.w // 2)
             set it.oi = uiobj.add_mousearea(x0, it.y, x1, (it.y + it.h) - 2, it.data.key)
-            set it.oi_shift = uiobj.add_inputkey(it.data.key | kbd.MOD_SHIFT)
+            set it.oi_shift = uiobj.add_inputkey(bit.or(it.data.key, kbd.MOD_SHIFT))
             set it.oi_wheel = uiobj.add_mousewheel(x0, it.y, x1, (it.y + it.h) - 2, ref(d, :scrollmisc))
         } else {
             set it.oi = uiobj.UIOBJI_INVALID
@@ -545,7 +545,7 @@ func item_do_plus (d, item_i) {
             val r = dt.value_ptr
             val old_value = uiobj.rget(r)
             val step = if !kbd.is_modifier(kbd.MOD_CTRL) => (((dt.value_max - dt.value_min) + 9) // 10) => 1
-            var v = (old_value + step) & 0xffffffff
+            var v = bit.and(old_value + step, 0xffffffff)
             if kbd.is_modifier(kbd.MOD_ALT) {
                 set v = dt.value_max
             }
@@ -576,7 +576,7 @@ func item_do_minus (d, item_i) {
         val old_value = uiobj.rget(r)
         val step = if !kbd.is_modifier(kbd.MOD_CTRL) => (((dt.value_max - dt.value_min) + 9) // 10) => 1
         ;; as C: unsigned, (v - min) < step
-        val v = if (((old_value - dt.value_min) & 0xffffffff) < step) || kbd.is_modifier(kbd.MOD_ALT) => dt.value_min => (old_value - step)
+        val v = if (bit.and(old_value - dt.value_min, 0xffffffff) < step) || kbd.is_modifier(kbd.MOD_ALT) => dt.value_min => (old_value - step)
         set r.tbl@(r.key) = v
         if dt.func_ && (old_value != v) {
             dt.func_()

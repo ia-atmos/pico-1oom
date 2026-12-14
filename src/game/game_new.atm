@@ -4,7 +4,7 @@
 ;; `struct game_new_options_s` (`game_new_options_s()` gives the default of
 ;; GAME_NEW_OPTS_DEFAULT); its strings are Atmos strings.
 
-import math
+import math, bit
 val ai = import "game_ai.atm"
 val boolvec = import "../boolvec.atm"
 val cmp = import "../comp.atm"
@@ -1053,19 +1053,19 @@ func generate_research_check_field (rl, field, rr) {
     var rmask = 0
     var got = 0
     loop i in (1, 51) {
-        set rmask = rmask | rr@i
+        set rmask = bit.or(rmask, rr@i)
     }
-    set rmask = rmask & (~(numbers.GAME_NG_TECH_NEVER | numbers.GAME_NG_TECH_ALWAYS))
+    set rmask = bit.and(rmask, bit.not(bit.or(numbers.GAME_NG_TECH_NEVER, numbers.GAME_NG_TECH_ALWAYS)))
     if rmask == 0 {
         return true
     }
     loop tier in game.TECH_TIER_NUM {
         loop l in 3 {
             val v = rl@field@tier@l
-            set got = got | rr@v
+            set got = bit.or(got, rr@v)
         }
     }
-    (rmask & got) == rmask
+    bit.and(rmask, got) == rmask
 }
 
 func generate_research (g, rflag) {
@@ -1090,7 +1090,7 @@ func generate_research (g, rflag) {
                             var ti = (tier * 5) + 4
                             loop {
                                 while (ti >= (tier * 5)) && (num_taken < 3)
-                                if (rr@(ti + 1) & numbers.GAME_NG_TECH_ALWAYS) != 0 {
+                                if bit.and(rr@(ti + 1), numbers.GAME_NG_TECH_ALWAYS) != 0 {
                                     set rl@field@tier@num_taken = ti + 1
                                     set num_taken = num_taken + 1
                                 }
@@ -1102,7 +1102,7 @@ func generate_research (g, rflag) {
                             loop {
                                 while ti >= (tier * 5)
                                 var flag_skip = false
-                                if ((rr@(ti + 1) & (numbers.GAME_NG_TECH_NEVER | numbers.GAME_NG_TECH_ALWAYS)) != 0) || (rflag@((field * 50) + ti) == 0) {
+                                if (bit.and(rr@(ti + 1), bit.or(numbers.GAME_NG_TECH_NEVER, numbers.GAME_NG_TECH_ALWAYS)) != 0) || (rflag@((field * 50) + ti) == 0) {
                                     set flag_skip = true
                                 }
                                 if (!flag_skip) && (rnd.rnd_1_n(4, g) <= rmax) && (num_taken < 3) {

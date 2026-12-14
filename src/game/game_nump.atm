@@ -5,6 +5,7 @@
 ;; generated from the C by tools/game_nump.py. `find_match` of C is
 ;; `game_num_find_match` here (Atmos has no `static`).
 
+import bit
 val aux = import "game_aux.atm"
 val ctypes = import "../ctypes.atm"
 val log = import "../log.atm"
@@ -27,7 +28,7 @@ val NUMTYPE_U32 = 7
 val NUMTYPE_BOOL = 8
 
 func NUMTYPE_IS_S (t) {
-    (t & 1) == 0
+    bit.and(t, 1) == 0
 }
 
 func numtbl_s (numid, numtype, size, vmin, vmax, get, put) {

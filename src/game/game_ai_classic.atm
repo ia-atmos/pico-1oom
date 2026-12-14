@@ -5,7 +5,7 @@
 ;; The "Classic+" AI fixes small bugs and does small improvements.
 ;; Major improvements go to other game_ai_* implementations.
 
-import math
+import math, bit
 val ai = import "game_ai.atm"
 val battle = import "game_battle.atm"
 val boolvec = import "../boolvec.atm"
@@ -362,7 +362,7 @@ func turn_p1_front (g, ait, pi) {
         }
     }
     if g.ai_id == ai.CLASSIC {
-        set sum = sum & 0xffffffff  ;; WASBUG MOO1 uses 32 bit var
+        set sum = bit.and(sum, 0xffffffff)  ;; WASBUG MOO1 uses 32 bit var
     }
     if sum != 0 {
         loop i in ait.num_fronts {
@@ -657,7 +657,7 @@ func turn_p1_send_attack (g, ait, pi) {
                     set weight = weight + (((e2.tech.percent@(types.TECH_FIELD_WEAPON) * 5) + ((e2.have_planet_shield + 10) * 10)) * pt.missile_bases)
                 }
                 if g.ai_id == ai.CLASSIC {
-                    set weight = weight & 0xffffffff    ;; WASBUG MOO1 uses 32 bit var
+                    set weight = bit.and(weight, 0xffffffff)    ;; WASBUG MOO1 uses 32 bit var
                 }
                 if ait.tbl_force_own@pfrom > weight {
                     set pto2 = pto
@@ -769,7 +769,7 @@ func turn_p1_send_defend (g, ait, pi) {
     }
     if g.ai_id == ai.CLASSIC {
         loop i in g.galaxy_stars {
-            set tbl_planet_threat@i = tbl_planet_threat@i & 0xffffffff   ;; WASBUG MOO1 uses 32 bit var
+            set tbl_planet_threat@i = bit.and(tbl_planet_threat@i, 0xffffffff)   ;; WASBUG MOO1 uses 32 bit var
         }
     }
     loop i in g.galaxy_stars {
@@ -1021,7 +1021,7 @@ func turn_p1 (g) {
                 }
             }
             if g.ai_id == ai.CLASSIC {
-                set v = v & 0xffff  ;; WASBUG the table variables are 16 bit in MOO1
+                set v = bit.and(v, 0xffff)  ;; WASBUG the table variables are 16 bit in MOO1
             }
             set ait.tbl_shipthreat@pi@i = v
         }
@@ -1327,10 +1327,10 @@ func design_ship_base (g, ait, pi) {
     }
     do {
         var v = design.build_tbl_fit_armor(g, ait.gd, tbl_have)
-        if (rnd.rnd_1_n(100, g) <= tbl_chance_armor@hull) && ((v & 1) == 1) {
+        if (rnd.rnd_1_n(100, g) <= tbl_chance_armor@hull) && (bit.and(v, 1) == 1) {
             ;; NOP
         } else {
-            set v = v - (v & 1)    ;; v &= ~1
+            set v = v - bit.and(v, 1)    ;; v &= ~1
         }
         set sd.armor = v
     }
@@ -2385,7 +2385,7 @@ func battle_stasis_target (bt) {
     do {
         var n = 0
         val itembase = if b.side == battle.SIDE_R => 1 => (bt.s@(battle.SIDE_L).items + 1)
-        val itemnum = bt.s@(b.side ^ 1).items
+        val itemnum = bt.s@(bit.xor(b.side, 1)).items
         loop i in itemnum {
             if bt.item@(itembase + i).stasisby > 0 {
                 set n = n + 1
@@ -2959,18 +2959,18 @@ func battle_ai_retreat (bt) {
         val j = battle_rival(bt, i, 1)
         if j >= 0 {
             val b = bt.item@i
-            set hp@(s ^ 1) = hp@(s ^ 1) + (b.hp1 * b.num)
+            set hp@(bit.xor(s, 1)) = hp@(bit.xor(s, 1)) + (b.hp1 * b.num)
             set dmg@s = dmg@s + (battle_dmggive(bt, i, j, 1) * b.num)
             set dmg@s = dmg@s - repair@j
             set repair@j = 0
         } else {
-            set hp@(s ^ 1) = hp@(s ^ 1) + 1
+            set hp@(bit.xor(s, 1)) = hp@(bit.xor(s, 1)) + 1
         }
     }
     if bt.item@0.num > 0 {    ;; planet
         val b = bt.item@0
         val s = if b.side == battle.SIDE_L => battle.SIDE_R => battle.SIDE_L
-        set hp@(s ^ 1) = hp@(s ^ 1) + ((b.hp1 * b.num * 7) // 10)
+        set hp@(bit.xor(s, 1)) = hp@(bit.xor(s, 1)) + ((b.hp1 * b.num * 7) // 10)
         val j = battle_rival(bt, 0, 1)
         if j > 0 {
             set dmg@s = dmg@s + ((battle_dmggive(bt, 0, j, 1) * b.num * 7) // 10)
@@ -3369,7 +3369,7 @@ func turn_diplo_p1_get_ai_trade_tech (g, p1, p2) {
     ;; MOO1 does field = s.tbl_field[0] and tech = s.tbl_tech2[0] but neither is set by game_spy_esp_sub2.
     ;; MOO1 uses global variables for the tables; the values are from some previous spy call (possibly ground combat tech steal).
     if num > 0 {
-        var i = (g.year ^ r) % num  ;; "random" value without advancing the rng
+        var i = bit.xor(g.year, r) % num  ;; "random" value without advancing the rng
         loop f in types.TECH_FIELD_NUM {
             val n = s.tbl_num@f
             if i < n {

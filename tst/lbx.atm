@@ -1,7 +1,7 @@
 ;; lbx.c of the port against the C: `atmos tst/lbx.atm DATADIR` must print
 ;; the same lines as tst/c/lbx.c (see tst/lbx.sh).
 
-import io, to, vector
+import io, to, vector, bit
 val lbx = import "../src/lbx.atm"
 val unix = import "../src/os/unix/os.atm"
 
@@ -15,7 +15,7 @@ loop f in lbx.LBXFILE_NUM {
         val p, offs, len = lbx.item_get_with_len(f, i)
         var sum = 0
         loop j in len {
-            set sum = ((sum * 31) + p@(offs + j)) & 0xffffff
+            set sum = bit.and((sum * 31) + p@(offs + j), 0xffffff)
         }
         set out@+ = to.stringf("  %i '%s' offs %i len %i/%d sum %d\n", i, lbx.item_name(f, i), lbx.item_offs(f, i), lbx.item_len(f, i), len, sum)
         lbx.item_release(f, p, offs)

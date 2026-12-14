@@ -1,7 +1,7 @@
 ;; gfxaux of the port against the C: `atmos tst/gfxaux.atm DATADIR` must
 ;; print the same lines as tst/c/gfxaux.c (see tst/gfxaux.sh).
 
-import io, math, to
+import io, math, to, bit
 val gfxaux = import "../src/gfxaux.atm"
 val lbx = import "../src/lbx.atm"
 val lbxfont = import "../src/lbxfont.atm"
@@ -20,7 +20,7 @@ func say (s) {
 func sum_bytes (p, n) {
     var sum = 0
     loop i in n {
-        set sum = ((sum * 31) + p@i) & 0xffffff
+        set sum = bit.and((sum * 31) + p@i, 0xffffff)
     }
     sum
 }
@@ -36,12 +36,12 @@ func sum_screen () {
 func fill (n) {
     val buf = video.get_buf()
     loop i in W * H {
-        set buf@i = ((i * 7) + n) & 0xff
+        set buf@i = bit.and((i * 7) + n, 0xff)
     }
 }
 
 func le16 (p, i) {
-    p@i | (p@(i + 1) << 8)
+    bit.or(p@i, bit.shl(p@(i + 1), 8))
 }
 
 ;; the same test of tst/gfx.atm, for an image that fits the screen
@@ -137,7 +137,7 @@ loop f in lbx.LBXFILE_NUM {
         say(to.stringf("  overlay neg %d\n", sum_aux(b)))
         gfxaux.overlay_clear_unused(w // 3, -1, b, c)
         say(to.stringf("  clear %d\n", sum_aux(b)))
-        gfxaux.draw_cloak(b, (k * 17) % 101, (k * 1234) & 0xffff)
+        gfxaux.draw_cloak(b, (k * 17) % 101, bit.and(k * 1234, 0xffff))
         say(to.stringf("  cloak %d\n", sum_aux(b)))
         fill(k)
         val x = (k * 37) % ((W - w) + 1)

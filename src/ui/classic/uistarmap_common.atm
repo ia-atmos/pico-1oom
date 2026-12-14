@@ -5,7 +5,7 @@
 ;; Scale 1 only (#50): starmap_scale and ui_scale are 1, so the limits of
 ;; the map are fixed and page up/down only center on the focus.
 
-import is, iter, to, vector
+import is, iter, to, vector, bit
 val boolvec = import "../../boolvec.atm"
 val ctypes = import "../../ctypes.atm"
 val gfxaux = import "../../gfxaux.atm"
@@ -716,7 +716,7 @@ func handle_scrollkeys (d, oi) {
     if g.evn.build_finished_num@(d.api) != 0 {
         return nil
     }
-    val mods = kbd.MOD_SHIFT | kbd.MOD_ALT | kbd.MOD_CTRL
+    val mods = bit.or(bit.or(kbd.MOD_SHIFT, kbd.MOD_ALT), kbd.MOD_CTRL)
     val key = \(k) { o.sm_uhjk_scroll && kbd.is_pressed(k, 0, mods) }
     val m = mouse.m
     var x = sm.x
@@ -774,15 +774,15 @@ func handle_oi_bottom_buttons (d, oi) {
 }
 
 func add_oi_misc (d) {
-    set d.oi_alt_c = uiobj.add_inputkey(kbd.KEY_c | kbd.MOD_ALT)
-    set d.oi_alt_m = uiobj.add_inputkey(kbd.KEY_m | kbd.MOD_ALT)
+    set d.oi_alt_c = uiobj.add_inputkey(bit.or(kbd.KEY_c, kbd.MOD_ALT))
+    set d.oi_alt_m = uiobj.add_inputkey(bit.or(kbd.KEY_m, kbd.MOD_ALT))
     if d.show_planet_focus {
-        set d.oi_alt_r = uiobj.add_inputkey(kbd.KEY_r | kbd.MOD_ALT)
-        set d.oi_ctrl_r = uiobj.add_inputkey(kbd.KEY_r | kbd.MOD_CTRL)
+        set d.oi_alt_r = uiobj.add_inputkey(bit.or(kbd.KEY_r, kbd.MOD_ALT))
+        set d.oi_ctrl_r = uiobj.add_inputkey(bit.or(kbd.KEY_r, kbd.MOD_CTRL))
     }
     if o.extra_enabled {
-        set d.oi_alt_f = uiobj.add_inputkey(kbd.KEY_f | kbd.MOD_ALT)
-        set d.oi_alt_o = uiobj.add_inputkey(kbd.KEY_o | kbd.MOD_ALT)
+        set d.oi_alt_f = uiobj.add_inputkey(bit.or(kbd.KEY_f, kbd.MOD_ALT))
+        set d.oi_alt_o = uiobj.add_inputkey(bit.or(kbd.KEY_o, kbd.MOD_ALT))
     }
 }
 
@@ -885,7 +885,7 @@ func clear_oi_ctrl (d) {
 
 func fill_oi_ctrl (d) {
     set d.oi_scroll = uiobj.add_tb(6, 6, 2, 2, 108, 86, uiobj.ref(d, :scrollx), uiobj.ref(d, :scrolly), uiobj.ref(d, :scrollz), 1)
-    val k = \(key) { uiobj.add_inputkey(key | kbd.MOD_CTRL) }
+    val k = \(key) { uiobj.add_inputkey(bit.or(key, kbd.MOD_CTRL)) }
     set d.oi_ctrl_left = k(kbd.KEY_LEFT)
     set d.oi_ctrl_l2 = k(kbd.KEY_KP4)
     set d.oi_ctrl_right = k(kbd.KEY_RIGHT)

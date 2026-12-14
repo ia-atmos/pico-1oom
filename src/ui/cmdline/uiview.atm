@@ -1,6 +1,6 @@
 ;; Port of c/src/ui/cmdline/uiview.c.
 
-import io, to
+import io, to, bit
 val boolvec = import "../../boolvec.atm"
 val ctypes = import "../../ctypes.atm"
 val misc = import "../../game/game_misc.atm"
@@ -14,44 +14,44 @@ val util_math = import "../../util_math.atm"
 
 pin uiview = []
 
-val FILTER_PLANET = 1 << 0
-val FILTER_FLEET = 1 << 1
-val FILTER_TRANS = 1 << 2
-val FILTER_MY = 1 << 3
-val FILTER_OPP = 1 << 4
-val FILTER_UNEX = 1 << 5
-val FILTER_EX = 1 << 6
-val FILTER_UNCOLON = 1 << 7
-val FILTER_COLON = 1 << 8
-val FILTER_ALL = (1 << 9) - 1
+val FILTER_PLANET = bit.shl(1, 0)
+val FILTER_FLEET = bit.shl(1, 1)
+val FILTER_TRANS = bit.shl(1, 2)
+val FILTER_MY = bit.shl(1, 3)
+val FILTER_OPP = bit.shl(1, 4)
+val FILTER_UNEX = bit.shl(1, 5)
+val FILTER_EX = bit.shl(1, 6)
+val FILTER_UNCOLON = bit.shl(1, 7)
+val FILTER_COLON = bit.shl(1, 8)
+val FILTER_ALL = bit.shl(1, 9) - 1
 
 pin ui_view_filter = [
     [ c = "p", m1 = FILTER_PLANET, m0 = 0 ],
     [ c = "f", m1 = FILTER_FLEET, m0 = 0 ],
     [ c = "t", m1 = FILTER_TRANS, m0 = 0 ],
-    [ c = "y", m1 = FILTER_MY | FILTER_COLON | FILTER_EX, m0 = FILTER_OPP | FILTER_UNCOLON | FILTER_UNEX ],
-    [ c = "o", m1 = FILTER_OPP | FILTER_COLON | FILTER_EX, m0 = FILTER_MY | FILTER_UNCOLON | FILTER_UNEX ],
-    [ c = "u", m1 = FILTER_UNEX | FILTER_PLANET, m0 = FILTER_EX ],
-    [ c = "x", m1 = FILTER_EX | FILTER_PLANET, m0 = FILTER_UNEX ],
-    [ c = "n", m1 = FILTER_UNCOLON | FILTER_PLANET, m0 = FILTER_COLON ],
-    [ c = "c", m1 = FILTER_COLON | FILTER_PLANET, m0 = FILTER_UNCOLON ],
+    [ c = "y", m1 = bit.or(bit.or(FILTER_MY, FILTER_COLON), FILTER_EX), m0 = bit.or(bit.or(FILTER_OPP, FILTER_UNCOLON), FILTER_UNEX) ],
+    [ c = "o", m1 = bit.or(bit.or(FILTER_OPP, FILTER_COLON), FILTER_EX), m0 = bit.or(bit.or(FILTER_MY, FILTER_UNCOLON), FILTER_UNEX) ],
+    [ c = "u", m1 = bit.or(FILTER_UNEX, FILTER_PLANET), m0 = FILTER_EX ],
+    [ c = "x", m1 = bit.or(FILTER_EX, FILTER_PLANET), m0 = FILTER_UNEX ],
+    [ c = "n", m1 = bit.or(FILTER_UNCOLON, FILTER_PLANET), m0 = FILTER_COLON ],
+    [ c = "c", m1 = bit.or(FILTER_COLON, FILTER_PLANET), m0 = FILTER_UNCOLON ],
 ]
 
 func add (range, dist, i, itype, num) {
-    set uidefs.data.view.item@num = (dist << 24) | (itype << 22) | i
+    set uidefs.data.view.item@num = bit.or(bit.or(bit.shl(dist, 24), bit.shl(itype, 22)), i)
     num + 1
 }
 
 func display (g, api, item, filter) {
-    val dist = item >> 24
-    val itype = (item >> 22) & 3
-    val i = item & 0xfff
+    val dist = bit.shr(item, 24)
+    val itype = bit.and(bit.shr(item, 22), 3)
+    val i = bit.and(item, 0xfff)
     io.write(to.stringf("Dist %2i: ", dist))
     match itype {
         0 => uifleet.print_transport_enroute(g, api, i)
         1 => uifleet.print_fleet_enroute(g, api, i, planets.PLANET_NONE)
         2 => uiplanet.ui_planet_look(g, api, i, false)
-        3 => uifleet.print_fleets_orbit(g, api, i, (filter & FILTER_MY) != 0, (filter & FILTER_OPP) != 0)
+        3 => uifleet.print_fleets_orbit(g, api, i, bit.and(filter, FILTER_MY) != 0, bit.and(filter, FILTER_OPP) != 0)
         else => nil
     }
 }
@@ -62,16 +62,16 @@ func ui_cmd_view_do (g, api, filter, rangemax, distmax) {
     var num = 0
     val cx = p0.x
     val cy = p0.y
-    if (filter & FILTER_PLANET) != 0 {
+    if bit.and(filter, FILTER_PLANET) != 0 {
         loop i in g.galaxy_stars {
             val p = g.planet@i
             var ok = true
             if boolvec.IS0(p.explored, api) {
-                if (filter & FILTER_UNEX) == 0 {
+                if bit.and(filter, FILTER_UNEX) == 0 {
                     set ok = false
                 }
             } else {
-                if (filter & FILTER_EX) == 0 {
+                if bit.and(filter, FILTER_EX) == 0 {
                     set ok = false
                 }
             }
@@ -81,19 +81,19 @@ func ui_cmd_view_do (g, api, filter, rangemax, distmax) {
                     set owner = g.seen@api@i.owner
                 }
                 if owner == types.PLAYER_NONE {
-                    if (filter & FILTER_UNCOLON) == 0 {
+                    if bit.and(filter, FILTER_UNCOLON) == 0 {
                         set ok = false
                     }
                 } else {
-                    if (filter & FILTER_COLON) == 0 {
+                    if bit.and(filter, FILTER_COLON) == 0 {
                         set ok = false
                     } else {
                         if p.owner == api {
-                            if (filter & FILTER_MY) == 0 {
+                            if bit.and(filter, FILTER_MY) == 0 {
                                 set ok = false
                             }
                         } else {
-                            if (filter & FILTER_OPP) == 0 {
+                            if bit.and(filter, FILTER_OPP) == 0 {
                                 set ok = false
                             }
                         }
@@ -114,12 +114,12 @@ func ui_cmd_view_do (g, api, filter, rangemax, distmax) {
             }
         }
     }
-    if (filter & FILTER_FLEET) != 0 {
+    if bit.and(filter, FILTER_FLEET) != 0 {
         loop i in g.enroute_num {
             val r = g.enroute@i
             if boolvec.IS1(r.visible, api) {
                 val mine = r.owner == api
-                if (mine && ((filter & FILTER_MY) != 0)) || ((!mine) && ((filter & FILTER_OPP) != 0)) {
+                if (mine && (bit.and(filter, FILTER_MY) != 0)) || ((!mine) && (bit.and(filter, FILTER_OPP) != 0)) {
                     val dist = util_math.dist_steps(cx, cy, r.x, r.y)
                     if (distmax < 0) || (dist <= distmax) {
                         set num = add(0, dist, i, 1, num)   ;; fleet
@@ -128,7 +128,7 @@ func ui_cmd_view_do (g, api, filter, rangemax, distmax) {
             }
         }
     }
-    if (filter & (FILTER_FLEET | FILTER_PLANET)) == FILTER_FLEET {
+    if bit.and(filter, bit.or(FILTER_FLEET, FILTER_PLANET)) == FILTER_FLEET {
         loop i in g.galaxy_stars {
             val dist = g.gaux.star_dist@planet_i@i
             if (distmax < 0) || (dist <= distmax) {
@@ -137,12 +137,12 @@ func ui_cmd_view_do (g, api, filter, rangemax, distmax) {
                     val r = g.eto@j.orbit@i
                     if boolvec.IS1(r.visible, api) {
                         if j == api {
-                            if (filter & FILTER_MY) != 0 {
+                            if bit.and(filter, FILTER_MY) != 0 {
                                 set got_fleet = true
                                 break
                             }
                         } else {
-                            if (filter & FILTER_OPP) != 0 {
+                            if bit.and(filter, FILTER_OPP) != 0 {
                                 set got_fleet = true
                                 break
                             }
@@ -158,12 +158,12 @@ func ui_cmd_view_do (g, api, filter, rangemax, distmax) {
             }
         }
     }
-    if (filter & FILTER_TRANS) != 0 {
+    if bit.and(filter, FILTER_TRANS) != 0 {
         loop i in g.transport_num {
             val r = g.transport@i
             if boolvec.IS1(r.visible, api) {
                 val mine = r.owner == api
-                if (mine && ((filter & FILTER_MY) != 0)) || ((!mine) && ((filter & FILTER_OPP) != 0)) {
+                if (mine && (bit.and(filter, FILTER_MY) != 0)) || ((!mine) && (bit.and(filter, FILTER_OPP) != 0)) {
                     val dist = util_math.dist_steps(cx, cy, r.x, r.y)
                     if (distmax < 0) || (dist <= distmax) {
                         set num = add(0, dist, i, 0, num)   ;; transport
@@ -219,22 +219,22 @@ func view (g, api, param, num_param, var_) {
                         io.write(to.stringf("Invalid filter '%c'\n", c))
                         return -1
                     }
-                    set filter = filter | f.m1
+                    set filter = bit.or(filter, f.m1)
                     if f.m0 != 0 {
-                        set filter = filter & (~f.m0)
+                        set filter = bit.and(filter, bit.not(f.m0))
                     }
                 }
-                if (filter & (FILTER_PLANET | FILTER_FLEET | FILTER_TRANS)) == 0 {
-                    set filter = filter | FILTER_PLANET | FILTER_FLEET | FILTER_TRANS
+                if bit.and(filter, bit.or(bit.or(FILTER_PLANET, FILTER_FLEET), FILTER_TRANS)) == 0 {
+                    set filter = bit.or(bit.or(bit.or(filter, FILTER_PLANET), FILTER_FLEET), FILTER_TRANS)
                 }
-                if (filter & (FILTER_MY | FILTER_OPP)) == 0 {
-                    set filter = filter | FILTER_MY | FILTER_OPP
+                if bit.and(filter, bit.or(FILTER_MY, FILTER_OPP)) == 0 {
+                    set filter = bit.or(bit.or(filter, FILTER_MY), FILTER_OPP)
                 }
-                if (filter & (FILTER_EX | FILTER_UNEX)) == 0 {
-                    set filter = filter | FILTER_EX | FILTER_UNEX
+                if bit.and(filter, bit.or(FILTER_EX, FILTER_UNEX)) == 0 {
+                    set filter = bit.or(bit.or(filter, FILTER_EX), FILTER_UNEX)
                 }
-                if (filter & (FILTER_COLON | FILTER_UNCOLON)) == 0 {
-                    set filter = filter | FILTER_COLON | FILTER_UNCOLON
+                if bit.and(filter, bit.or(FILTER_COLON, FILTER_UNCOLON)) == 0 {
+                    set filter = bit.or(bit.or(filter, FILTER_COLON), FILTER_UNCOLON)
                 }
             }
         }

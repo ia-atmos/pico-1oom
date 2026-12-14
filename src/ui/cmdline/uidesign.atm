@@ -2,7 +2,7 @@
 ;; an option (`get_display`) change the design, as in C: they are called in
 ;; the same order and number of times by ui_input_list_dynamic.
 
-import io, to
+import io, to, bit
 val cmp = import "../../comp.atm"
 val ctypes = import "../../ctypes.atm"
 val design = import "../../game/game_design.atm"
@@ -40,9 +40,9 @@ func cmd_design_look (g, api, param, num_param, var_) {
     do {
         var v = 0
         loop i in shipdesign.SPECIAL_SLOT_NUM {
-            set v = v | shiptech.tbl_shiptech_special@(sd.special@i).boolmask
+            set v = bit.or(v, shiptech.tbl_shiptech_special@(sd.special@i).boolmask)
         }
-        set v = shiptech.tbl_shiptech_comp@(sd.comp).level + (if (v & (1 << shiptech.SHIP_SPECIAL_BOOL_SCANNER)) != 0 => 1 => 0)
+        set v = shiptech.tbl_shiptech_comp@(sd.comp).level + (if bit.and(v, bit.shl(1, shiptech.SHIP_SPECIAL_BOOL_SCANNER)) != 0 => 1 => 0)
         io.write(to.stringf("%c%s: %s, %s %u\n", flag_c(d.flag_disable_comp), strings.sd_comp, shiptech.tbl_shiptech_comp@(sd.comp).nameptr(), strings.sd_att, v))
     }
     io.write(to.stringf("%c%s: %s", flag_c(d.flag_disable_shield), strings.sd_shield, shiptech.tbl_shiptech_shield@(sd.shield).nameptr()))

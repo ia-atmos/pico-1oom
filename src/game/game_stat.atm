@@ -1,5 +1,6 @@
 ;; Port of c/src/game/game_stat.c and game_stat.h.
 
+import bit
 val boolvec = import "../boolvec.atm"
 val cmp = import "../comp.atm"
 val ctypes = import "../ctypes.atm"
@@ -37,7 +38,7 @@ func fleet (g, pi) {
         set sum = sum - va
         set v4 = v4 + 1
         set ve = va
-        set va = va << 1
+        set va = bit.shl(va, 1)
     }
     var v2 = ((sum * 10) // (va - ve)) + (v4 * 10)
     set v2 = cmp.SETRANGE(v2, 0, 100)
@@ -63,7 +64,7 @@ func game_stat_prod (g, pi) {
         set prod = prod - va
         set si = si + 1
         set ve = va
-        set va = va << 1
+        set va = bit.shl(va, 1)
     }
     ((prod * 10) // (va - ve)) + (si * 10)
 }

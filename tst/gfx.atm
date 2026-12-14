@@ -1,7 +1,7 @@
 ;; lbxpal, lbxgfx and lbxfont of the port against the C: `atmos tst/gfx.atm
 ;; DATADIR` must print the same lines as tst/c/gfx.c (see tst/gfx.sh).
 
-import io, iter, math, to
+import io, iter, math, to, bit
 val lbx = import "../src/lbx.atm"
 val lbxfont = import "../src/lbxfont.atm"
 val lbxgfx = import "../src/lbxgfx.atm"
@@ -19,7 +19,7 @@ func say (s) {
 func sum_bytes (p, n) {
     var sum = 0
     loop i in n {
-        set sum = ((sum * 31) + p@i) & 0xffffff
+        set sum = bit.and((sum * 31) + p@i, 0xffffff)
     }
     sum
 }
@@ -30,7 +30,7 @@ func sum_rect (x0, y0, x1, y1) {
     var sum = 0
     loop y in (math.max(y0, 0), math.min(y1, H - 1) + 1) {
         loop x in (math.max(x0, 0), math.min(x1, W - 1) + 1) {
-            set sum = ((sum * 31) + buf@((y * W) + x)) & 0xffffff
+            set sum = bit.and((sum * 31) + buf@((y * W) + x), 0xffffff)
         }
     }
     sum
@@ -39,26 +39,26 @@ func sum_rect (x0, y0, x1, y1) {
 func fill (k) {
     val buf = video.get_buf()
     loop i in W * H {
-        set buf@i = ((i * 7) + k) & 0xff
+        set buf@i = bit.and((i * 7) + k, 0xff)
     }
 }
 
 func sum_pal () {
-    sum_bytes(lbxpal.palette, 256 * 3) ^ (sum_bytes(lbxpal.update_flag, 256) << 1)
+    bit.xor(sum_bytes(lbxpal.palette, 256 * 3), bit.shl(sum_bytes(lbxpal.update_flag, 256), 1))
 }
 
 func sum_ctbl () {
     var sum = 0
     loop _, t in lbxpal.colortable {
         loop i in 256 {
-            set sum = ((sum * 31) + t@i) & 0xffffff
+            set sum = bit.and((sum * 31) + t@i, 0xffffff)
         }
     }
     sum
 }
 
 func bits_le16 (p, i) {
-    p@i | (p@(i + 1) << 8)
+    bit.or(p@i, bit.shl(p@(i + 1), 8))
 }
 
 ;; an item that has the header of an image whose frames lie in it
@@ -195,12 +195,12 @@ func fonts () {
                 val y = 2 + ((k * 7) % 150)
                 fill(k)
                 ifs {
-                    (k % 4) == 0 => lbxfont.select(fnt, c, (c + 5) & 0xf, (c + 9) & 0xf)
+                    (k % 4) == 0 => lbxfont.select(fnt, c, bit.and(c + 5, 0xf), bit.and(c + 9, 0xf))
                     (k % 4) == 1 => lbxfont.select_set_12_1(fnt, c, c + 1, c + 2)
                     (k % 4) == 2 => lbxfont.select_set_12_4(fnt, c, 2, 3)
                     else => lbxfont.select_set_12_5(fnt, c, 0x12, 1)
                 }
-                lbxfont.set_temp_color((k * 11) & 0xff)
+                lbxfont.set_temp_color(bit.and(k * 11, 0xff))
                 say(to.stringf("font %d %d text %d h %d gap %d/%d w %d cw %d %d cur %d %d %d %d\n", fnt, c, ti,
                     lbxfont.get_height(), lbxfont.get_gap_h(), lbxfont.get_gap_w(), lbxfont.calc_str_width(t),
                     lbxfont.get_char_w(("W")@0), lbxfont.get_char_w(7),

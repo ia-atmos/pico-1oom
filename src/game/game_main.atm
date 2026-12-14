@@ -1,7 +1,7 @@
 ;; Port of c/src/game/game.c: the options of the game and the main loop
 ;; (`main_do`). The items of the config file come with cfg.c (#14).
 
-import data, to
+import data, to, bit
 val ai = import "game_ai.atm"
 val aux = import "game_aux.atm"
 val cfgdefs = import "../cfgdefs.atm"
@@ -204,8 +204,8 @@ func opt_do_new_seed (argv, var_) {
         }
         set vr = v
         loop i in types.PLAYER_NUM {
-            var v2 = v & 0xf
-            set v = v >> 4
+            var v2 = bit.and(v, 0xf)
+            set v = bit.shr(v, 4)
             if v2 > types.RACE_NUM {
                 log.log_error("invalid race num %i\n", v2)
                 return -1

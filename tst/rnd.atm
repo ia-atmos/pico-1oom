@@ -1,6 +1,6 @@
 ;; rnd.c of the port against the C (see tst/rnd.sh).
 
-import io, to, vector
+import io, to, vector, bit
 val ctypes = import "../src/ctypes.atm"
 val rnd = import "../src/rnd.atm"
 
@@ -10,7 +10,7 @@ loop _,s in [0, 1, 0x3039, 0xfda3f, 118835000, 0x80000000, 0xffffffff, 0x3801855
     set out@+ = to.stringf("seed %d:", s)
     loop k in 200 {
         val n = 1 + ((k * 37) % 1000)
-        set out@+ = to.stringf(" %d", if (k & 1) != 0 => rnd.rnd_1_n(n, seedp) => rnd.rnd_0_nm1(n, seedp))
+        set out@+ = to.stringf(" %d", if bit.and(k, 1) != 0 => rnd.rnd_1_n(n, seedp) => rnd.rnd_0_nm1(n, seedp))
     }
     set out@+ = to.stringf(" -> %d\n", seedp.seed)
 }

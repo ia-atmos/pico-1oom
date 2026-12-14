@@ -8,7 +8,7 @@
 ;; parameters of the colour tables (at 0x1500). A pointer of C into it is a
 ;; slice of the item.
 
-import iter, math, to, vector
+import iter, math, to, vector, bit
 val lbx = import "lbx.atm"
 val video = import "hw/video.atm"
 
@@ -64,13 +64,13 @@ func build_colortable (ctablei, pr, pg, pb, percent) {
             val pal = lbxpal.palette_inlbx
             val temp_scale = (v * 0x100) // 100
             val temp_mul = (percent * 0x100) // 100
-            val r_add = (pr * temp_mul) >> 8
-            val g_add = (pg * temp_mul) >> 8
-            val b_add = (pb * temp_mul) >> 8
+            val r_add = bit.shr(pr * temp_mul, 8)
+            val g_add = bit.shr(pg * temp_mul, 8)
+            val b_add = bit.shr(pb * temp_mul, 8)
             loop k in 256 {
-                val r = (((pal@(k * 3) * temp_scale) >> 8) + r_add) & 0xff
-                val g = (((pal@((k * 3) + 1) * temp_scale) >> 8) + g_add) & 0xff
-                val b = (((pal@((k * 3) + 2) * temp_scale) >> 8) + b_add) & 0xff
+                val r = bit.and(bit.shr(pal@(k * 3) * temp_scale, 8) + r_add, 0xff)
+                val g = bit.and(bit.shr(pal@((k * 3) + 1) * temp_scale, 8) + g_add, 0xff)
+                val b = bit.and(bit.shr(pal@((k * 3) + 2) * temp_scale, 8) + b_add, 0xff)
                 set tbl@k = nearest(r, g, b)
             }
         }

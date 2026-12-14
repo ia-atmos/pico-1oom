@@ -3,6 +3,7 @@
 ;; is converted to the C type of its field. The file is read whole
 ;; (`util_file_load` of C); `savebuf` is a vector of bytes.
 
+import bit
 val bits = import "../bits.atm"
 val boolvec = import "../boolvec.atm"
 val cfile = import "../cfile.atm"
@@ -106,7 +107,7 @@ func de_moo13_do (g, fname) {
     }
     m13_clear_game(g)
     set g.players = ctypes.u8(m13_check_16("g->players", 0xe2d2, 2, 6))
-    set g.is_ai@0 = ctypes.u8(((1 << g.players) - 1) & (~1))
+    set g.is_ai@0 = ctypes.u8(bit.and(bit.shl(1, g.players) - 1, bit.not(1)))
     set g.active_player = types.PLAYER_0
     set g.difficulty = ctypes.u32(m13_check_16("g->difficulty", 0xe2d4, 0, 4))
     set g.galaxy_size = ctypes.u32(m13_check_16("g->galaxy_size", 0xe2d8, 0, 3))
@@ -508,11 +509,11 @@ func de_moo13_do (g, fname) {
         var v = 0
         var a = 0xe68e
         loop i in g.galaxy_stars {
-            if (i & 7) == 0 {
+            if bit.and(i, 7) == 0 {
                 set v = ctypes.u8(savebuf@a)
                 set a = a + 1
             }
-            if (v & (1 << (i & 7))) != 0 {
+            if bit.and(v, bit.shl(1, bit.and(i, 7))) != 0 {
                 boolvec.SET1(g.planet@i.finished, planets.FINISHED_SHIP)
             }
         }

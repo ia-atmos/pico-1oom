@@ -4,7 +4,7 @@
 ;; Not ported yet (they throw): the dialogs of the slider locks and ratios
 ;; (ctrl/alt clicks, uidialog.c) and the search ('/', uisearch.c).
 
-import data, iter, to, vector
+import data, iter, to, vector, bit
 val boolvec = import "../../boolvec.atm"
 val kbd = import "../../kbd.atm"
 val lbxfont = import "../../lbxfont.atm"
@@ -125,7 +125,7 @@ func do_help (g, api) {
         mark(0, 0x00)
         return nil
     }
-    if boolvec.IS0(hs, 2) && ((e.contact@0 & (~(1 << api))) != 0) {
+    if boolvec.IS0(hs, 2) && (bit.and(e.contact@0, bit.not(bit.shl(1, api))) != 0) {
         mark(2, 0x13)
         return nil
     }

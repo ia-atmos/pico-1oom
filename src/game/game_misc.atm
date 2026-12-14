@@ -1,5 +1,6 @@
 ;; Port of c/src/game/game_misc.c and game_misc.h.
 
+import bit
 val boolvec = import "../boolvec.atm"
 val cmp = import "../comp.atm"
 val ctypes = import "../ctypes.atm"
@@ -127,13 +128,13 @@ func update_production (g) {
                 set factories = cmp.SETMIN(factories, v)
                 var extra = (pop * ((e.tech.percent@(types.TECH_FIELD_PLANETOLOGY) * 3) + 50)) // 100
                 if e.race == types.RACE_KLACKON {
-                    set extra = extra << 1
+                    set extra = bit.shl(extra, 1)
                 }
                 set v = factories + extra
             }
             if boolvec.IS1(g.is_ai, owner) {
                 match g.difficulty {    ;; TODO BUG? simple has larger v than easy
-                    types.DIFFICULTY_EASY => { set v = (v << 2) // 5 }
+                    types.DIFFICULTY_EASY => { set v = bit.shl(v, 2) // 5 }
                     types.DIFFICULTY_AVERAGE => { set v = v + (v // 4) }
                     types.DIFFICULTY_HARD => { set v = v + (v // 2) }
                     types.DIFFICULTY_IMPOSSIBLE => { set v = v + v }

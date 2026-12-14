@@ -2,7 +2,7 @@
 ;; game_battle_human.c and game_battle_human.h (below): one module, as each
 ;; of the two calls the other in C.
 
-import math
+import math, bit
 val ai = import "game_ai.atm"
 val boolvec = import "../boolvec.atm"
 val cmp = import "../comp.atm"
@@ -186,7 +186,7 @@ val PARTY_NUM = types.PLAYER_NUM + types.MONSTER_NUM
 
 ;; `COPY_BOOL_TO_INT`: 1 if a flag of `sbmask` is set.
 func battle_sbmask_int (b, f) {
-    if (b.sbmask & (1 << f)) != 0 => 1 => 0
+    if bit.and(b.sbmask, bit.shl(1, f)) != 0 => 1 => 0
 }
 
 func item_from_parsed (b, sp) {
@@ -260,7 +260,7 @@ func item_add (bt, sp, side) {
     }
     if side != SIDE_NONE {
         item_from_parsed(b, sp)
-        if (b.sbmask & (1 << shiptech.SHIP_SPECIAL_BOOL_SCANNER)) != 0 {
+        if bit.and(b.sbmask, bit.shl(1, shiptech.SHIP_SPECIAL_BOOL_SCANNER)) != 0 {
             set bt.s@side.flag_have_scan = true
         }
         set b.side = side
@@ -472,15 +472,15 @@ func count_hulls (bt, force) {
 val BATTLE_ROUTE_LEN = 20
 
 func BATTLE_XY_SET (x, y) {
-    (x << 3) + y
+    bit.shl(x, 3) + y
 }
 
 func BATTLE_XY_GET_X (v) {
-    (v >> 3) & 0xf
+    bit.and(bit.shr(v, 3), 0xf)
 }
 
 func BATTLE_XY_GET_Y (v) {
-    v & 7
+    bit.and(v, 7)
 }
 
 val BATTLE_XY_INVALID = 0xff
@@ -753,7 +753,7 @@ func missile_hit (bt, missile_i, target_x, target_y) {
         set damage = damage // damagediv
         set damage = damage - (b.absorb // (if w.halveshield => 2 => 1))
         set damage = damage * w.damagemul
-        if ((b.sbmask & (1 << shiptech.SHIP_SPECIAL_BOOL_DISP)) != 0) && (rnd.rnd_1_n(100, g) < 35) {
+        if (bit.and(b.sbmask, bit.shl(1, shiptech.SHIP_SPECIAL_BOOL_DISP)) != 0) && (rnd.rnd_1_n(100, g) < 35) {
             set damage = 0
         }
     }
@@ -993,7 +993,7 @@ func with_human_init (bt) {
 
 func get_priority (b, race) {
     var prio = b.complevel + b.man - b.unman
-    if (b.sbmask & (1 << shiptech.SHIP_SPECIAL_BOOL_SCANNER)) != 0 {
+    if bit.and(b.sbmask, bit.shl(1, shiptech.SHIP_SPECIAL_BOOL_SCANNER)) != 0 {
         set prio = prio + 3
     }
     if b.subspace > 0 {
@@ -1818,7 +1818,7 @@ func with_human_do_sub3 (bt) {
                     }
                     ;; 4ef45
                     if act == ui.BATTLE_ACT_SCAN {
-                        if bt.s@(b.side ^ 1).items == 0 {
+                        if bt.s@(bit.xor(b.side, 1)).items == 0 {
                             if (bt.item@0.side + b.side) == 1 {
                                 ui.battle_draw_planetinfo(bt, b.side == SIDE_R)
                             }
@@ -2125,7 +2125,7 @@ func attack (bt, attacker_i, target_i0, retaliate) {
                                 set dmg = dmg - (bd.absorb // absorbdiv)
                                 set dmg = dmg * w.damagemul
                                 set dmg = dmg * damagemul2
-                                if ((bd.sbmask & (1 << shiptech.SHIP_SPECIAL_BOOL_DISP)) != 0) && (rnd.rnd_1_n(100, bt.g) < 35) {
+                                if (bit.and(bd.sbmask, bit.shl(1, shiptech.SHIP_SPECIAL_BOOL_DISP)) != 0) && (rnd.rnd_1_n(100, bt.g) < 35) {
                                     set dmg = 0
                                 }
                             }
@@ -2466,7 +2466,7 @@ func area_setup (bt) {
 
 func get_absorbdiv (b, w, force_oracle_check) {
     var v = 1
-    if (force_oracle_check || numbers.bt_oracle_fix) && ((b.sbmask & (1 << shiptech.SHIP_SPECIAL_BOOL_ORACLE)) != 0) {
+    if (force_oracle_check || numbers.bt_oracle_fix) && (bit.and(b.sbmask, bit.shl(1, shiptech.SHIP_SPECIAL_BOOL_ORACLE)) != 0) {
         ;; XXX we do not check if w is a beam weapon as this is called by buggy-like-v1.3 AI code for missiles
         set v = 2
     }

@@ -7,7 +7,7 @@
 ;; What shows a buffer is the hardware's: `video.show(buf, palette, what)`,
 ;; what "frame" (a new one) or "front" (the one shown, drawn again).
 
-import iter, to, vector
+import iter, to, vector, bit
 
 pin video = []
 
@@ -28,7 +28,7 @@ func blit (dst, src) {
 }
 
 func refresh (front) {
-    video.show(bufs@(bufi ^ front), palette, if front != 0 => "front" => "frame")
+    video.show(bufs@(bit.xor(bufi, front)), palette, if front != 0 => "front" => "frame")
 }
 
 func set_palette (pal, first, num) {
@@ -38,9 +38,9 @@ func set_palette (pal, first, num) {
 }
 
 func set_palette_color (i, r, g, b) {
-    set palette@(i * 3) = r & 0x3f
-    set palette@((i * 3) + 1) = g & 0x3f
-    set palette@((i * 3) + 2) = b & 0x3f
+    set palette@(i * 3) = bit.and(r, 0x3f)
+    set palette@((i * 3) + 1) = bit.and(g, 0x3f)
+    set palette@((i * 3) + 2) = bit.and(b, 0x3f)
 }
 
 set video ++= [
@@ -53,14 +53,14 @@ set video ++= [
     set_palette_color = set_palette_color,
     refresh_palette = \{ nil },
     get_buf = \{ bufs@bufi },
-    get_buf_front = \{ bufs@(bufi ^ 1) },
+    get_buf_front = \{ bufs@(bit.xor(bufi, 1)) },
     draw_buf = func () {
         refresh(0)
-        set bufi = bufi ^ 1
+        set bufi = bit.xor(bufi, 1)
         bufs@bufi
     },
     redraw_front = \{ refresh(1) },
-    copy_buf = \{ blit(bufs@bufi, bufs@(bufi ^ 1)) },
+    copy_buf = \{ blit(bufs@bufi, bufs@(bit.xor(bufi, 1))) },
     copy_buf_out = \{ blit(it, bufs@bufi) },
     copy_back_to_page2 = \{ blit(bufs@2, bufs@bufi) },
     copy_back_from_page2 = \{ blit(bufs@bufi, bufs@2) },

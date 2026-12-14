@@ -1,6 +1,7 @@
 ;; Port of c/src/rnd.c and rnd.h. The seed is a `uint32_t *` in C: here a
 ;; table with the field `seed` (the state of the game, or `[seed=...]`).
 
+import bit
 val ctypes = import "ctypes.atm"
 val hw = import "hw/hw.atm"
 
@@ -16,29 +17,29 @@ func rnd_0_nm1 (n, seedp) {
         var dx
         do {
             var dx_bx = di_si
-            set dx_bx = dx_bx >> 1
-            set ax = ctypes.u16(ax ^ dx_bx)
-            set dx_bx = dx_bx >> 1
-            set ax = ctypes.u16(ax ^ dx_bx)
-            set dx_bx = dx_bx >> 2
-            set ax = ctypes.u16(ax ^ dx_bx)
-            set dx_bx = dx_bx >> 2
-            set ax = ctypes.u16(ax ^ dx_bx)
-            set dx = ctypes.u16(dx_bx >> 25)
+            set dx_bx = bit.shr(dx_bx, 1)
+            set ax = ctypes.u16(bit.xor(ax, dx_bx))
+            set dx_bx = bit.shr(dx_bx, 1)
+            set ax = ctypes.u16(bit.xor(ax, dx_bx))
+            set dx_bx = bit.shr(dx_bx, 2)
+            set ax = ctypes.u16(bit.xor(ax, dx_bx))
+            set dx_bx = bit.shr(dx_bx, 2)
+            set ax = ctypes.u16(bit.xor(ax, dx_bx))
+            set dx = ctypes.u16(bit.shr(dx_bx, 25))
         }
         do {
-            var al = ax & 0xff
-            val ah = ax >> 8
-            set al = ctypes.u8(al ^ dx)
-            set ax = ctypes.u16((ah << 8) + al)
+            var al = bit.and(ax, 0xff)
+            val ah = bit.shr(ax, 8)
+            set al = ctypes.u8(bit.xor(al, dx))
+            set ax = ctypes.u16(bit.shl(ah, 8) + al)
             set dx = ax
         }
-        set r = ctypes.u16(r << 1)
-        if (dx & 1) != 0 {
+        set r = ctypes.u16(bit.shl(r, 1))
+        if bit.and(dx, 1) != 0 {
             set r = ctypes.u16(r + 1)
         }
-        set di_si = di_si >> 1
-        if (ax & 1) != 0 {
+        set di_si = bit.shr(di_si, 1)
+        if bit.and(ax, 1) != 0 {
             set di_si = ctypes.u32(di_si + 0x80000000)
         }
     }
@@ -71,19 +72,19 @@ func bitfiddle (ax0) {
     loop {
         var dx = ax
         var bx = ax
-        set bx = bx >> 1
-        set ax = ax ^ bx
-        set bx = bx >> 1
-        set ax = ax ^ bx
-        set bx = bx >> 2
-        set ax = ax ^ bx
-        set bx = bx >> 2
-        set ax = ax ^ bx
-        set bx = bx >> 1
-        set ax = ax ^ bx
-        set dx = dx >> 1
-        if (ax & 1) != 0 {
-            set dx = dx | 0x8000
+        set bx = bit.shr(bx, 1)
+        set ax = bit.xor(ax, bx)
+        set bx = bit.shr(bx, 1)
+        set ax = bit.xor(ax, bx)
+        set bx = bit.shr(bx, 2)
+        set ax = bit.xor(ax, bx)
+        set bx = bit.shr(bx, 2)
+        set ax = bit.xor(ax, bx)
+        set bx = bit.shr(bx, 1)
+        set ax = bit.xor(ax, bx)
+        set dx = bit.shr(dx, 1)
+        if bit.and(ax, 1) != 0 {
+            set dx = bit.or(dx, 0x8000)
         }
         set ax = dx
         set loops = loops - 1

@@ -1,13 +1,13 @@
 ;; util_math against the C: `atmos tst/util_math.atm` must print the same
 ;; lines as tst/c/util_math.c (see tst/util_math.sh).
 
-import io, to, vector
+import io, to, vector, bit
 val util_math = import "../src/util_math.atm"
 
 var seed = 12345
 func rnd (n) {
-    set seed = ((seed * 1103515245) + 12345) & 0xffffffff
-    (seed >> 16) % n
+    set seed = bit.and((seed * 1103515245) + 12345, 0xffffffff)
+    bit.shr(seed, 16) % n
 }
 
 pin out = []

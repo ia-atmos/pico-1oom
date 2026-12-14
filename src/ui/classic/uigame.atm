@@ -6,7 +6,7 @@
 ;; `turn` returns the action and the save to load (the `load_game_i_ptr`
 ;; of C).
 
-import to
+import to, bit
 val boolvec = import "../../boolvec.atm"
 val lbx = import "../../lbx.atm"
 val lbxpal = import "../../lbxpal.atm"
@@ -57,7 +57,7 @@ func turn (g, load_game_i, pi) {
         if g.evn.build_finished_num@pi > 0 {
             var pli = 0
             loop {
-                while (pli < g.galaxy_stars) && ((g.planet@pli.finished@0 & (~(1 << planets.FINISHED_SHIP))) == 0)
+                while (pli < g.galaxy_stars) && (bit.and(g.planet@pli.finished@0, bit.not(bit.shl(1, planets.FINISHED_SHIP))) == 0)
                 set pli = pli + 1
             }
             if pli < g.galaxy_stars {

@@ -1,5 +1,6 @@
 ;; Port of c/src/game/game_ground.c and game_ground.h.
 
+import bit
 val ai = import "game_ai.atm"
 val cmp = import "../comp.atm"
 val ctypes = import "../ctypes.atm"
@@ -174,7 +175,7 @@ func encode_start (gr, buf, pos0) {
     set pos = endecode.SG_1OOM_EN_U8(buf, pos, gr.planet_i)
     set pos = endecode.SG_1OOM_EN_U8(buf, pos, gr.s@0.player)
     set pos = endecode.SG_1OOM_EN_U8(buf, pos, gr.s@1.player)
-    set pos = endecode.SG_1OOM_EN_U8(buf, pos, ctypes.cint(gr.flag_swap) | (if gr.flag_rebel => 2 => 0))
+    set pos = endecode.SG_1OOM_EN_U8(buf, pos, bit.or(ctypes.cint(gr.flag_swap), (if gr.flag_rebel => 2 => 0)))
     set pos = endecode.SG_1OOM_EN_U32(buf, pos, gr.seed)
     set pos = endecode.SG_1OOM_EN_U16(buf, pos, gr.inbound)
     set pos = endecode.SG_1OOM_EN_U16(buf, pos, gr.total_inbound)
@@ -214,8 +215,8 @@ func decode (gr, buf, pos0) {
     set v, pos = endecode.SG_1OOM_DE_U8(buf, pos)
     set gr.s@1.player = v
     set v, pos = endecode.SG_1OOM_DE_U8(buf, pos)
-    set gr.flag_swap = (v & 1) != 0
-    set gr.flag_rebel = (v & 2) != 0
+    set gr.flag_swap = bit.and(v, 1) != 0
+    set gr.flag_rebel = bit.and(v, 2) != 0
     set v, pos = endecode.SG_1OOM_DE_U32(buf, pos)
     set gr.seed = v
     set v, pos = endecode.SG_1OOM_DE_U16(buf, pos)

@@ -1,6 +1,7 @@
 ;; Port of c/src/ui/classic/uipal.c: the palette of the game to the
 ;; hardware, whole or faded towards black (a percent of darkness).
 
+import bit
 val lbxpal = import "../../lbxpal.atm"
 val video = import "../../hw/video.atm"
 val uidelay = import "uidelay.atm"
@@ -29,7 +30,7 @@ func set_n () {
 }
 
 func fade_n (fadepercent) {
-    val v = 100 - (fadepercent & 0xffff)
+    val v = 100 - bit.and(fadepercent, 0xffff)
     ifs {
         v <= 0 => {
             loop j in 256 {
@@ -44,10 +45,10 @@ func fade_n (fadepercent) {
         }
         else => {
             val p = lbxpal.palette
-            val f = ((v * 0x100) // 100) & 0xff
+            val f = bit.and((v * 0x100) // 100, 0xff)
             loop j in 256 {
                 if lbxpal.update_flag@j != 0 {
-                    video.set_palette_color(j, (p@(j * 3) * f) >> 8, (p@((j * 3) + 1) * f) >> 8, (p@((j * 3) + 2) * f) >> 8)
+                    video.set_palette_color(j, bit.shr(p@(j * 3) * f, 8), bit.shr(p@((j * 3) + 1) * f, 8), bit.shr(p@((j * 3) + 2) * f, 8))
                 }
             }
         }

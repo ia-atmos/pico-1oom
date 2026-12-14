@@ -1,6 +1,6 @@
 ;; Port of c/src/ui/cmdline/uispy_esp.c.
 
-import data, io, to
+import data, io, to, bit
 val ctypes = import "../../ctypes.atm"
 val lib = import "../../lib.atm"
 val strings = import "../../game/game_str.atm"
@@ -41,7 +41,7 @@ set ui.spy_steal = func (g, spy, target, flags_field) {
         io.write(to.stringf("%s%s %s %s. ", strings.es_youresp1, if usean => "N" => "", rbuf, strings.es_youresp2))
     }
     loop i in types.TECH_FIELD_NUM {
-        if (flags_field & (1 << i)) != 0 {
+        if bit.and(flags_field, bit.shl(1, i)) != 0 {
             set rl_in@num.value = i
             set rl_in@num.display = strings.tbl_te_field@i
             set num = num + 1

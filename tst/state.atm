@@ -2,7 +2,7 @@
 ;; as tst/c/state.c does it (see that file for the usage). Some ops also
 ;; print, as the C does.
 
-import io, os, to, vector
+import io, os, to, vector, bit
 val ai = import "../src/game/game_ai.atm"
 import "../src/game/game_ai_classic.atm"
 val audience = import "../src/game/game_audience.atm"
@@ -127,7 +127,7 @@ func design_fit (op) {
 ;; The interface (ui.atm) that the logic calls, as tst/c/state.c has it.
 set ui.explore = func (g_, pi, planet_i, by_scanner, flag_colony_ship) {
     out("explore %d %d %d %d\n", pi, planet_i, ctypes.cint(by_scanner), ctypes.cint(flag_colony_ship))
-    (planet_i & 1) != 0
+    bit.and(planet_i, 1) != 0
 }
 set ui.landing = func (g_, pi, planet_i) {
     out("landing %d %d\n", pi, planet_i)
@@ -152,7 +152,7 @@ set ui.newtech = func (g_, pi) {
 set ui.spy_steal = func (g_, spy, target, flags_field) {
     var f = 0
     loop {
-        while (f < types.TECH_FIELD_NUM) && ((flags_field & (1 << f)) == 0)
+        while (f < types.TECH_FIELD_NUM) && (bit.and(flags_field, bit.shl(1, f)) == 0)
         set f = f + 1
     }
     out("steal %d %d %d -> %d\n", spy, target, flags_field, f)
@@ -178,7 +178,7 @@ set ui.spy_sabotage_done = func (g_, pi, spy, target, act, other1, other2, plane
 }
 set ui.bomb_ask = func (g_, pi, planet_i, pop_inbound) {
     out("bomb_ask %d %d %d\n", pi, planet_i, pop_inbound)
-    (planet_i & 1) == 0
+    bit.and(planet_i, 1) == 0
 }
 set ui.bomb_show = func (g_, pi, attacker_i, owner_i, planet_i, popdmg, factdmg, play_music, hide_other) {
     out("bomb_show %d %d %d %d %d %d %d %d\n", pi, attacker_i, owner_i, planet_i, popdmg, factdmg, ctypes.cint(play_music), ctypes.cint(hide_other))
@@ -220,7 +220,7 @@ set ui.election_vote = func (el, player_i) {
 }
 set ui.election_accept = func (el, player_i) {
     el_print("el_accept", el)
-    (player_i & 1) == 0
+    bit.and(player_i, 1) == 0
 }
 set ui.election_end = func (el) { el_print("el_end", el) }
 
@@ -651,7 +651,7 @@ if args@2 ?? ("new") {
     set opt.nebulae = to.number(args@9) != 0
     var m = 1
     loop i in types.PLAYER_NUM {
-        val r = (races >> (4 * i)) & 0xf
+        val r = bit.and(bit.shr(races, 4 * i), 0xf)
         val b = (banners // m) % 10
         set opt.pdata@i.race = if r != 0 => (r - 1) => types.RACE_RANDOM
         set opt.pdata@i.banner = if b != 0 => (b - 1) => types.BANNER_RANDOM

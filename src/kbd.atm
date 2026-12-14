@@ -2,7 +2,7 @@
 ;; as in C: the key (its low byte, `KEY_*`, after the keysyms of SDL), the
 ;; modifiers (`MOD_*`) and the character typed (the byte at 8).
 
-import is, vector
+import is, vector, bit
 val log = import "log.atm"
 
 pin kbd = []
@@ -147,23 +147,23 @@ val KEY_EURO = 190
 val KEY_UNDO = 191
 val KEY_LAST = 192
 
-val MOD_SHIFT = 1 << 16
-val MOD_ALT = 1 << 17
-val MOD_CTRL = 1 << 18
-val MOD_META = 1 << 19
-val MOD_ALL = MOD_SHIFT | MOD_ALT | MOD_CTRL | MOD_META
+val MOD_SHIFT = bit.shl(1, 16)
+val MOD_ALT = bit.shl(1, 17)
+val MOD_CTRL = bit.shl(1, 18)
+val MOD_META = bit.shl(1, 19)
+val MOD_ALL = bit.or(bit.or(bit.or(MOD_SHIFT, MOD_ALT), MOD_CTRL), MOD_META)
 
 val BUFSIZE = 16
 
 pin st = [full = false, head = 0, tail = 0, mod = 0, buf = vector.repeat([0], BUFSIZE), pressed = vector.repeat([false], KEY_LAST)]
 
-func GET_KEY (k) { k & 0xff }
-func GET_CHAR (k) { (k >> 8) & 0xff }
-func GET_MOD (k) { k & MOD_ALL }
-func GET_KEYMOD (k) { k & (MOD_ALL | 0xff) }
+func GET_KEY (k) { bit.and(k, 0xff) }
+func GET_CHAR (k) { bit.and(bit.shr(k, 8), 0xff) }
+func GET_MOD (k) { bit.and(k, MOD_ALL) }
+func GET_KEYMOD (k) { bit.and(k, bit.or(MOD_ALL, 0xff)) }
 func MOD_ONLY_SHIFT (k) { GET_MOD(k) == MOD_SHIFT }
 func MOD_ONLY_CTRL (k) { GET_MOD(k) == MOD_CTRL }
-func MOD_ONLY_ALT (k) { ((k & (MOD_ALT | MOD_META)) != 0) && ((k & (MOD_SHIFT | MOD_CTRL)) == 0) }
+func MOD_ONLY_ALT (k) { (bit.and(k, bit.or(MOD_ALT, MOD_META)) != 0) && (bit.and(k, bit.or(MOD_SHIFT, MOD_CTRL)) == 0) }
 
 func clear () {
     set st.full = false
@@ -176,12 +176,12 @@ func clear () {
 }
 
 func is_pressed (key, modon, modoff) {
-    ((st.mod & modon) == modon) && ((st.mod & modoff) == 0) && st.pressed@key
+    (bit.and(st.mod, modon) == modon) && (bit.and(st.mod, modoff) == 0) && st.pressed@key
 }
 
 ;; c: the character as a byte (a `char` of C)
 func add_keypress (key, mod, c) {
-    val value = key | mod | ((c & 0xff) << 8)
+    val value = bit.or(bit.or(key, mod), bit.shl(bit.and(c, 0xff), 8))
     if key == KEY_LAST {
         return nil
     }
@@ -376,7 +376,7 @@ set kbd ++= [
     clear = clear,
     get_keypress = get_keypress,
     have_keypress = have_keypress,
-    is_modifier = \(mod) { (st.mod & mod) != 0 },
+    is_modifier = \(mod) { bit.and(st.mod, mod) != 0 },
     is_pressed = is_pressed,
     set_pressed = set_pressed,
 ]

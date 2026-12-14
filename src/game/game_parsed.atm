@@ -1,5 +1,6 @@
 ;; Port of c/src/game/game_parsed.c and game_parsed.h.
 
+import bit
 val cmp = import "../comp.atm"
 val ctypes = import "../ctypes.atm"
 val lib = import "../lib.atm"
@@ -77,7 +78,7 @@ pin tbl_monster = [
             look = 0x90,
             pulsar = 0,
             stream = 0,
-            sbmask = (1 << shiptech.SHIP_SPECIAL_BOOL_BLACKHOLE),
+            sbmask = bit.shl(1, shiptech.SHIP_SPECIAL_BOOL_BLACKHOLE),
         ]),
         shipparsed_with([ ;; easy
             hull = shiptech.SHIP_HULL_HUGE,
@@ -103,7 +104,7 @@ pin tbl_monster = [
             look = 0x90,
             pulsar = 0,
             stream = 0,
-            sbmask = (1 << shiptech.SHIP_SPECIAL_BOOL_BLACKHOLE),
+            sbmask = bit.shl(1, shiptech.SHIP_SPECIAL_BOOL_BLACKHOLE),
         ]),
         shipparsed_with([ ;; medium
             hull = shiptech.SHIP_HULL_HUGE,
@@ -129,7 +130,7 @@ pin tbl_monster = [
             look = 0x90,
             pulsar = 0,
             stream = 0,
-            sbmask = (1 << shiptech.SHIP_SPECIAL_BOOL_BLACKHOLE),
+            sbmask = bit.shl(1, shiptech.SHIP_SPECIAL_BOOL_BLACKHOLE),
         ]),
         shipparsed_with([ ;; hard
             hull = shiptech.SHIP_HULL_HUGE,
@@ -155,7 +156,7 @@ pin tbl_monster = [
             look = 0x90,
             pulsar = 0,
             stream = 0,
-            sbmask = (1 << shiptech.SHIP_SPECIAL_BOOL_BLACKHOLE),
+            sbmask = bit.shl(1, shiptech.SHIP_SPECIAL_BOOL_BLACKHOLE),
         ]),
         shipparsed_with([ ;; impossible
             hull = shiptech.SHIP_HULL_HUGE,
@@ -181,7 +182,7 @@ pin tbl_monster = [
             look = 0x90,
             pulsar = 0,
             stream = 0,
-            sbmask = (1 << shiptech.SHIP_SPECIAL_BOOL_BLACKHOLE),
+            sbmask = bit.shl(1, shiptech.SHIP_SPECIAL_BOOL_BLACKHOLE),
         ]),
     ],
     [   ;; amoeba
@@ -515,10 +516,10 @@ func from_design (sp, sd, num) {
     do {
         var m = 0
         loop i in shipdesign.SPECIAL_SLOT_NUM {
-            set m = m | shiptech.tbl_shiptech_special@(sd.special@i).boolmask
+            set m = bit.or(m, shiptech.tbl_shiptech_special@(sd.special@i).boolmask)
         }
         set sp.sbmask = m
-        if (m & (1 << shiptech.SHIP_SPECIAL_BOOL_SCANNER)) != 0 {
+        if bit.and(m, bit.shl(1, shiptech.SHIP_SPECIAL_BOOL_SCANNER)) != 0 {
             set sp.complevel = sp.complevel + 1
         }
     }
@@ -539,10 +540,10 @@ func from_planet (sp, g, p) {
     set sp.defense = 1
     set sp.misdefense = techs.get_best_jammer(g, p.owner, e.tech.percent@(types.TECH_FIELD_COMPUTER)) + 1
     if p.missile_bases > 0 {
-        var m = 1 << shiptech.SHIP_SPECIAL_BOOL_SCANNER
+        var m = bit.shl(1, shiptech.SHIP_SPECIAL_BOOL_SCANNER)
         set sp.num = p.missile_bases
         if e.have_sub_space_int {
-            set m = m | (1 << shiptech.SHIP_SPECIAL_BOOL_SUBSPACE)
+            set m = bit.or(m, bit.shl(1, shiptech.SHIP_SPECIAL_BOOL_SUBSPACE))
         }
         set sp.sbmask = m
     }

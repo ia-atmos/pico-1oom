@@ -1,7 +1,7 @@
 ;; Port of c/src/game/game_turn.c, one phase at a time (#9). The phases that
 ;; call into what is not ported yet are still to come; game_turn_process too.
 
-import math
+import math, bit
 val ai = import "game_ai.atm"
 val audience = import "game_audience.atm"
 val battle = import "game_battle.atm"
@@ -351,7 +351,7 @@ func diplo_adjust (g) {
             }
         }
     }
-    if (g.year & 1) == 0 {
+    if bit.and(g.year, 1) == 0 {
         pin tbl_num_pp = ctypes.carray(types.PLAYER_NUM)     ;; uint8_t[]
         val gscale = (g.galaxy_size + 1) * 3
         val gdiv = g.galaxy_size + 6 - g.difficulty
@@ -777,7 +777,7 @@ func move_ships (g) {
         loop {
             while (frame < 20) && flag_more
             misc.update_visibility(g)
-            val odd_frame = (frame & 1) != 0
+            val odd_frame = bit.and(frame, 1) != 0
             ui.gmap_basic_start_frame(ctx, g.active_player)
             set flag_more = false
             set flag_more = turn_move_frame_items(g, g.enroute, g.enroute_num, frame, odd_frame, flag_more, true)

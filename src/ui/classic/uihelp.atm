@@ -2,7 +2,7 @@
 ;; boxes of text with lines to what they explain, until a key or a click.
 ;; Importing it sets `uiobj.help` (F1) and gives `help` to the screens.
 
-import iter, math, to
+import iter, math, to, bit
 val bits = import "../../bits.atm"
 val lbx = import "../../lbx.atm"
 val lbxfont = import "../../lbxfont.atm"
@@ -136,10 +136,10 @@ func help (help_index0) {
         box(0, str_at(ptr, p + OFFS_STR0), str_at(ptr, p + OFFS_STR1), 1)
         if g16(OFFS_10) < 3 {
             loop i in 9 {
-                box(i + 2, "", str_at(ptr, p + OFFS_STBL + (i * STBL_SIZE)), (i + 10040) & 0xff)
+                box(i + 2, "", str_at(ptr, p + OFFS_STBL + (i * STBL_SIZE)), bit.and(i + 10040, 0xff))
             }
         } else {
-            box(1, str_at(ptr, p + OFFS_STR2), str_at(ptr, p + OFFS_STR3), 10040 & 0xff)
+            box(1, str_at(ptr, p + OFFS_STR2), str_at(ptr, p + OFFS_STR3), bit.and(10040, 0xff))
         }
         lbxfont.select(old_fontnum, old_fonta2, 0, 0)
         uiobj.finish_frame()

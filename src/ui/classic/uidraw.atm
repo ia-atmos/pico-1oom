@@ -4,7 +4,7 @@
 ;; The limits of the lines (uiobj_minx, ...) and uiobj_finish_frame are
 ;; uiobj's, which draws with these: uiobj sets `uidraw.uiobj` (a cycle).
 
-import math, vector
+import math, vector, bit
 val lbxfont = import "../../lbxfont.atm"
 val mouse = import "../../mouse.atm"
 val rnd = import "../../rnd.atm"
@@ -60,13 +60,13 @@ func box_fill_sub1 (num, colorptr, color0) {
     } else {
         var c = color0
         loop in num {
-            set box_fill_tbl@p = c & 0xff
+            set box_fill_tbl@p = bit.and(c, 0xff)
             set p = p + 1
             set c = c + 1
         }
         loop in num {
             set c = c - 1
-            set box_fill_tbl@p = c & 0xff
+            set box_fill_tbl@p = bit.and(c, 0xff)
             set p = p + 1
         }
     }
@@ -117,13 +117,13 @@ func line_do (x0i, y0i, x1i, y1i, color, skip0) {
         set numpixels = dy + 1
         set yslope = 0x100
         if dy != 0 {
-            set xslope = (dx << 8) // dy
+            set xslope = bit.shl(dx, 8) // dy
         }
     } else {
         set numpixels = dx + 1
         if dx != 0 {
             set xslope = 0x100
-            set yslope = (dy << 8) // dx
+            set yslope = bit.shl(dy, 8) // dx
         }
     }
     val buf = video.get_buf()
@@ -136,13 +136,13 @@ func line_do (x0i, y0i, x1i, y1i, color, skip0) {
             set buf@p = c
         }
         set xerr = xerr + xslope
-        if (xerr & 0xff00) != 0 {
-            set xerr = xerr & 0xff
+        if bit.and(xerr, 0xff00) != 0 {
+            set xerr = bit.and(xerr, 0xff)
             set p = p + 1
         }
         set yerr = yerr + yslope
-        if (yerr & 0xff00) != 0 {
-            set yerr = yerr & 0xff
+        if bit.and(yerr, 0xff00) != 0 {
+            set yerr = bit.and(yerr, 0xff)
             set p = p + yinc
         }
     }
@@ -261,24 +261,24 @@ func box2 (x0, y0, x1, y1, color1, color2, color3, color4) {
 ;; a box of grains of the colours (colorptr, or color0 up), as MOO1 drew it
 func box_fill (x0, y0, x1, y1, colorptr, color0, colorhalf, ac, colorpos0) {
     val buf = video.get_buf()
-    val colornum = (colorhalf << 1) & 0xffff
+    val colornum = bit.and(bit.shl(colorhalf, 1), 0xffff)
     box_fill_sub1(colorhalf, colorptr, color0)
-    var w = ((x1 - x0) + 1) & 0xffff
-    val xstep = ((colorhalf * 0x80 * ac) // w) & 0xffff
-    val h = ((y1 - y0) + 1) & 0xffff
-    val ystep = ((colorhalf * 0x80 * ac) // h) & 0xffff
-    var colorpos = colorpos0 & 0xff
+    var w = bit.and((x1 - x0) + 1, 0xffff)
+    val xstep = bit.and((colorhalf * 0x80 * ac) // w, 0xffff)
+    val h = bit.and((y1 - y0) + 1, 0xffff)
+    val ystep = bit.and((colorhalf * 0x80 * ac) // h, 0xffff)
+    var colorpos = bit.and(colorpos0, 0xff)
     var vx = 0
     var s = (y0 * W) + x0
     loop {
-        set vx = (vx + xstep) & 0xffff
+        set vx = bit.and(vx + xstep, 0xffff)
         var vy = vx
         var p = s
         set s = s + 1
         loop in h {
-            set vy = (vy + ystep) & 0xffff
-            var c = (((tbl_color_grain@colorpos << 1) + vy) >> 8) & 0x3f
-            set colorpos = (colorpos + 1) & 0xff
+            set vy = bit.and(vy + ystep, 0xffff)
+            var c = bit.and(bit.shr(bit.shl(tbl_color_grain@colorpos, 1) + vy, 8), 0x3f)
+            set colorpos = bit.and(colorpos + 1, 0xff)
             loop {
                 while c >= colornum
                 set c = c - colornum
@@ -286,7 +286,7 @@ func box_fill (x0, y0, x1, y1, colorptr, color0, colorhalf, ac, colorpos0) {
             set buf@p = box_fill_tbl@c
             set p = p + W
         }
-        set w = (w - 1) & 0xffff
+        set w = bit.and(w - 1, 0xffff)
         until w == 0
     }
 }
@@ -302,7 +302,7 @@ func text_overlay (x, y, str) {
 ;; the 4 pixels from p by the bits of m (bit 0 first)
 func put4 (buf, p, m, color) {
     loop xa in 4 {
-        if ((m >> xa) & 1) != 0 {
+        if bit.and(bit.shr(m, xa), 1) != 0 {
             set buf@(p + xa) = color
         }
     }
@@ -319,31 +319,31 @@ func box_grain (x0, y0, x1, y1, color0, color1, ae) {
     pin mask_x1 = &[0x1, 0x3, 0x7, 0xf]
     val buf = video.get_buf()
     val s = y0 * W
-    val h = ((y1 - y0) + 1) & 0xffff
+    val h = bit.and((y1 - y0) + 1, 0xffff)
     var v6 = rnd.bitfiddle(ae)
     loop k in 2 {
-        val xx, ah = if k == 0 => (x0, mask_x0@(x0 & 3)) => (x1, mask_x1@(x1 & 3))
-        var q = s + (xx & (~ 3))
-        var bl = v6 & 0xff
+        val xx, ah = if k == 0 => (x0, mask_x0@(bit.and(x0, 3))) => (x1, mask_x1@(bit.and(x1, 3)))
+        var q = s + bit.and(xx, bit.not(3))
+        var bl = bit.and(v6, 0xff)
         loop in h {
             put4(buf, q, ah, color0)
-            put4(buf, q, tbl_color_grain@bl & ah, color1)
-            set bl = (bl + 1) & 0xff
+            put4(buf, q, bit.and(tbl_color_grain@bl, ah), color1)
+            set bl = bit.and(bl + 1, 0xff)
             set q = q + W
         }
         set v6 = rnd.bitfiddle(v6)
     }
-    val wp4 = (((x1 // 4) - (x0 // 4)) - 1) & 0xffff
+    val wp4 = bit.and(((x1 // 4) - (x0 // 4)) - 1, 0xffff)
     if wp4 == 0 {
         return nil
     }
-    var p = s + (x0 & (~ 3)) + 4
+    var p = s + bit.and(x0, bit.not(3)) + 4
     loop in h {
-        var bl = v6 & 0xff
+        var bl = bit.and(v6, 0xff)
         loop in wp4 {
             put4(buf, p, 0xf, color0)
-            put4(buf, p, tbl_color_grain@bl & 0xf, color1)
-            set bl = (bl + 1) & 0xff
+            put4(buf, p, bit.and(tbl_color_grain@bl, 0xf), color1)
+            set bl = bit.and(bl + 1, 0xff)
             set p = p + 4
         }
         set p = p + (W - (wp4 * 4))

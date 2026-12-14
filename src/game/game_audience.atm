@@ -4,7 +4,7 @@
 ;; or the vector `diplo_msg`, or nil; `strtbl` holds strings, `false` for the
 ;; `NULL` that ends it; `condtbl` is a vector of booleans, or nil.
 
-import to
+import to, bit
 val ai = import "game_ai.atm"
 val aux = import "game_aux.atm"
 val boolvec = import "../boolvec.atm"
@@ -173,9 +173,9 @@ func audience_build_diplo_msg (au, framed) {
     loop {
         while (i < aux.DIPLOMAT_MSG_LEN) && (msg@(m0 + i) != 0)
         val c = msg@(m0 + i)
-        if (c & 0x80) != 0 {
+        if bit.and(c, 0x80) != 0 {
             var s = nil
-            match c & 0x7f {
+            match bit.and(c, 0x7f) {
                 0 => { set s = strings.tbl_race@(eh.race) }   ;; Player race
                 1 => { set s = strings.tbl_race@(ea.race) }   ;; AI race
                 0x16 => {   ;; "a" or "an"

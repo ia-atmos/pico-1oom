@@ -1,6 +1,6 @@
 ;; Port of c/src/ui/cmdline/uispy_sab.c.
 
-import io, to
+import io, to, bit
 val ctypes = import "../../ctypes.atm"
 val lib = import "../../lib.atm"
 val planets = import "../../game/game_planet.atm"
@@ -16,15 +16,15 @@ val uiswitch = import "uiswitch.atm"
 pin uispy_sab = []
 
 func MAKE (act, planet) {
-    (act << 8) | planet
+    bit.or(bit.shl(act, 8), planet)
 }
 
 func ACT (v) {
-    (v >> 8) & 0xf
+    bit.and(bit.shr(v, 8), 0xf)
 }
 
 func PLANET (v) {
-    v & 0xff
+    bit.and(v, 0xff)
 }
 
 ;; `var_` is the `struct ui_sab_data_s`: [target, act].

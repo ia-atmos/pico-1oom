@@ -1,5 +1,6 @@
 ;; Port of c/src/game/game_spy.c and game_spy.h.
 
+import bit
 val boolvec = import "../boolvec.atm"
 val cmp = import "../comp.atm"
 val ctypes = import "../ctypes.atm"
@@ -94,7 +95,7 @@ func esp_get_value (g, field, techi, player_i) {
     var maxtier = 0
     var maxti = 0
     val group = techs.get_group(g.gaux, field, techi)
-    if (group & 0x80) != 0 {
+    if bit.and(group, 0x80) != 0 {
         return 0
     }
     loop i in es.tech.completed@field {
@@ -550,7 +551,7 @@ func esp_human (g, st) {
                         val field = s.tbl_field@i
                         if tbl_tech@field == 0 {
                             set tbl_tech@field = s.tbl_tech2@i
-                            set flags_field = flags_field | (1 << field)
+                            set flags_field = bit.or(flags_field, bit.shl(1, field))
                         }
                     }
                 }
@@ -582,7 +583,7 @@ func esp_human (g, st) {
         loop spy in g.players {
             val tech = g.evn.stolen_tech@player@spy
             if (spy != player) && (tech != 0) {
-                set tbl@n = (g.evn.stolen_spy@player@spy << 12) | (g.evn.stolen_field@player@spy << 8) | tech
+                set tbl@n = bit.or(bit.or(bit.shl(g.evn.stolen_spy@player@spy, 12), bit.shl(g.evn.stolen_field@player@spy, 8)), tech)
                 set n = n + 1
             }
         }
@@ -598,7 +599,7 @@ func esp_human (g, st) {
         }
         loop i in n {
             val v = tbl@i
-            ui.spy_stolen(g, player, (v >> 12) & 7, (v >> 8) & 7, v & 0xff)
+            ui.spy_stolen(g, player, bit.and(bit.shr(v, 12), 7), bit.and(bit.shr(v, 8), 7), bit.and(v, 0xff))
         }
     }
 }

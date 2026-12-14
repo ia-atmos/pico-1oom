@@ -2,6 +2,7 @@
 ;; in the screen of 320x200, its buttons, its wheel), and the last click,
 ;; which a hardware (`hw`) or the interface itself (`sw`) may take.
 
+import bit
 pin mouse = []
 
 val BUTTON_MASK_LEFT = 1
@@ -17,7 +18,7 @@ pin m = [
 ]
 
 func set_buttons_from_hw (b) {
-    val buttons = b & (BUTTON_MASK_LEFT | BUTTON_MASK_RIGHT)
+    val buttons = bit.and(b, bit.or(BUTTON_MASK_LEFT, BUTTON_MASK_RIGHT))
     set m.buttons = buttons
     if buttons != 0 {
         set m.click_buttons = buttons

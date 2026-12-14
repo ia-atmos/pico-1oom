@@ -1,6 +1,7 @@
 ;; Port of c/src/boolvec.h. A bool vector is an array of bytes, one bit per
 ;; flag, as in C: it is saved as it is.
 
+import bit
 val ctypes = import "ctypes.atm"
 
 pin boolvec = []
@@ -32,11 +33,11 @@ func COMP (v1, v2, fnum) {
 }
 
 func SET0 (v, i) {
-    set v@(i // 8) = v@(i // 8) & (~(1 << (i & 7)) & 0xff)
+    set v@(i // 8) = bit.and(v@(i // 8), bit.and(bit.not(bit.shl(1, bit.and(i, 7))), 0xff))
 }
 
 func SET1 (v, i) {
-    set v@(i // 8) = v@(i // 8) | (1 << (i & 7))
+    set v@(i // 8) = bit.or(v@(i // 8), bit.shl(1, bit.and(i, 7)))
 }
 
 func SET (v, i, b) {
@@ -48,11 +49,11 @@ func SET (v, i, b) {
 }
 
 func IS0 (v, i) {
-    (v@(i // 8) & (1 << (i & 7))) == 0
+    bit.and(v@(i // 8), bit.shl(1, bit.and(i, 7))) == 0
 }
 
 func IS1 (v, i) {
-    (v@(i // 8) & (1 << (i & 7))) != 0
+    bit.and(v@(i // 8), bit.shl(1, bit.and(i, 7))) != 0
 }
 
 ;; As in C, only defined for up to 8 flags (`FIXME` there).
@@ -61,7 +62,7 @@ func IS_CLEAR (v, fnum) {
 }
 
 func ONLY1 (v, fnum) {
-    if fnum <= 8 => ((v@0 != 0) && ((v@0 & (v@0 - 1)) == 0)) => false
+    if fnum <= 8 => ((v@0 != 0) && (bit.and(v@0, v@0 - 1) == 0)) => false
 }
 
 func TBL_DECLARE (tnum, fnum) {

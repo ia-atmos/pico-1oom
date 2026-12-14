@@ -1,6 +1,6 @@
 ;; Port of c/src/util_math.c and util_math.h.
 
-import math
+import math, bit
 pin util_math = []
 
 ;; ---------------------------------------------------------------------------
@@ -61,7 +61,7 @@ func calc_angle_do (dx, dy) {
     if dx == 0 {
         return 90
     }
-    val slope = (dy << 8) // dx
+    val slope = bit.shl(dy, 8) // dx
     if slope < 0x100 {
         if slope >= 0x67 {
             val i = calc_angle_find(tbl_math_tan_22, 0x17, slope)
@@ -249,7 +249,7 @@ func line_plot (x0i, y0i, x1, y1, tblx, tbly) {
     }
     ifs {
         dx < dy => {
-            val slope = (dx << 16) // dy
+            val slope = bit.shl(dx, 16) // dy
             loop {
                 while len < dy
                 set y0 = y0 + diry
@@ -257,14 +257,14 @@ func line_plot (x0i, y0i, x1, y1, tblx, tbly) {
                 if zerr >= 0x10000 {
                     set x0 = x0 + dirx
                 }
-                set zerr = zerr & 0xffff
+                set zerr = bit.and(zerr, 0xffff)
                 set tblx@len = x0
                 set tbly@len = y0
                 set len = len + 1
             }
         }
         dy < dx => {
-            val slope = (dy << 16) // dx
+            val slope = bit.shl(dy, 16) // dx
             loop {
                 while len < dx
                 set x0 = x0 + dirx
@@ -272,7 +272,7 @@ func line_plot (x0i, y0i, x1, y1, tblx, tbly) {
                 if zerr >= 0x10000 {
                     set y0 = y0 + diry
                 }
-                set zerr = zerr & 0xffff
+                set zerr = bit.and(zerr, 0xffff)
                 set tblx@len = x0
                 set tbly@len = y0
                 set len = len + 1

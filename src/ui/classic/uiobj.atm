@@ -9,7 +9,7 @@
 ;; A value that an object changes (`int16_t *vptr` of C) is a reference
 ;; `ref(t, k)`, the field k of the table t, as the references of cfg ([tbl, key]).
 
-import data, is, iter, math, to
+import data, is, iter, math, to, bit
 val ctypes = import "../../ctypes.atm"
 val kbd = import "../../kbd.atm"
 val lbxfont = import "../../lbxfont.atm"
@@ -177,12 +177,12 @@ func handle_t4_sub2 (p, len, a4, str) {
     if p.rectcolor != 0 {
         uidraw.filled_rect(p.x0, p.y0, p.x1, p.y1, p.rectcolor)
     }
-    val x = (lbxfont.calc_str_width(strbuf@(0, len)) + p.x0) & 0xffff
+    val x = bit.and(lbxfont.calc_str_width(strbuf@(0, len)) + p.x0, 0xffff)
     val c = strbuf@len || 0
-    val w = lbxfont.get_char_w(if c != 0 => c => 0x20) & 0xffff
+    val w = bit.and(lbxfont.get_char_w(if c != 0 => c => 0x20), 0xffff)
     ifs {
         (si > 0) && (si <= va) => {
-            val vc = (p.y0 + va) & 0xffff
+            val vc = bit.and(p.y0 + va, 0xffff)
             var l = 0
             loop {
                 while si > 0
@@ -241,7 +241,7 @@ func textinput_do (p, w, buf, max_chars, allow_lcase, copy_truncated) {
                 break
             }
             set animpos = animpos + 1
-            if ((fonth << 1) - 1) < animpos {
+            if (bit.shl(fonth, 1) - 1) < animpos {
                 set animpos = 0
             }
             handle_t4_sub2(p, pos, animpos, strbuf)
@@ -1106,7 +1106,7 @@ func handle_input_scroll (mx, my) {
             oi
         }
         p.type == TYPE_SCROLLAREA => {
-            var z = rget(p.zptr) & 0xff
+            var z = bit.and(rget(p.zptr), 0xff)
             if scroll < 0 {
                 if z < p.zmax {
                     set z = z + 1
@@ -1295,10 +1295,10 @@ func next_slot () {
 
 func set_xys (p, x0, y0, x1, y1) {
     set p.scale = 1
-    set p.x0 = x0 & 0xffff
-    set p.y0 = y0 & 0xffff
-    set p.x1 = x1 & 0xffff
-    set p.y1 = y1 & 0xffff
+    set p.x0 = bit.and(x0, 0xffff)
+    set p.y0 = bit.and(y0, 0xffff)
+    set p.x1 = bit.and(x1, 0xffff)
+    set p.y1 = bit.and(y1, 0xffff)
 }
 
 func add_t03_do (x, y, str, img, key, otype, vptr) {
@@ -1370,8 +1370,8 @@ func add_textinput (x, y, w, buf, max_chars, rcolor, alignr, allow_lcase, colort
 func add_slider_func (x0, y0, vmin, vmax, w, h, vptr, cb, ctx, slideri) {
     val p = next_slot()
     set_xys(p, x0, y0, x0 + w, y0 + h)
-    set p.vmin = vmin & 0xffff
-    set p.vmax = vmax & 0xffff
+    set p.vmin = bit.and(vmin, 0xffff)
+    set p.vmax = bit.and(vmax, 0xffff)
     set p.type = TYPE_SLIDER
     set p.key = kbd.KEY_UNKNOWN
     set p.vptr = vptr
@@ -1391,7 +1391,7 @@ func add_mousearea (x0, y0, x1, y1, key) {
 }
 
 func add_mousearea_limited (x00, y00, x10, y10, key) {
-    val x0, y0, x1, y1 = x00 & 0xffff, y00 & 0xffff, x10 & 0xffff, y10 & 0xffff
+    val x0, y0, x1, y1 = bit.and(x00, 0xffff), bit.and(y00, 0xffff), bit.and(x10, 0xffff), bit.and(y10, 0xffff)
     if (x1 < lim.minx) || (x0 > lim.maxx) || (y1 < lim.miny) || (y0 > lim.maxy) {
         return UIOBJI_OUTSIDE
     }
@@ -2098,7 +2098,7 @@ set uiobj ++= [
     add_tb = add_tb,
     add_textinput = add_textinput,
     at_cursor = at_cursor,
-    dec_y1 = \(oi) { set tbl@oi.y1 = (tbl@oi.y1 - 1) & 0xffff },
+    dec_y1 = \(oi) { set tbl@oi.y1 = bit.and(tbl@oi.y1 - 1, 0xffff) },
     do_callback = do_callback,
     find_obj_at_cursor = find_obj_at_cursor,
     finish_frame = finish_frame,

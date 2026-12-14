@@ -1,6 +1,6 @@
 ;; Port of c/src/ui/cmdline/uifinished.c.
 
-import io, to
+import io, to, bit
 val boolvec = import "../../boolvec.atm"
 val lib = import "../../lib.atm"
 val planet_c = import "../../game/game_planet_c.atm"
@@ -15,7 +15,7 @@ func print_all (g, api) {
         set g.evn.build_finished_num@api = 0
         loop pli in g.galaxy_stars {
             val p = g.planet@pli
-            if (p.owner == api) && ((p.finished@0 & (~(1 << planets.FINISHED_SHIP))) != 0) {
+            if (p.owner == api) && (bit.and(p.finished@0, bit.not(bit.shl(1, planets.FINISHED_SHIP))) != 0) {
                 loop ftype in planets.FINISHED_NUM {
                     if (ftype != planets.FINISHED_SHIP) && boolvec.IS1(p.finished, ftype) {
                         boolvec.SET0(p.finished, ftype)

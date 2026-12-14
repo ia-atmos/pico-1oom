@@ -2,7 +2,7 @@
 ;; SAVE...` must print the same lines as tst/c/game_aux.c (see
 ;; tst/game_aux.sh).
 
-import io, math, to, vector
+import io, math, to, vector, bit
 val aux = import "../src/game/game_aux.atm"
 val ctypes = import "../src/ctypes.atm"
 val game = import "../src/game/game.atm"
@@ -16,7 +16,7 @@ pin out = []
 func dump (name, p, len) {
     var sum = 0
     loop j in len {
-        set sum = ((sum * 31) + p@j) & 0xffffff
+        set sum = bit.and((sum * 31) + p@j, 0xffffff)
     }
     set out@+ = to.stringf("%s len %i sum %d first", name, len, sum)
     loop j in math.min(16, len) {

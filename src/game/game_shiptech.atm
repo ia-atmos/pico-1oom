@@ -4,6 +4,7 @@
 ;; file may replace) is a function that gives the string: `*p->nameptr` is
 ;; `p.nameptr()`.
 
+import bit
 val strings = import "game_str.atm"
 val techtypes = import "game_techtypes.atm"
 val types = import "game_types.atm"
@@ -2379,7 +2380,7 @@ pin tbl_shiptech_special = [
         extrarange = 0,    ;; uint8_t
         pulsar = 0,    ;; uint8_t
         stream = 0,    ;; uint8_t
-        boolmask = (1 << SHIP_SPECIAL_BOOL_SCANNER),    ;; uint16_t
+        boolmask = bit.shl(1, SHIP_SPECIAL_BOOL_SCANNER),    ;; uint16_t
     ],
     [
         nameptr = \{ strings.tbl_st_special@9 },    ;; char const * const * const
@@ -2413,7 +2414,7 @@ pin tbl_shiptech_special = [
         extrarange = 0,    ;; uint8_t
         pulsar = 0,    ;; uint8_t
         stream = 0,    ;; uint8_t
-        boolmask = (1 << SHIP_SPECIAL_BOOL_REPULSOR),    ;; uint16_t
+        boolmask = bit.shl(1, SHIP_SPECIAL_BOOL_REPULSOR),    ;; uint16_t
     ],
     [
         nameptr = \{ strings.tbl_st_special@11 },    ;; char const * const * const
@@ -2430,7 +2431,7 @@ pin tbl_shiptech_special = [
         extrarange = 0,    ;; uint8_t
         pulsar = 0,    ;; uint8_t
         stream = 0,    ;; uint8_t
-        boolmask = (1 << SHIP_SPECIAL_BOOL_WARPDIS),    ;; uint16_t
+        boolmask = bit.shl(1, SHIP_SPECIAL_BOOL_WARPDIS),    ;; uint16_t
     ],
     [
         nameptr = \{ strings.tbl_st_special@12 },    ;; char const * const * const
@@ -2515,7 +2516,7 @@ pin tbl_shiptech_special = [
         extrarange = 0,    ;; uint8_t
         pulsar = 0,    ;; uint8_t
         stream = 0,    ;; uint8_t
-        boolmask = (1 << SHIP_SPECIAL_BOOL_STASIS),    ;; uint16_t
+        boolmask = bit.shl(1, SHIP_SPECIAL_BOOL_STASIS),    ;; uint16_t
     ],
     [
         nameptr = \{ strings.tbl_st_special@17 },    ;; char const * const * const
@@ -2532,7 +2533,7 @@ pin tbl_shiptech_special = [
         extrarange = 0,    ;; uint8_t
         pulsar = 0,    ;; uint8_t
         stream = 0,    ;; uint8_t
-        boolmask = (1 << SHIP_SPECIAL_BOOL_CLOAK),    ;; uint16_t
+        boolmask = bit.shl(1, SHIP_SPECIAL_BOOL_CLOAK),    ;; uint16_t
     ],
     [
         nameptr = \{ strings.tbl_st_special@18 },    ;; char const * const * const
@@ -2600,7 +2601,7 @@ pin tbl_shiptech_special = [
         extrarange = 0,    ;; uint8_t
         pulsar = 0,    ;; uint8_t
         stream = 0,    ;; uint8_t
-        boolmask = (1 << SHIP_SPECIAL_BOOL_BLACKHOLE),    ;; uint16_t
+        boolmask = bit.shl(1, SHIP_SPECIAL_BOOL_BLACKHOLE),    ;; uint16_t
     ],
     [
         nameptr = \{ strings.tbl_st_special@22 },    ;; char const * const * const
@@ -2617,7 +2618,7 @@ pin tbl_shiptech_special = [
         extrarange = 0,    ;; uint8_t
         pulsar = 0,    ;; uint8_t
         stream = 0,    ;; uint8_t
-        boolmask = (1 << SHIP_SPECIAL_BOOL_SUBSPACE),    ;; uint16_t
+        boolmask = bit.shl(1, SHIP_SPECIAL_BOOL_SUBSPACE),    ;; uint16_t
     ],
     [
         nameptr = \{ strings.tbl_st_special@23 },    ;; char const * const * const
@@ -2685,7 +2686,7 @@ pin tbl_shiptech_special = [
         extrarange = 0,    ;; uint8_t
         pulsar = 0,    ;; uint8_t
         stream = 0,    ;; uint8_t
-        boolmask = (1 << SHIP_SPECIAL_BOOL_TECHNULL),    ;; uint16_t
+        boolmask = bit.shl(1, SHIP_SPECIAL_BOOL_TECHNULL),    ;; uint16_t
     ],
     [
         nameptr = \{ strings.tbl_st_special@27 },    ;; char const * const * const
@@ -2719,7 +2720,7 @@ pin tbl_shiptech_special = [
         extrarange = 0,    ;; uint8_t
         pulsar = 0,    ;; uint8_t
         stream = 0,    ;; uint8_t
-        boolmask = (1 << SHIP_SPECIAL_BOOL_ORACLE),    ;; uint16_t
+        boolmask = bit.shl(1, SHIP_SPECIAL_BOOL_ORACLE),    ;; uint16_t
     ],
     [
         nameptr = \{ strings.tbl_st_special@29 },    ;; char const * const * const
@@ -2736,7 +2737,7 @@ pin tbl_shiptech_special = [
         extrarange = 0,    ;; uint8_t
         pulsar = 0,    ;; uint8_t
         stream = 0,    ;; uint8_t
-        boolmask = (1 << SHIP_SPECIAL_BOOL_DISP),    ;; uint16_t
+        boolmask = bit.shl(1, SHIP_SPECIAL_BOOL_DISP),    ;; uint16_t
     ],
 ]
 

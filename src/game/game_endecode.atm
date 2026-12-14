@@ -7,6 +7,7 @@
 ;;
 ;; or in one step, with the conversion as an argument of the tables.
 
+import bit
 val bits = import "../bits.atm"
 
 pin endecode = []
@@ -28,7 +29,7 @@ func SG_1OOM_DE_DUMMY (buf, pos, n) {
 }
 
 func SG_1OOM_EN_U8 (buf, pos, v) {
-    set buf@pos = sg_num(v) & 0xff
+    set buf@pos = bit.and(sg_num(v), 0xff)
     pos + 1
 }
 

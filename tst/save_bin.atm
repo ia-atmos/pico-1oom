@@ -8,7 +8,7 @@
 ;; The buffer of the save is a vector of bytes, and a file is read and
 ;; written whole (cfile.atm).
 
-import os
+import os, bit
 val bits = import "../src/bits.atm"
 val boolvec = import "../src/boolvec.atm"
 val cfile = import "../src/cfile.atm"
@@ -170,7 +170,7 @@ func encode_enroute (buf, pos, r) {
     do {
         var v = r.speed
         if r.retreat {
-            set v = ctypes.u8(v | 0x80)
+            set v = ctypes.u8(bit.or(v, 0x80))
         }
         set q = endecode.SG_1OOM_EN_U8(buf, q, v)
     }
@@ -187,8 +187,8 @@ func decode_enroute (buf, pos, r) {
     do {
         var v
         set v, q = endecode.SG_1OOM_DE_U8(buf, q)
-        set r.speed = v & 0x7f
-        set r.retreat = ((v & 0x80) != 0)
+        set r.speed = bit.and(v, 0x7f)
+        set r.retreat = (bit.and(v, 0x80) != 0)
     }
     set q = endecode.SG_1OOM_DE_TBL_U16(buf, q, r.ships, types.NUM_SHIPDESIGNS)
     q
@@ -299,7 +299,7 @@ func encode_eto (buf, pos, e, pnum, num_planets, version) {
                     set v = ctypes.u16(e.attack_gift_bc@i)  ;; multiple of 50, always even
                 }
                 e.attack_gift_tech@i != 0 => {
-                    set v = ctypes.u16((e.attack_gift_tech@i << 8) | (e.attack_gift_field@i << 1) | 1)
+                    set v = ctypes.u16(bit.or(bit.or(bit.shl(e.attack_gift_tech@i, 8), bit.shl(e.attack_gift_field@i, 1)), 1))
                 }
                 else => {
                     set v = 0
@@ -315,7 +315,7 @@ func encode_eto (buf, pos, e, pnum, num_planets, version) {
         ;; Old code reading this to bounty_collect will get != PLAYER_NONE and
         ;; reset attack_bounty on next turn.
         loop i in pnum {
-            set tbl@i = ctypes.u16((e.attack_bounty@i << 8) | e.bounty_collect@i)
+            set tbl@i = ctypes.u16(bit.or(bit.shl(e.attack_bounty@i, 8), e.bounty_collect@i))
         }
         set q = endecode.SG_1OOM_EN_TBL_U16(buf, q, tbl, pnum)
     }
@@ -392,12 +392,12 @@ func decode_eto (buf, pos, e, pnum, num_planets, version) {
             loop i in pnum {
                 var v
                 set v = bc@i
-                set e.attack_bounty@i = (v >> 8) & 0xf
-                set e.bounty_collect@i = v & 0xf
+                set e.attack_bounty@i = bit.and(bit.shr(v, 8), 0xf)
+                set e.bounty_collect@i = bit.and(v, 0xf)
                 set v = ab@i
-                if (v & 1) != 0 {
-                    set e.attack_gift_tech@i = (v >> 8) & 0xff
-                    set e.attack_gift_field@i = (v >> 1) & 0xf
+                if bit.and(v, 1) != 0 {
+                    set e.attack_gift_tech@i = bit.and(bit.shr(v, 8), 0xff)
+                    set e.attack_gift_field@i = bit.and(bit.shr(v, 1), 0xf)
                 } else {
                     set e.attack_gift_bc@i = ctypes.i16(v)
                 }

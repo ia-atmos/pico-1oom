@@ -2,7 +2,7 @@
 ;; saved, as tst/c/game_new.c does it (see tst/game_new.sh).
 ;;   atmos tst/game_new.atm DATADIR OPT RACES BANNERS GSEED HUMANS IMPROVED NEBULAE OUT
 
-import os, to
+import os, to, bit
 import "../src/game/game_ai_classic.atm"
 val aux = import "../src/game/game_aux.atm"
 val game = import "../src/game/game.atm"
@@ -31,7 +31,7 @@ set opt.galaxy_seed = to.number(args@4)
 set opt.improved_galaxy_generator = to.number(args@6) != 0
 set opt.nebulae = to.number(args@7) != 0
 loop i in types.PLAYER_NUM {
-    val r = (races >> (4 * i)) & 0xf
+    val r = bit.and(bit.shr(races, 4 * i), 0xf)
     set opt.pdata@i.race = if r != 0 => (r - 1) => types.RACE_RANDOM
     set opt.pdata@i.is_ai = true
 }
