@@ -13,7 +13,7 @@ settled before the rule keep their old numbers (1 to 7, see "Settled").
 The initial instructions are in `ia-atmos/lang`,
 `.claude/plans/261114-pico-1oom.md` (commit `354cf19`).
 
-Last update: 2026-12-02
+Last update: 2026-12-14
 
 ## Index
 
@@ -67,6 +67,8 @@ Last update: 2026-12-02
 | #46 | Excerpt, bad (withdrawn): `src/game/game_main.atm:135` clamped a slice by hand with `cmp.SETMIN`; the author pointed out that a slice already clamps (2026-12-11), so it is `data.copy(argv@1@(0, 511))` (and two more in game_main); a residue of the C, not a gap of the language | report | reported, fixed |
 | #47 | lang main `7a60287b` (print-open, relayed by `atmos` 2026-12-13): `string.format` removed, `to.stringf`; 757 calls in 43 files by lang `etc/mig-stringf.py`; generators emit `to.stringf`; the std imports normalized by `tools/atmmod.py` (an unused `string` dropped) | work | done 2026-12-13: full suite plain and ASAN |
 | #48 | lang main `25166829` (rule U, reach; relayed by `atmos` 2026-12-13): `options_show_usage` a `var` declared before `show_usage` and set after the tables (a cycle); and `share`/`unshare`/`lock` reserved once `threads` merges (the author's decision): `func share` of game_tech is `tech_share`, the local `lock` of uiplanet is `lock_mark` | work | done: suite plain and ASAN pass on `25166829` |
+| #49 | Step (g), the interface of 1993 (the author, 2026-12-14: "sim"): (g1) the drawing library (`lbxpal`, `lbxgfx`, `lbxfont`, `gfxaux`) into a 320x200 buffer with a palette, its oracle a C driver that draws each image and text of the LBX and prints a checksum of the buffer; (g2) `ui/classic`, its oracle a test hardware in C (a fake clock, scripted input, a checksum per frame), screen by screen; (g3) pico shows the buffer and palette each frame and gives the input | work | in progress: g1 |
+| #50 | `-uiscale N` (1..7, the starmap with more detail): ported with the rest, or scale 1 only with pico enlarging the window | decision | decided 2026-12-14 by the author: ported (recommended) |
 
 ## Pause
 
