@@ -1,0 +1,9 @@
+-nolog -skipintro
+# the challenge: the race list escaped
+wait 40
+key g
+key h
+wait 80
+key Down
+key Escape
+wait 60

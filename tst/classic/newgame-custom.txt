@@ -1,0 +1,26 @@
+-nolog -skipintro
+# a custom game: the race of a player by its list, its banner, the computer
+# flag, a name, then cancel
+wait 40
+key g
+key u
+key n
+wait 80
+click 20 40
+wait 30
+move 30 50
+key Return
+wait 30
+click 60 40
+wait 30
+key Down
+key Return
+click 120 47
+click 120 47
+click 120 25
+wait 20
+text Zz
+key Return
+wait 30
+key Escape
+wait 60

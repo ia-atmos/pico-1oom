@@ -2,12 +2,9 @@
 ;; table with the field `seed` (the state of the game, or `[seed=...]`).
 
 val ctypes = import "ctypes.atm"
+val hw = import "hw/hw.atm"
 
 pin rnd = []
-
-```:prelude.h
-#include <sys/time.h>
-```
 
 func rnd_0_nm1 (n, seedp) {
     ;; NOTE: This code is simplified and contains hacks.
@@ -58,7 +55,7 @@ func rnd_1_n (n, seedp) {
 
 ;; The time of the hardware, in microseconds (`hw_get_time_us`).
 func get_new_seed () {
-    var seed = ctypes.u32(`:number ({ struct timeval tv; gettimeofday(&tv, NULL); (int64_t)tv.tv_usec + 1000000ll * (int64_t)tv.tv_sec; })`)
+    var seed = ctypes.u32(hw.get_time_us())
     if seed == 0 {
         set seed = 123
     }

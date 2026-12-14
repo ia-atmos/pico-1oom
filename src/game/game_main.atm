@@ -678,8 +678,10 @@ func main_do () {
     }
     loop {
         if !skip_to_ending {
-            pin game_new_opts = newgame.options_s()
-            pin game_challenge_opts = newgame.options_s()
+            ;; not pinned: the screens of the interface of 1993 keep them in
+            ;; their data, which uiobj keeps for its callbacks
+            val game_new_opts = newgame.options_s()
+            val game_challenge_opts = newgame.options_s()
             var main_menu_action = nil
             var load_game_i = 0
             var go = nil    ;; the label of C to go to: :new, :start, :load, :continue

@@ -1,0 +1,556 @@
+;; Port of c/src/ui/classic/uinewgame.c: a new game (the galaxy, the
+;; difficulty, the opponents; then the race, the banner and the names of
+;; the player), a custom game (every player), and the challenge game.
+;; Importing it sets them in `ui`.
+;;
+;; The names of the options are strings (game_new.atm); a name typed is a
+;; mutable copy given to uiobj.read_str.
+
+import data, iter, to, vector
+val lbx = import "../../lbx.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val lbxpal = import "../../lbxpal.atm"
+val gfxaux = import "../../gfxaux.atm"
+val kbd = import "../../kbd.atm"
+val video = import "../../hw/video.atm"
+val game = import "../../game/game.atm"
+val newgame = import "../../game/game_new.atm"
+val planets = import "../../game/game_planet.atm"
+val strings = import "../../game/game_str.atm"
+val types = import "../../game/game_types.atm"
+val ui = import "../../ui.atm"
+val uidefs = import "uidefs.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
+val uiobj = import "uiobj.atm"
+val uipal = import "uipal.atm"
+val uisound = import "uisound.atm"
+
+pin uinewgame = []
+
+pin tbl_cursor_color = &[0x91, 0x91, 0x8d, 0x8d, 0x89, 0x89, 0x84, 0x84, 0x7f, 0x7f]
+
+;; the image i of vortex.lbx, and how to give it back
+func item (i) {
+    val p, offs = lbx.item_get(lbx.LBXFILE_VORTEX, i)
+    [img = p@(offs, #), p = p, offs = offs]
+}
+
+func load_data (d) {
+    set d.it = [
+        newgame = item(5), optb_ng = item(6), optb_cancel = item(0x1a),
+        optb_ok = item(0x1b), custom = item(9),
+    ]
+    ;; the flags are in another order in the LBX
+    pin t = &[types.BANNER_GREEN, types.BANNER_BLUE, types.BANNER_RED, types.BANNER_WHITE, types.BANNER_YELLOW, types.BANNER_PURPLE]
+    set d.flag_items = vector.repeat([nil], types.BANNER_NUM)
+    loop i in types.BANNER_NUM {
+        set d.flag_items@(t@i) = item(0xa + i)
+    }
+    set d.portrait_items = (types.RACE_NUM -> iter.range -> map \{ item(0x10 + it) } -> to.vector)
+    set d.gfx_newgame = d.it.newgame.img
+    set d.gfx_optb_ng = d.it.optb_ng.img
+    set d.gfx_optb_cancel = d.it.optb_cancel.img
+    set d.gfx_optb_ok = d.it.optb_ok.img
+    set d.gfx_custom = d.it.custom.img
+    set d.gfx_flag = (d.flag_items -> iter.v -> map \{ it.img } -> to.vector)
+    set d.gfx_portrait = (d.portrait_items -> iter.v -> map \{ it.img } -> to.vector)
+    set d.str_tbl_2space_race = ((types.RACE_NUM + 1) -> iter.range -> map \{ "  " ++ strings.tbl_race@it } -> to.vector)
+    set d.str_tbl_2space_banner = ((types.BANNER_NUM + 1) -> iter.range -> map \{ "  " ++ strings.tbl_banner@it } -> to.vector)
+}
+
+func free_data (d) {
+    loop _, it in [d.it.newgame, d.it.optb_ng, d.it.optb_cancel, d.it.optb_ok, d.it.custom] {
+        lbx.item_release(lbx.LBXFILE_VORTEX, it.p, it.offs)
+    }
+    loop _, it in d.flag_items {
+        lbx.item_release(lbx.LBXFILE_VORTEX, it.p, it.offs)
+    }
+    loop _, it in d.portrait_items {
+        lbx.item_release(lbx.LBXFILE_VORTEX, it.p, it.offs)
+    }
+}
+
+func new_data (newopts) {
+    [newopts = newopts, frame = 0, fadein = false, selected = 0, pi = 0, have_human = false, str_title = nil]
+}
+
+func draw_cb1 (d) {
+    uidraw.erase_buf()
+    lbxgfx.draw_frame(0, 0, d.gfx_newgame)
+}
+
+func draw_race_cb (d) {
+    video.copy_back_from_page2()
+    if d.selected < types.RACE_NUM {
+        lbxgfx.draw_frame(91, 11, d.gfx_portrait@(d.selected))
+        lbxfont.select(0, 4, 0, 0)
+        loop i in 3 {
+            val s = strings.tbl_traits@((d.selected * 3) + i)
+            if #s != 0 {
+                lbxfont.print_str_center(0x6f, 0x35 + (i * 8), s)
+            }
+        }
+    }
+}
+
+func choose_race (newopts, d) {
+    set d.selected = 0
+    draw_race_cb(d)
+    uiobj.finish_frame()
+    if d.fadein {
+        set d.fadein = false
+        uipal.fadein_4b_19_1()
+    }
+    uiobj.set_callback_and_delay(draw_race_cb, d, 2)
+    uiobj.table_clear()
+    lbxfont.select(5, 0xf, 0, 0)
+    val race = uiobj.select_from_list1(0xa, 0xa, 0x32, strings.ng_choose_race, d.str_tbl_2space_race, uiobj.ref(d, :selected), nil, 0xf, 2, true)
+    if race == -1 {
+        uisound.play_sfx_06()
+        return -1
+    }
+    uisound.play_sfx_24()
+    set newopts.pdata@(d.pi).race = race
+    race
+}
+
+func draw_banner_cb (d) {
+    val race = d.newopts.pdata@(d.pi).race
+    video.copy_back_from_page2()
+    if d.str_title {
+        lbxfont.select(5, 0, 0, 0)
+        lbxfont.print_str_normal(0xa, 0xa, d.str_title)
+        lbxgfx.apply_colortable(0xa, 0x14, 0x52, 0x1f, 2)
+    }
+    if race < types.RACE_NUM {
+        lbxgfx.draw_frame(91, 11, d.gfx_portrait@race)
+    }
+    uidraw.filled_rect(0x5a, 0x35, 0x83, 0x5a, 0)
+    uidraw.box1(0x5a, 0x35, 0x83, 0x5a, 0x9b, 0x9b)
+    if d.selected < types.BANNER_NUM {
+        val screen = uidefs.ui_data.aux.screen
+        lbxgfx.set_new_frame(d.gfx_flag@(d.selected), d.frame)
+        gfxaux.draw_frame_to(d.gfx_flag@(d.selected), screen)
+        gfxaux.draw_frame_from(0x5b, 0x38, screen)
+    }
+    set d.frame = d.frame + 1
+    if d.frame == 0xa {
+        set d.frame = 0
+    }
+}
+
+func choose_banner (newopts, d) {
+    set d.selected = 0
+    set d.frame = 0
+    set d.str_title = nil
+    uiobj.table_clear()
+    uiobj.set_callback_and_delay(draw_banner_cb, d, 2)
+    lbxfont.select(5, 0xf, 0, 0)
+    val banner = uiobj.select_from_list1(0xa, 0xa, 0x32, strings.ng_choose_banner, d.str_tbl_2space_banner, uiobj.ref(d, :selected), nil, 0xf, 2, true)
+    if banner == -1 {
+        uisound.play_sfx_06()
+        return -1
+    }
+    uisound.play_sfx_24()
+    set newopts.pdata@(d.pi).banner = banner
+    banner
+}
+
+;; a string with no blanks at its ends (util_trim_whitespace)
+func trim (s) {
+    var a = 0
+    var b = #s
+    loop {
+        while (a < b) && ((s@a == 0x20) || (s@a == 9))
+        set a = a + 1
+    }
+    loop {
+        while (b > a) && ((s@(b - 1) == 0x20) || (s@(b - 1) == 9))
+        set b = b - 1
+    }
+    data.copy(s@(a, b))
+}
+
+;; a name typed: field `field` of the player, at most max_chars typed, kept
+;; to len - 1 (a char[len] of C); gen the name to propose
+func read_name (newopts, d, flag_generate0, field, title, w, max_chars, len, gen) {
+    var flag_generate = flag_generate0
+    ;; not pinned: the text input keeps it
+    var buf = data.copy("")
+    if !flag_generate {
+        set buf = data.copy(newopts.pdata@(d.pi)@field@(0, 31))
+        set flag_generate = #buf == 0
+    }
+    uiobj.set_callback_and_delay(draw_banner_cb, d, 2)
+    set d.str_title = title
+    uiobj.table_clear()
+    var flag_ok = false
+    loop {
+        until flag_ok
+        lbxfont.select(5, 0xf, 0xf, 0xf)
+        if flag_generate {
+            set buf = data.copy(gen(d.newopts.pdata@(d.pi).race)@(0, 31))
+        }
+        if !uiobj.read_str(0xf, 0x16, w, buf, max_chars, 0, false, tbl_cursor_color) {
+            return false
+        }
+        set buf = trim(buf)
+        set flag_ok = #buf != 0
+        set flag_generate = true
+    }
+    set newopts.pdata@(d.pi)@field = data.copy(buf@(0, len - 1))
+    uisound.play_sfx_24()
+    true
+}
+
+func pname (newopts, d, flag_generate) {
+    read_name(newopts, d, flag_generate, :playername, strings.ng_your_name, 0x41, 0xb, game.EMPEROR_NAME_LEN,
+        \(race) { newgame.generate_emperor_name(race, 32) })
+}
+
+func hname (newopts, d, flag_generate) {
+    val r = read_name(newopts, d, flag_generate, :homename, strings.ng_home_name, 0x32, planets.PLANET_NAME_LEN, planets.PLANET_NAME_LEN,
+        \(race) { strings.tbl_home_names@race })
+    if r {
+        lbxfont.select(5, 1, 0xf, 0xf)
+    }
+    r
+}
+
+func racebannernames (newopts, d) {
+    set d.pi = types.PLAYER_0
+    uiobj.table_clear()
+    uipal.fadeout_19_19_1()
+    set d.fadein = true
+    lbxpal.select(4, -1, 0)
+    lbxpal.build_colortables()
+    uidraw.erase_buf()
+    lbxgfx.draw_frame(0, 0, d.gfx_custom)
+    uidraw.box1(0x5a, 0xa, 0x83, 0x2d, 0x9b, 0x9b)
+    video.copy_back_to_page2()
+    (choose_race(newopts, d) >= 0) && (choose_banner(newopts, d) >= 0) && pname(newopts, d, true) && hname(newopts, d, true)
+}
+
+;; --------------------------------------------------------------------------
+;; the custom game
+
+func slot_xy (i) {
+    (4 + ((i // 3) * 160), 20 + ((i % 3) * 50))
+}
+
+func draw_extra_cb (d) {
+    val newopts = d.newopts
+    video.copy_back_from_page3()
+    lbxfont.select(5, 0, 0, 0)
+    loop i in newopts.players {
+        val x0, y0 = slot_xy(i)
+        val pd = newopts.pdata@i
+        if pd.race < types.RACE_NUM {
+            lbxgfx.draw_frame(x0 + 1, y0 + 1, d.gfx_portrait@(pd.race))
+        }
+        if pd.banner < types.BANNER_NUM {
+            val screen = uidefs.ui_data.aux.screen
+            lbxgfx.set_new_frame(d.gfx_flag@(pd.banner), d.frame)
+            gfxaux.draw_frame_to(d.gfx_flag@(pd.banner), screen)
+            gfxaux.draw_frame_from(x0 + 43 + 1, y0 + 1, screen)
+        }
+        lbxfont.print_str_normal(x0 + 43 + 41 + 2, y0 + 2, pd.playername)
+        lbxfont.print_str_normal(x0 + 43 + 41 + 2, y0 + 2 + 11, pd.homename)
+        lbxfont.print_str_normal(x0 + 43 + 41 + 2, y0 + 2 + 22, if pd.is_ai => strings.ng_computer => strings.ng_player)
+    }
+    if !d.have_human {
+        lbxfont.print_str_center(160, 2, strings.ng_allai)
+    }
+    set d.frame = d.frame + 1
+    if d.frame >= 10 {
+        set d.frame = 0
+    }
+}
+
+func have_human (newopts) {
+    (newopts.players -> iter.range -> any \{ !newopts.pdata@it.is_ai } -> run)
+}
+
+func new_game_extra (newopts, d) {
+    var flag_done = false
+    var flag_ok = false
+    set d.pi = types.PLAYER_0
+    set d.str_title = nil
+    set d.frame = 0
+    set d.have_human = have_human(newopts)
+    loop i in newopts.players {
+        val pd = newopts.pdata@i
+        if pd.race != types.RACE_RANDOM {
+            if #pd.playername == 0 {
+                set pd.playername = newgame.generate_emperor_name(pd.race, game.EMPEROR_NAME_LEN)
+            }
+            if #pd.homename == 0 {
+                set pd.homename = data.copy(strings.tbl_home_names@(pd.race)@(0, planets.PLANET_NAME_LEN - 1))
+            }
+        }
+    }
+    uiobj.table_clear()
+    uipal.fadeout_19_19_1()
+    set d.fadein = true
+    lbxpal.select(4, -1, 0)
+    lbxpal.build_colortables()
+    uidraw.erase_buf()
+    lbxgfx.draw_frame(0, 0, d.gfx_custom)
+    video.copy_back_to_page3()
+    uidraw.box1(0x5a, 0xa, 0x83, 0x2d, 0x9b, 0x9b)
+    video.copy_back_to_page2()
+    video.copy_back_from_page3()
+    loop i in newopts.players {
+        val x0, y0 = slot_xy(i)
+        uidraw.box1(x0, y0, x0 + 41, y0 + 35, 0x9b, 0x9b)
+        uidraw.filled_rect(x0 + 43, y0, x0 + 43 + 41, y0 + 35, 0)
+        uidraw.box1(x0 + 43, y0, x0 + 43 + 41, y0 + 35, 0x9b, 0x9b)
+    }
+    lbxfont.select(5, 0, 0, 0)
+    lbxfont.print_str_center(40, 180, strings.ng_cancel)
+    lbxfont.print_str_center(260, 180, strings.ng_ok)
+    video.copy_back_to_page3()
+    pin oi = [cancel = 0, ok = 0, race = [], banner = [], pname = [], hname = [], ai = []]
+    val make_uiobjs = func () {
+        uiobj.table_clear()
+        set oi.cancel = uiobj.add_mousearea(0, 170, 80, 199, kbd.KEY_ESCAPE)
+        set oi.ok = uiobj.add_mousearea(220, 170, 300, 199, kbd.KEY_SPACE)
+        loop i in types.PLAYER_NUM {
+            if i < newopts.players {
+                val x0, y0 = slot_xy(i)
+                val xn = x0 + 43 + 41 + 2
+                set oi.race@i = uiobj.add_mousearea(x0, y0, x0 + 41, y0 + 35, kbd.KEY_UNKNOWN)
+                set oi.banner@i = uiobj.add_mousearea(x0 + 43, y0, x0 + 43 + 41, y0 + 35, kbd.KEY_UNKNOWN)
+                set oi.pname@i = uiobj.add_mousearea(xn, y0 + 2, xn + 60, y0 + 2 + 10, kbd.KEY_UNKNOWN)
+                set oi.hname@i = uiobj.add_mousearea(xn, y0 + 2 + 11, xn + 60, y0 + 2 + 11 + 10, kbd.KEY_UNKNOWN)
+                set oi.ai@i = uiobj.add_mousearea(xn, y0 + 2 + 22, xn + 60, y0 + 2 + 22 + 10, kbd.KEY_UNKNOWN)
+            } else {
+                set oi.race@i = uiobj.UIOBJI_INVALID
+                set oi.banner@i = uiobj.UIOBJI_INVALID
+                set oi.pname@i = uiobj.UIOBJI_INVALID
+                set oi.hname@i = uiobj.UIOBJI_INVALID
+                set oi.ai@i = uiobj.UIOBJI_INVALID
+            }
+        }
+    }
+    make_uiobjs()
+    uiobj.set_callback_and_delay(draw_extra_cb, d, 2)
+    uiobj.set_xyoff(1, 1)
+    loop {
+        until flag_done
+        val o = uiobj.handle_input_cond()
+        uidelay.prepare()
+        if (o != uiobj.UIOBJI_ESC) && (o != uiobj.UIOBJI_NONE) && (o != oi.cancel) {
+            uisound.play_sfx_24()
+        }
+        ifs {
+            (o == uiobj.UIOBJI_ESC) || (o == oi.cancel) => {
+                uisound.play_sfx_06()
+                set flag_ok = false
+                set flag_done = true
+            }
+            o == oi.ok => {
+                if d.have_human {
+                    set flag_ok = true
+                    set flag_done = true
+                }
+            }
+        }
+        loop i in newopts.players {
+            val pd = newopts.pdata@i
+            ifs {
+                o == oi.race@i => {
+                    val old_race = pd.race
+                    set d.pi = i
+                    choose_race(newopts, d)
+                    val new_race = pd.race
+                    if new_race != old_race {
+                        if new_race < types.RACE_NUM {
+                            set pd.playername = newgame.generate_emperor_name(new_race, game.EMPEROR_NAME_LEN)
+                            set pd.homename = data.copy(strings.tbl_home_names@new_race@(0, planets.PLANET_NAME_LEN - 1))
+                        } else {
+                            set pd.playername = ""
+                            set pd.homename = ""
+                        }
+                    }
+                    uiobj.set_callback_and_delay(draw_extra_cb, d, 2)
+                }
+                o == oi.banner@i => {
+                    set d.pi = i
+                    set d.selected = pd.banner
+                    choose_banner(newopts, d)
+                    uiobj.set_callback_and_delay(draw_extra_cb, d, 2)
+                }
+                o == oi.pname@i => {
+                    set d.pi = i
+                    set d.selected = pd.banner
+                    pname(newopts, d, false)
+                    uiobj.set_callback_and_delay(draw_extra_cb, d, 2)
+                }
+                o == oi.hname@i => {
+                    set d.pi = i
+                    set d.selected = pd.banner
+                    hname(newopts, d, false)
+                    uiobj.set_callback_and_delay(draw_extra_cb, d, 2)
+                }
+                o == oi.ai@i => {
+                    set pd.is_ai = !pd.is_ai
+                    set d.have_human = have_human(newopts)
+                }
+            }
+        }
+        draw_extra_cb(d)
+        make_uiobjs()
+        uiobj.finish_frame()
+        if d.fadein {
+            set d.fadein = false
+            uipal.fadein_4b_19_1()
+        }
+        uidelay.ticks_or_click(2)
+    }
+    flag_ok
+}
+
+;; --------------------------------------------------------------------------
+
+func new_game (newopts) {
+    ;; not pinned: the callbacks of uiobj keep it
+    val d = new_data(newopts)
+    var flag_done = false
+    var flag_fadein = false
+    var flag_ok = false
+    var gsize = newopts.galaxy_size
+    var diffic = newopts.difficulty
+    var oppon = newopts.players - 2     ;; 0-based, less the player
+    uipal.fadeout_19_19_1()
+    lbxpal.select(3, -1, 0)
+    lbxpal.build_colortables()
+    load_data(d)
+    pin oi = [esc = 0, gsize = 0, diffic = 0, oppon = 0, cancel = 0, ok = 0, d = 0, g = 0, o = 0, space = 0]
+    val make_uiobjs = func () {
+        lbxfont.select(0, 0, 0, 0)
+        uiobj.table_clear()
+        set oi.esc = uiobj.add_inputkey(kbd.KEY_ESCAPE)
+        set oi.gsize = uiobj.add_t0(0xaf, 0x1d, strings.tbl_gsize@gsize, d.gfx_optb_ng, kbd.KEY_UNKNOWN)
+        set oi.diffic = uiobj.add_t0(0xaf, 0x44, strings.tbl_diffic@diffic, d.gfx_optb_ng, kbd.KEY_UNKNOWN)
+        set oi.oppon = uiobj.add_t0(0xaf, 0x6b, strings.tbl_oppon@oppon, d.gfx_optb_ng, kbd.KEY_UNKNOWN)
+        set oi.cancel = uiobj.add_t0(0x5a, 0x93, "", d.gfx_optb_cancel, kbd.KEY_UNKNOWN)
+        set oi.ok = uiobj.add_t0(0xa1, 0x93, "", d.gfx_optb_ok, kbd.KEY_UNKNOWN)
+        set oi.d = uiobj.add_inputkey(kbd.KEY_d)
+        set oi.g = uiobj.add_inputkey(kbd.KEY_g)
+        set oi.o = uiobj.add_inputkey(kbd.KEY_o)
+        set oi.space = uiobj.add_inputkey(kbd.KEY_SPACE)
+    }
+    make_uiobjs()
+    uiobj.set_callback_and_delay(draw_cb1, d, 2)
+    uiobj.set_xyoff(1, 1)
+    loop {
+        until flag_done
+        val o = uiobj.handle_input_cond()
+        uidelay.prepare()
+        if (o != uiobj.UIOBJI_ESC) && (o != uiobj.UIOBJI_NONE) {
+            uisound.play_sfx_24()
+        }
+        if (o == uiobj.UIOBJI_ESC) || (o == oi.cancel) {
+            uisound.play_sfx_06()
+        }
+        if (o == oi.diffic) || (o == oi.d) {
+            set diffic = (diffic + 1) % 5
+        }
+        if (o == oi.gsize) || (o == oi.g) {
+            set gsize = (gsize + 1) % 4
+        }
+        if (o == oi.oppon) || (o == oi.o) {
+            set oppon = (oppon + 1) % 5
+        }
+        if (o == uiobj.UIOBJI_ESC) || (o == oi.cancel) || (o == oi.esc) {
+            set flag_ok = false
+            set flag_done = true
+        }
+        if (o == oi.ok) || (o == oi.space) {
+            set flag_ok = true
+            set flag_done = true
+        }
+        draw_cb1(d)
+        make_uiobjs()
+        uiobj.finish_frame()
+        if !flag_fadein {
+            uipal.fadein_4b_19_1()
+            set flag_fadein = true
+        }
+        uidelay.ticks_or_click(2)
+    }
+    set newopts.galaxy_size = gsize
+    set newopts.difficulty = diffic
+    set newopts.players = oppon + 2
+    uiobj.unset_callback()
+    if flag_ok {
+        set flag_ok = racebannernames(newopts, d)
+    }
+    uiobj.unset_callback()
+    free_data(d)
+    flag_ok
+}
+
+func custom_game (newopts) {
+    val d = new_data(newopts)
+    load_data(d)
+    val flag_ok = new_game_extra(newopts, d)
+    free_data(d)
+    flag_ok
+}
+
+;; GAME_NEW_OPTS_CHALLENGE_118835000
+func challenge_opts (o) {
+    set o.improved_galaxy_generator = true
+    set o.nebulae = true
+    set o.galaxy_seed = 118835000
+    set o.galaxy_size = types.GALAXY_SIZE_SMALL
+    set o.difficulty = types.DIFFICULTY_IMPOSSIBLE
+    set o.ai_id = 0
+    set o.players = 6
+    set o.homeworlds = [
+        max_pop = 100, special = planets.PLANET_SPECIAL_NORMAL,
+        num_dist_checks = 6, num_ok_planet_checks = 6,
+        num_scouts = 2, num_fighters = 0, num_colony_ships = 1, armed_colony_ships = false,
+    ]
+    set o.pdata = [
+        newgame.options_pdata(types.RACE_HUMAN, types.BANNER_BLUE, false),
+        newgame.options_pdata(types.RACE_MRRSHAN, types.BANNER_RANDOM, true),
+        newgame.options_pdata(types.RACE_SAKKRA, types.BANNER_RANDOM, true),
+        newgame.options_pdata(types.RACE_PSILON, types.BANNER_RANDOM, true),
+        newgame.options_pdata(types.RACE_KLACKON, types.BANNER_RANDOM, true),
+        newgame.options_pdata(types.RACE_SILICOID, types.BANNER_RANDOM, true),
+    ]
+}
+
+func challenge_game (newopts) {
+    challenge_opts(newopts)
+    val d = new_data(newopts)
+    load_data(d)
+    val flag_ok = racebannernames(newopts, d)
+    uiobj.unset_callback()
+    free_data(d)
+    val p = newopts.pdata
+    ifs {
+        p@0.race == types.RACE_MRRSHAN => set p@1.race = types.RACE_ALKARI
+        p@0.race == types.RACE_SAKKRA => set p@2.race = types.RACE_MEKLAR
+        p@0.race == types.RACE_PSILON => set p@3.race = types.RACE_HUMAN
+        p@0.race == types.RACE_KLACKON => set p@4.race = types.RACE_MEKLAR
+        p@0.race == types.RACE_SILICOID => set p@5.race = types.RACE_HUMAN
+    }
+    flag_ok
+}
+
+set ui.new_game = new_game
+set ui.custom_game = custom_game
+set ui.challenge_game = challenge_game
+
+set uinewgame ++= [
+    challenge_game = challenge_game,
+    custom_game = custom_game,
+    new_game = new_game,
+]
+uinewgame

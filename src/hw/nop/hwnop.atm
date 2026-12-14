@@ -6,6 +6,15 @@ val hw = import "../hw.atm"
 
 pin hwnop = []
 
+```:prelude.h
+#include <sys/time.h>
+```
+
+;; hw_get_time_us: the time of the system, in microseconds
+func get_time_us () {
+    `:number ({ struct timeval tv; gettimeofday(&tv, NULL); (int64_t)tv.tv_usec + 1000000ll * (int64_t)tv.tv_sec; })`
+}
+
 val idstr_hw = "nop"
 
 pin cmdline_options = []
@@ -26,6 +35,7 @@ func shutdown () {
 }
 
 set hw.idstr_hw = idstr_hw
+set hw.get_time_us = get_time_us
 set hw.early_init = early_init
 set hw.init = init
 set hw.shutdown = shutdown

@@ -1507,6 +1507,300 @@ func input_wait () {
     mouse.getclear_click_sw()
 }
 
+;; --------------------------------------------------------------------------
+;; the lists to select from: strtbl the texts (to its end or a nil), condtbl
+;; whether each can be chosen (nil: all), selptr a reference to the one
+;; marked; the index chosen, -1 if escaped, -2 by the switch
+
+func strtbl_len (strtbl) {
+    first(0, #strtbl, \{ strtbl@it == nil }) || #strtbl
+}
+
+func cond_ok (condtbl, i) {
+    (condtbl == nil) || condtbl@i
+}
+
+func select_from_list3 (x, y, w, title, strtbl, selptr, condtbl, subtype, sp0v, update_at_cursor, add_switch, sx, sy) {
+    var ty = y
+    var di = -1
+    var flag_copy_buf = false
+    var found = false
+    ;; not pinned: an object keeps it
+    val vt = [v18 = 0]
+    var oi_switch = UIOBJI_INVALID
+    set st.flag_select_list_active = true
+    uiobj.set_downcount(1)
+    uiobj.table_clear()
+    val h = lbxfont.get_height()
+    val dy = lbxfont.get_gap_h() + h
+    val n = strtbl_len(strtbl)
+    loop itemi in n {
+        if !found {
+            if cond_ok(condtbl, itemi) {
+                set di = itemi
+                set found = true
+            }
+        }
+        set ty = ty + dy
+        add_ta(x, ty, w, strtbl@itemi, cond_ok(condtbl, itemi), selptr, itemi, subtype, sp0v, kbd.KEY_UNKNOWN)
+    }
+    lbxfont.select(lbxfont.get_current_fontnum(), lbxfont.get_current_fonta2(), lbxfont.get_current_fonta4(), 0)
+    val oi_title = add_ta(x, y, w, title, false, ref(vt, :v18), 1, 0, 0, kbd.KEY_UNKNOWN)
+    if add_switch {
+        set oi_switch = add_mousearea(120, sy + 3, 200, sy + 11, kbd.KEY_UNKNOWN)
+    }
+    val sel = rget(selptr)
+    if (sel < 0) || (sel >= n) || (sel < di) {
+        rset(selptr, if (di >= 0) && (di < n) => tbl@(di + 1).z18 => -1)
+    }
+    var oi = 0
+    loop {
+        uidelay.prepare()
+        set oi = uiobj.handle_input_cond()
+        if oi == oi_switch {
+            break
+        }
+        var flag_done = oi != 0
+        if (oi == oi_title) || ((oi > 0) && (condtbl != nil) && !condtbl@(oi - 1)) {
+            set flag_done = false
+        }
+        if flag_done {
+            break
+        }
+        do_callback()
+        if update_at_cursor {
+            val oi2 = at_cursor()
+            if oi2 > 0 {
+                rset(selptr, tbl@oi2.z18)
+            }
+        }
+        uipal.set_n()
+        finish_frame()
+        if !flag_copy_buf {
+            video.copy_buf()
+            set flag_copy_buf = true
+        }
+        uidelay.ticks_or_click(st.delay)
+    }
+    uiobj.table_clear()
+    set st.flag_select_list_active = false
+    mouse.getclear_click_hw()
+    mouse.getclear_click_sw()
+    ifs {
+        oi == oi_switch => -2
+        oi < 0 => -1
+        else => oi - 1
+    }
+}
+
+func select_from_list4 (x, y, w, title, strtbl, selptr, condtbl, linenum, upx, upy, uplbx, dnx, dny, dnlbx, subtype, sp0v, update_at_cursor, add_switch, sx, sy) {
+    var flag_copy_buf = false
+    ;; not pinned: objects keep them
+    val vt = [v18 = 0, upvar = 0, dnvar = 0, scroll = 0]
+    var oi_switch = UIOBJI_INVALID
+    set st.flag_select_list_active = true
+    set st.flag_select_list_multipage = true
+    set st.kbd_movey = 0
+    val fonta4 = lbxfont.get_current_fonta4()
+    val fonta2b = lbxfont.get_current_fonta2b()
+    uiobj.set_downcount(1)
+    uiobj.table_clear()
+    val h = lbxfont.get_height()
+    val dy = lbxfont.get_gap_h() + h
+    val itemnum = strtbl_len(strtbl)
+    val foundi = first(0, itemnum, \{ cond_ok(condtbl, it) }) || 0
+    var itemoffs = rget(selptr)
+    if (itemoffs < 0) || (itemoffs >= itemnum) {
+        set itemoffs = 0
+    }
+    if (itemoffs + linenum) > itemnum {
+        set itemoffs = math.max(itemnum - linenum, 0)
+    }
+    var oi_title = 0
+    var oi_up = 0
+    var oi_dn = 0
+    var oi_wheel = 0
+    ;; the lines of the page from itemoffs, the title, the buttons, the wheel
+    val add_page = func () {
+        var ty = y + dy
+        var itemi = itemoffs
+        loop {
+            while (itemi < itemnum) && ((itemi - itemoffs) < linenum)
+            add_ta(x, ty, w, strtbl@itemi, cond_ok(condtbl, itemi), selptr, itemi, subtype, sp0v, kbd.KEY_UNKNOWN)
+            set itemi = itemi + 1
+            set ty = ty + dy
+        }
+        itemi
+    }
+    val add_rest = func (itemi) {
+        lbxfont.select(lbxfont.get_current_fontnum(), lbxfont.get_current_fonta2(), fonta4, 0)
+        set oi_title = add_ta(x, y, w, title, false, ref(vt, :v18), 1, 0, 0, kbd.KEY_UNKNOWN)
+        set vt.upvar = if itemoffs == 0 => 1 => 0
+        set vt.dnvar = if itemi >= itemnum => 1 => 0
+        set oi_up = add_t2(upx, upy, "", uplbx, ref(vt, :upvar), kbd.KEY_PAGEUP)
+        set oi_dn = add_t2(dnx, dny, "", dnlbx, ref(vt, :dnvar), kbd.KEY_PAGEDOWN)
+        if add_switch {
+            set oi_switch = add_mousearea(120, sy + 3, 200, sy + 11, kbd.KEY_UNKNOWN)
+        }
+        set oi_wheel = add_mousewheel(0, 0, 319, 199, ref(vt, :scroll))
+    }
+    val itemi0 = add_page()
+    val sel = rget(selptr)
+    if (sel < 0) || (sel >= itemnum) {
+        rset(selptr, if (foundi >= 0) && (foundi < itemnum) => itemoffs => -1)
+    }
+    add_rest(itemi0)
+    val curval = rget(selptr)
+    var oi = 0
+    loop {
+        uidelay.prepare()
+        set oi = uiobj.handle_input_cond()
+        if (oi < 0) || ((oi > 0) && (oi < oi_title) && tbl@oi.z12) {
+            break
+        }
+        var flag_rebuild = false
+        ifs {
+            oi == oi_up => {
+                set itemoffs = math.max(itemoffs - linenum, 0)
+                set flag_rebuild = true
+            }
+            oi == oi_dn => {
+                var i = itemoffs + linenum
+                if (i + linenum) > itemnum {
+                    set i = math.max(itemnum - linenum, 0)
+                }
+                if i >= itemnum {
+                    set i = itemoffs
+                }
+                set itemoffs = i
+                set flag_rebuild = true
+            }
+            oi == oi_wheel => {
+                var i = itemoffs + vt.scroll
+                set vt.scroll = 0
+                if (i + linenum) > itemnum {
+                    set i = itemnum - linenum
+                }
+                set i = math.max(i, 0)
+                if i >= itemnum {
+                    set i = itemoffs
+                }
+                set itemoffs = i
+                set flag_rebuild = true
+            }
+            oi == oi_switch => break
+        }
+        ifs {
+            st.kbd_movey == 1 => {
+                var i = itemoffs + 1
+                var j = itemoffs + linenum
+                loop {
+                    while (j < itemnum) && (condtbl != nil) && !condtbl@j
+                    set j = j + 1
+                    set i = i + 1
+                }
+                if j >= itemnum {
+                    set i = itemoffs
+                }
+                if (i + linenum) > itemnum {
+                    set i = math.max(itemnum - linenum, 0)
+                }
+                set itemoffs = i
+                set flag_rebuild = true
+            }
+            st.kbd_movey == -1 => {
+                var i = math.max(itemoffs - 1, 0)
+                loop {
+                    while (i >= 0) && (condtbl != nil) && !condtbl@i
+                    set i = i - 1
+                }
+                set itemoffs = math.max(i, 0)
+                set flag_rebuild = true
+            }
+        }
+        if flag_rebuild {
+            uiobj.table_clear()
+            lbxfont.select(lbxfont.get_current_fontnum(), lbxfont.get_current_fonta2(), fonta2b, 0)
+            rset(selptr, -1)
+            if st.kbd_movey == 1 {
+                val last = (itemoffs + linenum) - 1
+                if cond_ok(condtbl, last) {
+                    rset(selptr, last)
+                } else {
+                    var i = last
+                    loop {
+                        while i > 0
+                        if cond_ok(condtbl, i) {
+                            rset(selptr, i)
+                            break
+                        }
+                        set i = i - 1
+                    }
+                }
+            } else {
+                if cond_ok(condtbl, itemoffs) {
+                    rset(selptr, itemoffs)
+                } else {
+                    val i = first(itemoffs, itemoffs + linenum, \{ cond_ok(condtbl, it) })
+                    if i != nil {
+                        rset(selptr, i)
+                    }
+                }
+            }
+            add_rest(add_page())
+        }
+        set st.kbd_movey = 0
+        if update_at_cursor {
+            val oi2 = at_cursor()
+            if oi2 > 0 {
+                rset(selptr, tbl@oi2.z18)
+            }
+        }
+        do_callback()
+        uipal.set_n()
+        finish_frame()
+        if !flag_copy_buf {
+            video.copy_buf()
+            set flag_copy_buf = true
+        }
+        uidelay.ticks_or_click(st.delay)
+    }
+    uiobj.table_clear()
+    set st.flag_select_list_active = false
+    set st.flag_select_list_multipage = false
+    mouse.getclear_click_hw()
+    mouse.getclear_click_sw()
+    ifs {
+        oi == oi_switch => {
+            rset(selptr, curval)
+            -2
+        }
+        oi < 0 => {
+            rset(selptr, curval)
+            -1
+        }
+        else => (oi + itemoffs) - 1
+    }
+}
+
+;; a line of text to type into buf (a mutable string); false if escaped
+func read_str (x, y, w, buf, max_chars, rcolor, alignr, ctbl) {
+    uiobj.table_clear()
+    loop {
+        while mouse.m.buttons != 0
+        hw.event_handle()
+    }
+    mouse.getclear_click_hw()
+    mouse.getclear_click_sw()
+    uiobj.set_downcount(1)
+    val oi = add_textinput(x, y, w, buf, max_chars, rcolor, alignr, false, ctbl, kbd.KEY_UNKNOWN)
+    set st.focus_oi = oi
+    val flag_quit = textinput_do(tbl@oi, w, buf, max_chars, true, false)
+    uiobj.table_clear()
+    !flag_quit
+}
+
+
 set uiobj ++= [
     OFFSCREEN = OFFSCREEN,
     UIOBJI_ESC = UIOBJI_ESC,
@@ -1622,6 +1916,11 @@ set uiobj ++= [
     },
     tbl = tbl,
     textinput_do = textinput_do,
+    read_str = read_str,
+    select_from_list1 = \(x, y, w, title, strtbl, selptr, condtbl, subtype, sp0v, uac) { select_from_list3(x, y, w, title, strtbl, selptr, condtbl, subtype, sp0v, uac, false, 0, 0) },
+    select_from_list2 = \(x, y, w, title, strtbl, selptr, condtbl, linenum, upx, upy, uplbx, dnx, dny, dnlbx, subtype, sp0v, uac) { select_from_list4(x, y, w, title, strtbl, selptr, condtbl, linenum, upx, upy, uplbx, dnx, dny, dnlbx, subtype, sp0v, uac, false, 0, 0) },
+    select_from_list3 = select_from_list3,
+    select_from_list4 = select_from_list4,
     unset_callback = func () {
         set st.callback = nil
         set st.cbdata = nil

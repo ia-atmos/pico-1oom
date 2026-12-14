@@ -1348,6 +1348,7 @@ set newgame ++= [
     game_new = game_new,
     generate_emperor_name = generate_emperor_name,
     generate_other_emperor_name = generate_other_emperor_name,
+    options_pdata = options_pdata,
     options_s = options_s,
     tutor = tutor,
 ]
