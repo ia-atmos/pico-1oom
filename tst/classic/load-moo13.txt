@@ -1,13 +1,13 @@
 -nolog -skipintro
 # the screen to load a save of MOO1 v1.3: the slots by keys and clicks, cancel
-wait 40
+wait 4
 key g
 key m
-wait 60
+wait 6
 key 3
 key 5
 click 180 40
 move 220 150
 key 7
 key Escape
-wait 60
+wait 6

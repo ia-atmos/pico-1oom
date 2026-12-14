@@ -1,6 +1,7 @@
 ;; The test hardware of the port, the twin of tst/c/hwtest.c (see there):
-;; no screen, a fake clock, the input a script on the standard input, a
-;; line per frame shown with sums of the pixels and of the palette. Not part
+;; no screen, a fake clock, the input a script on the standard input given
+;; every GAP frames, a line per frame shown with sums of the pixels and of the
+;; palette. Not part
 ;; of the port. Importing it makes it the hardware (hw.atm, video.atm).
 
 import data, io, is, iter, to, vector
@@ -12,11 +13,12 @@ val unix = import "../src/os/unix/os.atm"
 
 pin hwtest = []
 
-val END_POLLS = 2000
+val END_FRAMES = 30
+val IDLE_POLLS = 100
 
 pin st = [
-    now_us = 0, frame = 0, polls = 0, idle = 0, gap = 20, extra_wait = 0,
-    script_end = false, end_polls = 0, key_up = kbd.KEY_UNKNOWN, key_up_mod = 0,
+    now_us = 0, frame = 0, frames_since = 0, polls_idle = 0, gap = 2, extra_wait = 0,
+    script_end = false, key_up = kbd.KEY_UNKNOWN, key_up_mod = 0,
     click_up = false, text_rest = nil,
 ]
 
@@ -173,7 +175,9 @@ func next_event () {
 
 func show (bi, what) {
     set st.frame = st.frame + 1
-    say(to.stringf("%s %d t %d p %d: %d pal %d\n", what, st.frame, st.now_us, st.polls, sum_bytes(bi, video.W * video.H), sum_bytes(video.palette, 256 * 3)))
+    set st.frames_since = st.frames_since + 1
+    set st.polls_idle = 0
+    say(to.stringf("%s %d: %d pal %d\n", what, st.frame, sum_bytes(bi, video.W * video.H), sum_bytes(video.palette, 256 * 3)))
 }
 
 set video.show = func (buf, pal, what) {
@@ -187,24 +191,23 @@ set hw.get_time_us = func () {
 }
 set hw.event_handle = func () {
     set st.now_us = st.now_us + 10000
-    set st.polls = st.polls + 1
+    set st.polls_idle = st.polls_idle + 1
     if st.key_up != kbd.KEY_UNKNOWN {
         kbd.set_pressed(st.key_up, st.key_up_mod, false)
         set st.key_up = kbd.KEY_UNKNOWN
     }
     if st.script_end {
-        set st.end_polls = st.end_polls + 1
-        if st.end_polls >= END_POLLS {
-            say(to.stringf("end p %d\n", st.polls))
+        if (st.frames_since >= END_FRAMES) || (st.polls_idle >= (IDLE_POLLS * 3)) {
+            say("end\n")
             unix.exit(0)
         }
         return 0
     }
-    set st.idle = st.idle + 1
-    if st.idle < (st.gap + st.extra_wait) {
+    if (st.frames_since < (st.gap + st.extra_wait)) && (st.polls_idle < IDLE_POLLS) {
         return 0
     }
-    set st.idle = 0
+    set st.frames_since = 0
+    set st.polls_idle = 0
     set st.extra_wait = 0
     ifs {
         st.click_up => {
@@ -215,6 +218,7 @@ set hw.event_handle = func () {
         st.text_rest != nil => next_text_char()
         !next_event() => {
             set st.script_end = true
+            set st.frames_since = 0
             say("> end of script\n")
         }
     }

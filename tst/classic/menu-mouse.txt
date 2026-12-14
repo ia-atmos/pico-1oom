@@ -1,6 +1,6 @@
 -nolog -skipintro
 # the mouse over the main menu: the highlight, clicks, the wheel
-wait 40
+wait 4
 move 160 130
 move 160 145
 move 160 162

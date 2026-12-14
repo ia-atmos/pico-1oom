@@ -1,9 +1,9 @@
 -nolog -skipintro
 # the new game screen: the options by keys and clicks, then cancel
-wait 40
+wait 4
 key g
 key n
-wait 60
+wait 6
 key d
 key g
 key o
@@ -13,4 +13,4 @@ click 200 75
 click 200 114
 key d
 key Escape
-wait 60
+wait 6

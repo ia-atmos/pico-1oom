@@ -1,6 +1,6 @@
 -nolog -skipintro
 # the pages of the main menu by their keys, and back
-wait 60
+wait 6
 key o
 key i
 key k

@@ -7,22 +7,24 @@
      the clock, and sums of the pixels shown and of the palette.
    - The clock: fake, so the run is the same every time: each read of it
      (hw_get_time_us) is 100 us later, each hw_event_handle 10 ms later
-     (as the SDL_Delay(10) of hw/sdl).
+     (as the SDL_Delay(10) of hw/sdl). The clock is not printed: how often
+     the C polls is the busy wait of its loops, not what it shows.
    - The input: a script on the standard input, one event a line, given
-     to the game by hw_event_handle once it has polled GAP times since the
-     last event (20 by default):
+     to the game by the first hw_event_handle once GAP frames were shown
+     since the last event (2 by default), or once it polled IDLE_POLLS
+     times with no frame shown (a screen that waits without drawing):
          key NAME [shift] [ctrl] [alt]   a key (pressed, released at the next poll)
          text C                          the keys of the characters of C
          move X Y                        the mouse to X, Y
          down [right] / up               a button pressed / released
          click X Y [right]               move, down, and up at the next event
          scroll N                        the wheel
-         gap N                           the polls before each next event
-         wait N                          N more polls before the next event
+         gap N                           the frames before each next event
+         wait N                          N more frames before the next event
      NAME: a character (a, 7, /), or Return, Escape, Space, Backspace, Tab,
      Delete, Up, Down, Left, Right, Home, End, PageUp, PageDown, Insert,
-     F1..F12, KP0..KP9. At the end of the script, 2000 more polls, then
-     the run ends (exit 0).
+     F1..F12, KP0..KP9. At the end of the script, END_FRAMES more frames
+     (or IDLE_POLLS * 3 polls with no frame), then the run ends (exit 0).
    With HWTEST_SHOT=FILE, the last frame shown is written to FILE (PPM),
    to see what a script reached.
 
@@ -41,7 +43,8 @@
 #include "types.h"
 
 #define NUM_VIDEOBUF 4
-#define END_POLLS 2000
+#define END_FRAMES 30
+#define IDLE_POLLS 100
 
 const char *idstr_hw = "test";
 
@@ -66,12 +69,11 @@ static uint8_t *buf[NUM_VIDEOBUF];
 static int bufi = 0;
 static int bufw = 0, bufh = 0;
 static int frame = 0;
-static long polls = 0;
-static long idle = 0;
-static long gap = 20;
+static long frames_since = 0;   /* frames shown since the last event */
+static long polls_idle = 0;     /* polls with no frame shown */
+static long gap = 2;
 static long extra_wait = 0;
 static bool script_end = false;
-static long end_polls = 0;
 static mookey_t key_up = MOO_KEY_UNKNOWN;   /* a key to release at the next poll */
 static uint32_t key_up_mod = 0;
 static bool click_up = false;               /* the button of a click to release */
@@ -112,7 +114,9 @@ static void show(int bi, const char *what)
 {
     last_shown = bi;
     ++frame;
-    printf("%s %i t %lld p %ld: %u pal %u\n", what, frame, (long long)now_us, polls, sum_bytes(buf[bi], bufw * bufh), sum_bytes(ui_palette, 256 * 3));
+    ++frames_since;
+    polls_idle = 0;
+    printf("%s %i: %u pal %u\n", what, frame, sum_bytes(buf[bi], bufw * bufh), sum_bytes(ui_palette, 256 * 3));
 }
 
 static const struct { const char *name; mookey_t key; } key_names[] = {
@@ -275,23 +279,24 @@ int64_t hw_get_time_us(void)
 int hw_event_handle(void)
 {
     now_us += 10000;
-    ++polls;
+    ++polls_idle;
     if (key_up != MOO_KEY_UNKNOWN) {
         kbd_set_pressed(key_up, key_up_mod, false);
         key_up = MOO_KEY_UNKNOWN;
     }
     if (script_end) {
-        if (++end_polls >= END_POLLS) {
-            printf("end p %ld\n", polls);
+        if ((frames_since >= END_FRAMES) || (polls_idle >= (IDLE_POLLS * 3))) {
+            printf("end\n");
             shot();
             exit(EXIT_SUCCESS);
         }
         return 0;
     }
-    if (++idle < (gap + extra_wait)) {
+    if ((frames_since < (gap + extra_wait)) && (polls_idle < IDLE_POLLS)) {
         return 0;
     }
-    idle = 0;
+    frames_since = 0;
+    polls_idle = 0;
     extra_wait = 0;
     if (click_up) {
         click_up = false;
@@ -304,6 +309,7 @@ int hw_event_handle(void)
         }
     } else if (!next_event()) {
         script_end = true;
+        frames_since = 0;
         printf("> end of script\n");
     }
     return 0;

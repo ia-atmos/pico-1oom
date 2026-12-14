@@ -1,49 +1,49 @@
 -nolog -skipintro
 # the star map by keys: grid, scrolls, the reserve, the focus by F keys,
 # the cheat of the galaxy
-wait 40
+wait 4
 key g
 key n
-wait 60
+wait 6
 key Space
-wait 80
+wait 8
 key Return
-wait 40
+wait 4
 key Return
-wait 40
+wait 4
 key Return
-wait 40
+wait 4
 key Return
-wait 80
+wait 20
 key Space
-wait 40
+wait 4
 key Space
-wait 40
-wait 40
+wait 4
+wait 4
 key m alt
-wait 30
+wait 3
 key Right ctrl
-wait 30
+wait 3
 key Down ctrl
-wait 30
+wait 3
 key KP7 ctrl
-wait 30
+wait 3
 key c alt
-wait 30
+wait 3
 key =
-wait 30
+wait 3
 key F3
-wait 30
+wait 3
 key F2
-wait 30
+wait 3
 key g alt
 key a alt
 key l alt
 key a alt
 key x alt
 key y alt
-wait 60
+wait 6
 key PageUp
-wait 30
+wait 3
 key m alt
-wait 60
+wait 6

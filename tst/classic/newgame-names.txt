@@ -1,26 +1,26 @@
 -nolog -skipintro
 # a new game: race, banner, the emperor's name typed, the home world escaped
-wait 40
+wait 4
 key g
 key n
-wait 60
+wait 6
 key Space
-wait 80
+wait 8
 key Down
 key Down
 key Down
 key Up
 key Return
-wait 40
+wait 4
 move 30 60
 key Down
 key Return
-wait 40
+wait 4
 key Backspace
 text Kirk
 key Left
 key Delete
 key Return
-wait 40
+wait 4
 key Escape
-wait 60
+wait 6
