@@ -516,6 +516,7 @@ func get_item (d, oi, field) {
     (-1)
 }
 
+;; the action of the item, or nil when the menu goes on
 func item_do_plus (d, item_i) {
     val it = d.items@item_i
     val dt = it.data
@@ -524,8 +525,7 @@ func item_do_plus (d, item_i) {
     }
     ifs {
         dt.type == menu.TYPE_RETURN => {
-            set d.ret = dt.action_i
-            set d.flag_done = true
+            return dt.action_i
         }
         dt.type == menu.TYPE_PAGE => push_page(d, dt.action_i)
         dt.type == menu.TYPE_PAGE_BACK => pop_page(d)
@@ -561,8 +561,10 @@ func item_do_plus (d, item_i) {
             }
         }
     }
+    nil
 }
 
+;; the action of the item, or nil
 func item_do_minus (d, item_i) {
     val it = d.items@item_i
     val dt = it.data
@@ -579,20 +581,66 @@ func item_do_minus (d, item_i) {
         if dt.func_ && (old_value != v) {
             dt.func_()
         }
+        nil
     } else {
         item_do_plus(d, item_i)
     }
 }
 
-func menu_do (d) {
-    var flag_fadein = false
+;; a frame of the menu: the input since the last one (applied after the
+;; frame is drawn, as MOO1), the frame; the action chosen, or nil
+task Frame (d) {
+    uidelay.start()
+    val oi1 = await uiobj.Input()
+    set d.highlight = get_item(d, uiobj.at_cursor(), :oi)
+    draw_cb(d)
+    val clicked_i = get_item(d, oi1, :oi)
+    val shift_i = get_item(d, oi1, :oi_shift)
+    val wheel_i = get_item(d, oi1, :oi_wheel)
+    val act = ifs {
+        ((oi1 == d.oi_plus) || (oi1 == d.oi_equals)) && (d.highlight != -1) => {
+            uisound.play_sfx_24()
+            item_do_plus(d, d.highlight)
+        }
+        (oi1 == d.oi_minus) && (d.highlight != -1) => {
+            uisound.play_sfx_24()
+            item_do_minus(d, d.highlight)
+        }
+        wheel_i != -1 => {
+            uisound.play_sfx_24()
+            val v = if (d.scrollmisc >= 0) != uidefs.opt.mwi_counter => item_do_plus(d, wheel_i) => item_do_minus(d, wheel_i)
+            set d.scrollmisc = 0
+            v
+        }
+        clicked_i != -1 => {
+            uisound.play_sfx_24()
+            item_do_plus(d, clicked_i)
+        }
+        shift_i != -1 => {
+            uisound.play_sfx_24()
+            item_do_minus(d, shift_i)
+        }
+        (oi1 == uiobj.UIOBJI_ESC) && (d.highlight != -1) => {
+            uisound.play_sfx_24()
+            item_do_minus(d, d.highlight)
+        }
+        oi1 == uiobj.UIOBJI_ESC => {
+            pop_page(d)
+            nil
+        }
+        else => nil
+    }
+    uiobj.finish_frame()
+    act
+}
+
+;; the menu, a frame every 2 ticks, until an item gives an action
+task MenuDo (d) {
     set d.page_stack_i = -1
     set d.frame = 0
     set d.refresh = true
-    set d.flag_done = false
-    set d.ret = -1
     if uidraw.finish_mode != 0 {
-        uipal.fadeout_19_19_1()
+        await uipal.Fadeout(0x19, 0x19, 1)
     }
     lbxpal.select(1, -1, 0)
     uicursor.setup_area(1, uicursor.area_all_i1, 0)
@@ -602,60 +650,21 @@ func menu_do (d) {
     push_page(d, PAGE_MAIN)
     set d.highlight = get_item(d, uiobj.at_cursor(), :oi)
     uiobj.set_callback_and_delay(draw_cb, d, 2)
-    loop {
-        until d.flag_done
-        uidelay.prepare()
-        val oi1 = uiobj.handle_input_cond()
-        val oi2 = uiobj.at_cursor()
-        set d.highlight = get_item(d, oi2, :oi)
-        draw_cb(d)
-        set d.clicked_i = get_item(d, oi1, :oi)
-        set d.shift_i = get_item(d, oi1, :oi_shift)
-        set d.wheel_i = get_item(d, oi1, :oi_wheel)
-        ifs {
-            ((oi1 == d.oi_plus) || (oi1 == d.oi_equals)) && (d.highlight != -1) => {
-                uisound.play_sfx_24()
-                item_do_plus(d, d.highlight)
-            }
-            (oi1 == d.oi_minus) && (d.highlight != -1) => {
-                uisound.play_sfx_24()
-                item_do_minus(d, d.highlight)
-            }
-            d.wheel_i != -1 => {
-                uisound.play_sfx_24()
-                if (d.scrollmisc >= 0) != uidefs.opt.mwi_counter {
-                    item_do_plus(d, d.wheel_i)
-                } else {
-                    item_do_minus(d, d.wheel_i)
-                }
-                set d.scrollmisc = 0
-            }
-            d.clicked_i != -1 => {
-                uisound.play_sfx_24()
-                item_do_plus(d, d.clicked_i)
-            }
-            d.shift_i != -1 => {
-                uisound.play_sfx_24()
-                item_do_minus(d, d.shift_i)
-            }
-            oi1 == uiobj.UIOBJI_ESC => {
-                if d.highlight != -1 {
-                    uisound.play_sfx_24()
-                    item_do_minus(d, d.highlight)
-                } else {
-                    pop_page(d)
-                }
-            }
-        }
-        uiobj.finish_frame()
-        if (uidraw.finish_mode != 0) && !flag_fadein {
-            uipal.fadein_4b_19_1()
-            set flag_fadein = true
-        }
-        uidelay.ticks_or_click(2)
+    defer {
+        uiobj.unset_callback()
     }
-    uiobj.unset_callback()
-    d.ret
+    ;; after a game, the first frame fades in
+    val fadein = uidraw.finish_mode != 0
+    var act = await Frame(d)
+    if fadein {
+        await uipal.Fadein(0x4b, 0x19, 1)
+    }
+    loop {
+        await uidelay.Delay(2)
+        until act != nil
+        set act = await Frame(d)
+    }
+    act
 }
 
 ;; ui_main_menu: the action chosen, and the save to load (load_game_i)
@@ -669,8 +678,7 @@ func main_menu (newopts, customopts, challengeopts, load_game_i0) {
             [data = nil, font_i = 0, x = 0, y = 0, w = 0, h = 0, oi = 0, oi_shift = 0, oi_wheel = 0, active = false]
         } -> to.vector),
         item_count = 0, oi_plus = 0, oi_minus = 0, oi_equals = 0, scrollmisc = 0,
-        frame = 0, refresh = false, ret = 0, flag_done = false, clicked_i = 0,
-        shift_i = 0, wheel_i = 0, highlight = 0, gfx_vortex = nil, gfx_title = nil,
+        frame = 0, refresh = false, highlight = 0, gfx_vortex = nil, gfx_title = nil,
     ]
     var flag_done = false
     var ret = ui.MAIN_MENU_ACT_QUIT_GAME
@@ -684,7 +692,10 @@ func main_menu (newopts, customopts, challengeopts, load_game_i0) {
     uicursor.setup_area(1, uicursor.area_all_i0, 0)
     loop {
         until flag_done
-        set ret = menu_do(d)
+        set ret = do {
+            pin t = spawn MenuDo(d)
+            uiobj.run(t)
+        }
         set uidraw.finish_mode = 0
         ifs {
             ret == ui.MAIN_MENU_ACT_NEW_GAME => {

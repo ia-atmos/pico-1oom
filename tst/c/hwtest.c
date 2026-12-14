@@ -5,10 +5,13 @@
    - The screen: 4 buffers of 320x200, as hw/sdl. Each frame shown
      (hw_video_draw_buf, hw_video_redraw_front) prints a line: its number,
      the clock, and sums of the pixels shown and of the palette.
-   - The clock: fake, so the run is the same every time: each read of it
-     (hw_get_time_us) is 100 us later, each hw_event_handle 10 ms later
-     (as the SDL_Delay(10) of hw/sdl). The clock is not printed: how often
-     the C polls is the busy wait of its loops, not what it shows.
+   - The clock: fake, so the run is the same every time: only a poll
+     (hw_event_handle) moves it, by POLL_US, so that the time, and a seed
+     taken from it, depend on the polls and not on how often a loop reads
+     the clock. POLL_US is the 12.5 ms that ui_delay_us_or_click waits
+     before it polls, so that its wait goes on with no time read. The
+     clock is not printed: how often the C polls is the busy wait of its
+     loops, not what it shows.
    - The input: a script on the standard input, one event a line, given
      to the game by the first hw_event_handle once GAP frames were shown
      since the last event (2 by default), or once it polled IDLE_POLLS
@@ -63,6 +66,8 @@ const struct cfg_items_s hw_cfg_items[] = {
 const struct cfg_items_s hw_cfg_items_extra[] = {
     CFG_ITEM_END
 };
+
+#define POLL_US 12500
 
 static int64_t now_us = 0;
 static uint8_t *buf[NUM_VIDEOBUF];
@@ -272,13 +277,12 @@ void hw_log_error(const char *msg) { fputs(msg, stderr); }
 
 int64_t hw_get_time_us(void)
 {
-    now_us += 100;
     return now_us;
 }
 
 int hw_event_handle(void)
 {
-    now_us += 10000;
+    now_us += POLL_US;
     ++polls_idle;
     if (key_up != MOO_KEY_UNKNOWN) {
         kbd_set_pressed(key_up, key_up_mod, false);

@@ -62,7 +62,52 @@ func ticks_or_click (ticks) {
     us_or_click(ticks_to_us(ticks))
 }
 
+;; The waits of the screens as tasks (#65). The time of the hardware comes
+;; from uiobj.run, a round (a poll) at a time: `t_now` is its sum, and
+;; each round is the event :round. As in C, the wait of a frame counts from
+;; its start (`start`, ui_delay_prepare), so that what the frame did meanwhile
+;; (a fade, a frame of a click) is part of it.
+var t_now = 0
+var t_mark = 0
+
+func start () {
+    set t_mark = t_now
+}
+
+;; ui_delay_ticks_or_click as a task: at least a round; then until the time
+;; since `start` passes, or a click (a press and its release); meanwhile the
+;; cursor follows the mouse, at most every MOUSE_UPDATE_LIMIT
+task Delay (ticks) {
+    val end = t_mark + ticks_to_us(ticks)
+    val t0 = t_now
+    par :any {
+        await :round
+        if uidelay.enabled && (t_now < end) {
+            await :round -> filter \{ t_now >= end }
+        }
+    } with {
+        if mouse.m.buttons == 0 {
+            await :mouse.down
+        }
+        await :mouse.up
+    } with {
+        var mouse_time = t0
+        loop {
+            await :mouse.move
+            await :round -> filter \{ (t_now - mouse_time) > MOUSE_UPDATE_LIMIT }
+            set mouse_time = t_now
+            uicursor.refresh(mouse.m.x, mouse.m.y)
+        }
+    }
+}
+
 set uidelay ++= [
+    Delay = Delay,
+    start = start,
+    ;; the time of the screens as tasks, set by uiobj.run
+    tick = func (dt) {
+        set t_now = t_now + dt
+    },
     ;; ui_delay_enabled (a config item)
     enabled = true,
     prepare = prepare,

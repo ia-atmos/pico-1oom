@@ -79,7 +79,34 @@ func fadein (start, step, delay) {
     }
 }
 
+;; the fades as tasks (#65), a step a frame of the delay
+task Fadeout (start, step, delay) {
+    var v = start
+    loop {
+        while v < 0x65
+        uidelay.start()
+        lbxpal.set_update_range(0, 255)
+        fade_n(v)
+        await uidelay.Delay(delay)
+        set v = v + step
+    }
+}
+
+task Fadein (start, step, delay) {
+    var v = start
+    loop {
+        while v >= 0
+        uidelay.start()
+        lbxpal.set_update_range(0, 255)
+        fade_n(v)
+        await uidelay.Delay(delay)
+        set v = v - step
+    }
+}
+
 set uipal ++= [
+    Fadein = Fadein,
+    Fadeout = Fadeout,
     fade_n = fade_n,
     set_n = set_n,
     fadeout_19_19_1 = \{ fadeout(0x19, 0x19, 1) },

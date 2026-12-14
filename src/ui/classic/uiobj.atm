@@ -1801,7 +1801,272 @@ func read_str (x, y, w, buf, max_chars, rcolor, alignr, ctbl) {
 }
 
 
+
+;; --------------------------------------------------------------------------
+;; The screens as tasks (#65). A screen is a task that `run` gives the time
+;; and the events of the mouse of the hardware, round by round, until it
+;; ends. At the start of each frame it takes the input that came since the
+;; last one, as MOO1 does (`Input`, the cadence of MOO1: an input a frame,
+;; applied after the frame is drawn); a key or a click on an object draws
+;; frames of its own, as in C.
+
+;; finish_callback_delay_p: a frame of the callback, then the delay
+task FinishCallbackDelay (delay) {
+    uidelay.start()
+    if st.flag_have_cb {
+        do_callback()
+    }
+    uipal.set_n()
+    finish_frame()
+    ;; MOO1 does not wait with no callback; 1oom does, to update the mouse
+    await uidelay.Delay(delay)
+}
+
+task InputKbd () {
+    var mx = mouse.m.x
+    var my = mouse.m.y
+    val key, oi = handle_kbd(0)
+    val k = kbd.GET_KEY(key)
+    val kmod = kbd.GET_KEYMOD(key)
+    val c = get_keychar(key)
+    if k == kbd.KEY_UNKNOWN {
+        return 0
+    }
+    ;; the debug keys F11 and F12 of MOO1 are left out, as in C
+    if kmod == kbd.KEY_F1 {
+        if st.help_id != -1 {
+            uiobj.help(st.help_id)
+        }
+        return 0
+    }
+    if kmod == kbd.KEY_ESCAPE {
+        return -1
+    }
+    var p = tbl@oi
+    if p.type == TYPE_ALTSTR {
+        return oi
+    }
+    if (kmod == p.key) || ((c != 0) && (c == p.key)) {
+        if p.type == TYPE_SLIDER {
+            return 0
+        }
+        if oi != 0 {
+            if p.x0 == OFFSCREEN {
+                set mx = OFFSCREEN
+                set my = OFFSCREEN
+            } else {
+                set mx = smidx(p)
+                set my = smidy(p)
+            }
+            click_obj(oi, mx, my)
+            toggle_or_set(p)
+        }
+        await FinishCallbackDelay(1)
+        set st.focus_oi = -1
+        return oi
+    }
+    if k == kbd.KEY_RETURN {
+        val oi4 = find_obj_at_cursor()
+        if oi4 != 0 {
+            set p = tbl@oi4
+            if p.type != TYPE_SLIDER {
+                click_obj(oi4, mx, my)
+            }
+            toggle_or_set(p)
+            if !st.flag_skip_delay {
+                await FinishCallbackDelay(1)
+            }
+            set st.focus_oi = -1
+            return oi4
+        } else {
+            if st.flag_select_list_active {
+                loop oi5 in (1, st.table_num) {
+                    val q = tbl@oi5
+                    if (q.type == TYPE_TEXTLINE) && (rget(q.vptr) == q.z18) && q.z12 {
+                        set st.focus_oi = -1
+                        return oi5
+                    }
+                }
+            }
+        }
+    }
+    if (c == 0x2b) || (c == 0x2d) {
+        val oi6 = find_obj_at_cursor()
+        if oi6 != 0 {
+            val q = tbl@oi6
+            if q.type == TYPE_SLIDER {
+                if c == 0x2b {
+                    slider_plus(q, 5)
+                } else {
+                    slider_minus(q, 5)
+                }
+                set st.focus_oi = -1
+                return oi6
+            }
+        }
+    }
+    set st.focus_oi = -1
+    0
+}
+
+task InputSub0 () {
+    var oi = 0
+    var mx = mouse.m.x
+    var my = mouse.m.y
+    set st.focus_oi = -1
+    set st.clicked_oi = 0
+    set st.mouseoff = uicursor.c.mouseoff
+    if kbd.have_keypress() {
+        return await InputKbd()
+    }
+    if mouse.m.scroll != 0 {
+        return handle_input_scroll(mx, my)
+    }
+    if mouse.m.buttons == 0 {
+        if !mouse.getclear_click_hw() {
+            return 0
+        }
+        if mouse.m.click_buttons == mouse.BUTTON_MASK_RIGHT {
+            mouse.getclear_click_hw()
+            mouse.getclear_click_sw()
+            return -1
+        }
+        set mx = mouse.m.click_x
+        set my = mouse.m.click_y
+        uicursor.update_gfx_i(mx, my)
+        set st.mouseoff = uicursor.c.mouseoff
+        set oi = first(0, st.table_num, \{ is_at_xy(tbl@it, mx, my) }) || 0
+        if oi != 0 {
+            set st.clicked_oi = oi
+            click_obj(oi, mx, my)
+            await FinishCallbackDelay(1)
+        }
+        set st.focus_oi = -1
+        if oi != 0 {
+            mouse.getclear_click_sw()
+        }
+        set st.clicked_oi = oi
+        return oi
+    }
+    val mb = mouse.m.buttons
+    if mb == mouse.BUTTON_MASK_RIGHT {
+        loop {
+            while mouse.m.buttons == mouse.BUTTON_MASK_RIGHT
+            await FinishCallbackDelay(1)
+        }
+        mouse.getclear_click_hw()
+        mouse.getclear_click_sw()
+        return -1
+    }
+    val lmbfix = uidefs.opt.mouse_lmb_fix
+    if lmbfix {
+        set oi = find_obj_at_cursor()
+    }
+    loop {
+        while mouse.m.buttons != 0
+        set mx = mouse.m.x
+        set my = mouse.m.y
+        set st.mouseoff = uicursor.c.mouseoff
+        if lmbfix {
+            if is.in(tbl@oi.type, [TYPE_TEXTLINE, TYPE_SETVAL]) {
+                val oi_next = find_obj_at_cursor()
+                if (oi_next != 0) && (tbl@oi.type == tbl@oi_next.type) {
+                    set oi = oi_next
+                }
+            }
+        } else {
+            set oi = find_obj_at_cursor()
+        }
+        if oi == 0 {
+            if st.focus_oi != -1 {
+                val q = tbl@(st.focus_oi)
+                if q.type == TYPE_SLIDER {
+                    do_callback()
+                }
+                if (q.type != TYPE_SETVAL) && (q.type != TYPE_TEXTLINE) {
+                    handle_click(st.focus_oi, false)
+                    hw.mouse_set_xy(mx, my)
+                }
+                set st.focus_oi = -1
+            }
+            mouse.set_click_xy(mx, my)
+            break
+        }
+        val p = tbl@oi
+        if (oi != st.focus_oi) && (p.type != TYPE_TEXTINPUT) {
+            if (st.focus_oi >= 0) && (tbl@(st.focus_oi).type == TYPE_SLIDER) {
+                do_callback()
+            }
+            click_obj(oi, mx, my)
+        }
+        set st.clicked_oi = oi
+        if st.flag_skip_delay {
+            break
+        }
+        if mouse.m.buttons != 0 {
+            await FinishCallbackDelay(st.delay)
+        }
+    }
+    if tbl@(st.clicked_oi).type == TYPE_SLIDER {
+        do_callback()
+    }
+    set st.clicked_oi = 0
+    if oi != 0 {
+        mouse.getclear_click_hw()
+        mouse.getclear_click_sw()
+        val p = tbl@oi
+        ifs {
+            p.type == TYPE_TEXTINPUT => click_obj(oi, mx, my)
+            else => toggle_or_set(p)
+        }
+    }
+    set st.focus_oi = -1
+    if lmbfix && (oi != find_obj_at_cursor()) && (tbl@oi.type != TYPE_TEXTINPUT) {
+        return 0
+    }
+    if mb == mouse.BUTTON_MASK_RIGHT => (- oi) => oi
+}
+
+
+;; uiobj_handle_input_cond: the input since the last frame, 0 if none
+task Input () {
+    if st.handle_downcount > 0 {
+        set st.handle_downcount = st.handle_downcount - 1
+        return 0
+    }
+    set st.handle_downcount = 0
+    if st.table_num <= 1 {
+        return 0
+    }
+    await InputSub0()
+}
+
+;; the screen t (a task) until it ends: the rounds of the hardware (a poll
+;; each), the time they took, their events of the mouse, and the round; its
+;; result
+func run (t) {
+    loop {
+        until t ?? :xtask.done
+        val mx = mouse.m.x
+        val my = mouse.m.y
+        val mb = mouse.m.buttons
+        val t0 = hw.get_time_us()
+        hw.event_handle()
+        uidelay.tick(hw.get_time_us() - t0)
+        if (mouse.m.x != mx) || (mouse.m.y != my) {
+            emit @:global :mouse.move
+        }
+        if mouse.m.buttons != mb {
+            emit @:global (if mouse.m.buttons != 0 => :mouse.down => :mouse.up)
+        }
+        emit @:global :round
+    }
+    t.ret
+}
+
 set uiobj ++= [
+    Input = Input,
+    run = run,
     OFFSCREEN = OFFSCREEN,
     UIOBJI_ESC = UIOBJI_ESC,
     UIOBJI_INVALID = UIOBJI_INVALID,

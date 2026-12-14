@@ -4,7 +4,7 @@
 ;; palette. Not part
 ;; of the port. Importing it makes it the hardware (hw.atm, video.atm).
 
-import data, io, is, iter, to, vector
+import data, io, is, iter, os, to, vector
 val kbd = import "../src/kbd.atm"
 val mouse = import "../src/mouse.atm"
 val hw = import "../src/hw/hw.atm"
@@ -13,6 +13,7 @@ val unix = import "../src/os/unix/os.atm"
 
 pin hwtest = []
 
+val POLL_US = 12500
 val END_FRAMES = 30
 val IDLE_POLLS = 100
 
@@ -173,7 +174,33 @@ func next_event () {
     }
 }
 
+;; HWTEST_SHOT=FILE: the last frame shown, written to FILE (PPM) at the end
+var last_shown = nil
+
+func shot () {
+    val fname = os.getenv("HWTEST_SHOT")
+    if (fname == nil) || (last_shown == nil) {
+        return nil
+    }
+    val c = \(v) { ((v << 2) | ((v >> 4) & 3)) & 0xff }
+    val pal = video.palette
+    val n = video.W * video.H
+    val out = (n -> iter.range -> map \{
+        val i = last_shown@it * 3
+        to.bytes([c(pal@i), c(pal@(i + 1)), c(pal@(i + 2))])
+    } -> to.vector)
+    pin fd = io.open(fname, "w")
+    io.write(fd, to.stringf("P6\n%d %d\n255\n", video.W, video.H))
+    loop _, b in out {
+        io.write(fd, b)
+    }
+    io.close(fd)
+}
+
 func show (bi, what) {
+    if os.getenv("HWTEST_SHOT") {
+        set last_shown = data.copy(bi)
+    }
     set st.frame = st.frame + 1
     set st.frames_since = st.frames_since + 1
     set st.polls_idle = 0
@@ -185,12 +212,9 @@ set video.show = func (buf, pal, what) {
 }
 
 set hw.idstr_hw = "test"
-set hw.get_time_us = func () {
-    set st.now_us = st.now_us + 100
-    st.now_us
-}
+set hw.get_time_us = \{ st.now_us }
 set hw.event_handle = func () {
-    set st.now_us = st.now_us + 10000
+    set st.now_us = st.now_us + POLL_US
     set st.polls_idle = st.polls_idle + 1
     if st.key_up != kbd.KEY_UNKNOWN {
         kbd.set_pressed(st.key_up, st.key_up_mod, false)
@@ -199,6 +223,7 @@ set hw.event_handle = func () {
     if st.script_end {
         if (st.frames_since >= END_FRAMES) || (st.polls_idle >= (IDLE_POLLS * 3)) {
             say("end\n")
+            shot()
             unix.exit(0)
         }
         return 0
