@@ -113,55 +113,95 @@ func do_help (g, api) {
     val srd = g.srd@api
     val p = g.planet@(g.evn.home@api)
     val hs = g.evn.help_shown@api
-    ;; the help i not shown yet and its condition: shown (once)
-    val show = func (i, cond, help_i) {
-        if boolvec.IS0(hs, i) && cond() {
-            boolvec.SET1(hs, i)
-            uihelp.help(help_i)
-            true
-        } else {
-            false
-        }
+    ;; the help i, once: marked as shown, then shown
+    val mark = func (i, help_i) {
+        boolvec.SET1(hs, i)
+        uihelp.help(help_i)
     }
     val has = \(field, tech) { techs.player_has_tech(g, field, tech, api) != 0 }
     val PROP = types.TECH_FIELD_PROPULSION
     val PLAN = types.TECH_FIELD_PLANETOLOGY
-    val _ = (false
-        || show(0, \{ g.year == 1 }, 0x00)
-        || show(2, \{ (e.contact@0 & (~(1 << api))) != 0 }, 0x13)
-        || show(1, \{ (p.missile_bases == 0) && (p.pop >= 70) }, 0x12)
-        || show(3, \{ g.year >= 70 }, 0x14)
-        || show(4, \{ g.year >= 30 }, 0x16)
-        || show(5, func () {
-            common.first(1, e.tech.completed@(types.TECH_FIELD_WEAPON),
-                \(i) { srd.researchcompleted@(types.TECH_FIELD_WEAPON)@i != 2 }) != nil
-        }, 0x17)
-        || show(6, func () {
-            if g.year >= 70 {
-                return false
+    if boolvec.IS0(hs, 0) && (g.year == 1) {
+        mark(0, 0x00)
+        return nil
+    }
+    if boolvec.IS0(hs, 2) && ((e.contact@0 & (~(1 << api))) != 0) {
+        mark(2, 0x13)
+        return nil
+    }
+    if boolvec.IS0(hs, 1) && (p.missile_bases == 0) && (p.pop >= 70) {
+        mark(1, 0x12)
+        return nil
+    }
+    if boolvec.IS0(hs, 3) && (g.year >= 70) {
+        mark(3, 0x14)
+        return nil
+    }
+    if boolvec.IS0(hs, 4) && (g.year >= 30) {
+        mark(4, 0x16)
+        return nil
+    }
+    if boolvec.IS0(hs, 5) {
+        loop i in e.tech.completed@(types.TECH_FIELD_WEAPON) {
+            if (i >= 1) && (srd.researchcompleted@(types.TECH_FIELD_WEAPON)@i != 2) {
+                mark(5, 0x17)
+                return nil
             }
-            var have_explored = false
-            var can_colonize = true
-            loop i in g.galaxy_stars {
-                val p2 = g.planet@i
-                if (i != g.evn.home@api) && boolvec.IS1(p2.explored, api) {
-                    set have_explored = true
-                    if (p2.type < e.have_colony_for) || (p2.owner == api) {
-                        set can_colonize = false
-                        break
-                    }
+        }
+    }
+    if boolvec.IS0(hs, 6) && (g.year < 70) {
+        var have_explored = false
+        var can_colonize = true
+        loop i in g.galaxy_stars {
+            val p2 = g.planet@i
+            if (i != g.evn.home@api) && boolvec.IS1(p2.explored, api) {
+                set have_explored = true
+                if (p2.type < e.have_colony_for) || (p2.owner == api) {
+                    set can_colonize = false
+                    break
                 }
             }
-            have_explored && can_colonize
-        }, 0x19)
-        || show(8, \{ (p.factories >= 50) && (e.race != types.RACE_SILICOID) }, 0x1a)
-        || show(9, \{ common.first(0, 8, \(i) { has(PROP, techtypes.TECH_PROP_NUCLEAR_ENGINES + (i * 6)) }) != nil }, 0x18)
-        || show(10, \{ common.first(0, 4, \(i) { has(types.TECH_FIELD_FORCE_FIELD, techtypes.TECH_FFLD_CLASS_V_PLANETARY_SHIELD + (i * 10)) }) != nil }, 0x1c)
-        || show(11, \{ has(PLAN, techtypes.TECH_PLAN_SOIL_ENRICHMENT) }, 0x1d)
-        || show(12, \{ has(PLAN, techtypes.TECH_PLAN_ATMOSPHERIC_TERRAFORMING) }, 0x1e)
-        || show(13, \{ has(PLAN, techtypes.TECH_PLAN_ADVANCED_SOIL_ENRICHMENT) }, 0x1f)
-        || show(14, \{ has(PROP, techtypes.TECH_PROP_INTERGALACTIC_STAR_GATES) }, 0x20)
-    )
+        }
+        if have_explored && can_colonize {
+            mark(6, 0x19)
+            return nil
+        }
+    }
+    if boolvec.IS0(hs, 8) && (p.factories >= 50) && (e.race != types.RACE_SILICOID) {
+        mark(8, 0x1a)
+        return nil
+    }
+    if boolvec.IS0(hs, 9) {
+        loop i in 8 {
+            if has(PROP, techtypes.TECH_PROP_NUCLEAR_ENGINES + (i * 6)) {
+                mark(9, 0x18)
+                return nil
+            }
+        }
+    }
+    if boolvec.IS0(hs, 10) {
+        loop i in 4 {
+            if has(types.TECH_FIELD_FORCE_FIELD, techtypes.TECH_FFLD_CLASS_V_PLANETARY_SHIELD + (i * 10)) {
+                mark(10, 0x1c)
+                return nil
+            }
+        }
+    }
+    if boolvec.IS0(hs, 11) && has(PLAN, techtypes.TECH_PLAN_SOIL_ENRICHMENT) {
+        mark(11, 0x1d)
+        return nil
+    }
+    if boolvec.IS0(hs, 12) && has(PLAN, techtypes.TECH_PLAN_ATMOSPHERIC_TERRAFORMING) {
+        mark(12, 0x1e)
+        return nil
+    }
+    if boolvec.IS0(hs, 13) && has(PLAN, techtypes.TECH_PLAN_ADVANCED_SOIL_ENRICHMENT) {
+        mark(13, 0x1f)
+        return nil
+    }
+    if boolvec.IS0(hs, 14) && has(PROP, techtypes.TECH_PROP_INTERGALACTIC_STAR_GATES) {
+        mark(14, 0x20)
+    }
 }
 
 ;; the next ship to build (wheel down or click), or the previous (wheel up)
