@@ -5,18 +5,18 @@
 ;; `get` and `put`, the functions that read and write the variable. An array
 ;; of items ends with `CFG_ITEM_END` in C; here it is a vector, and the end
 ;; is its length. `cfg_items_tbl` lists the modules: its tables are
-;; defined by options.atm, game_main.atm, hwnop.atm and uicmdline.atm, which
+;; defined by options.atm, game_main.atm, the hardware and the interface, which
 ;; the program includes before this file.
 
 import data, io, math, to, vector
 val cfgdefs = import "cfgdefs.atm"
 val ctypes = import "ctypes.atm"
-val hwnop = import "hw/nop/hwnop.atm"
+val hw = import "hw/hw.atm"
 val log = import "log.atm"
 val main = import "game/game_main.atm"
 val optionsdefs = import "optionsdefs.atm"
 val osdefs = import "os/unix/osdefs.atm"
-val uicmdline = import "ui/cmdline/uicmdline.atm"
+val ui = import "ui.atm"
 val unix = import "os/unix/os.atm"
 val util = import "util.atm"
 
@@ -26,11 +26,11 @@ pin cfg = []
 ;; in C), as a function; `nil` if always.
 pin items_tbl = [
     [ str = "opt", items = optionsdefs.cfg_items, cond = nil ],
-    [ str = "opta", items = optionsdefs.cfg_items_audio, cond = \{ uicmdline.use_audio } ],
+    [ str = "opta", items = optionsdefs.cfg_items_audio, cond = \{ ui.use_audio } ],
     [ str = "game", items = main.cfg_items, cond = nil ],
-    [ str = "hw", items = hwnop.cfg_items, cond = nil ],
-    [ str = "hwx", items = hwnop.cfg_items_extra, cond = nil ],
-    [ str = "ui", items = uicmdline.cfg_items, cond = nil ],
+    [ str = "hw", items = hw.cfg_items, cond = nil ],
+    [ str = "hwx", items = hw.cfg_items_extra, cond = nil ],
+    [ str = "ui", items = ui.cfg_items, cond = nil ],
 ]
 
 ;; ---------------------------------------------------------------------------
@@ -115,9 +115,9 @@ func apply_item (mname, it, iname, v) {
 
 func cfgname () {
     val path = unix.get_path_user()
-    var name = unix.get_fname_cfg(main.idstr_main, uicmdline.idstr_ui, hwnop.idstr_hw)
+    var name = unix.get_fname_cfg(main.idstr_main, ui.idstr_ui, hw.idstr_hw)
     if name == nil {
-        set name = to.stringf("1oom_config_%s_%s_%s.atm", main.idstr_main, uicmdline.idstr_ui, hwnop.idstr_hw)
+        set name = to.stringf("1oom_config_%s_%s_%s.atm", main.idstr_main, ui.idstr_ui, hw.idstr_hw)
     }
     util.concat(path, osdefs.FSDEV_DIR_SEP_STR, name)
 }

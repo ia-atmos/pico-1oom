@@ -10,13 +10,13 @@
 
 import to
 val cfg = import "cfg.atm"
-val hwnop = import "hw/nop/hwnop.atm"
+val hw = import "hw/hw.atm"
 val log = import "log.atm"
 val main = import "game/game_main.atm"
 val optionsdefs = import "optionsdefs.atm"
 val osdefs = import "os/unix/osdefs.atm"
 val pbx = import "pbx.atm"
-val uicmdline = import "ui/cmdline/uicmdline.atm"
+val ui = import "ui.atm"
 val unix = import "os/unix/os.atm"
 val util = import "util.atm"
 
@@ -199,18 +199,18 @@ func find_option (name, early) {
     val f = \(tbl) { find_option_do(name, tbl) }
     val o = f(cmdline_options_early)
         || (main.main_use_cfg && f(cmdline_options_cfg_early))
-        || (uicmdline.use_audio && f(cmdline_options_audio_early))
+        || (ui.use_audio && f(cmdline_options_audio_early))
         || f(main.main_cmdline_options_early)
     if o {
         return o, true
     }
     val p = (main.main_use_lbx && f(cmdline_options_lbx))
         || (main.main_use_lbx && f(cmdline_options_pbxfile))
-        || (uicmdline.use_audio && f(cmdline_options_audio))
+        || (ui.use_audio && f(cmdline_options_audio))
         || f(unix.cmdline_options)
-        || f(hwnop.cmdline_options)
-        || f(hwnop.cmdline_options_extra)
-        || f(uicmdline.options)
+        || f(hw.cmdline_options)
+        || f(hw.cmdline_options_extra)
+        || f(ui.options)
         || f(main.main_cmdline_options)
     (p || nil, false)
 }
@@ -314,14 +314,14 @@ set options_show_usage = func () {
         set lmax = get_options_w(cmdline_options_lbx, lmax)
         set lmax = get_options_w(cmdline_options_pbxfile, lmax)
     }
-    if uicmdline.use_audio {
+    if ui.use_audio {
         set lmax = get_options_w(cmdline_options_audio_early, lmax)
         set lmax = get_options_w(cmdline_options_audio, lmax)
     }
     set lmax = get_options_w(unix.cmdline_options, lmax)
-    set lmax = get_options_w(hwnop.cmdline_options, lmax)
-    set lmax = get_options_w(hwnop.cmdline_options_extra, lmax)
-    set lmax = get_options_w(uicmdline.options, lmax)
+    set lmax = get_options_w(hw.cmdline_options, lmax)
+    set lmax = get_options_w(hw.cmdline_options_extra, lmax)
+    set lmax = get_options_w(ui.options, lmax)
     set lmax = get_options_w(main.main_cmdline_options_early, lmax)
     set lmax = get_options_w(main.main_cmdline_options, lmax)
 
@@ -333,14 +333,14 @@ set options_show_usage = func () {
         show_options(cmdline_options_lbx, lmax)
         show_options(cmdline_options_pbxfile, lmax)
     }
-    if uicmdline.use_audio {
+    if ui.use_audio {
         show_options(cmdline_options_audio_early, lmax)
         show_options(cmdline_options_audio, lmax)
     }
     show_options(unix.cmdline_options, lmax)
-    show_options(hwnop.cmdline_options, lmax)
-    show_options(hwnop.cmdline_options_extra, lmax)
-    show_options(uicmdline.options, lmax)
+    show_options(hw.cmdline_options, lmax)
+    show_options(hw.cmdline_options_extra, lmax)
+    show_options(ui.options, lmax)
     show_options(main.main_cmdline_options_early, lmax)
     show_options(main.main_cmdline_options, lmax)
 }

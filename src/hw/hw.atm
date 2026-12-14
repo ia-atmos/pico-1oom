@@ -1,9 +1,16 @@
-;; Port of c/src/hw.h for the interface of 1993: what the interface calls
-;; of the hardware, other than the screen buffers (hw/video.atm). A hardware
-;; (the test one of tst/, pico) sets each to its own function; until then a
-;; call throws, as a link error of C.
+;; Port of c/src/hw.h: what the program and the interface call of the
+;; hardware, other than the screen buffers (hw/video.atm). A hardware (nop,
+;; the test one of tst/, pico) sets each to its own; until then a call
+;; throws, as a link error of C.
 
 pin hw = []
+
+;; the options and config items of the hardware: a hardware appends its own
+;; (the tables stay the same, as cfg and options keep them)
+pin cmdline_options = []
+pin cmdline_options_extra = []
+pin cfg_items = []
+pin cfg_items_extra = []
 
 func not_set (name) {
     func (...) {
@@ -12,6 +19,14 @@ func not_set (name) {
 }
 
 set hw ++= [
+    idstr_hw = nil,
+    cmdline_options = cmdline_options,
+    cmdline_options_extra = cmdline_options_extra,
+    cfg_items = cfg_items,
+    cfg_items_extra = cfg_items_extra,
+    early_init = \{ 0 },
+    init = \{ 0 },
+    shutdown = \{ nil },
     get_time_us = not_set("hw_get_time_us"),
     event_handle = not_set("hw_event_handle"),
     textinput_start = \{ nil },

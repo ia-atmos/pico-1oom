@@ -31,6 +31,35 @@ func not_set (name) {
     throw "ui: " ++ name ++ " is not set by an interface"
 }
 
+;; The interface itself: its name, options and config items (an interface
+;; appends its own to these tables, which cfg and options keep), and what
+;; main.atm and game_main.atm call of it.
+pin options = []
+pin cfg_items = []
+set ui.idstr_ui = nil
+set ui.use_audio = false
+set ui.options = options
+set ui.cfg_items = cfg_items
+set ui.early_init = func () { not_set("ui_early_init") }
+set ui.init = func () { not_set("ui_init") }
+set ui.late_init = func () { not_set("ui_late_init") }
+set ui.shutdown = func () { not_set("ui_shutdown") }
+set ui.early_show_message_box = func (msg) { not_set("ui_early_show_message_box") }
+set ui.play_intro = func () { not_set("ui_play_intro") }
+set ui.main_menu = func (newopts, customopts, challengeopts, load_game_i) { not_set("ui_main_menu") }
+set ui.new_game = func (newopts) { not_set("ui_new_game") }
+set ui.custom_game = func (customopts) { not_set("ui_custom_game") }
+set ui.challenge_game = func (challengeopts) { not_set("ui_challenge_game") }
+set ui.load_game = func () { not_set("ui_load_game") }
+set ui.load_game_moo13 = func () { not_set("ui_load_game_moo13") }
+set ui.game_start = func (g) { not_set("ui_game_start") }
+set ui.game_turn = func (g, load_game_i, pi) { not_set("ui_game_turn") }
+set ui.game_end = func (g) { not_set("ui_game_end") }
+set ui.play_ending_good = func (race, name) { not_set("ui_play_ending_good") }
+set ui.play_ending_tyrant = func (race, name) { not_set("ui_play_ending_tyrant") }
+set ui.play_ending_funeral = func (race, banner_dead) { not_set("ui_play_ending_funeral") }
+set ui.play_ending_exile = func (name) { not_set("ui_play_ending_exile") }
+
 ;; The buffer of `ui_get_strbuf`, as every interface of 1oom has it.
 pin strbuf = ctypes.carray(STRBUF_SIZE)  ;; char[]
 set ui.get_strbuf = func () { strbuf }

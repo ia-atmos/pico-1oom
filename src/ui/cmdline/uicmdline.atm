@@ -11,12 +11,14 @@ import "uiaudience.atm"
 import "uibattle.atm"
 import "uibomb.atm"
 val uidefs = import "uidefs.atm"
+val uiending = import "uiending.atm"
+val uiintro = import "uiintro.atm"
 import "uielection.atm"
 import "uiexplore.atm"
-import "uigame.atm"
+val uigame = import "uigame.atm"
 import "uigmap.atm"
 import "uiground.atm"
-import "uimainmenu.atm"
+val uimainmenu = import "uimainmenu.atm"
 import "uinews.atm"
 import "uinewtech.atm"
 import "uispy_esp.atm"
@@ -28,7 +30,6 @@ pin cfg_items = []
 pin options = []
 
 val idstr_ui = "cmdline"
-set uicmdline.use_audio = false
 
 func early_show_message_box (msg) {
 }
@@ -89,6 +90,23 @@ set ui.newships = func (g, pi) {
     }
     io.write("\n")
 }
+
+set ui.idstr_ui = idstr_ui
+set ui.use_audio = false
+set ui.early_init = early_init
+set ui.init = init
+set ui.late_init = late_init
+set ui.shutdown = shutdown
+set ui.early_show_message_box = early_show_message_box
+set ui.play_intro = uiintro.play_intro
+set ui.main_menu = uimainmenu.main_menu
+set ui.game_start = uigame.start
+set ui.game_turn = uigame.turn
+set ui.game_end = uigame.end
+set ui.play_ending_good = uiending.play_ending_good
+set ui.play_ending_tyrant = uiending.play_ending_tyrant
+set ui.play_ending_funeral = uiending.play_ending_funeral
+set ui.play_ending_exile = uiending.play_ending_exile
 
 set uicmdline ++= [
     cfg_items = cfg_items,

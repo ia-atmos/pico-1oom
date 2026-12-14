@@ -3,13 +3,15 @@
 ;;   atmos -o 1oom_cmdline src/main.atm
 
 import "game/game_ai_classic.atm"
-val hwnop = import "hw/nop/hwnop.atm"
+import "hw/nop/hwnop.atm"
+val hw = import "hw/hw.atm"
 val lbx = import "lbx.atm"
 val log = import "log.atm"
 val main = import "game/game_main.atm"
 val options = import "options.atm"
 val pbx = import "pbx.atm"
-val uicmdline = import "ui/cmdline/uicmdline.atm"
+import "ui/cmdline/uicmdline.atm"
+val ui = import "ui.atm"
 val unix = import "os/unix/os.atm"
 
 var main_startup_ok = false
@@ -18,8 +20,8 @@ var main_startup_ok = false
 
 func main_early_init () {
     if (unix.early_init() != 0)
-        || (hwnop.early_init() != 0)
-        || (uicmdline.early_init() != 0)
+        || (hw.early_init() != 0)
+        || (ui.early_init() != 0)
         || (lbx.init() != 0)
     {
         return 1
@@ -29,8 +31,8 @@ func main_early_init () {
 
 func main_init () {
     if (unix.init() != 0)
-        || (hwnop.init() != 0)
-        || (uicmdline.init() != 0)
+        || (hw.init() != 0)
+        || (ui.init() != 0)
     {
         return 1
     }
@@ -41,8 +43,8 @@ func main_shutdown () {
     options.shutdown(main_startup_ok)
     main.main_do_shutdown()
     lbx.shutdown()
-    uicmdline.shutdown()
-    hwnop.shutdown()
+    ui.shutdown()
+    hw.shutdown()
     unix.shutdown()
     log.file_close()
     log.message("Thanks for playing 1oom.\n")
@@ -58,7 +60,7 @@ func main_1oom (argv) {
     if options.parse_early(argv) != 0 {
         return 1
     }
-    log.message("1oom v1.11.9: main:%s ui:%s hw:%s os:%s\n", main.idstr_main, uicmdline.idstr_ui, hwnop.idstr_hw, unix.idstr_os)
+    log.message("1oom v1.11.9: main:%s ui:%s hw:%s os:%s\n", main.idstr_main, ui.idstr_ui, hw.idstr_hw, unix.idstr_os)
     unix.atexit(main_shutdown)
     if main_init() != 0 {
         return 2
@@ -67,7 +69,7 @@ func main_1oom (argv) {
         return 3
     }
     if lbx.find_dir() != 0 {
-        uicmdline.early_show_message_box("Error: could not find\nthe LBX files!\n"
+        ui.early_show_message_box("Error: could not find\nthe LBX files!\n"
                             ++ "1oom requires a copy\nof the Master of Orion\n(v1.3) LBX files.\n"
                             ++ "Simply copy the EXE and\nDLLs to your MOO1\ndirectory.\n"
                             ++ "Alternatively copy your\nMOO1 LBX files to your\n1oom directory.")

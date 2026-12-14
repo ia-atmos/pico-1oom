@@ -1,5 +1,8 @@
 ;; Port of the tables of c/src/hw/nop/hwnop.c: the hardware "nop" has no
-;; options and no config items. (Its `hw_log_*` are in log.atm.)
+;; options and no config items. (Its `hw_log_*` are in log.atm.) Importing
+;; it makes it the hardware (hw.atm).
+
+val hw = import "../hw.atm"
 
 pin hwnop = []
 
@@ -21,6 +24,11 @@ func init () {
 func shutdown () {
     nil
 }
+
+set hw.idstr_hw = idstr_hw
+set hw.early_init = early_init
+set hw.init = init
+set hw.shutdown = shutdown
 
 set hwnop ++= [
     cfg_items = cfg_items,

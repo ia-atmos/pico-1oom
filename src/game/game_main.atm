@@ -25,11 +25,6 @@ val techs = import "game_tech.atm"
 val turn = import "game_turn.atm"
 val types = import "game_types.atm"
 val ui = import "../ui.atm"
-val uicmdline = import "../ui/cmdline/uicmdline.atm"
-val uiending = import "../ui/cmdline/uiending.atm"
-val uigame = import "../ui/cmdline/uigame.atm"
-val uiintro = import "../ui/cmdline/uiintro.atm"
-val uimainmenu = import "../ui/cmdline/uimainmenu.atm"
 val util = import "../util.atm"
 
 pin main = []
@@ -672,14 +667,14 @@ func main_handle_option (argv) {
 func main_do () {
     var game_end = end.s()
     ctypes.cstruct_copy(game_end, game_opt.end)
-    if uicmdline.late_init() != 0 {
+    if ui.late_init() != 0 {
         return 1
     }
     aux.init(game_aux, state)
     save.check_saves()
     var skip_to_ending = (game_opt.end.type != types.GAME_END_NONE) && (game_opt.end.varnum == 2)
     if (!skip_to_ending) && (!(game_opt.skip_intro || game_opt.skip_intro_always)) {
-        uiintro.play_intro()
+        ui.play_intro()
     }
     loop {
         if !skip_to_ending {
@@ -728,7 +723,7 @@ func main_do () {
                 else => {
                     set_opts_from_value(game_new_opts, game_opt.new_value)
                     set_custom_opts_from_cfg(game_opt.custom)
-                    set main_menu_action, load_game_i = uimainmenu.main_menu(game_new_opts, game_opt.custom, game_challenge_opts, load_game_i)
+                    set main_menu_action, load_game_i = ui.main_menu(game_new_opts, game_opt.custom, game_challenge_opts, load_game_i)
                 }
             }
             if go == nil {
@@ -802,7 +797,7 @@ func main_do () {
                 ;; main_menu_start_game:
                 aux.start(game_aux, state)
                 game_start(state)
-                uigame.start(state)
+                ui.game_start(state)
                 set game_end.type = types.GAME_END_NONE
                 loop {
                     while (game_end.type == types.GAME_END_NONE) || (game_end.type == types.GAME_END_FINAL_WAR)
@@ -818,12 +813,12 @@ func main_do () {
                             if game_opt.save_quit {
                                 set act = ui.TURN_ACT_QUIT_GAME
                             } else {
-                                set act, load_game_i = uigame.turn(state, load_game_i, pi)
+                                set act, load_game_i = ui.game_turn(state, load_game_i, pi)
                             }
                             match act {
                                 ui.TURN_ACT_LOAD_GAME => {
                                     set main_menu_action = ui.MAIN_MENU_ACT_LOAD_GAME
-                                    uigame.end(state)
+                                    ui.game_end(state)
                                     set go = :load
                                     set restart = true
                                     break
@@ -858,7 +853,7 @@ func main_do () {
             if back_to_menu {
                 skip
             }
-            uigame.end(state)
+            ui.game_end(state)
         }
         ;; do_ending:
         set skip_to_ending = false
@@ -870,10 +865,10 @@ func main_do () {
                     return 0
                 }
             }
-            types.GAME_END_WON_GOOD => uiending.play_ending_good(game_end.race, lib.cstr(game_end.name))
-            types.GAME_END_WON_TYRANT => uiending.play_ending_tyrant(game_end.race, lib.cstr(game_end.name))
-            types.GAME_END_LOST_FUNERAL => uiending.play_ending_funeral(game_end.race, game_end.banner_dead)
-            types.GAME_END_LOST_EXILE => uiending.play_ending_exile(lib.cstr(game_end.name))
+            types.GAME_END_WON_GOOD => ui.play_ending_good(game_end.race, lib.cstr(game_end.name))
+            types.GAME_END_WON_TYRANT => ui.play_ending_tyrant(game_end.race, lib.cstr(game_end.name))
+            types.GAME_END_LOST_FUNERAL => ui.play_ending_funeral(game_end.race, game_end.banner_dead)
+            types.GAME_END_LOST_EXILE => ui.play_ending_exile(lib.cstr(game_end.name))
             else => nil
         }
         set game_end.type = types.GAME_END_NONE
