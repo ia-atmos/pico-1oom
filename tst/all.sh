@@ -6,8 +6,7 @@
 # ATMOS: the compiler of Atmos (default `atmos`); ATMFLAGS: its options for
 # every program of the checks (ATMFLAGS=--debug=asan: with the address
 # sanitizer). The C must be built in c/build-native, and with the interface
-# of 1993 in c/build-classic (see README.md); in
-# c/build-native (see README.md).
+# of 1993 in c/build-classic (see README.md).
 set -e
 DIR=$(cd "$(dirname "$0")" && pwd)
 DATA=$1
