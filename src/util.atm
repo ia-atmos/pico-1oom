@@ -206,7 +206,7 @@ func get_line (f) {
         while (b < e) && (r@b == 32)
         set b = b + 1
     }
-    if b < e => data.copy(r@(b, e)) => *""
+    if b < e => data.copy(r@(b, e)) => data.copy("")
 }
 
 set util ++= [

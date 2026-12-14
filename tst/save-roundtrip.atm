@@ -5,7 +5,7 @@
 ;; Loads the save IN into the state of the game, and saves it to OUT, with
 ;; the name of IN. OUT must be the same as what the C writes from IN.
 
-import os
+import data, os
 val ctypes = import "../src/ctypes.atm"
 val game = import "../src/game/game.atm"
 val save = import "save_bin.atm"
@@ -16,7 +16,7 @@ pin savename = ctypes.carray(save.SAVE_NAME_LEN)
 if save.do_load_do(fin, g, -1, savename) != 0 {
     os.exit(1)
 }
-val name = *""
+val name = data.copy("")
 loop _,b in savename {
     while b != 0
     set name@+ = b

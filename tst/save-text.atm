@@ -6,7 +6,7 @@
 ;; A port of savetype_en_text of c/src/saveconv.c (the tool stays in C):
 ;; the same lines, in the same order, with the values as C prints them.
 
-import io, os, to, vector
+import data, io, os, to, vector
 val boolvec = import "../src/boolvec.atm"
 val ctypes = import "../src/ctypes.atm"
 val endecode = import "../src/game/game_endecode.atm"
@@ -48,7 +48,7 @@ func ci (v) {
 
 ;; `%s` of an array of `char`: up to the first zero.
 func cs (bs) {
-    val s = *""
+    val s = data.copy("")
     loop _,b in bs {
         while b != 0
         set s@+ = b

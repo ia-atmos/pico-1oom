@@ -5,7 +5,7 @@
 ;; parts (`in_memory` false) is read whole here, and its items are copied,
 ;; as C copies them.
 
-import os, string, to, vector
+import data, os, string, to, vector
 val bits = import "bits.atm"
 val cfile = import "cfile.atm"
 val ctypes = import "ctypes.atm"
@@ -67,8 +67,8 @@ val MODE_FILE_OPEN = 1
 val MODE_MEMORY    = 2
 
 ;; struct lbxpatch_s: a list of C, here a vector in the same order.
-func lbxpatch_s (data, len, offs, i) {
-    [ data=data, len=len, offs=offs, i=i ]
+func lbxpatch_s (dat, len, offs, i) {
+    [ data=dat, len=len, offs=offs, i=i ]
 }
 
 func s () {
@@ -240,7 +240,7 @@ func get_patch (lb, i) {
     nil
 }
 
-func apply_overwrites (lb, i, data, offs, len, lbxname) {
+func apply_overwrites (lb, i, dat, offs, len, lbxname) {
     if !lb {
         return false
     }
@@ -251,7 +251,7 @@ func apply_overwrites (lb, i, data, offs, len, lbxname) {
                 return false
             }
             loop k in p.len {
-                set data@(offs + p.offs + k) = p.data@k
+                set dat@(offs + p.offs + k) = p.data@k
             }
         }
     }
@@ -397,7 +397,7 @@ func item_name (file_id, entry_id) {
     }
     val p = lbxtbl@file_id
     val bs = p.header
-    val ename = *""
+    val ename = data.copy("")
     loop k in 32 {
         val b = bs@(0x200 + (entry_id * 32) + k)
         while b != 0
@@ -425,9 +425,9 @@ func item_offs (file_id, entry_id) {
 
 ;; The list of patches is sorted by item; a new one replaces the one of the
 ;; same item.
-func add_patch (file_id, i, data, len, patchfilename) {
+func add_patch (file_id, i, dat, len, patchfilename) {
     val lb = lbxtbl@file_id
-    val pnew = lbxpatch_s(data, len, 0, i)
+    val pnew = lbxpatch_s(dat, len, 0, i)
     var k = 0
     loop {
         while (k < #lb.patches) && (i > lb.patches@k.i)
@@ -442,9 +442,9 @@ func add_patch (file_id, i, data, len, patchfilename) {
 }
 
 ;; The overwrites are sorted by item, in the order they came for an item.
-func add_overwrite (file_id, i, itemoffs, data, len, patchfilename) {
+func add_overwrite (file_id, i, itemoffs, dat, len, patchfilename) {
     val lb = lbxtbl@file_id
-    val pnew = lbxpatch_s(data, len, itemoffs, i)
+    val pnew = lbxpatch_s(dat, len, itemoffs, i)
     var k = 0
     loop {
         while (k < #lb.overwrites) && (i >= lb.overwrites@k.i)

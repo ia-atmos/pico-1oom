@@ -1,16 +1,12 @@
 ;; Port of c/src/os/unix/os.c: the paths of the data and of the user.
-;; `access` and `mkdir` are called in C (native literals).
+;; `access` and `mkdir` are those of env-posix (`posix.fs`), a sibling
+;; clone of this repository.
 
 import os, vector
+val posix = import "../../../../env-posix/posix.atm"
 val util = import "../../util.atm"
 
 pin unix = []
-
-```:prelude.h
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <unistd.h>
-```
 
 ;; ---------------------------------------------------------------------------
 
@@ -117,8 +113,9 @@ func make_path (path) {
     if (path == nil) || (path ?? (".")) {
         return 0
     }
-    if `:boolean access(A_STR_OF($path)->s, F_OK) != 0` {
-        return `:number mkdir(A_STR_OF($path)->s, 0700)`
+    if !posix.fs.exists(path) {
+        ;; mkdir(path, 0700) of C: 0, or -1
+        return if posix.fs.mkdir(path, 0x1c0) => 0 => -1
     }
     0
 }
