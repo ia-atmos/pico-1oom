@@ -1,0 +1,80 @@
+;; Port of c/src/ui/classic/uidelay.c: the waits of the interface, by the
+;; clock of the hardware, which a click cuts short.
+
+val hw = import "../../hw/hw.atm"
+val mouse = import "../../mouse.atm"
+val uicursor = import "uicursor.atm"
+
+pin uidelay = []
+
+val EVENT_HANDLE_LIMIT = 12500
+val MOUSE_UPDATE_LIMIT = 20000
+
+var delay_start = 0
+
+;; MOO_TICKS_TO_US: a tick of MOO1 is 1/18.2 s
+func ticks_to_us (t) {
+    (t * 5000000) // 91
+}
+
+func prepare () {
+    set delay_start = hw.get_time_us()
+}
+
+;; true when a click (a press and its release) ended the wait
+func us_or_click (delay) {
+    var pressed = false
+    var mx = mouse.m.x
+    var my = mouse.m.y
+    var mouse_time = hw.get_time_us()
+    hw.event_handle()
+    if !uidelay.enabled {
+        return false
+    }
+    loop {
+        val now = hw.get_time_us()
+        val diff = now - delay_start
+        if (diff < 0) || (diff >= delay) {
+            return false
+        }
+        if diff >= EVENT_HANDLE_LIMIT {
+            hw.event_handle()
+            if !pressed {
+                if mouse.m.buttons != 0 {
+                    set pressed = true
+                }
+            } else {
+                if mouse.m.buttons == 0 {
+                    return true
+                }
+            }
+            if ((mx != mouse.m.x) || (my != mouse.m.y)) && ((now - mouse_time) > MOUSE_UPDATE_LIMIT) {
+                set mouse_time = now
+                set mx = mouse.m.x
+                set my = mouse.m.y
+                uicursor.refresh(mx, my)
+            }
+        }
+    }
+}
+
+func ticks_or_click (ticks) {
+    us_or_click(ticks_to_us(ticks))
+}
+
+set uidelay ++= [
+    ;; ui_delay_enabled (a config item)
+    enabled = true,
+    prepare = prepare,
+    ticks_or_click = ticks_or_click,
+    us_or_click = us_or_click,
+    delay_1 = func () {
+        prepare()
+        ticks_or_click(1)
+    },
+    delay_1e = func () {
+        prepare()
+        ticks_or_click(0x1e)
+    },
+]
+uidelay

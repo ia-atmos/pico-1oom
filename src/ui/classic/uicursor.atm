@@ -1,0 +1,229 @@
+;; Port of c/src/ui/classic/uicursor.c: the mouse cursor, drawn into the
+;; screen buffer (so it is in each frame), at scale 1.
+;;
+;; A cursor area is a table [cursor_i, mouseoff, cursor_scale_mode, x0, y0,
+;; x1, y1]: over x0..x1, y0..y1 the cursor is the image cursor_i of the
+;; palette item (0: none). A screen sets a vector of areas, the last ones
+;; first: `setup_area(num, areas, i)` takes num areas from areas@i (the
+;; pointer of C into a table). The cursors are 16x16 images in the item of
+;; the palette (lbxpal.cursors), by columns.
+
+import data, math, vector
+val lbxpal = import "../../lbxpal.atm"
+val mouse = import "../../mouse.atm"
+val video = import "../../hw/video.atm"
+
+pin uicursor = []
+
+val CURSOR_W = 16
+val CURSOR_H = 16
+val W = video.W
+val H = video.H
+
+val SCALE_MODE_NORMAL = 0
+val SCALE_MODE_STARMAP = 1
+
+func area (cursor_i, mouseoff, mode, x0, y0, x1, y1) {
+    [cursor_i = cursor_i, mouseoff = mouseoff, cursor_scale_mode = mode, x0 = x0, y0 = y0, x1 = x1, y1 = y1]
+}
+
+;; ui_cursor_area_all_i0, _i1 (one area each) and ui_cursor_area_tbl, which
+;; the screens change
+pin area_all_i0 = [area(0, 0, SCALE_MODE_NORMAL, 0, 0, W - 1, H - 1)]
+pin area_all_i1 = [area(1, 0, SCALE_MODE_NORMAL, 0, 0, W - 1, H - 1)]
+pin area_tbl = [
+    area(1, 0, SCALE_MODE_NORMAL, 0, 0, W - 1, H - 1),
+    area(1, 0, SCALE_MODE_NORMAL, 0, 0, W - 1, H - 1),
+    area(8, 0, SCALE_MODE_STARMAP, 3, 2, 218, 174),
+    area(1, 0, SCALE_MODE_NORMAL, 0, 0, W - 1, H - 1),
+    area(7, 4, SCALE_MODE_STARMAP, 3, 2, 218, 174),
+    area(1, 0, SCALE_MODE_NORMAL, 0, 0, W - 1, H - 1),
+    area(7, 4, SCALE_MODE_STARMAP, 3, 2, 218, 174),
+    area(5, 0, SCALE_MODE_STARMAP, 0, 0, 0, 0),
+    area(9, 0, SCALE_MODE_NORMAL, 0, 0, W - 1, H - 1),
+    area(10, 0, SCALE_MODE_NORMAL, 0, 0, W - 1, H - 1),
+    area(11, 0, SCALE_MODE_NORMAL, 0, 0, W - 1, H - 1),
+]
+
+;; ui_cursor_gfx_i, ui_cursor_mouseoff, and the state of C
+pin c = [
+    gfx_i = 0, mouseoff = 0, gfx_i_old = 0,
+    def_areas = nil, def_i0 = 0, def_num = 1,
+    i0_bg_stored = false,
+]
+
+;; the screen under the cursor: two copies (bg0 of the front buffer, bg1 of
+;; the back one)
+func bg () {
+    [x = 0, y = 0, data = vector.repeat([0], CURSOR_W * CURSOR_H)]
+}
+var bg0 = bg()
+var bg1 = bg()
+
+func clamp (mx, my) {
+    (math.min(math.max(mx, 0), W - 1), math.min(math.max(my, 0), H - 1))
+}
+
+;; the width and height of the cursor at mx, my, cut at the screen
+func size (mx, my) {
+    (math.min(CURSOR_W, W - mx), math.min(CURSOR_H, H - my))
+}
+
+func store_bg (mx0, my0, p, b) {
+    val mx, my = clamp(mx0, my0)
+    set b.x = mx
+    set b.y = my
+    val w, h = size(mx, my)
+    var q = 0
+    loop y in h {
+        loop x in w {
+            set b.data@q = p@((((my + y) * W) + mx) + x)
+            set q = q + 1
+        }
+    }
+}
+
+func draw (mx0, my0, p) {
+    if c.gfx_i == 0 {
+        return nil
+    }
+    val cur = lbxpal.cursors
+    val q = (c.gfx_i - 1) * CURSOR_W * CURSOR_H
+    val mx, my = clamp(mx0, my0)
+    val w, h = size(mx, my)
+    loop y in h {
+        loop x in w {
+            val b = cur@(q + y + (x * CURSOR_W))
+            if b != 0 {
+                set p@((((my + y) * W) + mx) + x) = b
+            }
+        }
+    }
+}
+
+func erase (p, b) {
+    val mx, my = clamp(b.x, b.y)
+    val w, h = size(mx, my)
+    var q = 0
+    loop y in h {
+        loop x in w {
+            set p@((((my + y) * W) + mx) + x) = b.data@q
+            set q = q + 1
+        }
+    }
+}
+
+func set_area (a) {
+    set mouse.m.cursor_scale = 1
+    set c.mouseoff = a.mouseoff
+    set c.gfx_i = a.cursor_i
+}
+
+func setup_area (num, areas, i0) {
+    set c.def_num = num
+    set c.def_areas = areas
+    set c.def_i0 = i0 || 0
+    var n = num - 1
+    var i = c.def_i0
+    if n > 0 {
+        set i = i + n
+        loop {
+            while (n != 0) && ((areas@i.x0 != 0) || (areas@i.y0 != 0))
+            set n = n - 1
+            set i = i - 1
+        }
+    }
+    set_area(areas@i)
+}
+
+func update_gfx_i (mx, my) {
+    set c.gfx_i_old = c.gfx_i
+    val areas = c.def_areas
+    if areas == nil {
+        return nil
+    }
+    var n = c.def_num - 1
+    var i = c.def_i0
+    if n != 0 {
+        set i = i + n
+        ;; C would go past the first area (none in the game: it covers all)
+        loop {
+            while (n > 0) && ((mx < areas@i.x0) || (mx > areas@i.x1) || (my < areas@i.y0) || (my > areas@i.y1))
+            set n = n - 1
+            set i = i - 1
+        }
+    }
+    set_area(areas@i)
+}
+
+func store_bg1 (mx, my) {
+    if (c.gfx_i == 0) && (c.gfx_i_old == 0) {
+        if c.i0_bg_stored {
+            return nil
+        }
+        set c.i0_bg_stored = true
+    }
+    store_bg(mx, my, video.get_buf(), bg1)
+}
+
+func store_bg0 (mx, my) {
+    if c.gfx_i == 0 {
+        if c.i0_bg_stored {
+            return nil
+        }
+        set c.i0_bg_stored = true
+    }
+    store_bg(mx, my, video.get_buf_front(), bg0)
+}
+
+func draw0 (mx, my) {
+    if c.gfx_i != 0 {
+        draw(mx, my, video.get_buf_front())
+    }
+}
+
+func erase0 () {
+    if c.gfx_i_old != 0 {
+        erase(video.get_buf_front(), bg0)
+    }
+}
+
+func refresh (mx, my) {
+    if c.gfx_i != 0 {
+        store_bg0(mx, my)
+        draw0(mx, my)
+        video.redraw_front()
+        erase0()
+    }
+}
+
+set uicursor ++= [
+    SCALE_MODE_NORMAL = SCALE_MODE_NORMAL,
+    SCALE_MODE_STARMAP = SCALE_MODE_STARMAP,
+    area = area,
+    area_all_i0 = area_all_i0,
+    area_all_i1 = area_all_i1,
+    area_tbl = area_tbl,
+    c = c,
+    copy_bg1_to_bg0 = \{ set bg0 = data.copy(bg1) },
+    draw0 = draw0,
+    draw1 = func (mx, my) {
+        if c.gfx_i != 0 {
+            draw(mx, my, video.get_buf())
+        }
+    },
+    erase0 = erase0,
+    erase1 = func () {
+        if c.gfx_i != 0 {
+            erase(video.get_buf(), bg1)
+        }
+    },
+    ;; ui_cursor_init(scale): at scale 1 the areas are as defined
+    init = \{ nil },
+    refresh = refresh,
+    setup_area = setup_area,
+    store_bg0 = store_bg0,
+    store_bg1 = store_bg1,
+    update_gfx_i = update_gfx_i,
+]
+uicursor

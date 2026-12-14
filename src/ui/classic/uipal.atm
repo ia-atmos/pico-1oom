@@ -1,0 +1,96 @@
+;; Port of c/src/ui/classic/uipal.c: the palette of the game to the
+;; hardware, whole or faded towards black (a percent of darkness).
+
+val lbxpal = import "../../lbxpal.atm"
+val video = import "../../hw/video.atm"
+val uidelay = import "uidelay.atm"
+
+pin uipal = []
+
+func update () {
+    loop i in 256 {
+        set lbxpal.update_flag@i = 0
+    }
+    video.refresh_palette()
+}
+
+func set_n () {
+    val p = lbxpal.palette
+    var got_update = false
+    loop j in 256 {
+        if lbxpal.update_flag@j != 0 {
+            video.set_palette_color(j, p@(j * 3), p@((j * 3) + 1), p@((j * 3) + 2))
+            set got_update = true
+        }
+    }
+    if got_update {
+        update()
+    }
+}
+
+func fade_n (fadepercent) {
+    val v = 100 - (fadepercent & 0xffff)
+    ifs {
+        v <= 0 => {
+            loop j in 256 {
+                if lbxpal.update_flag@j != 0 {
+                    video.set_palette_color(j, 0, 0, 0)
+                }
+            }
+        }
+        v >= 100 => {
+            set_n()
+            return nil
+        }
+        else => {
+            val p = lbxpal.palette
+            val f = ((v * 0x100) // 100) & 0xff
+            loop j in 256 {
+                if lbxpal.update_flag@j != 0 {
+                    video.set_palette_color(j, (p@(j * 3) * f) >> 8, (p@((j * 3) + 1) * f) >> 8, (p@((j * 3) + 2) * f) >> 8)
+                }
+            }
+        }
+    }
+    update()
+}
+
+func fadeout (start, step, delay) {
+    var v = start
+    loop {
+        while v < 0x65
+        uidelay.prepare()
+        lbxpal.set_update_range(0, 255)
+        fade_n(v)
+        uidelay.ticks_or_click(delay)
+        set v = v + step
+    }
+}
+
+func fadein (start, step, delay) {
+    var v = start
+    loop {
+        while v >= 0
+        uidelay.prepare()
+        lbxpal.set_update_range(0, 255)
+        fade_n(v)
+        uidelay.ticks_or_click(delay)
+        set v = v - step
+    }
+}
+
+set uipal ++= [
+    fade_n = fade_n,
+    set_n = set_n,
+    fadeout_19_19_1 = \{ fadeout(0x19, 0x19, 1) },
+    fadeout_14_14_2 = \{ fadeout(0x14, 0x14, 2) },
+    fadeout_a_f_1 = \{ fadeout(0xa, 0xf, 1) },
+    fadeout_4_3_1 = \{ fadeout(4, 3, 1) },
+    fadeout_5_5_1 = \{ fadeout(5, 5, 1) },
+    fadein_60_3_1 = \{ fadein(0x60, 3, 1) },
+    fadein_5f_5_1 = \{ fadein(0x5f, 5, 1) },
+    fadein_5a_f_1 = \{ fadein(0x5f, 0xf, 1) },
+    fadein_50_14_2 = \{ fadein(0x50, 0x14, 2) },
+    fadein_4b_19_1 = \{ fadein(0x4b, 0x19, 1) },
+]
+uipal

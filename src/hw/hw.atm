@@ -1,0 +1,36 @@
+;; Port of c/src/hw.h for the interface of 1993: what the interface calls
+;; of the hardware, other than the screen buffers (hw/video.atm). A hardware
+;; (the test one of tst/, pico) sets each to its own function; until then a
+;; call throws, as a link error of C.
+
+pin hw = []
+
+func not_set (name) {
+    func (...) {
+        throw :hw.not_set
+    }
+}
+
+set hw ++= [
+    get_time_us = not_set("hw_get_time_us"),
+    event_handle = not_set("hw_event_handle"),
+    textinput_start = \{ nil },
+    textinput_stop = \{ nil },
+    kbd_set_repeat = \{ true },
+    mouse_set_xy = not_set("hw_mouse_set_xy"),
+    icon_set = \{ 0 },
+    audio_music_init = \{ 0 },
+    audio_music_release = \{ nil },
+    audio_music_play = \{ nil },
+    audio_music_fadeout = \{ nil },
+    audio_music_stop = \{ nil },
+    audio_music_volume = \{ true },
+    audio_sfx_batch_start = \{ 0 },
+    audio_sfx_batch_end = \{ 0 },
+    audio_sfx_init = \{ 0 },
+    audio_sfx_release = \{ nil },
+    audio_sfx_play = \{ nil },
+    audio_sfx_stop = \{ nil },
+    audio_sfx_volume = \{ true },
+]
+hw
