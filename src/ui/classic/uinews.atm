@@ -1,23 +1,273 @@
-;; Port of c/src/ui/classic/uinews.c, so far its start and end: the news of
-;; a turn (GNN). The screen of a news item (ui_news) is not ported yet: it
-;; throws.
+;; Port of c/src/ui/classic/uinews.c: the news of a turn (GNN): the TV and
+;; its start, the first item shown by a fade of random pixels, the next
+;; ones after "also"; and the news of the end of the game. As tasks (#65),
+;; the objects as tasks (#79).
 
+import bit, data, to
+val lbx = import "../../lbx.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val lbxpal = import "../../lbxpal.atm"
+val lib = import "../../lib.atm"
+val kbd = import "../../kbd.atm"
+val hw = import "../../hw/hw.atm"
+val video = import "../../hw/video.atm"
+val news = import "../../game/game_news.atm"
+val strings = import "../../game/game_str.atm"
 val ui = import "../../ui.atm"
 val uidefs = import "uidefs.atm"
+val uidelay = import "uidelay.atm"
 val uidraw = import "uidraw.atm"
 val uiobj = import "uiobj.atm"
 val uipal = import "uipal.atm"
+val uiwidget = import "uiwidget.atm"
+val uisound = import "uisound.atm"
+val uiswitch = import "uiswitch.atm"
 
 pin uinews = []
 
 val ui_data = uidefs.ui_data
+val W = video.W
+val H = video.H
+
+;; the icon of the news (an image of NEWSCAST.LBX), released when another
+;; one comes or the news are over
+func free_data () {
+    val icon = ui_data.gfx.news.icon
+    if icon {
+        lbx.item_release(lbx.LBXFILE_NEWSCAST, icon.img, icon.offs)
+        set ui_data.gfx.news.icon = nil
+    }
+}
+
+func load_data (ntype) {
+    val n = ui_data.gfx.news
+    if !ui_data.news.flag_also {
+        free_data()
+        lbxgfx.set_frame(n.nc, 0)
+        lbxgfx.set_frame(n.world, 0)
+        lbxgfx.set_frame(n.gnn, 0)
+    }
+    if ntype != news.NONE {
+        val img, offs = lbx.item_get(lbx.LBXFILE_NEWSCAST, 3 + ntype)
+        set n.icon = [img = img, offs = offs, gfx = img@(offs, #)]
+    } else {
+        free_data()
+    }
+}
+
+;; the image drawn with all its frames up to the current one
+func draw_upto (x, y, img) {
+    val fn = lbxgfx.get_frame(img)
+    lbxgfx.set_frame(img, 0)
+    loop _ in fn + 1 {
+        lbxgfx.draw_frame(x, y, img)
+    }
+}
+
+func draw_cb (d) {
+    val n = ui_data.gfx.news
+    uidraw.filled_rect(32, 142, 287, 182, 0)
+    uidraw.filled_rect(34, 184, 285, 191, 0)
+    uidraw.line1(33, 182, 286, 182, 0)
+    uidraw.line1(32, 183, 287, 183, 0)
+    draw_upto(14, 14, n.nc)
+    if n.icon {
+        lbxgfx.draw_frame(208, 38, n.icon.gfx)
+    }
+    draw_upto(76, 36, n.world)
+    lbxfont.select(3, 1, 0, 0)
+    uidraw.filled_rect(38, 145, 284, 190, 0)
+    lbxfont.set_space_w(2)
+    lbxfont.print_str_split(38, 145, 245, d.str, 3, H)
+    if d.ns.type == news.STATS {
+        lbxfont.select(3, 1, 0, 0)
+        loop i in d.ns.statsnum {
+            val x = 48 + ((i // 3) * 122)
+            val y = 157 + ((i % 3) * 10)
+            lbxfont.print_str_right(x, y, to.stringf("%i.", i + 1))
+            lbxfont.print_str_normal(x + 7, y, d.ns.stats@i)
+        }
+    }
+}
+
+;; ui_delay_1
+task Delay1 () {
+    uidelay.start()
+    await uidelay.Delay(1)
+}
+
+;; the TV turned on: the logo of GNN, 25 frames
+task StartAnim () {
+    val n = ui_data.gfx.news
+    await Delay1()
+    uisound.stop_music()
+    uidraw.erase_buf()
+    lbxgfx.draw_frame(0, 0, n.tv)
+    uiwidget.finish_frame([])
+    uidraw.erase_buf()
+    lbxgfx.draw_frame(0, 0, n.tv)
+    uisound.play_music(9)
+    loop frame in 25 {
+        uidelay.start()
+        if frame > 0 {
+            lbxgfx.set_new_frame(n.gnn, lbxgfx.get_frame(n.gnn) - 1)
+            lbxgfx.draw_frame(14, 14, n.gnn)
+        }
+        lbxgfx.draw_frame(14, 14, n.gnn)
+        uidraw.filled_rect(32, 142, 287, 182, 0xc1)
+        uidraw.filled_rect(34, 184, 285, 191, 0xc1)
+        uidraw.line1(33, 182, 286, 182, 0xc1)
+        uidraw.line1(32, 183, 287, 183, 0xc1)
+        await uidraw.Finish()
+        await uidelay.Delay(1)
+    }
+}
+
+pin fade_tbl_xoff = &[
+    2, 2, 2, 1, 1, 3, 0, 3, 3, 2, 0, 1, 3, 3, 1, 3,
+    3, 0, 3, 1, 2, 3, 0, 2, 1, 1, 2, 2, 1, 1, 3, 3,
+    2, 3, 3, 0, 2, 3, 0, 2, 0, 3, 2, 0, 2, 0, 0, 3,
+    1, 0, 1, 1, 1, 3, 3, 1, 1, 0, 0, 2, 1, 1, 2, 1,
+    0, 0, 0, 3, 3, 1, 1, 2, 2, 1, 2, 2, 0, 2, 3, 1,
+    2, 2, 2, 0, 0, 0, 1, 1, 0, 2, 0, 3, 2, 2, 1, 0,
+    3, 1, 2, 3, 0, 0, 1, 0, 2, 2, 3, 2, 1, 1, 2, 2,
+    0, 3, 0, 0, 2, 0, 0, 3, 3, 1, 2, 1, 0, 0, 1, 3,
+    1, 1, 1, 0, 0, 2, 3, 1, 0, 3, 3, 0, 1, 0, 0, 0,
+    1, 3, 1, 3, 3, 2, 2, 3, 2, 0, 1, 1, 0, 3, 0, 2,
+    0, 2, 1, 1, 3, 1, 2, 1, 3, 1, 0, 1, 3, 3, 1, 1,
+    3, 2, 3, 2, 3, 1, 1, 2, 0, 2, 3, 3, 2, 2, 0, 2,
+    3, 3, 3, 2, 2, 0, 2, 0, 1, 0, 1, 3, 2, 1, 2, 2,
+    0, 1, 0, 2, 1, 1, 3, 0, 3, 3, 3, 0, 3, 0, 2, 1,
+    1, 0, 0, 2, 1, 2, 3, 3, 1, 0, 1, 3, 0, 2, 3, 0,
+    2, 1, 2, 3, 0, 2, 2, 0, 2, 3, 1, 0, 3, 3, 3, 0,
+]
+
+pin fade_tbl_line = &[
+    0, 3, 30, 18, 28, 22, 29, 12, 34, 47, 31, 32, 7, 49, 46, 14,
+    38, 43, 35, 40, 11, 9, 36, 4, 33, 26, 39, 15, 5, 21, 2, 16,
+    25, 10, 48, 13, 24, 37, 17, 19, 44, 6, 8, 20, 1, 23, 41, 27,
+    45, 42,
+]
+
+pin fade_tbl_col = &[
+    2, 9, 30, 38, 13, 27, 31, 1, 19, 8, 24, 36, 37, 26, 0, 11,
+    23, 32, 22, 12, 16, 20, 29, 18, 28, 7, 10, 35, 14, 25, 5, 33,
+    15, 21, 4, 17, 6, 3, 39, 34,
+]
+
+val FADE_PIXELS_PER_FRAME = 12000
+
+;; the frame drawn shown by pixels in a random order, 12000 a frame
+task Fade () {
+    var pixelcount = FADE_PIXELS_PER_FRAME
+    val pb = video.get_buf()
+    val pf = video.get_buf_front()
+    val plot = \(si, ah) {
+        val i = (si * 4) + ah
+        set pf@i = pb@i
+    }
+    loop l in 4 {
+        val we0 = bit.shl(3 - l, 6)
+        loop k in 40 {
+            val wde = 39 - k
+            loop j in 50 {
+                val we2 = 49 - j
+                val dx = fade_tbl_line@we2
+                var si = (dx * W) // 4
+                var v = dx + wde
+                if v >= 40 {
+                    set v = v - 40
+                    if v >= 40 {
+                        set v = v - 40
+                    }
+                }
+                set v = fade_tbl_col@v
+                set si = si + (v * 2)
+                var bl = bit.and(v + dx + we0, 0xff)
+                loop _, ah in [fade_tbl_xoff@bl, fade_tbl_xoff@(bit.and(bl + 1, 0xff))] {
+                    plot(si, ah)
+                    plot(si + 8000, ah)
+                    plot(si + 4000, ah)
+                    plot(si + 12000, ah)
+                }
+                set pixelcount = pixelcount - 8
+                if pixelcount <= 0 {
+                    set pixelcount = FADE_PIXELS_PER_FRAME
+                    video.redraw_front()
+                    await Delay1()
+                }
+            }
+        }
+    }
+    loop i in W * H {
+        set pf@i = pb@i
+    }
+    video.redraw_front()
+    await Delay1()
+}
+
+;; frames until a key or a click: the first one by the fade
+task Frames (d, objs, fade) {
+    var first = fade
+    loop {
+        uidelay.start()
+        until (await uiwidget.Input([objs])).v != nil
+        draw_cb(d)
+        await uidelay.Delay(3)
+        if first {
+            await Fade()
+        } else {
+            await uidraw.Finish([objs])
+        }
+        set first = false
+    }
+}
+
+task News (g, ns) {
+    uiswitch.switch_all(g)
+;; what is drawn of the item (ns is the turn's: a copy, as the callback
+    ;; keeps d)
+    val d = [ns = [type = ns.type, statsnum = ns.statsnum, stats = data.copy(ns.stats)], str = ""]
+    val fade = !ui_data.news.flag_also
+    if fade {
+        if uidraw.finish_mode == 0 {
+            await uipal.Fadeout(0xa, 0xf, 1)
+        }
+        set uidraw.finish_mode = 2
+        await StartAnim()
+    } else {
+        ;; "also": five frames, unless a key or a click
+        set d.str = strings.gnn_also
+        val _ = loop _ in 5 {
+            uidelay.start()
+            until (await uiwidget.Input([])).v != nil
+            draw_cb(d)
+            await uidelay.Delay(3)
+            await uidraw.Finish()
+        }
+    }
+    val buf = ui.get_strbuf()
+    news.get_msg(g, ns, buf, ui.STRBUF_SIZE)
+    set d.str = lib.cstr(buf)
+    load_data(ns.type)
+    pin objs = tasks()
+    spawn @objs uiwidget.Area(0, 0, W - 1, H - 1, kbd.KEY_SPACE, :next)
+    uiobj.set_downcount(1)
+    uiobj.set_callback_and_delay(draw_cb, d, 3)
+    await Frames(d, objs, fade)
+    set ui_data.news.flag_also = true
+    uisound.stop_music()
+    uiobj.unset_callback()
+}
 
 set ui.news_start = func () {
     set ui_data.news.flag_also = false
 }
 
 set ui.news = func (g, ns) {
-    throw "uinews: ui_news is not ported yet"
+    pin t = spawn News(g, ns)
+    uiobj.run(t)
 }
 
 set ui.news_end = func () {
@@ -29,4 +279,7 @@ set ui.news_end = func () {
     }
 }
 
+set uinews ++= [
+    News = News,
+]
 uinews

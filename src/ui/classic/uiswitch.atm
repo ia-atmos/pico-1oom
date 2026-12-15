@@ -14,7 +14,15 @@ func switch_1 (g, pi) {
     throw "uiswitch: ui_switch_1 is not ported yet"
 }
 
+func switch_all (g) {
+    if g.gaux.local_players <= 1 {
+        return nil
+    }
+    throw "uiswitch: ui_switch_all is not ported yet"
+}
+
 set uiswitch ++= [
+    switch_all = switch_all,
     switch_1 = switch_1,
 ]
 uiswitch
