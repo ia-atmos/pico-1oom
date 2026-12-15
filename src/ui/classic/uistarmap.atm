@@ -511,7 +511,7 @@ task Do (g, active_player) {
                 val buf = data.copy(lib.cstr(p.name))
                 lbxfont.select_set_12_4(4, 0xf, 0, 0)
                 set d.planet_draw_name = false
-                if await uiobj.ReadStr(239, 10, 65, buf, planets.PLANET_NAME_LEN - 1, 0, false, ctbl) {
+                if await uiwidget.ReadStr(239, 10, 65, buf, planets.PLANET_NAME_LEN - 1, 0, false, ctbl) {
                     val s = trim(buf)
                     if #s != 0 {
                         lib.strcpy(p.name, s, planets.PLANET_NAME_LEN)

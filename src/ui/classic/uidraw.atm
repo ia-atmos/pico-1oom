@@ -390,14 +390,8 @@ task FinishWipeAnim () {
 
 ;; ui_draw_finish of a screen as a task (#65)
 task Finish (pools) {
-    ;; the objects as tasks of pools (uiwidget), or those of the table (uiobj)
-    val frame = \{
-        if pools {
-            uidraw.uiwidget.finish_frame(pools)
-        } else {
-            uidraw.uiobj.finish_frame()
-        }
-    }
+    ;; the objects as tasks of pools (uiwidget), if any
+    val frame = \{ uidraw.uiwidget.finish_frame(pools || []) }
     ifs {
         uidraw.finish_mode == 0 => {
             uipal.set_n()

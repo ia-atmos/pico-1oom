@@ -11,6 +11,7 @@ val video = import "../../hw/video.atm"
 val uidefs = import "uidefs.atm"
 val uidraw = import "uidraw.atm"
 val uiobj = import "uiobj.atm"
+val uiwidget = import "uiwidget.atm"
 
 pin uihelp = []
 
@@ -116,7 +117,7 @@ task Help (help_index0) {
     val c8 = fc(0x2d, 0x2d, 0x33)
     ;; as the call of C: c0..c6 of ui_help_draw are c3, c4, c5, c3, c4, c8, c0
     val c = [ctbl = ctbl, c0 = c3, c1 = c4, c2 = c5, c3 = c3, c4 = c4, c5 = c8, c6 = c0]
-    uiobj.table_num_store()
+    uiobj.callback_off()
     video.copy_buf()
     video.copy_back_to_page3()
     val ptr, offs = lbx.item_get(lbx.LBXFILE_HELP, 0)
@@ -143,14 +144,14 @@ task Help (help_index0) {
             box(1, str_at(ptr, p + OFFS_STR2), str_at(ptr, p + OFFS_STR3), bit.and(10040, 0xff))
         }
         lbxfont.select(old_fontnum, old_fonta2, 0, 0)
-        uiobj.finish_frame()
+        uiwidget.finish_frame([])
         video.copy_buf()
-        await uiobj.InputWait()
+        await uiwidget.InputWait()
         video.copy_back_from_page3()
         set help_index = g16(OFFS_NEXT)
         until help_index == 0
     }
-    uiobj.table_num_restore()
+    uiobj.callback_on()
     lbx.item_release(lbx.LBXFILE_HELP, ptr, offs)
 }
 

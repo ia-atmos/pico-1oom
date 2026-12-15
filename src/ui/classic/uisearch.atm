@@ -17,6 +17,7 @@ val types = import "../../game/game_types.atm"
 val uicursor = import "uicursor.atm"
 val uidraw = import "uidraw.atm"
 val uiobj = import "uiobj.atm"
+val uiwidget = import "uiwidget.atm"
 val common = import "uistarmap_common.atm"
 
 pin uisearch = []
@@ -87,12 +88,12 @@ task Search (g, pi) {
     val buf = data.copy("")
     video.copy_buf()
     video.copy_back_to_page2()
-    uiobj.finish_frame()
+    uiwidget.finish_frame([])
     uiobj.table_clear()
     uiobj.set_callback_and_delay(draw_cb, nil, 1)
     lbxfont.select(0, 0, 0, 0)
     var pli = -1
-    if await uiobj.ReadStr(POS_X + 2, POS_Y + 2, 90, buf, planets.PLANET_NAME_LEN - 1, 0, false, ctbl) {
+    if await uiwidget.ReadStr(POS_X + 2, POS_Y + 2, 90, buf, planets.PLANET_NAME_LEN - 1, 0, false, ctbl) {
         val s = trim(buf)
         val cheats = [
             ["/galaxy", cheat.galaxy], ["/elections", cheat.elections], ["/events", cheat.events],
@@ -112,7 +113,7 @@ task Search (g, pi) {
     uiobj.unset_callback()
     uiobj.table_clear()
     video.copy_back_from_page2()
-    uiobj.finish_frame()
+    uiwidget.finish_frame([])
     pli
 }
 

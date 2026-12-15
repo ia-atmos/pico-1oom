@@ -24,6 +24,7 @@ val uidefs = import "uidefs.atm"
 val uidelay = import "uidelay.atm"
 val uidraw = import "uidraw.atm"
 val uiobj = import "uiobj.atm"
+val uiwidget = import "uiwidget.atm"
 val uipal = import "uipal.atm"
 val uisound = import "uisound.atm"
 
@@ -100,7 +101,7 @@ func draw_race_cb (d) {
 task ChooseRace (newopts, d) {
     set d.selected = 0
     draw_race_cb(d)
-    uiobj.finish_frame()
+    uiwidget.finish_frame([])
     if d.fadein {
         set d.fadein = false
         await uipal.Fadein(0x4b, 0x19, 1)
@@ -108,7 +109,7 @@ task ChooseRace (newopts, d) {
     uiobj.set_callback_and_delay(draw_race_cb, d, 2)
     uiobj.table_clear()
     lbxfont.select(5, 0xf, 0, 0)
-    val race = await uiobj.SelectFromList1(0xa, 0xa, 0x32, strings.ng_choose_race, d.str_tbl_2space_race, uiobj.ref(d, :selected), nil, 0xf, 2, true)
+    val race = await uiwidget.SelectFromList1(0xa, 0xa, 0x32, strings.ng_choose_race, d.str_tbl_2space_race, uiobj.ref(d, :selected), nil, 0xf, 2, true)
     if race == -1 {
         uisound.play_sfx_06()
         return -1
@@ -150,7 +151,7 @@ task ChooseBanner (newopts, d) {
     uiobj.table_clear()
     uiobj.set_callback_and_delay(draw_banner_cb, d, 2)
     lbxfont.select(5, 0xf, 0, 0)
-    val banner = await uiobj.SelectFromList1(0xa, 0xa, 0x32, strings.ng_choose_banner, d.str_tbl_2space_banner, uiobj.ref(d, :selected), nil, 0xf, 2, true)
+    val banner = await uiwidget.SelectFromList1(0xa, 0xa, 0x32, strings.ng_choose_banner, d.str_tbl_2space_banner, uiobj.ref(d, :selected), nil, 0xf, 2, true)
     if banner == -1 {
         uisound.play_sfx_06()
         return -1
@@ -194,7 +195,7 @@ task ReadName (newopts, d, flag_generate0, field, title, w, max_chars, len, gen)
         if flag_generate {
             set buf = data.copy(gen(d.newopts.pdata@(d.pi).race)@(0, 31))
         }
-        if !(await uiobj.ReadStr(0xf, 0x16, w, buf, max_chars, 0, false, tbl_cursor_color)) {
+        if !(await uiwidget.ReadStr(0xf, 0x16, w, buf, max_chars, 0, false, tbl_cursor_color)) {
             return false
         }
         set buf = trim(buf)
@@ -311,27 +312,22 @@ task NewGameExtra (newopts, d) {
     lbxfont.print_str_center(40, 180, strings.ng_cancel)
     lbxfont.print_str_center(260, 180, strings.ng_ok)
     video.copy_back_to_page3()
-    pin oi = [cancel = 0, ok = 0, race = [], banner = [], pname = [], hname = [], ai = []]
+    ;; :cancel, :ok, and of the slot of each player i :race [i], :banner [i],
+    ;; :pname [i], :hname [i], :ai [i]
+    pin objs = tasks()
     val make_uiobjs = func () {
-        uiobj.table_clear()
-        set oi.cancel = uiobj.add_mousearea(0, 170, 80, 199, kbd.KEY_ESCAPE)
-        set oi.ok = uiobj.add_mousearea(220, 170, 300, 199, kbd.KEY_SPACE)
-        loop i in types.PLAYER_NUM {
-            if i < newopts.players {
-                val x0, y0 = slot_xy(i)
-                val xn = x0 + 43 + 41 + 2
-                set oi.race@i = uiobj.add_mousearea(x0, y0, x0 + 41, y0 + 35, kbd.KEY_UNKNOWN)
-                set oi.banner@i = uiobj.add_mousearea(x0 + 43, y0, x0 + 43 + 41, y0 + 35, kbd.KEY_UNKNOWN)
-                set oi.pname@i = uiobj.add_mousearea(xn, y0 + 2, xn + 60, y0 + 2 + 10, kbd.KEY_UNKNOWN)
-                set oi.hname@i = uiobj.add_mousearea(xn, y0 + 2 + 11, xn + 60, y0 + 2 + 11 + 10, kbd.KEY_UNKNOWN)
-                set oi.ai@i = uiobj.add_mousearea(xn, y0 + 2 + 22, xn + 60, y0 + 2 + 22 + 10, kbd.KEY_UNKNOWN)
-            } else {
-                set oi.race@i = uiobj.UIOBJI_INVALID
-                set oi.banner@i = uiobj.UIOBJI_INVALID
-                set oi.pname@i = uiobj.UIOBJI_INVALID
-                set oi.hname@i = uiobj.UIOBJI_INVALID
-                set oi.ai@i = uiobj.UIOBJI_INVALID
-            }
+        uiwidget.clear(objs)
+        val area = \(x0, y0, x1, y1, key, v) { spawn @objs uiwidget.Area(x0, y0, x1, y1, key, v) }
+        area(0, 170, 80, 199, kbd.KEY_ESCAPE, :cancel)
+        area(220, 170, 300, 199, kbd.KEY_SPACE, :ok)
+        loop i in newopts.players {
+            val x0, y0 = slot_xy(i)
+            val xn = x0 + 43 + 41 + 2
+            area(x0, y0, x0 + 41, y0 + 35, kbd.KEY_UNKNOWN, :race [i = i])
+            area(x0 + 43, y0, x0 + 43 + 41, y0 + 35, kbd.KEY_UNKNOWN, :banner [i = i])
+            area(xn, y0 + 2, xn + 60, y0 + 2 + 10, kbd.KEY_UNKNOWN, :pname [i = i])
+            area(xn, y0 + 2 + 11, xn + 60, y0 + 2 + 11 + 10, kbd.KEY_UNKNOWN, :hname [i = i])
+            area(xn, y0 + 2 + 22, xn + 60, y0 + 2 + 22 + 10, kbd.KEY_UNKNOWN, :ai [i = i])
         }
     }
     make_uiobjs()
@@ -340,23 +336,24 @@ task NewGameExtra (newopts, d) {
     ;; a frame: the input (and its screens), the frame; true or false when
     ;; done (ok or cancel), nil to go on
     val Frame = task () {
-        val o = (await uiobj.Input()).oi
+        val v = (await uiwidget.Input([objs])).v
         uidelay.start()
-        if (o != uiobj.UIOBJI_ESC) && (o != uiobj.UIOBJI_NONE) && (o != oi.cancel) {
+        if (v != :esc) && (v != nil) && (v != :cancel) {
             uisound.play_sfx_24()
         }
         val res = ifs {
-            (o == uiobj.UIOBJI_ESC) || (o == oi.cancel) => {
+            (v == :esc) || (v == :cancel) => {
                 uisound.play_sfx_06()
                 false
             }
-            (o == oi.ok) && d.have_human => true
+            (v == :ok) && d.have_human => true
             else => nil
         }
         loop i in newopts.players {
             val pd = newopts.pdata@i
+            val is = \(kind) { (v ?? kind) && (v.i == i) }
             ifs {
-                o == oi.race@i => {
+                is(:race) => {
                     val old_race = pd.race
                     set d.pi = i
                     await ChooseRace(newopts, d)
@@ -372,25 +369,25 @@ task NewGameExtra (newopts, d) {
                     }
                     uiobj.set_callback_and_delay(draw_extra_cb, d, 2)
                 }
-                o == oi.banner@i => {
+                is(:banner) => {
                     set d.pi = i
                     set d.selected = pd.banner
                     await ChooseBanner(newopts, d)
                     uiobj.set_callback_and_delay(draw_extra_cb, d, 2)
                 }
-                o == oi.pname@i => {
+                is(:pname) => {
                     set d.pi = i
                     set d.selected = pd.banner
                     await PName(newopts, d, false)
                     uiobj.set_callback_and_delay(draw_extra_cb, d, 2)
                 }
-                o == oi.hname@i => {
+                is(:hname) => {
                     set d.pi = i
                     set d.selected = pd.banner
                     await HName(newopts, d, false)
                     uiobj.set_callback_and_delay(draw_extra_cb, d, 2)
                 }
-                o == oi.ai@i => {
+                is(:ai) => {
                     set pd.is_ai = !pd.is_ai
                     set d.have_human = have_human(newopts)
                 }
@@ -398,7 +395,7 @@ task NewGameExtra (newopts, d) {
         }
         draw_extra_cb(d)
         make_uiobjs()
-        uiobj.finish_frame()
+        uiwidget.finish_frame([objs])
         res
     }
     ;; the first frame fades in (unless a choice of race did), then a frame
@@ -432,51 +429,55 @@ task NewGame (newopts) {
         uiobj.unset_callback()
         free_data(d)
     }
-    pin oi = [esc = 0, gsize = 0, diffic = 0, oppon = 0, cancel = 0, ok = 0, d = 0, g = 0, o = 0, space = 0]
+    ;; :esc_key, :gsize, :diffic, :oppon, :cancel, :ok and the keys d, g, o,
+    ;; space (:d, :g, :o, :space)
+    pin objs = tasks()
     val make_uiobjs = func () {
         lbxfont.select(0, 0, 0, 0)
-        uiobj.table_clear()
-        set oi.esc = uiobj.add_inputkey(kbd.KEY_ESCAPE)
-        set oi.gsize = uiobj.add_t0(0xaf, 0x1d, strings.tbl_gsize@gsize, d.gfx_optb_ng, kbd.KEY_UNKNOWN)
-        set oi.diffic = uiobj.add_t0(0xaf, 0x44, strings.tbl_diffic@diffic, d.gfx_optb_ng, kbd.KEY_UNKNOWN)
-        set oi.oppon = uiobj.add_t0(0xaf, 0x6b, strings.tbl_oppon@oppon, d.gfx_optb_ng, kbd.KEY_UNKNOWN)
-        set oi.cancel = uiobj.add_t0(0x5a, 0x93, "", d.gfx_optb_cancel, kbd.KEY_UNKNOWN)
-        set oi.ok = uiobj.add_t0(0xa1, 0x93, "", d.gfx_optb_ok, kbd.KEY_UNKNOWN)
-        set oi.d = uiobj.add_inputkey(kbd.KEY_d)
-        set oi.g = uiobj.add_inputkey(kbd.KEY_g)
-        set oi.o = uiobj.add_inputkey(kbd.KEY_o)
-        set oi.space = uiobj.add_inputkey(kbd.KEY_SPACE)
+        uiwidget.clear(objs)
+        val button = \(x, y, str, img, v) { spawn @objs uiwidget.Button(x, y, str, img, kbd.KEY_UNKNOWN, v) }
+        val key = \(k, v) { spawn @objs uiwidget.Key(k, v) }
+        key(kbd.KEY_ESCAPE, :esc_key)
+        button(0xaf, 0x1d, strings.tbl_gsize@gsize, d.gfx_optb_ng, :gsize)
+        button(0xaf, 0x44, strings.tbl_diffic@diffic, d.gfx_optb_ng, :diffic)
+        button(0xaf, 0x6b, strings.tbl_oppon@oppon, d.gfx_optb_ng, :oppon)
+        button(0x5a, 0x93, "", d.gfx_optb_cancel, :cancel)
+        button(0xa1, 0x93, "", d.gfx_optb_ok, :ok)
+        key(kbd.KEY_d, :d)
+        key(kbd.KEY_g, :g)
+        key(kbd.KEY_o, :o)
+        key(kbd.KEY_SPACE, :space)
     }
     make_uiobjs()
     uiobj.set_callback_and_delay(draw_cb1, d, 2)
     uiobj.set_xyoff(1, 1)
     ;; a frame: the input, the frame; true (ok) or false (cancel) when done
     val Frame = task () {
-        val o = (await uiobj.Input()).oi
+        val v = (await uiwidget.Input([objs])).v
         uidelay.start()
-        if (o != uiobj.UIOBJI_ESC) && (o != uiobj.UIOBJI_NONE) {
+        if (v != :esc) && (v != nil) {
             uisound.play_sfx_24()
         }
-        if (o == uiobj.UIOBJI_ESC) || (o == oi.cancel) {
+        if (v == :esc) || (v == :cancel) {
             uisound.play_sfx_06()
         }
-        if (o == oi.diffic) || (o == oi.d) {
+        if (v == :diffic) || (v == :d) {
             set diffic = (diffic + 1) % 5
         }
-        if (o == oi.gsize) || (o == oi.g) {
+        if (v == :gsize) || (v == :g) {
             set gsize = (gsize + 1) % 4
         }
-        if (o == oi.oppon) || (o == oi.o) {
+        if (v == :oppon) || (v == :o) {
             set oppon = (oppon + 1) % 5
         }
         val done = ifs {
-            (o == uiobj.UIOBJI_ESC) || (o == oi.cancel) || (o == oi.esc) => false
-            (o == oi.ok) || (o == oi.space) => true
+            (v == :esc) || (v == :cancel) || (v == :esc_key) => false
+            (v == :ok) || (v == :space) => true
             else => nil
         }
         draw_cb1(d)
         make_uiobjs()
-        uiobj.finish_frame()
+        uiwidget.finish_frame([objs])
         done
     }
     ;; the first frame fades in, then a frame every 2 ticks until done

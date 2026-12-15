@@ -480,9 +480,7 @@ func load_page (d, page_i) {
 ;; :minus, :equals; an item i, :item [i], with shift :item_shift [i], its
 ;; wheel :item_wheel [i]
 func spawn_page (d, objs) {
-    loop t in objs {
-        abort t
-    }
+    uiwidget.clear(objs)
     spawn @objs uiwidget.Key(kbd.KEY_PLUS, :plus)
     spawn @objs uiwidget.Key(kbd.KEY_MINUS, :minus)
     spawn @objs uiwidget.Key(kbd.KEY_EQUALS, :equals)
