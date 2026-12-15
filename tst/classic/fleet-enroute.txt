@@ -1,0 +1,47 @@
+-nolog -skipintro
+# a fleet in flight clicked (it cannot be redirected: no hyperspace
+# communications, not at a star): F4, Escape, again, a star chosen
+wait 4
+key g
+key n
+wait 6
+key Space
+wait 8
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 20
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 20
+click 133 91
+wait 8
+click 114 74
+wait 8
+click 278 40
+wait 4
+click 291 186
+wait 8
+key n
+wait 40
+click 114 73
+wait 10
+key F4
+wait 6
+key Escape
+wait 6
+click 114 73
+wait 8
+click 170 80
+wait 10
