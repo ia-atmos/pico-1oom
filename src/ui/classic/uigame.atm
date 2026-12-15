@@ -27,6 +27,8 @@ val enroute = import "uistarmap_enroute.atm"
 val starview = import "uistarview.atm"
 val tech = import "uitech.atm"
 val races = import "uiraces.atm"
+val empire = import "uiempire.atm"
+val audience = import "../../game/game_audience.atm"
 val reloc = import "uistarmap_reloc.atm"
 val trans = import "uistarmap_trans.atm"
 val transport = import "uistarmap_transport.atm"
@@ -128,6 +130,24 @@ task Turn (g, load_game_i, pi) {
             }
             :races => {
                 set opponi = await races.Races(g, pi)
+            }
+            :empirestatus => {
+                await empire.Status(g, pi)
+                set ui_data.ui_main_loop_action = :races
+            }
+            :empirereport => {
+                if game.IS_PLAYER(g, opponi) && (opponi != pi) {
+                    await empire.Report(g, pi, opponi)
+                }
+                set ui_data.ui_main_loop_action = :races
+            }
+            :audience => {
+                if game.IS_PLAYER(g, opponi) && (opponi != pi) {
+                    ;; the logic of the audience, which runs its screens itself
+                    ;; (ui.audience_*), from inside this one
+                    audience.game_audience(g, pi, opponi)
+                }
+                set ui_data.ui_main_loop_action = :races
             }
             :starview => {
                 await starview.Starview(g, pi)

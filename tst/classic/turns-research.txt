@@ -2,7 +2,8 @@
 # 40 turns with research at the maximum: projects chosen from the lists
 # (Return), new techs shown (Space), the news (GNN) and an audience; then
 # the races (r): the spies of the Psilons (+ - and their missions), the
-# security, report and audience chosen and dropped, o; again, Space
+# security, report and audience chosen and dropped, o; again, Space; the
+# status (s); an audience asked from the races
 wait 4
 key g
 key n
@@ -298,4 +299,22 @@ wait 10
 key r
 wait 6
 key Space
+wait 10
+key r
+wait 8
+key s
+wait 8
+key Space
+wait 8
+click 215 185
+wait 6
+click 30 30
+wait 10
+key Space
+wait 8
+key 1
+wait 10
+key Escape
+wait 10
+key o
 wait 10

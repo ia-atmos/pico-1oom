@@ -1,0 +1,187 @@
+;; Port of c/src/ui/classic/uiempirestatus.c and uiempirereport.c: the
+;; status of the races (six bars each), and the report on a race (its
+;; leader, traits, alliances, wars, and the techs known by the spies). As
+;; tasks (#65), their objects as tasks (#79).
+
+import bit, math, to
+val kbd = import "../../kbd.atm"
+val lbx = import "../../lbx.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val lib = import "../../lib.atm"
+val video = import "../../hw/video.atm"
+val game = import "../../game/game.atm"
+val misc = import "../../game/game_misc.atm"
+val stat = import "../../game/game_stat.atm"
+val strings = import "../../game/game_str.atm"
+val techs = import "../../game/game_tech.atm"
+val types = import "../../game/game_types.atm"
+val ui = import "../../ui.atm"
+val uidefs = import "uidefs.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
+val uiobj = import "uiobj.atm"
+val uiwidget = import "uiwidget.atm"
+
+pin uiempire = []
+
+val o = uidefs.opt
+val ui_data = uidefs.ui_data
+
+;; the screen of draw_cb on d until a click or a key; the objects of a frame
+;; are made after it is drawn, for the input of the next one, as C
+task Screen (d, draw_cb, help_id) {
+    uiobj.set_help_id(help_id)
+    uiobj.set_callback_and_delay(draw_cb, d, 1)
+    var v = (await uiwidget.Input([])).v
+    loop {
+        uidelay.start()
+        until v != nil
+        draw_cb(d)
+        pin objs = tasks()
+        spawn @objs uiwidget.Area(0, 0, video.W - 1, video.H - 1, kbd.KEY_SPACE, :done)
+        await uidraw.Finish([objs])
+        await uidelay.Delay(1)
+        set v = (await uiwidget.Input([objs])).v
+    }
+    uiobj.unset_callback()
+    uiobj.set_help_id(-1)
+}
+
+func item (i) {
+    val img, offs = lbx.item_get(lbx.LBXFILE_BACKGRND, i)
+    [img = img, offs = offs, gfx = img@(offs, #)]
+}
+
+func status_draw_cb (d) {
+    val g = d.g
+    val st = d.st
+    uidraw.color_buf(0x3a)
+    lbxgfx.draw_frame(0, 0, d.gfx.gfx)
+    lbxfont.select_set_12_4(4, 0xf, 0, 0)
+    lbxfont.print_str_center(160, 9, strings.ra_stats)
+    lbxfont.select_set_12_4(5, 5, 0, 0)
+    lbxfont.print_str_normal(15, 11, strings.year)
+    lbxfont.print_num_normal(42, 11, g.year + game.YEAR_BASE)
+    lbxfont.select(2, 6, 0, 0)
+    loop s in 6 {
+        loop i in st.num {
+            val x = ((s // 3) * 156) + 11
+            val y = ((s % 3) * 57) + (i * 7) + 38
+            val e = g.eto@(st.p@i)
+            lbxfont.print_str_normal(x, y, strings.tbl_race@(e.race))
+            val v = st.v@s@i
+            if v != 0 {
+                uidraw.filled_rect(x + 35, y + 1, x + 34 + v, y + 2, uidraw.tbl_banner_color2@(e.banner))
+                if v > 1 {
+                    uidraw.line1(x + 35, y + 3, x + 33 + v, y + 3, 0)
+                }
+            }
+        }
+    }
+}
+
+task Status (g, api) {
+    val d = [g = g, gfx = item(2), st = stat.stats_s()]
+    defer {
+        lbx.item_release(lbx.LBXFILE_BACKGRND, d.gfx.img, d.gfx.offs)
+    }
+    stat.stats_all(g, api, d.st)
+    await Screen(d, status_draw_cb, 15)
+}
+
+;; a race in a list: a dot and its name
+func list_race (g, y, n, i) {
+    uidraw.pixel(9, y + (6 * n), 0)
+    uidraw.pixel(9, y + 1 + (6 * n), 0)
+    uidraw.pixel(10, y + (6 * n), 0)
+    uidraw.pixel(10, y + 1 + (6 * n), 0)
+    lbxfont.print_str_normal(13, (y - 1) + (6 * n), strings.tbl_races@(g.eto@i.race))
+}
+
+func report_draw_cb (d) {
+    val g = d.g
+    val e = g.eto@(d.pi)
+    val srd = g.srd@(d.pi)
+    val buf = ui.get_strbuf()
+    uidraw.color_buf(0x3e)
+    lbxgfx.draw_frame(0, 0, d.gfx.gfx)
+    uidraw.filled_rect(21, 15, 60, 48, 0)
+    lbxgfx.draw_frame(21, 15, ui_data.gfx.planets.race@(e.race))
+    uidraw.filled_rect(17, 58, 64, 68, uidraw.tbl_banner_color2@(e.banner))
+    lbxfont.select(5, 6, 0, 0)
+    lbxfont.print_str_center(40, 60, if o.extra_enabled => lib.cstr(g.emperor_names@(d.pi)) => strings.tbl_races@(e.race))
+    lbxfont.select(0, 6, 0, 0)
+    lbxfont.print_str_center(40, 74, strings.tbl_trait1@(e.trait1))
+    lbxfont.print_str_center(40, 81, strings.tbl_trait2@(e.trait2))
+    lbxfont.print_str_center(40, 101, strings.re_reportis)
+    do {
+        val age = (g.year - g.eto@(d.api).spyreportyear@(d.pi)) - 1
+        lbxfont.print_str_center(40, 108, if age < 2 => strings.re_current => to.stringf("%i %s", age, strings.re_yearsold))
+    }
+    ;; the races of a list (alliances, wars), at most three
+    val races = func (title, ty, y, ok) {
+        lbxfont.select(3, 0, 0, 0)
+        lbxfont.set_color_c_n(0x26, 6)
+        lbxfont.print_str_center(41, ty, title)
+        uidraw.line1(9, ty + 8, 72, ty + 8, 0x26)
+        lbxfont.select(0, 6, 0, 0)
+        var n = 0
+        loop i in g.players {
+            while n < 3
+            if (i != d.pi) && ok(e.treaty@i) && game.IS_ALIVE(g, i) {
+                list_race(g, y, n, i)
+                set n = n + 1
+            }
+        }
+    }
+    races(strings.re_alliance, 128, 140, \(t) { t == types.TREATY_ALLIANCE })
+    races(strings.re_wars, 165, 177, \(t) { t >= types.TREATY_WAR })
+    loop f in types.TECH_FIELD_NUM {
+        val rct = srd.researchcompleted@f
+        val tc = e.tech.completed@f
+        val rf = g.eto@(d.api).spyreportfield@(d.pi)@f
+        var num = 0
+        loop i in tc {
+            if rct@i <= rf {
+                set num = i + 1
+            }
+        }
+        val first = if num > 8 => (num - 8) => 0
+        set num = math.min(num, 8)
+        loop i in num {
+            val rc = rct@(first + i)
+            techs.get_name(g.gaux, f, rc, buf, 0x40)
+            lbxfont.select(2, if techs.player_has_tech(g, f, rc, d.api) != 0 => 0xa => 0, 0, 0)
+            var s = lib.cstr(buf)
+            if (rc <= 50) && (techs.get_group(g.gaux, f, rc) == types.TECH_GROUP_CONTROLLED_ENVIRONMENT) {
+                ;; the last word becomes ENVIRON
+                var pos_space = 0
+                loop j in #s {
+                    if s@j == 0x20 {
+                        set pos_space = j
+                    }
+                }
+                set s = s@(0, pos_space) ++ " " ++ strings.re_environ
+            }
+            lbxfont.print_str_normal(85 + (bit.and(f, 1) * 120), 16 + ((f // 2) * 65) + (i * 6), s)
+        }
+    }
+}
+
+task Report (g, active_player, pi) {
+    val d = [g = g, api = active_player, pi = pi, gfx = item(3)]
+    defer {
+        lbx.item_release(lbx.LBXFILE_BACKGRND, d.gfx.img, d.gfx.offs)
+    }
+    misc.update_production(g)
+    misc.update_empire_contact(g)
+    misc.update_maint_costs(g)
+    await Screen(d, report_draw_cb, 39)
+}
+
+set uiempire ++= [
+    Report = Report,
+    Status = Status,
+]
+uiempire
