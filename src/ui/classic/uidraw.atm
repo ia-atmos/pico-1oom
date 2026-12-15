@@ -389,15 +389,23 @@ task FinishWipeAnim () {
 }
 
 ;; ui_draw_finish of a screen as a task (#65)
-task Finish () {
+task Finish (pools) {
+    ;; the objects as tasks of pools (uiwidget), or those of the table (uiobj)
+    val frame = \{
+        if pools {
+            uidraw.uiwidget.finish_frame(pools)
+        } else {
+            uidraw.uiobj.finish_frame()
+        }
+    }
     ifs {
         uidraw.finish_mode == 0 => {
             uipal.set_n()
-            uidraw.uiobj.finish_frame()
+            frame()
         }
         uidraw.finish_mode == 1 => await FinishWipeAnim()
         uidraw.finish_mode == 2 => {
-            uidraw.uiobj.finish_frame()
+            frame()
             await uipal.Fadein(0x4b, 0x19, 1)
         }
     }
@@ -507,5 +515,6 @@ set uidraw ++= [
     textbox_2str = textbox_2str,
     ;; uiobj, set by uiobj.atm
     uiobj = nil,
+    uiwidget = nil,
 ]
 uidraw

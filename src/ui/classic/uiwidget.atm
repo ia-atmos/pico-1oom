@@ -1,0 +1,805 @@
+;; The objects of a screen as tasks (#65): a button, a mouse area, a key, a
+;; wheel, the scroll of the star map, a slider, a typed string are tasks that
+;; a screen spawns in a pool; each keeps its rectangle and its key in `pub`,
+;; with `v`, what it means to the screen (a tag, as `:accept`, or a tagged
+;; table, as `:star [i=3]`), and draws and acts itself on the events that the
+;; input gives it (`:obj.draw`, `:obj.click`, `:obj.wheel`, `:obj.adj`).
+;;
+;; The input walks the pools of the screen in the order their tasks were
+;; spawned, the order of the table of C (uiobj.c): the first object under
+;; the cursor, or with the key, wins; a screen gives the pools as a list, as
+;; `[keep, objs]`, those that live for the screen first. `Input` gives
+;; `[v = what the object chosen means, or :esc, or nil; mod = the modifiers;
+;; at = what the object under the cursor means]`.
+;;
+;; The rules of the input are those of uiobj.atm (focus, hold, keys, the
+;; direction keys, the wheel), on a view of the pools taken when the input
+;; starts: position i of the view is the slot i of C.
+
+import data, is, math, bit
+val ctypes = import "../../ctypes.atm"
+val kbd = import "../../kbd.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val mouse = import "../../mouse.atm"
+val hw = import "../../hw/hw.atm"
+val video = import "../../hw/video.atm"
+val uicursor = import "uicursor.atm"
+val uidefs = import "uidefs.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
+val uipal = import "uipal.atm"
+val uiobj = import "uiobj.atm"
+
+pin uiwidget = []
+
+val W = video.W
+val H = video.H
+val st = uiobj.st
+val OFFSCREEN = uiobj.OFFSCREEN
+val T = uiobj.T
+
+;; --------------------------------------------------------------------------
+;; the objects
+
+func u16 (x) { bit.and(x, 0xffff) }
+
+func rect (x0, y0, x1, y1, otype, key, v) {
+    [x0 = u16(x0), y0 = u16(y0), x1 = u16(x1), y1 = u16(y1), scale = 1,
+     type = otype, key = key, vptr = nil, v = v]
+}
+
+func offscreen (otype, key, v) {
+    [x0 = OFFSCREEN, y0 = OFFSCREEN, x1 = OFFSCREEN, y1 = OFFSCREEN, scale = 1,
+     type = otype, key = key, vptr = nil, v = v]
+}
+
+;; uiobj_add_mousearea: a rectangle that is clicked or has a key
+task Area (x0, y0, x1, y1, key, v) {
+    set pub = rect(x0, y0, x1, y1, T.MOUSEAREA, key, v)
+    await(false)
+}
+
+;; uiobj_add_inputkey: a key, off the screen
+task Key (key, v) {
+    set pub = offscreen(T.MOUSEAREA, key, v)
+    await(false)
+}
+
+;; uiobj_add_t0: a button of an image (and a text), pressed while held
+task Button (x, y, str, img, key, v) {
+    set pub = rect(x, y, (x + lbxgfx.get_w(img)) - 1, (y + lbxgfx.get_h(img)) - 1, T.BUTTON, key, v) ++ [
+        str = str, lbxdata = img, indep = img@0x10 != 0,
+        fontnum = lbxfont.get_current_fontnum(), fonta2 = lbxfont.get_current_fonta2(),
+    ]
+    par {
+        loop on :obj.draw {
+            uiobj.handle_t03_cond(pub, true)
+        }
+    } with {
+        loop e on :obj.click {
+            uiobj.handle_t03_cond(pub, !e.focus)
+        }
+    }
+}
+
+;; uiobj_add_mousewheel: the wheel over a rectangle adds to *vptr
+task Wheel (x0, y0, x1, y1, vptr, v) {
+    set pub = rect(x0, y0, x1, y1, T.WHEELAREA, kbd.KEY_UNKNOWN, v)
+    loop e on :obj.wheel {
+        uiobj.rset(vptr, uiobj.rget(vptr) + e.scroll)
+        set e.ok = true
+    }
+}
+
+;; uiobj_add_tb: the area of the star map, a click centers it, the wheel zooms
+task Scroll (x, y, w, h, xscale, yscale, xptr, yptr, zptr, zmax, v) {
+    set pub = rect(x, y, x + (w * xscale), y + (h * yscale), T.SCROLLAREA, kbd.KEY_UNKNOWN, v)
+    par {
+        loop e on :obj.click {
+            if e.focus {
+                uiobj.rset(xptr, (mouse.m.x - pub.x0) // w)
+                uiobj.rset(yptr, (mouse.m.y - pub.y0) // h)
+            }
+        }
+    } with {
+        loop e on :obj.wheel {
+            var z = bit.and(uiobj.rget(zptr), 0xff)
+            val ok = if e.scroll < 0 => (z < zmax) => (z > 1)
+            if ok {
+                set z = if e.scroll < 0 => (z + 1) => (z - 1)
+                set zptr.tbl@(zptr.key) = z
+                uiobj.rset(xptr, -1)
+                uiobj.rset(yptr, -1)
+            }
+            set e.ok = ok
+        }
+    }
+}
+
+;; uiobj_add_slider_func: a value from vmin to vmax, set by the mouse along
+;; it, by the wheel and by + and -; cb(ctx, slideri, value) on each change
+task Slider (x0, y0, vmin, vmax, w, h, vptr, cb, ctx, slideri, v) {
+    set pub = rect(x0, y0, x0 + w, y0 + h, T.SLIDER, kbd.KEY_UNKNOWN, v) ++ [
+        vmin = u16(vmin), vmax = u16(vmax), vptr = vptr, cb = cb, ctx = ctx, slideri = slideri,
+    ]
+    val adj = func (n) {
+        if n > 0 {
+            uiobj.slider_plus(pub, n)
+        } else {
+            uiobj.slider_minus(pub, - n)
+        }
+    }
+    par {
+        loop on :obj.draw {
+            val x = ctypes.u16(uiobj.rget(vptr))
+            uiobj.rset(vptr, math.min(math.max(x, pub.vmin), pub.vmax))
+        }
+    } with {
+        ;; MOO1 does not look at the focus here, which makes dragging to the
+        ;; ends hard
+        loop on :obj.click {
+            uiobj.slider_input(pub)
+        }
+    } with {
+        loop e on :obj.wheel {
+            adj(if uidefs.opt.mwi_slider => (- e.scroll) => e.scroll)
+            set e.ok = true
+        }
+    } with {
+        loop e on :obj.adj {
+            adj(e.n)
+        }
+    }
+}
+
+;; uiobj_add_alt_str: a string typed with alt held, key by key; the input
+;; moves pos along it
+task AltStr (str, v) {
+    val b = str@0
+    set pub = offscreen(T.ALTSTR, if (b >= 0x61) && (b <= 0x7a) => (b - 0x20) => b, v) ++ [
+        str = str, pos = 0, len = math.min(#str, 0x1e),
+    ]
+    await(false)
+}
+
+;; uiobj_add_mousearea_limited: the part of the rectangle inside the limits
+;; (uiobj.lim), if any
+func area_limited (objs, x00, y00, x10, y10, key, v) {
+    val lim = uiobj.lim
+    val x0, y0, x1, y1 = u16(x00), u16(y00), u16(x10), u16(y10)
+    if !((x1 < lim.minx) || (x0 > lim.maxx) || (y1 < lim.miny) || (y0 > lim.maxy)) {
+        spawn @objs Area(math.max(x0, lim.minx), math.max(y0, lim.miny), math.min(x1, lim.maxx), math.min(y1, lim.maxy), key, v)
+    }
+}
+
+;; --------------------------------------------------------------------------
+;; the input: on a view of the pools, the tasks in the order of C; 0 is none
+
+func view (pools) {
+    val v = [false]
+    loop _, ts in pools {
+        loop t in ts {
+            set v@(#v) = t
+        }
+    }
+    v
+}
+
+func first (from, to_, f) {
+    var i = from
+    loop {
+        while i < to_
+        if f(i) {
+            return i
+        }
+        set i = i + 1
+    }
+    nil
+}
+
+func draw (v, i) {
+    val t = v@i
+    emit @t :obj.draw
+}
+
+func click (v, i, focus) {
+    val t = v@i
+    emit @t :obj.click([focus = focus])
+}
+
+;; a toggle flips, a set is set, on the release (none here yet)
+func release (v, i) {
+    val t = v@i
+    emit @t :obj.release
+}
+
+func find_at (v, x, y) {
+    first(1, #v, \{ uiobj.is_at_xy(v@it.pub, x, y) }) || 0
+}
+
+func find_obj_at_cursor (v) {
+    val x = mouse.m.x
+    val y = mouse.m.y
+    uicursor.update_gfx_i(x, y)
+    set st.mouseoff = uicursor.c.mouseoff
+    find_at(v, x, y)
+}
+
+func at_cursor_i (v) {
+    uicursor.update_gfx_i(mouse.m.x, mouse.m.y)
+    set st.mouseoff = uicursor.c.mouseoff
+    val i = find_obj_at_cursor(v)
+    val p = v@i && v@i.pub
+    if p && (p.type == T.TEXTLINE) && !p.z12 => 0 => i
+}
+
+func handle_objects (v) {
+    loop i in (1, #v) {
+        if (i == st.focus_oi) && (v@i.pub.type != T.TEXTINPUT) {
+            click(v, i, true)
+        } else {
+            draw(v, i)
+        }
+    }
+}
+
+func finish_frame (v) {
+    val mx = mouse.m.x
+    val my = mouse.m.y
+    handle_objects(v)
+    uicursor.update_gfx_i(mx, my)
+    uicursor.store_bg1(mx, my)
+    uicursor.draw1(mx, my)
+    video.draw_buf()
+    uicursor.copy_bg1_to_bg0()
+    uicursor.erase0()
+}
+
+task FinishCallbackDelay (v, delay) {
+    uidelay.start()
+    uiobj.do_callback()
+    uipal.set_n()
+    finish_frame(v)
+    await uidelay.Delay(delay)
+}
+
+func click_obj (v, oi, mx0, my0) {
+    if (mx0 < 0) || (mx0 >= W) || (my0 < 0) || (my0 >= H) {
+        return nil
+    }
+    val p = v@oi.pub
+    if st.focus_oi != oi {
+        if st.focus_oi != -1 {
+            val q = v@(st.focus_oi).pub
+            if (q.type != T.SETVAL) || (p.type == T.SETVAL) {
+                if q.type == T.TEXTLINE {
+                    if (p.type == T.TEXTLINE) && p.z12 {
+                        click(v, st.focus_oi, false)
+                    }
+                } else {
+                    click(v, st.focus_oi, false)
+                }
+            }
+        }
+        set st.focus_oi = oi
+        click(v, oi, true)
+        val mx, my = if p.type == T.TEXTINPUT => (mouse.m.x, mouse.m.y) => (mx0, my0)
+        if !uidefs.opt.mouse_warp_disabled {
+            hw.mouse_set_xy(mx, my)
+        }
+    }
+}
+
+func set_focus (v, oi) {
+    if !uidefs.opt.mouse_warp_disabled {
+        uiobj.set_focus_forced_p(v@oi.pub)
+    }
+}
+
+func handle_kbd_find_alt (v, oi0, key) {
+    val k = kbd.GET_KEY(key)
+    val kmod = kbd.GET_KEYMOD(key)
+    val c = uiobj.get_keychar(key)
+    var oi = oi0
+    loop {
+        while oi < #v
+        val p = v@oi.pub
+        until (p.type != T.ALTSTR) && ((kmod == p.key) || ((c != 0) && (c == p.key)))
+        until (p.type == T.ALTSTR) && kbd.MOD_ONLY_ALT(key) && (k == p.key)
+        set oi = oi + 1
+    }
+    oi
+}
+
+;; the objects for the search of a direction key: from 1, skipping oi2
+;; (none after it when oi2 is the last)
+func dir_objs (v, oi2, f) {
+    var i = 1
+    loop {
+        while i < #v
+        if i == oi2 {
+            if i != (#v - 1) {
+                set i = i + 1
+            } else {
+                break
+            }
+        }
+        val p = v@i.pub
+        if uiobj.kbd_dir_obj_ok(p) {
+            f(i, p)
+        }
+        set i = i + 1
+    }
+}
+
+func kbd_dir_key_dxdy (v, dirx, diry, oi2, mx0, my0) {
+    val smidx = uiobj.smidx
+    val smidy = uiobj.smidy
+    val fixbugs = uidefs.opt.fixbugs_enabled
+    val keysfix = uidefs.opt.kbd_cursor_keys_fix
+    val mx = if fixbugs => (mx0 + uicursor.c.mouseoff) => mx0
+    val my = if fixbugs => (my0 + uicursor.c.mouseoff) => my0
+    var mind = OFFSCREEN * OFFSCREEN
+    var oi = oi2
+    if first(1, #v, \{ uiobj.kbd_dir_obj_ok(v@it.pub) }) == nil {
+        return uiobj.UIOBJI_NONE
+    }
+    if (diry != 0) && (dirx == 0) {
+        if !keysfix {
+            dir_objs(v, oi2, func (i, p) {
+                val dy = if diry < 0 => (my - smidy(p)) => (smidy(p) - my)
+                var dx = smidx(p) - mx
+                if (p.x0 <= mx) && (p.x1 >= mx) && ((dx < -6) || (dx > 6)) {
+                    set dx = 6
+                }
+                if (dx > -6) && (dx < 6) && (dy > 0) && (dy < mind) {
+                    set mind = dy
+                    set oi = i
+                }
+            })
+        }
+        if (oi == oi2) || keysfix {
+            dir_objs(v, oi2, func (i, p) {
+                var dy = if diry < 0 => (my - smidy(p)) => (smidy(p) - my)
+                var dx = smidx(p) - mx
+                if !keysfix && (p.x0 <= mx) && (p.x1 >= mx) && ((dx < -6) || (dx > 6)) {
+                    set dx = 6
+                }
+                set dx = math.abs(dx)
+                if dy < 0 {
+                    set dx = OFFSCREEN
+                }
+                if dy == 0 {
+                    if keysfix {
+                        return nil
+                    }
+                    set dy = 1
+                }
+                val slope = (dx * 100) // dy
+                if (slope >= 0) && (slope < 0x2c) {
+                    val dist = (dx * dx) + (dy * dy)
+                    if dist < mind {
+                        set mind = dist
+                        set oi = i
+                    }
+                }
+            })
+        }
+    }
+    if (dirx != 0) && (diry == 0) {
+        if !keysfix {
+            dir_objs(v, oi2, func (i, p) {
+                val dx = if dirx < 0 => (mx - smidx(p)) => (smidx(p) - mx)
+                var dy = smidy(p) - my
+                if (p.y0 <= my) && (p.y1 >= my) && ((dy < -6) || (dy > 6)) {
+                    set dy = 6
+                }
+                if (dy > -6) && (dy < 6) && (dx > 0) && (dx < mind) {
+                    set mind = dx
+                    set oi = i
+                }
+            })
+        }
+        if (oi == oi2) || keysfix {
+            dir_objs(v, oi2, func (i, p) {
+                var dx = if dirx < 0 => (mx - smidx(p)) => (smidx(p) - mx)
+                var dy = smidy(p) - my
+                if !keysfix && (p.y0 <= my) && (p.y1 >= my) && ((dy < -6) || (dy > 6)) {
+                    set dy = 6
+                }
+                set dy = math.abs(dy)
+                if dx < 0 {
+                    set dy = OFFSCREEN
+                }
+                if dx == 0 {
+                    if keysfix {
+                        return nil
+                    }
+                    set dx = 1
+                }
+                val slope = (dy * 100) // dx
+                if (slope >= 0) && (slope < 0x2c) {
+                    val dist = (dx * dx) + (dy * dy)
+                    if dist < mind {
+                        set mind = dist
+                        set oi = i
+                    }
+                }
+            })
+        }
+    }
+    if (dirx != 0) && (diry != 0) {
+        var slope = OFFSCREEN
+        dir_objs(v, oi2, func (i, p) {
+            val dx = if dirx < 0 => (mx - smidx(p)) => (smidx(p) - mx)
+            val dy = if diry < 0 => (my - smidy(p)) => (smidy(p) - my)
+            if (dx < 0) || (dy < 0) {
+                set slope = OFFSCREEN
+                return nil
+            }
+            if (dx >= dy) && (dy != 0) {
+                set slope = (dy * 100) // dx
+            }
+            if (dy > dx) && (dx != 0) {
+                set slope = (dx * 100) // dy
+            }
+            if (dx == 0) || (dy == 0) {
+                set slope = OFFSCREEN
+            }
+            if (slope >= 34) && (slope <= 105) {
+                val dist = (dx * dx) + (dy * dy)
+                if dist < mind {
+                    set mind = dist
+                    set oi = i
+                }
+            }
+        })
+    }
+    oi
+}
+
+func kbd_dir_key (v, dirx, diry) {
+    if st.flag_select_list_active && (diry != 0) {
+        throw(:error, "uiwidget: the lists to select from are not tasks yet")
+    }
+    val mx = mouse.m.x
+    val my = mouse.m.y
+    var oi2 = 0
+    var oi = #v - 1
+    loop {
+        while oi > 0
+        val p = v@oi.pub
+        if (p.type < T.SCROLLAREA) && uiobj.is_at_xy(p, mx, my) {
+            if p.type == T.TEXTLINE {
+                if p.z12 {
+                    set oi2 = oi
+                }
+            } else {
+                set oi2 = oi
+            }
+        }
+        set oi = oi - 1
+    }
+    if (dirx == 0) && (diry == 0) {
+        return oi2
+    }
+    set oi = kbd_dir_key_dxdy(v, dirx, diry, oi2, mx, my)
+    if (oi != oi2) && (oi != uiobj.UIOBJI_NONE) {
+        uiobj.set_focus_forced_p(v@oi.pub)
+    }
+    oi
+}
+
+;; the key pressed, and the object it acts on
+func handle_kbd (v) {
+    var key = kbd.get_keypress()
+    var oiret = 0
+    if st.kbd_alt_oi >= #v {
+        set st.kbd_alt_oi = 0
+    }
+    var oi = handle_kbd_find_alt(v, st.kbd_alt_oi + 1, key)
+    if oi == #v {
+        set oi = handle_kbd_find_alt(v, 1, key)
+    }
+    set st.kbd_alt_oi = oi
+    var flag_reset_alt_str = true
+    if oi < #v {
+        set oiret = oi
+        set_focus(v, oi)
+        val p = v@oi.pub
+        if p.type == T.ALTSTR {
+            set p.pos = p.pos + 1
+            if p.pos >= p.len {
+                set p.pos = 0
+            } else {
+                set oiret = 0
+                set key = kbd.KEY_UNKNOWN
+            }
+            set p.key = p.str@(p.pos) || 0
+            set flag_reset_alt_str = false
+        }
+    } else {
+        val km = kbd.GET_KEYMOD(key)
+        val dirx = ifs {
+            is.in(km, [kbd.KEY_LEFT, kbd.KEY_KP4, kbd.KEY_KP7, kbd.KEY_KP1]) => -1
+            is.in(km, [kbd.KEY_RIGHT, kbd.KEY_KP6, kbd.KEY_KP9, kbd.KEY_KP3]) => 1
+            else => 0
+        }
+        val diry = ifs {
+            is.in(km, [kbd.KEY_UP, kbd.KEY_KP8, kbd.KEY_KP7, kbd.KEY_KP9]) => -1
+            is.in(km, [kbd.KEY_DOWN, kbd.KEY_KP2, kbd.KEY_KP1, kbd.KEY_KP3]) => 1
+            else => 0
+        }
+        if ((dirx != 0) || (diry != 0)) && (kbd.GET_MOD(key) == 0) {
+            set oiret = kbd_dir_key(v, dirx, diry)
+        }
+    }
+    if flag_reset_alt_str {
+        loop i in (1, #v) {
+            val p = v@i.pub
+            if p.type == T.ALTSTR {
+                set p.pos = 0
+                set p.key = p.str@0
+            }
+        }
+    }
+    (key, oiret)
+}
+
+func handle_input_scroll (v, mx, my) {
+    val scroll = mouse.m.scroll
+    set mouse.m.scroll = 0
+    set st.focus_oi = -1
+    uicursor.update_gfx_i(mx, my)
+    set st.mouseoff = uicursor.c.mouseoff
+    val oi = first(1, #v, \{
+        val p = v@it.pub
+        is.in(p.type, [T.SLIDER, T.SCROLLAREA, T.WHEELAREA]) && uiobj.is_at_xy(p, mx, my)
+    })
+    if oi == nil {
+        return 0
+    }
+    val t = v@oi
+    val e = [scroll = scroll, ok = false]
+    emit @t :obj.wheel(e)
+    if e.ok => oi => 0
+}
+
+task InputKbd (v) {
+    var mx = mouse.m.x
+    var my = mouse.m.y
+    val key, oi = handle_kbd(v)
+    set st.input_key_mod = kbd.GET_MOD(key)
+    val k = kbd.GET_KEY(key)
+    val kmod = kbd.GET_KEYMOD(key)
+    val c = uiobj.get_keychar(key)
+    if k == kbd.KEY_UNKNOWN {
+        return 0
+    }
+    ;; the debug keys F11 and F12 of MOO1 are left out, as in C
+    if kmod == kbd.KEY_F1 {
+        if st.help_id != -1 {
+            await uiobj.Help(st.help_id)
+        }
+        return 0
+    }
+    if kmod == kbd.KEY_ESCAPE {
+        return -1
+    }
+    val p = if oi != 0 => v@oi.pub => uiobj.tbl@0
+    if p.type == T.ALTSTR {
+        return oi
+    }
+    if (kmod == p.key) || ((c != 0) && (c == p.key)) {
+        if p.type == T.SLIDER {
+            return 0
+        }
+        if oi != 0 {
+            if p.x0 == OFFSCREEN {
+                set mx = OFFSCREEN
+                set my = OFFSCREEN
+            } else {
+                set mx = uiobj.smidx(p)
+                set my = uiobj.smidy(p)
+            }
+            click_obj(v, oi, mx, my)
+            release(v, oi)
+        }
+        await FinishCallbackDelay(v, 1)
+        set st.focus_oi = -1
+        return oi
+    }
+    if k == kbd.KEY_RETURN {
+        val oi4 = find_obj_at_cursor(v)
+        if oi4 != 0 {
+            if v@oi4.pub.type != T.SLIDER {
+                click_obj(v, oi4, mx, my)
+            }
+            release(v, oi4)
+            if !st.flag_skip_delay {
+                await FinishCallbackDelay(v, 1)
+            }
+            set st.focus_oi = -1
+            return oi4
+        }
+    }
+    if (c == 0x2b) || (c == 0x2d) {
+        val oi6 = find_obj_at_cursor(v)
+        if (oi6 != 0) && (v@oi6.pub.type == T.SLIDER) {
+            val t = v@oi6
+            emit @t :obj.adj([n = if c == 0x2b => 5 => -5])
+            set st.focus_oi = -1
+            return oi6
+        }
+    }
+    set st.focus_oi = -1
+    0
+}
+
+task InputSub0 (v) {
+    var oi = 0
+    var mx = mouse.m.x
+    var my = mouse.m.y
+    set st.focus_oi = -1
+    set st.clicked_oi = 0
+    set st.mouseoff = uicursor.c.mouseoff
+    if kbd.have_keypress() {
+        return await InputKbd(v)
+    }
+    if mouse.m.scroll != 0 {
+        return handle_input_scroll(v, mx, my)
+    }
+    if mouse.m.buttons == 0 {
+        if !mouse.getclear_click_hw() {
+            return 0
+        }
+        if mouse.m.click_buttons == mouse.BUTTON_MASK_RIGHT {
+            mouse.getclear_click_hw()
+            mouse.getclear_click_sw()
+            return -1
+        }
+        set mx = mouse.m.click_x
+        set my = mouse.m.click_y
+        uicursor.update_gfx_i(mx, my)
+        set st.mouseoff = uicursor.c.mouseoff
+        set oi = find_at(v, mx, my)
+        if oi != 0 {
+            set st.clicked_oi = oi
+            click_obj(v, oi, mx, my)
+            await FinishCallbackDelay(v, 1)
+        }
+        set st.focus_oi = -1
+        if oi != 0 {
+            mouse.getclear_click_sw()
+        }
+        set st.clicked_oi = oi
+        return oi
+    }
+    val mb = mouse.m.buttons
+    if mb == mouse.BUTTON_MASK_RIGHT {
+        loop {
+            while mouse.m.buttons == mouse.BUTTON_MASK_RIGHT
+            await FinishCallbackDelay(v, 1)
+        }
+        mouse.getclear_click_hw()
+        mouse.getclear_click_sw()
+        return -1
+    }
+    val type_of = \(i) { if i != 0 => v@i.pub.type => uiobj.tbl@0.type }
+    val lmbfix = uidefs.opt.mouse_lmb_fix
+    if lmbfix {
+        set oi = find_obj_at_cursor(v)
+    }
+    loop {
+        while mouse.m.buttons != 0
+        set mx = mouse.m.x
+        set my = mouse.m.y
+        set st.mouseoff = uicursor.c.mouseoff
+        if lmbfix {
+            if is.in(type_of(oi), [T.TEXTLINE, T.SETVAL]) {
+                val oi_next = find_obj_at_cursor(v)
+                if (oi_next != 0) && (type_of(oi) == type_of(oi_next)) {
+                    set oi = oi_next
+                }
+            }
+        } else {
+            set oi = find_obj_at_cursor(v)
+        }
+        if oi == 0 {
+            if st.focus_oi != -1 {
+                val q = v@(st.focus_oi).pub
+                if q.type == T.SLIDER {
+                    uiobj.do_callback()
+                }
+                if (q.type != T.SETVAL) && (q.type != T.TEXTLINE) {
+                    click(v, st.focus_oi, false)
+                    hw.mouse_set_xy(mx, my)
+                }
+                set st.focus_oi = -1
+            }
+            mouse.set_click_xy(mx, my)
+            break
+        }
+        if (oi != st.focus_oi) && (type_of(oi) != T.TEXTINPUT) {
+            if (st.focus_oi >= 0) && (type_of(st.focus_oi) == T.SLIDER) {
+                uiobj.do_callback()
+            }
+            click_obj(v, oi, mx, my)
+        }
+        set st.clicked_oi = oi
+        if st.flag_skip_delay {
+            break
+        }
+        if mouse.m.buttons != 0 {
+            await FinishCallbackDelay(v, st.delay)
+        }
+    }
+    if type_of(st.clicked_oi) == T.SLIDER {
+        uiobj.do_callback()
+    }
+    set st.clicked_oi = 0
+    if oi != 0 {
+        mouse.getclear_click_hw()
+        mouse.getclear_click_sw()
+        if type_of(oi) == T.TEXTINPUT {
+            click_obj(v, oi, mx, my)
+        } else {
+            release(v, oi)
+        }
+    }
+    set st.focus_oi = -1
+    if lmbfix && (oi != find_obj_at_cursor(v)) && (type_of(oi) != T.TEXTINPUT) {
+        return 0
+    }
+    if mb == mouse.BUTTON_MASK_RIGHT => (- oi) => oi
+}
+
+;; uiobj_handle_input_cond
+task InputOi (v) {
+    if st.handle_downcount > 0 {
+        set st.handle_downcount = st.handle_downcount - 1
+        return 0
+    }
+    set st.handle_downcount = 0
+    if #v <= 1 {
+        return 0
+    }
+    await InputSub0(v)
+}
+
+;; what the object i of the view means; :esc for the escape (or the right
+;; button), nil for none
+func meaning (v, i) {
+    ifs {
+        ;; a copy: the value in pub is the task's
+        i > 0 => data.copy(v@i.pub.v)
+        i == uiobj.UIOBJI_ESC => :esc
+        else => nil
+    }
+}
+
+;; the input of the frame on the objects of pools: what the object chosen
+;; means, the modifiers fixed when it was taken (#74), what the object under
+;; the cursor means right after (uiobj_at_cursor)
+task Input (pools) {
+    set st.input_key_mod = nil
+    val v = view(pools)
+    val oi = await InputOi(v)
+    [v = meaning(v, oi), mod = st.input_key_mod || kbd.get_mod(), at = meaning(v, at_cursor_i(v))]
+}
+
+set uiwidget ++= [
+    Area = Area,
+    AltStr = AltStr,
+    Button = Button,
+    Input = Input,
+    Key = Key,
+    Scroll = Scroll,
+    Slider = Slider,
+    Wheel = Wheel,
+    area_limited = area_limited,
+    finish_frame = \(pools) { finish_frame(view(pools)) },
+]
+set uidraw.uiwidget = uiwidget
+uiwidget

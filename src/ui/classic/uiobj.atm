@@ -1040,7 +1040,10 @@ func handle_input_scroll (mx, my) {
 }
 
 func set_focus_forced (oi) {
-    val p = tbl@oi
+    set_focus_forced_p(tbl@oi)
+}
+
+func set_focus_forced_p (p) {
     var x = smidx(p)
     var y = smidy(p)
     if (y < 0) || (y >= H) || (x < 0) || (x >= W) {
@@ -1825,6 +1828,23 @@ func run (t) {
 
 set uiobj ++= [
     has_mod = has_mod,
+    ;; for the objects as tasks (uiwidget)
+    T = [
+        BUTTON = TYPE_BUTTON, TOGGLE = TYPE_TOGGLE, SET = TYPE_SET, SETVAL = TYPE_SETVAL,
+        TEXTINPUT = TYPE_TEXTINPUT, SLIDER = TYPE_SLIDER, MOUSEAREA = TYPE_MOUSEAREA,
+        ALTSTR = TYPE_ALTSTR, TEXTLINE = TYPE_TEXTLINE, SCROLLAREA = TYPE_SCROLLAREA,
+        WHEELAREA = TYPE_WHEELAREA,
+    ],
+    get_keychar = get_keychar,
+    handle_t03_cond = handle_t03_cond,
+    is_at_xy = is_at_xy,
+    kbd_dir_obj_ok = kbd_dir_obj_ok,
+    set_focus_forced_p = set_focus_forced_p,
+    slider_input = slider_input,
+    slider_minus = slider_minus,
+    slider_plus = slider_plus,
+    smidx = smidx,
+    smidy = smidy,
     ;; ui_help as a task, set by uihelp
     Help = nil,
     Input = Input,

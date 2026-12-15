@@ -24,12 +24,12 @@ val types = import "../../game/game_types.atm"
 val uidefs = import "uidefs.atm"
 val uidraw = import "uidraw.atm"
 val uiobj = import "uiobj.atm"
+val uiwidget = import "uiwidget.atm"
 
 pin uistarmap_common = []
 
 val W = video.W
 val H = video.H
-val INVALID = uiobj.UIOBJI_INVALID
 val PLANET_NONE = planets.PLANET_NONE
 
 val o = uidefs.opt
@@ -56,27 +56,10 @@ func set_limits () {
 }
 
 ;; a table of n uiobjs, all invalid
-func oi_tbl (n) {
-    vector.repeat([INVALID], n)
-}
-
-func set_tbl_invalid (t) {
-    loop i in #t {
-        set t@i = INVALID
-    }
-}
-
-;; the planet under the uiobj oi, or PLANET_NONE
-func cursor_on_star (d, oi) {
-    if oi == 0 {
-        return PLANET_NONE
-    }
-    loop i in d.g.galaxy_stars {
-        if oi == d.oi_tbl_stars@i {
-            return i
-        }
-    }
-    PLANET_NONE
+;; the planet of the object under the cursor (what it means, v), or
+;; PLANET_NONE
+func cursor_on_star (v) {
+    if v ?? :star => v.i => PLANET_NONE
 }
 
 ;; --------------------------------------------------------------------------
@@ -246,7 +229,7 @@ func first (from, to_, f) {
     nil
 }
 
-func add_oi_enroute (d, want_prio) {
+func add_enroute (d, objs, want_prio) {
     val g = d.g
     val x = sm.x
     val y = sm.y
@@ -255,7 +238,7 @@ func add_oi_enroute (d, want_prio) {
         if boolvec.IS1(r.visible, d.api) && (boolvec.IS1(sm.select_prio_fleet, i) == want_prio) {
             val x0 = ((r.x - x) * 2) + 8
             val y0 = ((r.y - y) * 2) + 8
-            set d.oi_tbl_enroute@i = uiobj.add_mousearea_limited(x0, y0, x0 + 8, y0 + 4, kbd.KEY_UNKNOWN)
+            uiwidget.area_limited(objs, x0, y0, x0 + 8, y0 + 4, kbd.KEY_UNKNOWN, :enroute [i = i])
         }
     }
     loop i in g.transport_num {
@@ -263,7 +246,7 @@ func add_oi_enroute (d, want_prio) {
         if boolvec.IS1(r.visible, d.api) && (boolvec.IS1(sm.select_prio_trans, i) == want_prio) {
             val x0 = ((r.x - x) * 2) + 8
             val y0 = ((r.y - y) * 2) + 8
-            set d.oi_tbl_transport@i = uiobj.add_mousearea_limited(x0, y0, x0 + 8, y0 + 4, kbd.KEY_UNKNOWN)
+            uiwidget.area_limited(objs, x0, y0, x0 + 8, y0 + 4, kbd.KEY_UNKNOWN, :transport [i = i])
         }
     }
 }
@@ -642,7 +625,7 @@ func select_target (d, planet_i) {
     }
 }
 
-func handle_oi_ctrl (d, oi) {
+func handle_ctrl (d, v) {
     val XSTEP = 0x1b
     val YSTEP = 0x15
     val g = d.g
@@ -652,8 +635,8 @@ func handle_oi_ctrl (d, oi) {
     var x = sm.x
     var y = sm.y
     var changed = true
-    ifs {
-        oi == d.oi_scroll => {
+    match v {
+        :scroll => {
             if d.scrollx >= 0 {
                 set x = (x + d.scrollx) - 54
                 set y = (y + d.scrolly) - 43
@@ -662,27 +645,11 @@ func handle_oi_ctrl (d, oi) {
                 set changed = false
             }
         }
-        oi == d.oi_ctrl_ul => {
-            set x = x - XSTEP
-            set y = y - YSTEP
+        :pan => {
+            set x = x + (v.dx * XSTEP)
+            set y = y + (v.dy * YSTEP)
         }
-        (oi == d.oi_ctrl_up) || (oi == d.oi_ctrl_u2) => set y = y - YSTEP
-        oi == d.oi_ctrl_ur => {
-            set x = x + XSTEP
-            set y = y - YSTEP
-        }
-        (oi == d.oi_ctrl_left) || (oi == d.oi_ctrl_l2) => set x = x - XSTEP
-        (oi == d.oi_ctrl_right) || (oi == d.oi_ctrl_r2) => set x = x + XSTEP
-        oi == d.oi_ctrl_dl => {
-            set x = x - XSTEP
-            set y = y + YSTEP
-        }
-        (oi == d.oi_ctrl_down) || (oi == d.oi_ctrl_d2) => set y = y + YSTEP
-        oi == d.oi_ctrl_dr => {
-            set x = x + XSTEP
-            set y = y + YSTEP
-        }
-        (oi == d.oi_pgdown) || (oi == d.oi_pgup) => {
+        :zoom => {
             ;; the zoom stays 1 (#50)
             set d.scrollz = 1
             set_pos_focus(g, g.active_player)
@@ -706,9 +673,9 @@ func hold (h, minus, plus) {
     }
 }
 
-func handle_scrollkeys (d, oi) {
+func handle_scrollkeys (d, v) {
     val g = d.g
-    if oi != 0 {
+    if v != nil {
         set sm.xhold = 0
         set sm.yhold = 0
         return nil
@@ -742,59 +709,51 @@ func handle_scrollkeys (d, oi) {
     set sm.yhold = yh
 }
 
-func add_oi_bottom_buttons (d) {
-    set d.oi_gameopts = uiobj.add_mousearea(5, 181, 36, 194, kbd.KEY_g)
-    set d.oi_design = uiobj.add_mousearea(40, 181, 75, 194, kbd.KEY_d)
-    set d.oi_fleet = uiobj.add_mousearea(79, 181, 111, 194, kbd.KEY_f)
-    set d.oi_map = uiobj.add_mousearea(115, 181, 139, 194, kbd.KEY_m)
-    set d.oi_races = uiobj.add_mousearea(143, 181, 176, 194, if o.illogical_hotkey_fix => kbd.KEY_a => kbd.KEY_r)
-    set d.oi_planets = uiobj.add_mousearea(180, 181, 221, 194, kbd.KEY_p)
-    set d.oi_tech = uiobj.add_mousearea(225, 181, 254, 194, kbd.KEY_t)
-    set d.oi_next_turn = uiobj.add_mousearea(258, 181, 314, 194, kbd.KEY_n)
+pin bottom = &[:gameopts, :design, :fleet, :map, :races, :planets, :tech, :next_turn]
+
+;; the buttons at the bottom, which mean their action of the main loop; those
+;; in inert take a click and do nothing (:inert)
+func add_bottom (d, objs, inert) {
+    val keys = [kbd.KEY_g, kbd.KEY_d, kbd.KEY_f, kbd.KEY_m,
+        if o.illogical_hotkey_fix => kbd.KEY_a => kbd.KEY_r, kbd.KEY_p, kbd.KEY_t, kbd.KEY_n]
+    pin xs = &[[5, 36], [40, 75], [79, 111], [115, 139], [143, 176], [180, 221], [225, 254], [258, 314]]
+    loop i, a in bottom {
+        spawn @objs uiwidget.Area(xs@i@0, 181, xs@i@1, 194, keys@i, if is.in(a, inert || []) => :inert => a)
+    }
 }
 
-func handle_oi_bottom_buttons (d, oi) {
-    val action = ifs {
-        oi == d.oi_gameopts => :gameopts
-        oi == d.oi_design => :design
-        oi == d.oi_fleet => :fleet
-        oi == d.oi_map => :map
-        oi == d.oi_races => :races
-        oi == d.oi_planets => :planets
-        oi == d.oi_tech => :tech
-        oi == d.oi_next_turn => :next_turn
-        else => nil
-    }
-    if action {
-        set ui_data.ui_main_loop_action = action
+func handle_bottom (d, v) {
+    if is.in(v, bottom) {
+        set ui_data.ui_main_loop_action = v
         true
     } else {
         false
     }
 }
 
-func add_oi_misc (d) {
-    set d.oi_alt_c = uiobj.add_inputkey(bit.or(kbd.KEY_c, kbd.MOD_ALT))
-    set d.oi_alt_m = uiobj.add_inputkey(bit.or(kbd.KEY_m, kbd.MOD_ALT))
+func add_misc (d, objs) {
+    val k = \(key, v) { spawn @objs uiwidget.Key(key, v) }
+    k(bit.or(kbd.KEY_c, kbd.MOD_ALT), :alt_c)
+    k(bit.or(kbd.KEY_m, kbd.MOD_ALT), :alt_m)
     if d.show_planet_focus {
-        set d.oi_alt_r = uiobj.add_inputkey(bit.or(kbd.KEY_r, kbd.MOD_ALT))
-        set d.oi_ctrl_r = uiobj.add_inputkey(bit.or(kbd.KEY_r, kbd.MOD_CTRL))
+        k(bit.or(kbd.KEY_r, kbd.MOD_ALT), :alt_r)
+        k(bit.or(kbd.KEY_r, kbd.MOD_CTRL), :ctrl_r)
     }
     if o.extra_enabled {
-        set d.oi_alt_f = uiobj.add_inputkey(bit.or(kbd.KEY_f, kbd.MOD_ALT))
-        set d.oi_alt_o = uiobj.add_inputkey(bit.or(kbd.KEY_o, kbd.MOD_ALT))
+        k(bit.or(kbd.KEY_f, kbd.MOD_ALT), :alt_f)
+        k(bit.or(kbd.KEY_o, kbd.MOD_ALT), :alt_o)
     }
 }
 
-func handle_oi_misc (d, oi) {
+func handle_misc (d, v) {
     val g = d.g
     val focus = g.planet_focus_i@(d.api)
     ifs {
-        oi == d.oi_alt_m => set sm.flag_show_grid = !sm.flag_show_grid
-        oi == d.oi_alt_c => d.set_pos_focus(g, d.api)
-        oi == d.oi_alt_f => set sm.flag_show_own_routes = !sm.flag_show_own_routes
-        oi == d.oi_alt_o => set sm.star_text_type = (sm.star_text_type + 1) % uidefs.SM_STAR_TEXT_NUM
-        (oi == d.oi_alt_r) && misc.reloc_dest_ok(g, focus, d.api) => {
+        v == :alt_m => set sm.flag_show_grid = !sm.flag_show_grid
+        v == :alt_c => d.set_pos_focus(g, d.api)
+        v == :alt_f => set sm.flag_show_own_routes = !sm.flag_show_own_routes
+        v == :alt_o => set sm.star_text_type = (sm.star_text_type + 1) % uidefs.SM_STAR_TEXT_NUM
+        (v == :alt_r) && misc.reloc_dest_ok(g, focus, d.api) => {
             loop i in g.galaxy_stars {
                 val p = g.planet@i
                 if (p.owner == d.api) && (p.reloc != i) {
@@ -802,7 +761,7 @@ func handle_oi_misc (d, oi) {
                 }
             }
         }
-        (oi == d.oi_ctrl_r) && misc.reloc_dest_ok(g, focus, d.api) => {
+        (v == :ctrl_r) && misc.reloc_dest_ok(g, focus, d.api) => {
             var count = 0
             loop i in g.galaxy_stars {
                 val p = g.planet@i
@@ -825,32 +784,30 @@ func handle_oi_misc (d, oi) {
     true
 }
 
-func fill_oi_tbls (d) {
+;; the fleets and the orbits: :enroute [i], :transport [i], :orbit [i, j]
+;; (the fleet of player j at star i)
+func add_fleets (d, objs) {
     val g = d.g
     val x = sm.x
     val y = sm.y
     set_limits()
-    set_tbl_invalid(d.oi_tbl_enroute)
-    set_tbl_invalid(d.oi_tbl_transport)
-    add_oi_enroute(d, false)
-    loop j in types.PLAYER_NUM {
-        set_tbl_invalid(d.oi_tbl_pl_stars@j)
-    }
+    add_enroute(d, objs, false)
     loop i in g.galaxy_stars {
         val p = g.planet@i
         if boolvec.IS1(p.within_srange, d.api) || boolvec.IS1(g.eto@(d.api).orbit@i.visible, d.api) {
             val x0 = ((p.x - x) * 2) + 26
             var y0 = ((p.y - y) * 2) + 8
             loop _, j in orbit_players(d, i) {
-                set d.oi_tbl_pl_stars@j@i = uiobj.add_mousearea_limited(x0, y0, x0 + 8, y0 + 4, kbd.KEY_UNKNOWN)
+                uiwidget.area_limited(objs, x0, y0, x0 + 8, y0 + 4, kbd.KEY_UNKNOWN, :orbit [i = i, j = j])
                 set y0 = y0 + 6
             }
         }
     }
-    add_oi_enroute(d, true)
+    add_enroute(d, objs, true)
 }
 
-func fill_oi_tbl_stars_if (d, f) {
+;; the stars: :star [i]
+func add_stars_if (d, objs, f) {
     val g = d.g
     set_limits()
     loop i in g.galaxy_stars {
@@ -858,48 +815,38 @@ func fill_oi_tbl_stars_if (d, f) {
         if f(p) {
             val x0 = ((p.x - sm.x) * 2) + 8
             val y0 = ((p.y - sm.y) * 2) + 8
-            set d.oi_tbl_stars@i = uiobj.add_mousearea_limited(x0, y0, x0 + 13, y0 + 13, kbd.KEY_UNKNOWN)
+            uiwidget.area_limited(objs, x0, y0, x0 + 13, y0 + 13, kbd.KEY_UNKNOWN, :star [i = i])
         }
     }
 }
 
-func fill_oi_tbl_stars (d) {
-    fill_oi_tbl_stars_if(d, \{ true })
+func add_stars (d, objs) {
+    add_stars_if(d, objs, \{ true })
 }
 
-func fill_oi_tbl_stars_own (d, owner) {
-    fill_oi_tbl_stars_if(d, \(p) { p.owner == owner })
+func add_stars_own (d, objs, owner) {
+    add_stars_if(d, objs, \(p) { p.owner == owner })
 }
 
-pin ctrl_names = &[
-    :oi_scroll, :oi_ctrl_left, :oi_ctrl_l2, :oi_ctrl_right, :oi_ctrl_r2, :oi_ctrl_ul,
-    :oi_ctrl_ur, :oi_ctrl_up, :oi_ctrl_u2, :oi_ctrl_dl, :oi_ctrl_down, :oi_ctrl_d2,
-    :oi_ctrl_dr, :oi_pgup, :oi_pgdown,
-]
-
-func clear_oi_ctrl (d) {
-    loop _, n in ctrl_names {
-        set d@n = INVALID
-    }
-}
-
-func fill_oi_ctrl (d) {
-    set d.oi_scroll = uiobj.add_tb(6, 6, 2, 2, 108, 86, uiobj.ref(d, :scrollx), uiobj.ref(d, :scrolly), uiobj.ref(d, :scrollz), 1)
-    val k = \(key) { uiobj.add_inputkey(bit.or(key, kbd.MOD_CTRL)) }
-    set d.oi_ctrl_left = k(kbd.KEY_LEFT)
-    set d.oi_ctrl_l2 = k(kbd.KEY_KP4)
-    set d.oi_ctrl_right = k(kbd.KEY_RIGHT)
-    set d.oi_ctrl_r2 = k(kbd.KEY_KP6)
-    set d.oi_ctrl_ul = k(kbd.KEY_KP7)
-    set d.oi_ctrl_ur = k(kbd.KEY_KP9)
-    set d.oi_ctrl_up = k(kbd.KEY_UP)
-    set d.oi_ctrl_u2 = k(kbd.KEY_KP8)
-    set d.oi_ctrl_dl = k(kbd.KEY_KP1)
-    set d.oi_ctrl_down = k(kbd.KEY_DOWN)
-    set d.oi_ctrl_d2 = k(kbd.KEY_KP2)
-    set d.oi_ctrl_dr = k(kbd.KEY_KP3)
-    set d.oi_pgup = uiobj.add_inputkey(kbd.KEY_PAGEUP)
-    set d.oi_pgdown = uiobj.add_inputkey(kbd.KEY_PAGEDOWN)
+;; the scroll of the map (:scroll), ctrl and a direction (:pan [dx, dy]), the
+;; pages up and down (:zoom)
+func add_ctrl (d, objs) {
+    spawn @objs uiwidget.Scroll(6, 6, 2, 2, 108, 86, uiobj.ref(d, :scrollx), uiobj.ref(d, :scrolly), uiobj.ref(d, :scrollz), 1, :scroll)
+    val k = \(key, dx, dy) { spawn @objs uiwidget.Key(bit.or(key, kbd.MOD_CTRL), :pan [dx = dx, dy = dy]) }
+    k(kbd.KEY_LEFT, -1, 0)
+    k(kbd.KEY_KP4, -1, 0)
+    k(kbd.KEY_RIGHT, 1, 0)
+    k(kbd.KEY_KP6, 1, 0)
+    k(kbd.KEY_KP7, -1, -1)
+    k(kbd.KEY_KP9, 1, -1)
+    k(kbd.KEY_UP, 0, -1)
+    k(kbd.KEY_KP8, 0, -1)
+    k(kbd.KEY_KP1, -1, 1)
+    k(kbd.KEY_DOWN, 0, 1)
+    k(kbd.KEY_KP2, 0, 1)
+    k(kbd.KEY_KP3, 1, 1)
+    spawn @objs uiwidget.Key(kbd.KEY_PAGEUP, :zoom)
+    spawn @objs uiwidget.Key(kbd.KEY_PAGEDOWN, :zoom)
 }
 
 ;; struct shipnon0_s: the ship types with ships (of ships), and their number
@@ -986,54 +933,26 @@ func new_data (g, active_player) {
         scrollx = 0,
         scrolly = 0,
         scrollz = 1,
-        oi_gameopts = INVALID, oi_design = INVALID, oi_fleet = INVALID, oi_map = INVALID,
-        oi_races = INVALID, oi_planets = INVALID, oi_tech = INVALID, oi_next_turn = INVALID,
-        oi_alt_c = INVALID, oi_alt_f = INVALID, oi_alt_m = INVALID, oi_alt_r = INVALID,
-        oi_ctrl_r = INVALID, oi_alt_o = INVALID,
-        oi_tbl_stars = oi_tbl(types.PLANETS_MAX),
-        oi_tbl_enroute = oi_tbl(types.FLEET_ENROUTE_MAX),
-        oi_tbl_transport = oi_tbl(types.TRANSPORT_MAX),
-        oi_tbl_pl_stars = (types.PLAYER_NUM -> iter.range -> map \{ oi_tbl(types.PLANETS_MAX) } -> to.vector),
         from = 0,
         planet_draw_name = true,
     ]
-    clear_oi_ctrl(d)
     d
 }
 
-;; STARMAP_UIOBJ_CLEAR_COMMON
-func clear_common (d) {
-    pin names = &[
-        :oi_gameopts, :oi_design, :oi_fleet, :oi_map, :oi_races, :oi_planets, :oi_tech,
-        :oi_next_turn, :oi_alt_c, :oi_alt_f, :oi_alt_m, :oi_alt_o, :oi_alt_r, :oi_ctrl_r,
-    ]
-    loop _, n in names {
-        set d@n = INVALID
-    }
-    set_tbl_invalid(d.oi_tbl_stars)
-    set_tbl_invalid(d.oi_tbl_enroute)
-    set_tbl_invalid(d.oi_tbl_transport)
-    loop j in types.PLAYER_NUM {
-        set_tbl_invalid(d.oi_tbl_pl_stars@j)
-    }
-    clear_oi_ctrl(d)
-}
-
-func update_mouse_hover (d, oi) {
-    pin names = &[:oi_gameopts, :oi_design, :oi_fleet, :oi_map, :oi_races, :oi_planets, :oi_tech, :oi_next_turn]
-    set d.bottom_highlight = first(0, 8, \(i) { oi == d@(names@i) }) || (-1)
+;; the highlight of the button at the bottom under the cursor (v: what the
+;; object there means), and the focus that follows the mouse (an extra)
+func update_mouse_hover (d, v) {
+    set d.bottom_highlight = first(0, 8, \(i) { v == bottom@i }) || (-1)
     if o.sm_mouseover_focus && d.controllable {
-        select_target(d, cursor_on_star(d, oi))
+        select_target(d, cursor_on_star(v))
     }
 }
 
 set uistarmap_common ++= [
     LX0 = LX0, LX1 = LX1, LY0 = LY0, LY1 = LY1,
-    add_oi_bottom_buttons = add_oi_bottom_buttons,
-    add_oi_misc = add_oi_misc,
+    add_bottom = add_bottom,
+    add_misc = add_misc,
     anim_delay = anim_delay,
-    clear_common = clear_common,
-    clear_oi_ctrl = clear_oi_ctrl,
     colortbl_line_green = colortbl_line_green,
     colortbl_line_red = colortbl_line_red,
     colortbl_line_reloc = colortbl_line_reloc,
@@ -1045,14 +964,14 @@ set uistarmap_common ++= [
     draw_planetinfo_2 = draw_planetinfo_2,
     draw_starmap = draw_starmap,
     enemy_incoming = enemy_incoming,
-    fill_oi_ctrl = fill_oi_ctrl,
-    fill_oi_tbl_stars = fill_oi_tbl_stars,
-    fill_oi_tbl_stars_own = fill_oi_tbl_stars_own,
-    fill_oi_tbls = fill_oi_tbls,
+    add_ctrl = add_ctrl,
+    add_stars = add_stars,
+    add_stars_own = add_stars_own,
+    add_fleets = add_fleets,
     first = first,
-    handle_oi_bottom_buttons = handle_oi_bottom_buttons,
-    handle_oi_ctrl = handle_oi_ctrl,
-    handle_oi_misc = handle_oi_misc,
+    handle_bottom = handle_bottom,
+    handle_ctrl = handle_ctrl,
+    handle_misc = handle_misc,
     handle_scrollkeys = handle_scrollkeys,
     new_data = new_data,
     newship_next = \(g, pi, i) { newship(g, pi, i, true) },
@@ -1060,7 +979,6 @@ set uistarmap_common ++= [
     set_limits = set_limits,
     set_pos = set_pos,
     set_pos_focus = set_pos_focus,
-    set_tbl_invalid = set_tbl_invalid,
     sn0_new = sn0_new,
     sn0_setup = sn0_setup,
     update_mouse_hover = update_mouse_hover,
