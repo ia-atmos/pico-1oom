@@ -4,7 +4,7 @@
 ;; list is sorted by a click on a header. As tasks (#65), their objects as
 ;; tasks (#79).
 
-import math, vector
+import math
 val boolvec = import "../../boolvec.atm"
 val kbd = import "../../kbd.atm"
 val lbx = import "../../lbx.atm"
@@ -20,6 +20,7 @@ val uidefs = import "uidefs.atm"
 val uidelay = import "uidelay.atm"
 val uidraw = import "uidraw.atm"
 val uiobj = import "uiobj.atm"
+val uisorted = import "uisorted.atm"
 val uisound = import "uisound.atm"
 val uiwidget = import "uiwidget.atm"
 
@@ -29,22 +30,6 @@ val o = uidefs.opt
 val ui_data = uidefs.ui_data
 
 val FLEET_LINES = 5
-
-;; the order of each player (ui_data.sorted.fleet_order of C), kept from one
-;; visit to the next
-pin fleet_order = vector.repeat([0], types.PLAYER_NUM)
-
-;; strcmp of C on two strings (bytes up to a zero)
-func strcmp (a, b) {
-    val s0 = lib.cstr(a)
-    val s1 = lib.cstr(b)
-    loop k in math.min(#s0, #s1) {
-        if s0@k != s1@k {
-            return s0@k - s1@k
-        }
-    }
-    #s0 - #s1
-}
 
 ;; the fleet at position k of the list: [enroute, ei, pli]
 func fleet_at (d, k) {
@@ -173,7 +158,7 @@ func cmp_inc (d, si, i0, i1) {
                 u0 && u1 => i0 - i1
                 u0 => -1
                 u1 => 1
-                else => strcmp(p0.name, p1.name)
+                else => uisorted.strcmp(p0.name, p1.name)
             }
         }
         else => {
@@ -191,27 +176,10 @@ func cmp_inc (d, si, i0, i1) {
     }
 }
 
-func cmp (d, i0, i1) {
-    val si = d.order_i // 2
-    val first_up = si < 2
-    val up = if (d.order_i % 2) == 0 => first_up => !first_up
-    if up => cmp_inc(d, si, i0, i1) => cmp_inc(d, si, i1, i0)
-}
-
-;; ui_fleet_sort: stable, as the qsort of glibc (a merge sort) for the
-;; stations of the same name
+;; ui_fleet_sort (stable for the stations of the same name)
 func sort (d) {
-    loop a in d.num {
-        var b = a
-        loop {
-            while (b > 0) && (cmp(d, d.index@(b - 1), d.index@b) > 0)
-            val t = d.index@b
-            set d.index@b = d.index@(b - 1)
-            set d.index@(b - 1) = t
-            set b = b - 1
-        }
-    }
-    set fleet_order@(d.api) = d.order_i
+    uisorted.sort(d.index, d.num, uisorted.comparator(d.order_i, 2, \(si, i0, i1) { cmp_inc(d, si, i0, i1) }))
+    set uisorted.fleet_order@(d.api) = d.order_i
 }
 
 ;; the headers of the sorts (extras)
@@ -234,7 +202,7 @@ task Fleet (g, api) {
     }
     set ui_data.starmap.frame_ship = 0
     if o.extra_enabled {
-        set d.order_i = fleet_order@api
+        set d.order_i = uisorted.fleet_order@api
         sort(d)
     }
     val scroll = [v = 0]

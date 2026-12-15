@@ -1,0 +1,62 @@
+;; The sorts of the lists of the screens (ui_data.sorted of C): a list is
+;; d.index (positions to items of d.value), sorted by a comparator of C on
+;; two items; the order chosen by each player, kept from one visit to the
+;; next.
+
+import math, vector
+val lib = import "../../lib.atm"
+val types = import "../../game/game_types.atm"
+
+pin uisorted = []
+
+pin planets_order = vector.repeat([0], types.PLAYER_NUM)
+pin fleet_order = vector.repeat([0], types.PLAYER_NUM)
+
+;; strcmp of C on two strings (bytes up to a zero)
+func strcmp (a, b) {
+    val s0 = lib.cstr(a)
+    val s1 = lib.cstr(b)
+    loop k in math.min(#s0, #s1) {
+        if s0@k != s1@k {
+            return s0@k - s1@k
+        }
+    }
+    #s0 - #s1
+}
+
+;; the comparator of an order: two per header (the first click, then the
+;; second); cmp_inc(si, i0, i1) sorts up by header si, and the first click
+;; sorts up for the headers before first_down, down from it
+func comparator (order_i, first_down, cmp_inc) {
+    val si = order_i // 2
+    val up = if (order_i % 2) == 0 => (si < first_down) => (si >= first_down)
+    if up {
+        \(i0, i1) { cmp_inc(si, i0, i1) }
+    } else {
+        \(i0, i1) { cmp_inc(si, i1, i0) }
+    }
+}
+
+;; qsort of the first num positions of index: stable, as the qsort of glibc
+;; (a merge sort), for the comparators that leave ties
+func sort (index, num, cmp) {
+    loop a in num {
+        var b = a
+        loop {
+            while (b > 0) && (cmp(index@(b - 1), index@b) > 0)
+            val t = index@b
+            set index@b = index@(b - 1)
+            set index@(b - 1) = t
+            set b = b - 1
+        }
+    }
+}
+
+set uisorted ++= [
+    comparator = comparator,
+    fleet_order = fleet_order,
+    planets_order = planets_order,
+    sort = sort,
+    strcmp = strcmp,
+]
+uisorted

@@ -20,6 +20,7 @@ val uidefs = import "uidefs.atm"
 val uidelay = import "uidelay.atm"
 val uidraw = import "uidraw.atm"
 val uiobj = import "uiobj.atm"
+val uisorted = import "uisorted.atm"
 val uisound = import "uisound.atm"
 val uiwidget = import "uiwidget.atm"
 
@@ -30,25 +31,9 @@ val ui_data = uidefs.ui_data
 
 val PLANETS_ON_SCREEN = 12
 
-;; the order of each player (ui_data.sorted.planets_order of C), kept from
-;; one visit to the next
-pin planets_order = vector.repeat([0], types.PLAYER_NUM)
-
 func item (i) {
     val img, offs = lbx.item_get(lbx.LBXFILE_BACKGRND, i)
     [img = img, offs = offs, gfx = img@(offs, #)]
-}
-
-;; strcmp of C on two strings (bytes up to a zero)
-func strcmp (a, b) {
-    val s0 = lib.cstr(a)
-    val s1 = lib.cstr(b)
-    loop k in math.min(#s0, #s1) {
-        if s0@k != s1@k {
-            return s0@k - s1@k
-        }
-    }
-    #s0 - #s1
 }
 
 ;; the notes of a planet: an event, or (normal) its special, growth and
@@ -304,7 +289,7 @@ func cmp_value (a, b, i0, i1) {
 }
 
 func cmp_str (s0, s1, i0, i1) {
-    cmp_value(strcmp(s1, s0), 0, i0, i1)
+    cmp_value(uisorted.strcmp(s1, s0), 0, i0, i1)
 }
 
 ;; the comparisons of the sorts up, one per header
@@ -317,7 +302,7 @@ func cmp_inc (d, si, i0, i1) {
     val var_ = \(k) { cmp_value(p0@k, p1@k, i0, i1) }
     match si {
         0 => i0 - i1
-        1 => strcmp(p0.name, p1.name)
+        1 => uisorted.strcmp(p0.name, p1.name)
         2 => cmp_value(p0.pop - p0.pop_prev, p1.pop - p1.pop_prev, i0, i1)
         3 => var_(:pop)
         4 => var_(:max_pop3)
@@ -348,26 +333,10 @@ func cmp_inc (d, si, i0, i1) {
     }
 }
 
-func cmp (d, i0, i1) {
-    val si = d.order_i // 2
-    val first_up = si < 2
-    val up = if (d.order_i % 2) == 0 => first_up => !first_up
-    if up => cmp_inc(d, si, i0, i1) => cmp_inc(d, si, i1, i0)
-}
-
 ;; ui_planets_sort: the order is total, so any sort gives the one of qsort
 func sort (d) {
-    loop a in d.num {
-        var b = a
-        loop {
-            while (b > 0) && (cmp(d, d.index@(b - 1), d.index@b) > 0)
-            val t = d.index@b
-            set d.index@b = d.index@(b - 1)
-            set d.index@(b - 1) = t
-            set b = b - 1
-        }
-    }
-    set planets_order@(d.api) = d.order_i
+    uisorted.sort(d.index, d.num, uisorted.comparator(d.order_i, 2, \(si, i0, i1) { cmp_inc(d, si, i0, i1) }))
+    set uisorted.planets_order@(d.api) = d.order_i
     loop k in d.num {
         if planet_at(d, k) == d.focus_i {
             set d.pos = k - 5
@@ -415,7 +384,7 @@ task Planets (g, api) {
         }
     }
     if o.extra_enabled {
-        set d.order_i = planets_order@api
+        set d.order_i = uisorted.planets_order@api
         sort(d)
     }
     val e = g.eto@api
