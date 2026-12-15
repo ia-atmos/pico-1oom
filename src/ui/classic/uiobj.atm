@@ -168,8 +168,15 @@ func handle_t03_cond (p, cond) {
 
 ;; the text of a text input with its cursor, as an animation step a4
 func handle_t4_sub2 (p, len, a4, str) {
-    var si = ctypes.i16(a4)
     uidelay.prepare()
+    t4_draw(p, len, a4, str)
+    finish_frame()
+    uidelay.ticks_or_click(st.delay)
+}
+
+;; the text input with its cursor at len (a4: the phase of its animation)
+func t4_draw (p, len, a4, str) {
+    var si = ctypes.i16(a4)
     pin strbuf = data.copy(str@(0, 63))
     do_callback()
     lbxfont.select(p.fontnum, p.fonta2, p.fonta4, 0)
@@ -205,8 +212,6 @@ func handle_t4_sub2 (p, len, a4, str) {
     lbxfont.select_subcolors_13not1()
     lbxfont.print_str_normal(p.x0, p.y0, strbuf)
     uipal.set_n()
-    finish_frame()
-    uidelay.ticks_or_click(st.delay)
 }
 
 ;; the text input: the text edited in buf (a mutable string); true if
@@ -2028,6 +2033,243 @@ task InputSub0 () {
 }
 
 
+
+;; handle_t4_sub2 as a task: a frame of the text input, then the delay
+task TextFrame (p, len, a4, str) {
+    uidelay.start()
+    t4_draw(p, len, a4, str)
+    finish_frame()
+    await uidelay.Delay(st.delay)
+}
+
+task TextInput (p, w, buf, max_chars, allow_lcase, copy_truncated) {
+    hw.textinput_start()
+    var strbuf = data.copy(buf@(0, 63))
+    if lbxfont.calc_str_width(strbuf) > w {
+        set strbuf = data.copy("")
+    }
+    var len = #strbuf
+    var pos = math.min(len, max_chars)
+    var animpos = 0
+    var flag_mouse_button = false
+    var flag_quit = false
+    var flag_got_first = false
+    var key = kbd.KEY_UNKNOWN
+    if copy_truncated {
+        strset(buf, strbuf@(0, max_chars))
+    }
+    val fonth = lbxfont.get_height()
+    await TextFrame(p, pos, animpos, strbuf)
+    ;; strbuf with c at position len, its width
+    val width_with = \(c) { lbxfont.calc_str_width(strbuf ++ to.bytes([c])) }
+    loop {
+        while (key != kbd.KEY_RETURN) && !flag_mouse_button
+        loop {
+            while !(kbd.have_keypress() || flag_mouse_button)
+            await :round
+            if (mouse.m.buttons != 0) || mouse.getclear_click_hw() {
+                set flag_mouse_button = true
+                break
+            }
+            set animpos = animpos + 1
+            if (bit.shl(fonth, 1) - 1) < animpos {
+                set animpos = 0
+            }
+            await TextFrame(p, pos, animpos, strbuf)
+        }
+        if flag_mouse_button {
+            break
+        }
+        val keyp = kbd.get_keypress()
+        set key = kbd.GET_KEY(keyp)
+        var c = kbd.GET_CHAR(keyp)
+        ifs {
+            key == kbd.KEY_BACKSPACE => {
+                ifs {
+                    !flag_got_first => {
+                        set strbuf = data.copy("")
+                        set len = 0
+                        set pos = 0
+                        set animpos = 0
+                        set flag_got_first = true
+                    }
+                    len > 0 => {
+                        ifs {
+                            pos >= len => {
+                                set len = len - 1
+                                set pos = pos - 1
+                                set animpos = 0
+                            }
+                            pos > 0 => {
+                                set strbuf = strbuf@(0, pos - 1) ++ strbuf@(pos, #)
+                                set len = len - 1
+                                set pos = pos - 1
+                            }
+                        }
+                        set strbuf = data.copy(strbuf@(0, len))
+                    }
+                }
+            }
+            key == kbd.KEY_DELETE => {
+                if (len > 0) && (pos < len) {
+                    set strbuf = strbuf@(0, pos) ++ strbuf@(pos + 1, #)
+                    set len = len - 1
+                    set animpos = 0
+                }
+            }
+            key == kbd.KEY_LEFT => {
+                set flag_got_first = true
+                if pos > 0 {
+                    set pos = pos - 1
+                    set animpos = 0
+                }
+            }
+            key == kbd.KEY_RIGHT => {
+                if (pos < max_chars) && (pos < len) {
+                    set pos = pos + 1
+                    set animpos = 0
+                    if pos >= len {
+                        if (pos >= max_chars) || (width_with(0x20) > w) {
+                            set pos = pos - 1
+                        }
+                    }
+                }
+            }
+            key == kbd.KEY_ESCAPE => {
+                set flag_mouse_button = true
+                set flag_quit = true
+            }
+            else => {
+                if !allow_lcase && (c >= 0x61) && (c <= 0x7a) {
+                    set c = c - 0x20
+                }
+                val flag_ok = ((c >= 0x41) && (c < 0x5d)) || (allow_lcase && (c >= 0x61) && (c < 0x7b)) || ((c >= 0x2d) && (c < 0x3b)) || (c == 0x20) || (c == 0x2d)
+                if flag_ok {
+                    set flag_got_first = true
+                    if (len < max_chars) && (width_with(c) <= w) {
+                        if pos < len {
+                            set strbuf = strbuf@(0, pos) ++ to.bytes([c]) ++ strbuf@(pos, #)
+                            set len = len + 1
+                            set pos = pos + 1
+                        } else {
+                            set strbuf = strbuf ++ to.bytes([c])
+                            set len = len + 1
+                            if (len < max_chars) && (width_with(0x20) <= w) {
+                                set pos = pos + 1
+                            }
+                        }
+                        set animpos = 0
+                    }
+                }
+            }
+        }
+        await TextFrame(p, pos, animpos, strbuf)
+    }
+    hw.textinput_stop()
+    strset(buf, strbuf@(0, max_chars))
+    if flag_mouse_button && (mouse.m.buttons != 0) {
+        await :mouse.up
+    }
+    set st.focus_oi = -1
+    mouse.getclear_click_hw()
+    mouse.getclear_click_sw()
+    flag_quit
+}
+
+
+task ReadStr (x, y, w, buf, max_chars, rcolor, alignr, ctbl) {
+    uiobj.table_clear()
+    if mouse.m.buttons != 0 {
+        await :mouse.up
+    }
+    mouse.getclear_click_hw()
+    mouse.getclear_click_sw()
+    uiobj.set_downcount(1)
+    val oi = add_textinput(x, y, w, buf, max_chars, rcolor, alignr, false, ctbl, kbd.KEY_UNKNOWN)
+    set st.focus_oi = oi
+    val flag_quit = await TextInput(tbl@oi, w, buf, max_chars, true, false)
+    uiobj.table_clear()
+    !flag_quit
+}
+
+;; select_from_list3 as a task: a frame of the list until an item (its
+;; index), the switch (-2) or Escape (-1); the screen is copied to the
+;; front after the first frame
+task SelectFromList3 (x, y, w, title, strtbl, selptr, condtbl, subtype, sp0v, update_at_cursor, add_switch, sx, sy) {
+    var ty = y
+    var di = -1
+    var found = false
+    ;; not pinned: an object keeps it
+    val vt = [v18 = 0]
+    var oi_switch = UIOBJI_INVALID
+    set st.flag_select_list_active = true
+    uiobj.set_downcount(1)
+    uiobj.table_clear()
+    val h = lbxfont.get_height()
+    val dy = lbxfont.get_gap_h() + h
+    val n = strtbl_len(strtbl)
+    loop itemi in n {
+        if !found {
+            if cond_ok(condtbl, itemi) {
+                set di = itemi
+                set found = true
+            }
+        }
+        set ty = ty + dy
+        add_ta(x, ty, w, strtbl@itemi, cond_ok(condtbl, itemi), selptr, itemi, subtype, sp0v, kbd.KEY_UNKNOWN)
+    }
+    lbxfont.select(lbxfont.get_current_fontnum(), lbxfont.get_current_fonta2(), lbxfont.get_current_fonta4(), 0)
+    val oi_title = add_ta(x, y, w, title, false, ref(vt, :v18), 1, 0, 0, kbd.KEY_UNKNOWN)
+    if add_switch {
+        set oi_switch = add_mousearea(120, sy + 3, 200, sy + 11, kbd.KEY_UNKNOWN)
+    }
+    val sel = rget(selptr)
+    if (sel < 0) || (sel >= n) || (sel < di) {
+        rset(selptr, if (di >= 0) && (di < n) => tbl@(di + 1).z18 => -1)
+    }
+    ;; a frame: the object chosen, or nil and the frame drawn
+    val Step = task () {
+        uidelay.start()
+        val o = await Input()
+        val chosen = (o == oi_switch) || ((o != 0) && (o != oi_title) && !((o > 0) && (condtbl != nil) && !condtbl@(o - 1)))
+        if chosen {
+            return o
+        }
+        do_callback()
+        if update_at_cursor {
+            val oi2 = at_cursor()
+            if oi2 > 0 {
+                rset(selptr, tbl@oi2.z18)
+            }
+        }
+        uipal.set_n()
+        finish_frame()
+        nil
+    }
+    var oi = await Step()
+    if oi == nil {
+        video.copy_buf()
+        loop {
+            await uidelay.Delay(st.delay)
+            set oi = await Step()
+            until oi != nil
+        }
+    }
+    uiobj.table_clear()
+    set st.flag_select_list_active = false
+    mouse.getclear_click_hw()
+    mouse.getclear_click_sw()
+    ifs {
+        oi == oi_switch => -2
+        oi < 0 => -1
+        else => oi - 1
+    }
+}
+
+task SelectFromList1 (x, y, w, title, strtbl, selptr, condtbl, subtype, sp0v, uac) {
+    await SelectFromList3(x, y, w, title, strtbl, selptr, condtbl, subtype, sp0v, uac, false, 0, 0)
+}
+
 ;; uiobj_handle_input_cond: the input since the last frame, 0 if none
 task Input () {
     if st.handle_downcount > 0 {
@@ -2066,6 +2308,9 @@ func run (t) {
 
 set uiobj ++= [
     Input = Input,
+    ReadStr = ReadStr,
+    SelectFromList1 = SelectFromList1,
+    SelectFromList3 = SelectFromList3,
     run = run,
     OFFSCREEN = OFFSCREEN,
     UIOBJI_ESC = UIOBJI_ESC,

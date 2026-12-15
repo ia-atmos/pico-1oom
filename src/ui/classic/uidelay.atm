@@ -68,6 +68,7 @@ func ticks_or_click (ticks) {
 ;; its start (`start`, ui_delay_prepare), so that what the frame did meanwhile
 ;; (a fade, a frame of a click) is part of it.
 var t_now = 0
+var t_before = 0     ;; t_now before the last round
 var t_mark = 0
 
 func start () {
@@ -86,16 +87,18 @@ task Delay (ticks) {
             await :round -> filter \{ t_now >= end }
         }
     } with {
-        if mouse.m.buttons == 0 {
-            await :mouse.down
-        }
+        ;; a click: as C, the press seen at a poll after the first one of
+        ;; the wait, then its release
+        await :round
+        await :round -> filter \{ mouse.m.buttons != 0 }
         await :mouse.up
     } with {
+        ;; as C, by the time read before the poll of the round
         var mouse_time = t0
         loop {
             await :mouse.move
-            await :round -> filter \{ (t_now - mouse_time) > MOUSE_UPDATE_LIMIT }
-            set mouse_time = t_now
+            await :round -> filter \{ (t_before - mouse_time) > MOUSE_UPDATE_LIMIT }
+            set mouse_time = t_before
             uicursor.refresh(mouse.m.x, mouse.m.y)
         }
     }
@@ -106,6 +109,7 @@ set uidelay ++= [
     start = start,
     ;; the time of the screens as tasks, set by uiobj.run
     tick = func (dt) {
+        set t_before = t_now
         set t_now = t_now + dt
     },
     ;; ui_delay_enabled (a config item)

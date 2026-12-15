@@ -73,6 +73,8 @@ func free_data (d) {
 }
 
 func new_data (newopts) {
+    ;; fadein: the palette is dark, the next frame shown fades it in (who
+    ;; shows it: the custom game, or the choice of race it opened first)
     [newopts = newopts, frame = 0, fadein = false, selected = 0, pi = 0, have_human = false, str_title = nil]
 }
 
@@ -95,18 +97,18 @@ func draw_race_cb (d) {
     }
 }
 
-func choose_race (newopts, d) {
+task ChooseRace (newopts, d) {
     set d.selected = 0
     draw_race_cb(d)
     uiobj.finish_frame()
     if d.fadein {
         set d.fadein = false
-        uipal.fadein_4b_19_1()
+        await uipal.Fadein(0x4b, 0x19, 1)
     }
     uiobj.set_callback_and_delay(draw_race_cb, d, 2)
     uiobj.table_clear()
     lbxfont.select(5, 0xf, 0, 0)
-    val race = uiobj.select_from_list1(0xa, 0xa, 0x32, strings.ng_choose_race, d.str_tbl_2space_race, uiobj.ref(d, :selected), nil, 0xf, 2, true)
+    val race = await uiobj.SelectFromList1(0xa, 0xa, 0x32, strings.ng_choose_race, d.str_tbl_2space_race, uiobj.ref(d, :selected), nil, 0xf, 2, true)
     if race == -1 {
         uisound.play_sfx_06()
         return -1
@@ -141,14 +143,14 @@ func draw_banner_cb (d) {
     }
 }
 
-func choose_banner (newopts, d) {
+task ChooseBanner (newopts, d) {
     set d.selected = 0
     set d.frame = 0
     set d.str_title = nil
     uiobj.table_clear()
     uiobj.set_callback_and_delay(draw_banner_cb, d, 2)
     lbxfont.select(5, 0xf, 0, 0)
-    val banner = uiobj.select_from_list1(0xa, 0xa, 0x32, strings.ng_choose_banner, d.str_tbl_2space_banner, uiobj.ref(d, :selected), nil, 0xf, 2, true)
+    val banner = await uiobj.SelectFromList1(0xa, 0xa, 0x32, strings.ng_choose_banner, d.str_tbl_2space_banner, uiobj.ref(d, :selected), nil, 0xf, 2, true)
     if banner == -1 {
         uisound.play_sfx_06()
         return -1
@@ -175,7 +177,7 @@ func trim (s) {
 
 ;; a name typed: field `field` of the player, at most max_chars typed, kept
 ;; to len - 1 (a char[len] of C); gen the name to propose
-func read_name (newopts, d, flag_generate0, field, title, w, max_chars, len, gen) {
+task ReadName (newopts, d, flag_generate0, field, title, w, max_chars, len, gen) {
     var flag_generate = flag_generate0
     ;; not pinned: the text input keeps it
     var buf = data.copy("")
@@ -186,18 +188,17 @@ func read_name (newopts, d, flag_generate0, field, title, w, max_chars, len, gen
     uiobj.set_callback_and_delay(draw_banner_cb, d, 2)
     set d.str_title = title
     uiobj.table_clear()
-    var flag_ok = false
+    ;; until a name that is not blank
     loop {
-        until flag_ok
         lbxfont.select(5, 0xf, 0xf, 0xf)
         if flag_generate {
             set buf = data.copy(gen(d.newopts.pdata@(d.pi).race)@(0, 31))
         }
-        if !uiobj.read_str(0xf, 0x16, w, buf, max_chars, 0, false, tbl_cursor_color) {
+        if !(await uiobj.ReadStr(0xf, 0x16, w, buf, max_chars, 0, false, tbl_cursor_color)) {
             return false
         }
         set buf = trim(buf)
-        set flag_ok = #buf != 0
+        until #buf != 0
         set flag_generate = true
     }
     set newopts.pdata@(d.pi)@field = data.copy(buf@(0, len - 1))
@@ -205,13 +206,13 @@ func read_name (newopts, d, flag_generate0, field, title, w, max_chars, len, gen
     true
 }
 
-func pname (newopts, d, flag_generate) {
-    read_name(newopts, d, flag_generate, :playername, strings.ng_your_name, 0x41, 0xb, game.EMPEROR_NAME_LEN,
+task PName (newopts, d, flag_generate) {
+    await ReadName(newopts, d, flag_generate, :playername, strings.ng_your_name, 0x41, 0xb, game.EMPEROR_NAME_LEN,
         \(race) { newgame.generate_emperor_name(race, 32) })
 }
 
-func hname (newopts, d, flag_generate) {
-    val r = read_name(newopts, d, flag_generate, :homename, strings.ng_home_name, 0x32, planets.PLANET_NAME_LEN, planets.PLANET_NAME_LEN,
+task HName (newopts, d, flag_generate) {
+    val r = await ReadName(newopts, d, flag_generate, :homename, strings.ng_home_name, 0x32, planets.PLANET_NAME_LEN, planets.PLANET_NAME_LEN,
         \(race) { strings.tbl_home_names@race })
     if r {
         lbxfont.select(5, 1, 0xf, 0xf)
@@ -219,10 +220,10 @@ func hname (newopts, d, flag_generate) {
     r
 }
 
-func racebannernames (newopts, d) {
+task RaceBannerNames (newopts, d) {
     set d.pi = types.PLAYER_0
     uiobj.table_clear()
-    uipal.fadeout_19_19_1()
+    await uipal.Fadeout(0x19, 0x19, 1)
     set d.fadein = true
     lbxpal.select(4, -1, 0)
     lbxpal.build_colortables()
@@ -230,7 +231,7 @@ func racebannernames (newopts, d) {
     lbxgfx.draw_frame(0, 0, d.gfx_custom)
     uidraw.box1(0x5a, 0xa, 0x83, 0x2d, 0x9b, 0x9b)
     video.copy_back_to_page2()
-    (choose_race(newopts, d) >= 0) && (choose_banner(newopts, d) >= 0) && pname(newopts, d, true) && hname(newopts, d, true)
+    ((await ChooseRace(newopts, d)) >= 0) && ((await ChooseBanner(newopts, d)) >= 0) && (await PName(newopts, d, true)) && (await HName(newopts, d, true))
 }
 
 ;; --------------------------------------------------------------------------
@@ -273,9 +274,7 @@ func have_human (newopts) {
     (newopts.players -> iter.range -> any \{ !newopts.pdata@it.is_ai } -> run)
 }
 
-func new_game_extra (newopts, d) {
-    var flag_done = false
-    var flag_ok = false
+task NewGameExtra (newopts, d) {
     set d.pi = types.PLAYER_0
     set d.str_title = nil
     set d.frame = 0
@@ -292,7 +291,7 @@ func new_game_extra (newopts, d) {
         }
     }
     uiobj.table_clear()
-    uipal.fadeout_19_19_1()
+    await uipal.Fadeout(0x19, 0x19, 1)
     set d.fadein = true
     lbxpal.select(4, -1, 0)
     lbxpal.build_colortables()
@@ -338,25 +337,21 @@ func new_game_extra (newopts, d) {
     make_uiobjs()
     uiobj.set_callback_and_delay(draw_extra_cb, d, 2)
     uiobj.set_xyoff(1, 1)
-    loop {
-        until flag_done
-        val o = uiobj.handle_input_cond()
-        uidelay.prepare()
+    ;; a frame: the input (and its screens), the frame; true or false when
+    ;; done (ok or cancel), nil to go on
+    val Frame = task () {
+        val o = await uiobj.Input()
+        uidelay.start()
         if (o != uiobj.UIOBJI_ESC) && (o != uiobj.UIOBJI_NONE) && (o != oi.cancel) {
             uisound.play_sfx_24()
         }
-        ifs {
+        val res = ifs {
             (o == uiobj.UIOBJI_ESC) || (o == oi.cancel) => {
                 uisound.play_sfx_06()
-                set flag_ok = false
-                set flag_done = true
+                false
             }
-            o == oi.ok => {
-                if d.have_human {
-                    set flag_ok = true
-                    set flag_done = true
-                }
-            }
+            (o == oi.ok) && d.have_human => true
+            else => nil
         }
         loop i in newopts.players {
             val pd = newopts.pdata@i
@@ -364,7 +359,7 @@ func new_game_extra (newopts, d) {
                 o == oi.race@i => {
                     val old_race = pd.race
                     set d.pi = i
-                    choose_race(newopts, d)
+                    await ChooseRace(newopts, d)
                     val new_race = pd.race
                     if new_race != old_race {
                         if new_race < types.RACE_NUM {
@@ -380,19 +375,19 @@ func new_game_extra (newopts, d) {
                 o == oi.banner@i => {
                     set d.pi = i
                     set d.selected = pd.banner
-                    choose_banner(newopts, d)
+                    await ChooseBanner(newopts, d)
                     uiobj.set_callback_and_delay(draw_extra_cb, d, 2)
                 }
                 o == oi.pname@i => {
                     set d.pi = i
                     set d.selected = pd.banner
-                    pname(newopts, d, false)
+                    await PName(newopts, d, false)
                     uiobj.set_callback_and_delay(draw_extra_cb, d, 2)
                 }
                 o == oi.hname@i => {
                     set d.pi = i
                     set d.selected = pd.banner
-                    hname(newopts, d, false)
+                    await HName(newopts, d, false)
                     uiobj.set_callback_and_delay(draw_extra_cb, d, 2)
                 }
                 o == oi.ai@i => {
@@ -404,30 +399,39 @@ func new_game_extra (newopts, d) {
         draw_extra_cb(d)
         make_uiobjs()
         uiobj.finish_frame()
-        if d.fadein {
-            set d.fadein = false
-            uipal.fadein_4b_19_1()
-        }
-        uidelay.ticks_or_click(2)
+        res
     }
-    flag_ok
+    ;; the first frame fades in (unless a choice of race did), then a frame
+    ;; every 2 ticks until done
+    var done = await Frame()
+    if d.fadein {
+        set d.fadein = false
+        await uipal.Fadein(0x4b, 0x19, 1)
+    }
+    loop {
+        await uidelay.Delay(2)
+        until done != nil
+        set done = await Frame()
+    }
+    done
 }
 
 ;; --------------------------------------------------------------------------
 
-func new_game (newopts) {
+task NewGame (newopts) {
     ;; not pinned: the callbacks of uiobj keep it
     val d = new_data(newopts)
-    var flag_done = false
-    var flag_fadein = false
-    var flag_ok = false
     var gsize = newopts.galaxy_size
     var diffic = newopts.difficulty
     var oppon = newopts.players - 2     ;; 0-based, less the player
-    uipal.fadeout_19_19_1()
+    await uipal.Fadeout(0x19, 0x19, 1)
     lbxpal.select(3, -1, 0)
     lbxpal.build_colortables()
     load_data(d)
+    defer {
+        uiobj.unset_callback()
+        free_data(d)
+    }
     pin oi = [esc = 0, gsize = 0, diffic = 0, oppon = 0, cancel = 0, ok = 0, d = 0, g = 0, o = 0, space = 0]
     val make_uiobjs = func () {
         lbxfont.select(0, 0, 0, 0)
@@ -446,10 +450,10 @@ func new_game (newopts) {
     make_uiobjs()
     uiobj.set_callback_and_delay(draw_cb1, d, 2)
     uiobj.set_xyoff(1, 1)
-    loop {
-        until flag_done
-        val o = uiobj.handle_input_cond()
-        uidelay.prepare()
+    ;; a frame: the input, the frame; true (ok) or false (cancel) when done
+    val Frame = task () {
+        val o = await uiobj.Input()
+        uidelay.start()
         if (o != uiobj.UIOBJI_ESC) && (o != uiobj.UIOBJI_NONE) {
             uisound.play_sfx_24()
         }
@@ -465,41 +469,38 @@ func new_game (newopts) {
         if (o == oi.oppon) || (o == oi.o) {
             set oppon = (oppon + 1) % 5
         }
-        if (o == uiobj.UIOBJI_ESC) || (o == oi.cancel) || (o == oi.esc) {
-            set flag_ok = false
-            set flag_done = true
-        }
-        if (o == oi.ok) || (o == oi.space) {
-            set flag_ok = true
-            set flag_done = true
+        val done = ifs {
+            (o == uiobj.UIOBJI_ESC) || (o == oi.cancel) || (o == oi.esc) => false
+            (o == oi.ok) || (o == oi.space) => true
+            else => nil
         }
         draw_cb1(d)
         make_uiobjs()
         uiobj.finish_frame()
-        if !flag_fadein {
-            uipal.fadein_4b_19_1()
-            set flag_fadein = true
-        }
-        uidelay.ticks_or_click(2)
+        done
+    }
+    ;; the first frame fades in, then a frame every 2 ticks until done
+    var ok = await Frame()
+    await uipal.Fadein(0x4b, 0x19, 1)
+    loop {
+        await uidelay.Delay(2)
+        until ok != nil
+        set ok = await Frame()
     }
     set newopts.galaxy_size = gsize
     set newopts.difficulty = diffic
     set newopts.players = oppon + 2
     uiobj.unset_callback()
-    if flag_ok {
-        set flag_ok = racebannernames(newopts, d)
-    }
-    uiobj.unset_callback()
-    free_data(d)
-    flag_ok
+    ok && (await RaceBannerNames(newopts, d))
 }
 
-func custom_game (newopts) {
+task CustomGame (newopts) {
     val d = new_data(newopts)
     load_data(d)
-    val flag_ok = new_game_extra(newopts, d)
-    free_data(d)
-    flag_ok
+    defer {
+        free_data(d)
+    }
+    await NewGameExtra(newopts, d)
 }
 
 ;; GAME_NEW_OPTS_CHALLENGE_118835000
@@ -526,11 +527,11 @@ func challenge_opts (o) {
     ]
 }
 
-func challenge_game (newopts) {
+task ChallengeGame (newopts) {
     challenge_opts(newopts)
     val d = new_data(newopts)
     load_data(d)
-    val flag_ok = racebannernames(newopts, d)
+    val flag_ok = await RaceBannerNames(newopts, d)
     uiobj.unset_callback()
     free_data(d)
     val p = newopts.pdata
@@ -544,13 +545,19 @@ func challenge_game (newopts) {
     flag_ok
 }
 
-set ui.new_game = new_game
-set ui.custom_game = custom_game
-set ui.challenge_game = challenge_game
+;; the screen T until it ends, its result (uiobj.run)
+func run_screen (T, newopts) {
+    pin t = spawn T(newopts)
+    uiobj.run(t)
+}
+
+set ui.new_game = \(newopts) { run_screen(NewGame, newopts) }
+set ui.custom_game = \(newopts) { run_screen(CustomGame, newopts) }
+set ui.challenge_game = \(newopts) { run_screen(ChallengeGame, newopts) }
 
 set uinewgame ++= [
-    challenge_game = challenge_game,
-    custom_game = custom_game,
-    new_game = new_game,
+    ChallengeGame = ChallengeGame,
+    CustomGame = CustomGame,
+    NewGame = NewGame,
 ]
 uinewgame
