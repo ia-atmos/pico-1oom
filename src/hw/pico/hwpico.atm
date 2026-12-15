@@ -1,0 +1,210 @@
+;; The hardware of pico (step g3, #107): the window shows each frame of the
+;; interface of 1993 (a buffer of 320x200 indices into a palette of 6 bits,
+;; hw/video.atm), scaled; the clock, the keys and the mouse come from pico.
+;; The twin of c/src/hw/sdl (hwsdl.c, hwsdl_video.c, hwsdl_mouse.c); no sound
+;; (the music and the effects of MOO1, XMI and VOC, are not in pico).
+;; Importing it makes it the hardware (hw.atm, video.atm); needs the
+;; environment of pico (`env-pico`, see src/1oom_pico.cfg).
+
+import bit, iter, to, vector
+val kbd = import "../../kbd.atm"
+val mouse = import "../../mouse.atm"
+val hw = import "../hw.atm"
+val video = import "../video.atm"
+val unix = import "../../os/unix/os.atm"
+
+pin hwpico = []
+
+val W = video.W
+val H = video.H
+;; the window: the screen of 320x200 enlarged (#50: scale 1, the window
+;; enlarges the pixels)
+val SCALE = 3
+;; as the SDL_Delay(10) of hw_event_handle of hwsdl.c: the program does not
+;; spin while it waits
+val POLL_MS = 10
+
+;; the keys of pico (the tag of a key that is not a character) as those of
+;; the game
+pin keys = [
+    [:Enter, kbd.KEY_RETURN], [:Escape, kbd.KEY_ESCAPE], [:Backspace, kbd.KEY_BACKSPACE],
+    [:Tab, kbd.KEY_TAB], [:Space, kbd.KEY_SPACE], [:Delete, kbd.KEY_DELETE],
+    [:Insert, kbd.KEY_INSERT], [:Home, kbd.KEY_HOME], [:End, kbd.KEY_END],
+    [:Page.Up, kbd.KEY_PAGEUP], [:Page.Down, kbd.KEY_PAGEDOWN],
+    [:Arrow.Up, kbd.KEY_UP], [:Arrow.Down, kbd.KEY_DOWN],
+    [:Arrow.Left, kbd.KEY_LEFT], [:Arrow.Right, kbd.KEY_RIGHT],
+    [:Ctrl.Left, kbd.KEY_LCTRL], [:Ctrl.Right, kbd.KEY_RCTRL],
+    [:Shift.Left, kbd.KEY_LSHIFT], [:Shift.Right, kbd.KEY_RSHIFT],
+    [:Alt.Left, kbd.KEY_LALT], [:Alt.Right, kbd.KEY_RALT],
+    [:Lock.Caps, kbd.KEY_CAPSLOCK], [:Lock.Num, kbd.KEY_NUMLOCK],
+    [:Function.1, kbd.KEY_F1], [:Function.2, kbd.KEY_F2], [:Function.3, kbd.KEY_F3],
+    [:Function.4, kbd.KEY_F4], [:Function.5, kbd.KEY_F5], [:Function.6, kbd.KEY_F6],
+    [:Function.7, kbd.KEY_F7], [:Function.8, kbd.KEY_F8], [:Function.9, kbd.KEY_F9],
+    [:Function.10, kbd.KEY_F10], [:Function.11, kbd.KEY_F11], [:Function.12, kbd.KEY_F12],
+]
+;; the keys that also type their character
+pin keys_char = [kbd.KEY_RETURN, kbd.KEY_ESCAPE, kbd.KEY_BACKSPACE, kbd.KEY_TAB, kbd.KEY_SPACE]
+
+;; ---------------------------------------------------------------------------
+;; the screen
+
+;; a component of 6 bits as one of 8
+func c8 (v) {
+    bit.and(bit.or(bit.shl(v, 2), bit.shr(v, 4)), 0xff)
+}
+
+;; the frame: each index of buf as the colour of the palette pal (RGBA)
+func show (buf, pal) {
+    val cols = (256 -> iter.range -> map \{
+        val i = it * 3
+        to.bytes([c8(pal@i), c8(pal@(i + 1)), c8(pal@(i + 2)), 255])
+    } -> to.vector)
+    val rgba = vector.join(buf -> iter.v -> map \{ cols@it } -> to.vector)
+    pin l = pico.layer.pixmap [ pixels=[w=W, h=H, data=rgba] ]
+    pico.output.clear()
+    pico.output.draw.layer(l, ['!', x=0, y=0, w=W, h=H, anchor=:NW])
+    pico.output.present()
+}
+
+;; ---------------------------------------------------------------------------
+;; the input
+
+;; the modifiers of a key event of pico
+func mod_of (e) {
+    var mod = 0
+    if e.shift {
+        set mod = bit.or(mod, kbd.MOD_SHIFT)
+    }
+    if e.ctrl {
+        set mod = bit.or(mod, kbd.MOD_CTRL)
+    }
+    if e.alt {
+        set mod = bit.or(mod, kbd.MOD_ALT)
+    }
+    mod
+}
+
+;; the key of the game and the character of a key event of pico (the
+;; unknown key if none)
+func key_of (e) {
+    if e.char {
+        val ch = e.char
+        if (ch >= 0x41) && (ch <= 0x5a) {
+            return (ch - 0x41) + 0x61, ch
+        } else {
+            return ch, ch
+        }
+    }
+    val k = keys -> iter.v -> filter \{ it@0 == e.key } -> map \{ it@1 } -> iter.min -> run
+    if k == nil {
+        return kbd.KEY_UNKNOWN, 0
+    }
+    return k, if is_char_key(k) => k => 0
+}
+
+func is_char_key (k) {
+    (keys_char -> iter.v -> filter \{ it == k } -> iter.min -> run) != nil
+}
+
+;; the buttons of a mouse event of pico (which ones it names)
+func buttons_of (e) {
+    var b = 0
+    if e.left {
+        set b = bit.or(b, mouse.BUTTON_MASK_LEFT)
+    }
+    if e.right {
+        set b = bit.or(b, mouse.BUTTON_MASK_RIGHT)
+    }
+    b
+}
+
+;; the mouse in the screen of 320x200, and its buttons: a motion has those
+;; held, a press or a release names its button
+func mouse_from_pico (e) {
+    val p = pico.get.mouse('!')
+    ;; pico gives the pixel as a float
+    val x = to.number(p.x // 1, :number.integer)
+    val y = to.number(p.y // 1, :number.integer)
+    mouse.set_xy_from_hw(math_clamp(x, 0, W - 1), math_clamp(y, 0, H - 1))
+    val t = tag(e)
+    val b = ifs {
+        ;; pico reads the buttons when it reads the event: a short click
+        ;; names none; then the press is of the left one, the release of all
+        t == :mouse.button.dn => bit.or(mouse.m.buttons, if buttons_of(e) != 0 => buttons_of(e) => mouse.BUTTON_MASK_LEFT)
+        t == :mouse.button.up => if buttons_of(e) != 0 => bit.and(mouse.m.buttons, bit.not(buttons_of(e))) => 0
+        else => mouse.m.buttons
+    }
+    if b != mouse.m.buttons {
+        mouse.set_buttons_from_hw(b)
+    }
+}
+
+func math_clamp (v, lo, hi) {
+    ifs {
+        v < lo => lo
+        v > hi => hi
+        else => v
+    }
+}
+
+func handle (e) {
+    val t = tag(e)
+    ifs {
+        ;; the window closed: the end, as C (hw.shutdown closes pico)
+        t == :quit => unix.exit(0)
+        t == :key.dn => {
+            val key, c = key_of(e)
+            val mod = mod_of(e)
+            ;; with ctrl or alt, no character: the key is a command
+            val c2 = if bit.and(mod, bit.or(kbd.MOD_CTRL, kbd.MOD_ALT)) != 0 => 0 => c
+            if (key != kbd.KEY_UNKNOWN) && (key < kbd.KEY_NUMLOCK) {
+                kbd.add_keypress(key, mod, c2)
+            }
+            kbd.set_pressed(key, mod, true)
+        }
+        t == :key.up => {
+            val key, _ = key_of(e)
+            kbd.set_pressed(key, mod_of(e), false)
+        }
+        (t == :mouse.motion) || (t == :mouse.button.dn) || (t == :mouse.button.up) => {
+            mouse_from_pico(e)
+        }
+    }
+}
+
+;; ---------------------------------------------------------------------------
+
+set video.show = func (buf, pal, what) {
+    show(buf, pal)
+}
+
+set hw.idstr_hw = "pico"
+set hw.init = func () {
+    pico.open [ title="1oom", dim=['!', w=W * SCALE, h=H * SCALE] ]
+    pico.set.expert(true)
+    pico.set.layer(pico.layer.world)
+    pico.set.scene [ dim=['!', w=W, h=H] ]
+    0
+}
+set hw.shutdown = func () {
+    pico.close()
+}
+set hw.get_time_us = \{ pico.get.now() * 1000 }
+set hw.event_handle = func () {
+    var e = pico.input.event(POLL_MS)
+    loop {
+        until e == nil
+        handle(e)
+        ;; a press or a release of a button ends the poll: the interface sees
+        ;; each change of the buttons (a click in one poll would be none)
+        until (tag(e) == :mouse.button.dn) || (tag(e) == :mouse.button.up)
+        set e = pico.input.event(0)
+    }
+    0
+}
+set hw.mouse_set_xy = func (mx, my) {
+    pico.set.mouse(['!', x=mx, y=my])
+    mouse.set_xy_from_hw(mx, my)
+}
+
+hwpico

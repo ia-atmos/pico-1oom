@@ -1,0 +1,13 @@
+;; The program of the interface of 1993 over pico (step g3, #107): as
+;; `1oom_classic_sdl2` of the C. Build with the environment of pico, a
+;; checkout of `env-pico` next to this repository (src/1oom_pico.cfg):
+;;
+;;      atmos --emit=exe:1oom src/1oom_pico.atm
+;;      ./1oom -data <the directory of the LBX files of MOO1 v1.3>
+
+import "hw/pico/hwpico.atm"
+import "ui/classic/uiclassic.atm"
+val main1oom = import "main1oom.atm"
+val unix = import "os/unix/os.atm"
+
+unix.exit(main1oom.main_1oom([...]))
