@@ -1,37 +1,181 @@
 ;; Port of c/src/ui/classic/uiswitch.c: the switch of the screen between the
-;; players of a game on one computer. So far only what a game of one player
-;; needs: nothing; the switch itself throws, not ported yet.
+;; players of a game on one computer (hot seat): the galaxy, the players
+;; whose turn it is, until a click or a key (or Game, for the options). The
+;; switches are functions of the screens, which run the task of the switch
+;; (uiobj.run) when the players viewing change (#65).
 
+import to
 val boolvec = import "../../boolvec.atm"
+val kbd = import "../../kbd.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val lib = import "../../lib.atm"
+val video = import "../../hw/video.atm"
 val game = import "../../game/game.atm"
+val strings = import "../../game/game_str.atm"
+val types = import "../../game/game_types.atm"
+val uicursor = import "uicursor.atm"
+val uidefs = import "uidefs.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
+val uiobj = import "uiobj.atm"
+val uisound = import "uisound.atm"
+val uiwidget = import "uiwidget.atm"
 
-pin uiswitch = []
+pin uiswitch = [draw_gmap = nil]
+
+val ui_data = uidefs.ui_data
+
+func draw_cb (d) {
+    val g = d.g
+    uidraw.erase_buf()
+    lbxgfx.draw_frame(0, 0, ui_data.gfx.starmap.mainview)
+    ;; the small map (set by uigmap, which imports this module)
+    uiswitch.draw_gmap(g)
+    lbxfont.select(3, 2, 0, 0)
+    lbxfont.print_num_normal(230, 16, g.year + game.YEAR_BASE)
+    loop i, pi in d.tbl_pi {
+        val color = uidraw.tbl_banner_fontparam@(g.eto@pi.banner)
+        lbxfont.select(3, color, 0, 0)
+        lbxfont.print_str_normal(230, (i * 24) + 32, to.stringf("%s %i", strings.player, pi + 1))
+        lbxfont.select(0, color, 0, 0)
+        lbxfont.print_str_normal(230, (i * 24) + 32 + 10, lib.cstr(g.emperor_names@pi))
+    }
+    if d.allow_opts {
+        lbxfont.select_set_12_4(5, if d.bottom_highlight == 0 => 0 => 2, 0, 0)
+        lbxfont.print_str_normal(10, 184, strings.sm_game)
+    }
+}
+
+;; ui_switch: whether Game was chosen (the options)
+task Switch (g, tbl_pi, allow_opts) {
+    val d = [g = g, tbl_pi = tbl_pi, bottom_highlight = -1, allow_opts = allow_opts]
+    uidelay.start()
+    await uidelay.Delay(1)
+    uisound.stop_music()
+    uiobj.set_downcount(1)
+    uicursor.setup_area(1, uicursor.area_tbl, 0)
+    uiobj.set_callback_and_delay(draw_cb, d, 1)
+    var opts = false
+    var inp = await uiwidget.Input([])
+    loop {
+        val v = inp.v
+        uidelay.start()
+        val done = ifs {
+            (v == :any) || (v == :esc) => {
+                uisound.play_sfx_24()
+                true
+            }
+            v == :gameopts => {
+                uisound.play_sfx_24()
+                set opts = true
+                true
+            }
+            else => false
+        }
+        set d.bottom_highlight = if inp.at == :gameopts => 0 => -1
+        until done
+        draw_cb(d)
+        pin objs = tasks()
+        if allow_opts {
+            spawn @objs uiwidget.Area(5, 181, 36, 194, kbd.KEY_g, :gameopts)
+        }
+        spawn @objs uiwidget.Area(0, 0, video.W - 1, video.H - 1, kbd.KEY_SPACE, :any)
+        await uidraw.Finish([objs])
+        await uidelay.Delay(1)
+        set inp = await uiwidget.Input([objs])
+    }
+    uiobj.unset_callback()
+    opts
+}
+
+func run (g, tbl_pi, allow_opts) {
+    pin t = spawn Switch(g, tbl_pi, allow_opts)
+    uiobj.run(t)
+}
+
+;; whether the players viewing change to these: then they are the ones
+func change (viewing) {
+    if boolvec.COMP(ui_data.players_viewing, viewing, types.PLAYER_NUM) {
+        false
+    } else {
+        boolvec.COPY(ui_data.players_viewing, viewing, types.PLAYER_NUM)
+        true
+    }
+}
+
+func viewing_of (pis) {
+    val v = boolvec.DECLARE(types.PLAYER_NUM)
+    boolvec.CLEAR(v, types.PLAYER_NUM)
+    loop _, pi in pis {
+        boolvec.SET1(v, pi)
+    }
+    v
+}
+
+;; ui_switch_1_opts: whether Game was chosen
+func switch_1_opts (g, pi) {
+    if (g.gaux.local_players <= 1) || game.IS_AI(g, pi) {
+        false
+    } else {
+        if change(viewing_of([pi])) => run(g, [pi], true) => false
+    }
+}
 
 func switch_1 (g, pi) {
-    if (g.gaux.local_players <= 1) || game.IS_AI(g, pi) {
-        return nil
+    if (g.gaux.local_players > 1) && !game.IS_AI(g, pi) {
+        if change(viewing_of([pi])) {
+            run(g, [pi], false)
+        }
     }
-    throw "uiswitch: ui_switch_1 is not ported yet"
+    nil
+}
+
+;; whether the screen switched between the two players
+func switch_2 (g, pi1, pi2) {
+    if g.gaux.local_players <= 1 {
+        false
+    } else {
+        val tbl = []
+        if game.IS_HUMAN(g, pi1) && game.IS_ALIVE(g, pi1) {
+            set tbl@+ = pi1
+        }
+        if game.IS_HUMAN(g, pi2) && game.IS_ALIVE(g, pi2) {
+            set tbl@+ = pi2
+        }
+        if (#tbl == 2) && (pi1 > pi2) {
+            set tbl@0 = pi2
+            set tbl@1 = pi1
+        }
+        if change(viewing_of(tbl)) {
+            run(g, tbl, false)
+            true
+        } else {
+            false
+        }
+    }
 }
 
 func switch_all (g) {
-    if g.gaux.local_players <= 1 {
-        return nil
+    if g.gaux.local_players > 1 {
+        val tbl = []
+        loop pi in g.players {
+            if game.IS_HUMAN(g, pi) && game.IS_ALIVE(g, pi) {
+                set tbl@+ = pi
+            }
+        }
+        ;; as C: the players viewing become none
+        if change(viewing_of([])) {
+            run(g, tbl, false)
+        }
     }
-    throw "uiswitch: ui_switch_all is not ported yet"
-}
-
-;; whether the screen switched between the two players (one player: no)
-func switch_2 (g, pi1, pi2) {
-    if g.gaux.local_players <= 1 {
-        return false
-    }
-    throw "uiswitch: ui_switch_2 is not ported yet"
+    nil
 }
 
 set uiswitch ++= [
+    switch_1 = switch_1,
+    switch_1_opts = switch_1_opts,
     switch_2 = switch_2,
     switch_all = switch_all,
-    switch_1 = switch_1,
 ]
 uiswitch

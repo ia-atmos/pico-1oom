@@ -33,6 +33,7 @@ val fleet = import "uifleet.atm"
 val specs = import "uispecs.atm"
 val gmap = import "uigmap.atm"
 val gameopts = import "uigameopts.atm"
+val uiswitch = import "uiswitch.atm"
 val uidesign = import "uidesign.atm"
 val basescrap = import "uibasescrap.atm"
 val ships = import "uistarmap_ships.atm"
@@ -65,7 +66,16 @@ func item (f, i) {
 
 task Turn (g, load_game_i, pi) {
     if g.gaux.local_players > 1 {
-        not_ported("ui_switch_1_opts")
+        loop {
+            while uiswitch.switch_1_opts(g, pi)
+            val r = await gameopts.GameOpts(g)
+            match r@0 {
+                :load => return [ui.TURN_ACT_LOAD_GAME, r@1]
+                :quit => return [ui.TURN_ACT_QUIT_GAME, load_game_i]
+            }
+        }
+        set ui_data.ui_main_loop_action = :starmap
+        common.set_pos_focus(g, pi)
     }
     set ui_data.start_planet_focus_i = g.planet_focus_i@pi
     ;; the opponent chosen in the races screen, for a report or an audience

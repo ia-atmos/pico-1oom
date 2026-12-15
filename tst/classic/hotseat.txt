@@ -1,0 +1,46 @@
+-nolog -skipintro -new 300:0x0:0:0x12345678:11
+# a game of two human players on one computer (hot seat): the switch
+# screen of each player, Space; the help pages; next turns
+wait 20
+key Space
+wait 10
+key Space
+wait 10
+key Space
+wait 10
+key Space
+wait 10
+key Space
+wait 10
+key Space
+wait 10
+key n
+wait 60
+key Space
+wait 10
+key Space
+wait 10
+key Space
+wait 10
+key Space
+wait 10
+key Space
+wait 10
+key Space
+wait 10
+key n
+wait 60
+key Space
+wait 10
+key Space
+wait 10
+key Space
+wait 10
+key Space
+wait 10
+key Space
+wait 10
+key Space
+wait 10
+key n
+wait 60

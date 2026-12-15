@@ -36,19 +36,15 @@ pin uigmap = []
 
 val ui_data = uidefs.ui_data
 
-;; a star that blinks on the small map: after a frame is drawn
-;; (:gmap.drawn), a star chosen at random, then its blink over the next
-;; frames, b.countdown 3 to 0; b is what the frames draw
-task Blink (g, b) {
-    loop {
-        await :gmap.drawn
+;; a star that blinks on the small map: at the end of each frame drawn, a
+;; star chosen at random, then its blink over the next frames, b.countdown 3
+;; to 0; b is what the frames draw (gmap_blink_step)
+func blink_step (g, b) {
+    if b.countdown < 0 {
         set b.planet_i = rnd.rnd_0_nm1(g.galaxy_stars, ui_data)
         set b.countdown = 3
-        loop {
-            await :gmap.drawn
-            set b.countdown = b.countdown - 1
-            until b.countdown < 0
-        }
+    } else {
+        set b.countdown = b.countdown - 1
     }
 }
 
@@ -117,18 +113,24 @@ func draw_frame (d, pi) {
             }
         }
     }
-    emit @:global :gmap.drawn
+    blink_step(g, d.b)
 }
 
-;; ui_gmap_basic_init: the data of the small map (the star that blinks, b,
-;; which the task Blink changes)
+;; ui_gmap_basic_init: the data of the small map (the star that blinks,
+;; b). As C, one data for all (its static ctx): a switch of the screen
+;; between the players, while the ships move, starts the blink again.
+pin basic = [g = nil, b = [countdown = -1, planet_i = 0]]
+
 func basic_init (g, show_player_switch) {
+    set basic.g = g
+    set basic.b.countdown = -1
+    set basic.b.planet_i = 0
     if !show_player_switch {
         video.copy_buf()
         common.draw_button_text([bottom_highlight = -1], false)
         video.copy_back_to_page2()
     }
-    [g = g, b = [countdown = -1, planet_i = 0]]
+    basic
 }
 
 ;; the border around planet_i on the small map
@@ -140,14 +142,7 @@ func draw_planet_border (g, planet_i) {
 ;; the move of the ships on the small map: for each player, a frame of the
 ;; move every 2 ticks (ui_gmap_basic_* of C, whose loop was in the logic)
 task Move (g, show_switch, players, start, step) {
-    if !show_switch {
-        video.copy_buf()
-        common.draw_button_text([bottom_highlight = -1], false)
-        video.copy_back_to_page2()
-    }
-    ;; the star that blinks, over all the frames
-    val d = [g = g, b = [countdown = -1, planet_i = 0]]
-    spawn Blink(g, d.b)
+    val d = basic_init(g, show_switch)
     loop _, pi in players {
         start(pi)
         if show_switch {
@@ -333,7 +328,7 @@ func gmap_draw_cb (d) {
     lbxfont.print_str_normal(242, 8, strings.gm_gmap)
     lbxfont.print_str_normal(250, 88, strings.gm_mapkey)
     lbxfont.set_temp_color(0)
-    emit @:global :gmap.drawn
+    blink_step(g, d.b)
     ;; the part of the galaxy on the star map
     val bx = mx(g, ui_data.starmap.x, 7)
     val by = my(g, ui_data.starmap.y, 7)
@@ -358,7 +353,6 @@ task Gmap (g, api) {
     }
     val gfx = [mapview = items@0.gfx, but_col = items@1.gfx, but_env = items@2.gfx, but_min = items@3.gfx, but_ok = items@4.gfx]
     val d = [g = g, api = api, mode = 0, gfx = gfx, b = [countdown = -1, planet_i = 0]]
-    spawn Blink(g, d.b)
     ;; before the objects: a reference to d.mode pins d to them (#91)
     uiobj.set_help_id(9)
     uiobj.set_callback_and_delay(gmap_draw_cb, d, 4)
@@ -408,9 +402,10 @@ task Gmap (g, api) {
     focus
 }
 
+set uiswitch.draw_gmap = \(g) { draw_frame(basic_init(g, true), -1) }
+
 set uigmap ++= [
     Gmap = Gmap,
-    Blink = Blink,
     Move = Move,
     basic_init = basic_init,
     draw_planet_border = draw_planet_border,

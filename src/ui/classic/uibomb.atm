@@ -138,7 +138,6 @@ task Ask (g, pi, planet_i, pop_inbound) {
     defer {
         free(d)
     }
-    spawn uigmap.Blink(g, d.gmap.b)
     uiobj.set_callback_and_delay(ask_draw_cb, d, 4)
     pin objs = tasks()
     spawn @objs uiwidget.Button(227, 164, "", d.bombbutc.gfx, kbd.KEY_ESCAPE, :no)
@@ -177,7 +176,6 @@ task Show (g, pi, attacker_i, owner_i, planet_i, popdmg, factdmg, play_music, hi
     defer {
         free(d)
     }
-    spawn uigmap.Blink(g, d.gmap.b)
     uiobj.set_callback_and_delay(show_draw_cb, d, 4)
     pin objs = tasks()
     spawn @objs uiwidget.Button(227, 164, "", d.contbutt.gfx, kbd.KEY_c, :cont)

@@ -498,7 +498,6 @@ task Pre (g, bt, hide_other, winner) {
             lbx.item_release(lbx.LBXFILE_BACKGRND, it.img, it.offs)
         }
     }
-    spawn uigmap.Blink(g, d.gmap.b)
     if game.IS_HUMAN(g, party_u) {
         set g.planet_focus_i@party_u = bt.planet_i
     }

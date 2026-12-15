@@ -127,7 +127,6 @@ task Explore (g, pi, planet_i, by_scanner, colony_ship) {
             lbx.item_release(it@0, it@1, it@2)
         }
     }
-    spawn uigmap.Blink(g, d.gmap.b)
     uiobj.set_callback_and_delay(draw_cb, d, 4)
     ;; :cont (or space), or :no and :yes for a colony ship
     pin objs = tasks()

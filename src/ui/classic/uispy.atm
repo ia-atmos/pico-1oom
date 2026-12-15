@@ -92,7 +92,6 @@ task Steal (g, spy, target, flags_field) {
     defer {
         release(d.gfx)
     }
-    spawn uigmap.Blink(g, d.gmap.b)
     var selected = -1
     var report = true
     loop {
@@ -170,7 +169,6 @@ task Stolen (g, pi, spy, field, tech) {
     defer {
         release(d.gfx)
     }
-    spawn uigmap.Blink(g, d.gmap.b)
     pin objs = tasks()
     spawn @objs uiwidget.Area(0, 0, video.W - 1, video.H - 1, kbd.KEY_SPACE, :any)
     loop {
@@ -387,7 +385,6 @@ task SabotageAsk (g, spy, target) {
         defer {
             sab_free(d)
         }
-        spawn uigmap.Blink(g, d.gmap.b)
         uisound.play_music(0x10)
         uiobj.set_callback_and_delay(sabotage_draw_cb, d, 4)
         var action = ui.SABOTAGE_NONE
@@ -446,7 +443,6 @@ task SabotageDone (g, pi, spy, target, act, other1, other2, planet, snum) {
     defer {
         sab_free(d)
     }
-    spawn uigmap.Blink(g, d.gmap.b)
     if snum > 0 {
         uisound.play_music(0x11)
     }
