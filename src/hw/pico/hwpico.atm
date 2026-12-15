@@ -95,8 +95,19 @@ func key_of (e) {
         ;; pico gives the letter as on the key: shift (or caps) types the
         ;; capital, as the text input of SDL does for C
         (e.char >= 0x61) && (e.char <= 0x7a) && (e.shift != e.caps) => return e.char, (e.char - 0x61) + 0x41
+        e.shift => return e.char, shifted(e.char)
         else => return e.char, e.char
     }
+}
+
+;; the character that shift types on a key of a US keyboard (as the text
+;; input of SDL would give)
+val SHIFT_FROM = "1234567890-=[]\\;',./`"
+val SHIFT_TO   = "!@#$%^&*()_+{}|:\"<>?~"
+
+func shifted (ch) {
+    val i = vector.find(SHIFT_FROM, to.bytes([ch]))
+    if i == nil => ch => SHIFT_TO@i
 }
 
 func is_char_key (k) {
