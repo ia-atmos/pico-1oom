@@ -1,0 +1,372 @@
+;; Port of c/src/ui/classic/uiending.c: the endings of a game (won as a good
+;; ruler or a tyrant, exiled, the funeral), animations of WINLOSE.LBX until a
+;; key or a click. As tasks (#65), run by ui.play_ending_*.
+
+val kbd = import "../../kbd.atm"
+val lbx = import "../../lbx.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val lbxpal = import "../../lbxpal.atm"
+val lib = import "../../lib.atm"
+val log = import "../../log.atm"
+val hw = import "../../hw/hw.atm"
+val video = import "../../hw/video.atm"
+val strings = import "../../game/game_str.atm"
+val ui = import "../../ui.atm"
+val uicursor = import "uicursor.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
+val uinews = import "uinews.atm"
+val uiobj = import "uiobj.atm"
+val uipal = import "uipal.atm"
+val uisound = import "uisound.atm"
+val uiwidget = import "uiwidget.atm"
+
+pin uiending = []
+
+val WL = lbx.LBXFILE_WINLOSE
+val W = video.W
+val H = video.H
+
+func item (i) {
+    val img, offs = lbx.item_get(WL, i)
+    [img = img, offs = offs, gfx = img@(offs, #)]
+}
+
+func release (it) {
+    lbx.item_release(WL, it.img, it.offs)
+}
+
+func check_lbx_file () {
+    if lbx.exists(WL) {
+        true
+    } else {
+        log.warning("skipping ending due to missing %s\n", lbx.name(WL))
+        uiobj.unset_callback()
+        uidraw.erase_buf()
+        uiwidget.finish_frame([])
+        uidraw.erase_buf()
+        false
+    }
+}
+
+func fade_text (n) {
+    lbxpal.set_update_range(2, 0x20)
+    uipal.fade_n(n)
+}
+
+func draw_offs (x, y, img) {
+    lbxgfx.draw_frame_offs(x, y, img, 0, 0, W - 1, H - 1)
+}
+
+func cb1 (p) {
+    val f = p.frame
+    uidraw.erase_buf()
+    draw_offs(0 - f, 0, p.stars.gfx)
+    draw_offs(W - f, 0, p.stars.gfx)
+    if f > 0x32 {
+        lbxgfx.draw_frame(0, 0, p.ships.gfx)
+        draw_offs((W - 1) - (((f - 0x32) * 3) // 2), 0, p.planets.gfx)
+    }
+    lbxfont.select(4, 0, 0, 0)
+    if (f > 0xa) && (f < 0x14) {
+        fade_text(0x64 - ((f - 0xa) * 0xa))
+    }
+    if (f > 0x3c) && (f < 0x46) {
+        fade_text((f - 0x3c) * 0xa)
+    }
+    if f == 0x14 {
+        fade_text(0)
+    }
+    if (f > 0xa) && (f < 0x46) {
+        lbxfont.print_str_normal(5, 10, strings.wl_won_1 ++ p.name)
+        lbxfont.print_str_normal(5, 0x19, strings.wl_won_2)
+    }
+    if (f > 0x50) && (f < 0x5a) {
+        fade_text(0x64 - ((f - 0x50) * 0xa))
+    }
+    if f == 0x5a {
+        fade_text(0)
+    }
+    if (f > 0x82) && (f < 0x8c) {
+        fade_text((f - 0x82) * 0xa)
+    }
+    if (f > 0x50) && (f < 0x8c) {
+        lbxfont.print_str_normal(10, 10, strings.wl_won_3)
+    }
+    set p.frame = f + 1
+}
+
+func cb2 (p) {
+    if p.frame == 0 {
+        uidraw.erase_buf()
+        lbxgfx.draw_frame_pal(0, 0, p.winning2.gfx)
+        lbxpal.set_update_range(0, 255)
+    } else {
+        video.copy_buf()
+        lbxgfx.draw_frame_pal(0, 0, p.winning2.gfx)
+    }
+    set p.frame = p.frame + 1
+}
+
+func cb3 (p) {
+    val fa = lbxgfx.get_frame(p.winlast.gfx)
+    val fb = lbxgfx.get_frame(p.winface.gfx)
+    val ff = if p.frame >= 0xa => fb => 0
+    if (fa == 0) || (fa == 8) {
+        uidraw.erase_buf()
+    } else {
+        video.copy_buf()
+    }
+    lbxgfx.draw_frame_pal(0, 0, p.winlast.gfx)
+    lbxgfx.set_frame(p.winface.gfx, 0)
+    loop _ in ff + 1 {
+        lbxgfx.draw_frame(0x82, 0x32, p.winface.gfx)
+    }
+    val f = p.frame + 1
+    lbxfont.select(4, 0, 0, 0)
+    if (f > 0xa) && (f < 0x14) {
+        fade_text(0x64 - ((f - 0xa) * 0xa))
+    }
+    if (f > 0x3c) && (f < 0x46) {
+        fade_text((f - 0x3c) * 0xa)
+    }
+    if f == 0x14 {
+        fade_text(0)
+    }
+    if (f > 0xa) && (f < 0x46) {
+        lbxfont.print_str_normal(10, 10, p.str1)
+        if p.flag_good {
+            lbxfont.print_str_normal(10, 0x19, p.str2)
+        } else {
+            lbxfont.print_str_normal(10, 0x19, p.str2 ++ p.name ++ p.str3)
+            lbxfont.print_str_normal(10, 0x28, p.str4)
+        }
+    }
+    set p.frame = f
+}
+
+;; the frames of an animation: cb(p) each 'delay' ticks until p.frame is
+;; 'last'; fadein after the first; false if skipped (a key or a click)
+task Anim (objs, p, cb, last, delay, fadein) {
+    var skipped = false
+    loop {
+        while p.frame < last
+        uidelay.start()
+        val v = (await uiwidget.Input([objs])).v
+        if (v == :skip) || (v == :esc) {
+            set skipped = true
+        } else {
+            if p.frame == 0 {
+                uidraw.erase_buf()
+            }
+            cb(p)
+            uiwidget.finish_frame([objs])
+            if (p.frame == 1) && (fadein != nil) {
+                await uipal.Fadein(fadein@0, fadein@1, fadein@2)
+            }
+            await uidelay.Delay(delay)
+        }
+        until skipped
+    }
+    !skipped
+}
+
+task GoodOrTyrant (race, name, flag_good) {
+    if uidraw.finish_mode == 0 {
+        await uipal.Fadeout(4, 3, 1)
+    }
+    if check_lbx_file() {
+        val p3 = if flag_good {
+            [str1 = strings.wl_3_good_1, str2 = strings.wl_3_good_2, str3 = nil, str4 = nil]
+        } else {
+            [str1 = strings.wl_3_tyrant_1, str2 = strings.wl_3_tyrant_2, str3 = strings.wl_3_tyrant_3, str4 = strings.wl_3_tyrant_4]
+        }
+        set p3.flag_good = flag_good
+        set p3.name = lib.cstr(name)
+        set p3.frame = 0
+        lbxpal.select(8, -1, 0)
+        val p1 = [name = lib.cstr(name), frame = 0, planets = item(0x13), stars = item(0x14)]
+        set p3.winface = item(0x15 + race)
+        set p1.ships = item(0x20)
+        uisound.play_music(2)
+        pin objs = tasks()
+        spawn @objs uiwidget.Area(0, 0, W - 1, H - 1, kbd.KEY_SPACE, :skip)
+        uiobj.set_downcount(3)
+        uiobj.set_callback_and_delay(cb1, p1, 3)
+        var ok = await Anim(objs, p1, cb1, 150, 3, [0x60, 3, 1])
+        await uipal.Fadeout(5, 5, 1)
+        release(p1.planets)
+        release(p1.ships)
+        release(p1.stars)
+        if ok {
+            val p2 = [frame = 0, winning2 = item(0x1f)]
+            uiobj.set_callback_and_delay(cb2, p2, 3)
+            ;; the first frame is no erase (cb2 erases itself)
+            set ok = await Anim(objs, p2, cb2, 0x14, 3, [0x5f, 5, 1])
+            await uipal.Fadeout(5, 5, 1)
+            release(p2.winning2)
+        }
+        if ok {
+            set p3.winlast = item(0x21)
+            uiobj.set_callback_and_delay(cb3, p3, 3)
+            lbxpal.select(8, -1, 0)
+            lbxpal.set_update_range(0, 255)
+            set ok = await Anim(objs, p3, cb3, 0x50, 3, [0x4b, 0x19, 1])
+            await uipal.Fadeout(5, 5, 1)
+            release(p3.winlast)
+        }
+        release(p3.winface)
+        uisound.stop_music()
+        if ok {
+            await uinews.Won(flag_good)
+            await uipal.Fadeout(4, 3, 1)
+        }
+        hw.audio_music_fadeout()
+        uidelay.start()
+        await uidelay.Delay(0x1e)
+        uisound.stop_music()
+        uidraw.erase_buf()
+        uiwidget.finish_frame([])
+        uidraw.erase_buf()
+    }
+}
+
+func exile_cb (p) {
+    val f = p.frame
+    uidraw.erase_buf()
+    draw_offs(0 - f, 0, p.stars.gfx)
+    draw_offs(W - f, 0, p.stars.gfx)
+    draw_offs((W * 2) - f, 0, p.stars.gfx)
+    draw_offs((f * 3) - 0xf0, 0, p.ships.gfx)
+    lbxfont.select(4, 0, 0, 0)
+    if (f > 0x14) && (f < 0x28) {
+        fade_text(0x64 - ((f - 0x14) * 5))
+    }
+    if (f > 0x78) && (f < 0x8c) {
+        fade_text((f - 0x78) * 5)
+    }
+    if f == 0x28 {
+        fade_text(0)
+    }
+    if (f > 0x14) && (f < 0x8c) {
+        lbxfont.print_str_normal(0, 0xa, strings.wl_exile_1 ++ p.name)
+        lbxfont.print_str_normal(0, 0x19, strings.wl_exile_2)
+    }
+    lbxfont.select(4, 0, 0, 0)
+    if (f > 0xa0) && (f < 0xb4) {
+        fade_text(0x64 - ((f - 0xa0) * 5))
+    }
+    if (f > 0x104) && (f < 0x118) {
+        fade_text((f - 0x104) * 5)
+    }
+    if f == 0xb4 {
+        fade_text(0)
+    }
+    if (f > 0xa0) && (f < 0x118) {
+        lbxfont.print_str_normal(0xa, 0xa, strings.wl_exile_3)
+        lbxfont.print_str_normal(0xa, 0x19, strings.wl_exile_4)
+    }
+    set p.frame = f + 1
+}
+
+task Exile (name) {
+    if uidraw.finish_mode == 0 {
+        await uipal.Fadeout(4, 3, 1)
+    }
+    if check_lbx_file() {
+        lbxpal.select(8, -1, 0)
+        val p = [name = lib.cstr(name), frame = 0, ships = item(0x22), stars = item(0x23)]
+        uisound.play_music(3)
+        pin objs = tasks()
+        spawn @objs uiwidget.Area(0, 0, W - 1, H - 1, kbd.KEY_SPACE, :skip)
+        uiobj.set_downcount(3)
+        uiobj.set_callback_and_delay(exile_cb, p, 3)
+        ;; as C: no erase before the first frame (exile_cb erases)
+        await Anim(objs, p, exile_cb, 0x17c, 2, [0x60, 3, 1])
+        hw.audio_music_fadeout()
+        await uipal.Fadeout(0x14, 0x14, 2)
+        release(p.ships)
+        release(p.stars)
+        uidraw.erase_buf()
+        set uidraw.finish_mode = 1
+        uiwidget.finish_frame([])
+        uidraw.erase_buf()
+        uisound.stop_music()
+    }
+}
+
+func funeral_cb (p) {
+    val f = p.frame
+    uidraw.erase_buf()
+    val fa = lbxgfx.get_frame(p.lose.gfx)
+    lbxgfx.set_frame(p.lose.gfx, 0)
+    loop _ in fa + 1 {
+        lbxgfx.draw_frame(0, 0, p.lose.gfx)
+    }
+    if (f > 0x14) && (f < 0xa6) {
+        val x = 0xf9 - (((f - 0x14) * 0x17b) // 0x92)
+        val y = (((f - 0x14) * 0xe3) // 0x92) - 0x4a
+        draw_offs(x, y, p.coffin.gfx)
+        draw_offs(x, y, p.march.gfx)
+    }
+    lbxgfx.draw_frame(0, 0, p.flag.gfx)
+    set p.frame = f + 1
+}
+
+task Funeral (banner_live, banner_dead) {
+    set uidraw.finish_mode = 2
+    await uipal.Fadeout(4, 3, 1)
+    if check_lbx_file() {
+        val p = [frame = 0, lose = item(0), flag = item(1 + banner_live), coffin = item(7 + banner_dead), march = item(0xd + banner_live)]
+        uisound.play_music(3)
+        lbxgfx.apply_palette(p.lose.gfx)     ;; FIXME (C) should not be needed
+        uicursor.setup_area(1, uicursor.area_all_i0, 0)
+        pin objs = tasks()
+        spawn @objs uiwidget.Area(0, 0, W - 1, H - 1, kbd.KEY_SPACE, :skip)
+        uiobj.set_downcount(3)
+        uiobj.set_callback_and_delay(funeral_cb, p, 4)
+        loop {
+            while p.frame < 0xba
+            uidelay.start()
+            val v = (await uiwidget.Input([objs])).v
+            funeral_cb(p)
+            if (v == :skip) || (v == :esc) {
+                set p.frame = 0x2710
+            }
+            set p.frame = p.frame + 1
+            await uidelay.Delay(4)
+            await uidraw.Finish([objs])
+            uipal.set_n()
+        }
+        hw.audio_music_fadeout()
+        await uipal.Fadeout(0x14, 0x14, 2)
+        loop _, it in [p.lose, p.flag, p.coffin, p.march] {
+            release(it)
+        }
+        uidraw.erase_buf()
+        set uidraw.finish_mode = 1
+        uiwidget.finish_frame([])
+        uidraw.erase_buf()
+        uisound.stop_music()
+    }
+}
+
+set ui.play_ending_good = func (race, name) {
+    pin t = spawn GoodOrTyrant(race, name, true)
+    uiobj.run(t)
+}
+set ui.play_ending_tyrant = func (race, name) {
+    pin t = spawn GoodOrTyrant(race, name, false)
+    uiobj.run(t)
+}
+set ui.play_ending_funeral = func (banner_live, banner_dead) {
+    pin t = spawn Funeral(banner_live, banner_dead)
+    uiobj.run(t)
+}
+set ui.play_ending_exile = func (name) {
+    pin t = spawn Exile(name)
+    uiobj.run(t)
+}
+
+uiending

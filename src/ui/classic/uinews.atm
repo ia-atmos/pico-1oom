@@ -282,7 +282,39 @@ set ui.news_end = func () {
     }
 }
 
+;; ui_news_won: the last news of a won game (a good end or a tyrant), 70
+;; frames at most
+task Won (flag_good) {
+    lbxpal.select(0, -1, 0)
+    lbxpal.set_update_range(0, 255)
+    set uidraw.finish_mode = 2
+    val d = [ns = [type = news.NONE, statsnum = 0, stats = []], str = if flag_good => strings.gnn_end_good => strings.gnn_end_tyrant]
+    load_data(news.NONE)
+    await StartAnim()
+    pin objs = tasks()
+    spawn @objs uiwidget.Area(0, 0, W - 1, H - 1, kbd.KEY_SPACE, :next)
+    uiobj.set_downcount(1)
+    uiobj.set_callback_and_delay(draw_cb, d, 3)
+    var fade = true
+    loop _ in 0x46 {
+        uidelay.start()
+        until (await uiwidget.Input([objs])).v != nil
+        draw_cb(d)
+        await uidelay.Delay(3)
+        if fade {
+            await Fade()
+        } else {
+            await uidraw.Finish([objs])
+        }
+        set fade = false
+    }
+    hw.audio_music_fadeout()
+    uiobj.unset_callback()
+    set ui_data.news.flag_also = false
+}
+
 set uinews ++= [
     News = News,
+    Won = Won,
 ]
 uinews

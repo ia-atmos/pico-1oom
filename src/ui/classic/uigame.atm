@@ -34,6 +34,7 @@ val specs = import "uispecs.atm"
 val gmap = import "uigmap.atm"
 val gameopts = import "uigameopts.atm"
 val uidesign = import "uidesign.atm"
+val basescrap = import "uibasescrap.atm"
 val empire = import "uiempire.atm"
 val audience = import "../../game/game_audience.atm"
 val reloc = import "uistarmap_reloc.atm"
@@ -198,6 +199,14 @@ task Turn (g, load_game_i, pi) {
                     design.add(g, pi, gd.sd, true)
                 }
                 set g.current_design@pi = data.copy(gd.sd)
+                set ui_data.ui_main_loop_action = :starmap
+            }
+            :scrap_bases => {
+                await basescrap.BaseScrap(g, pi)
+                set ui_data.ui_main_loop_action = :starmap
+            }
+            :spies_caught => {
+                await basescrap.Caught(g, pi)
                 set ui_data.ui_main_loop_action = :starmap
             }
             :gameopts => {

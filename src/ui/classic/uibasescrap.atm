@@ -1,0 +1,147 @@
+;; Port of c/src/ui/classic/uibasescrap.c and uicaught.c: the missile bases
+;; of the planet in focus scrapped (b on the star map), and the spies caught
+;; (c). As tasks (#65); their objects are made once, before the first
+;; input, as C.
+
+import math, to
+val boolvec = import "../../boolvec.atm"
+val kbd = import "../../kbd.atm"
+val lbx = import "../../lbx.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val video = import "../../hw/video.atm"
+val strings = import "../../game/game_str.atm"
+val techs = import "../../game/game_tech.atm"
+val uicursor = import "uicursor.atm"
+val uidefs = import "uidefs.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
+val uiobj = import "uiobj.atm"
+val uisound = import "uisound.atm"
+val uiwidget = import "uiwidget.atm"
+
+pin uibasescrap = []
+
+val ui_data = uidefs.ui_data
+val X = 56
+val Y = 50
+
+func basescrap_draw_cb (d) {
+    val p = d.g.planet@(d.g.planet_focus_i@(d.api))
+    lbxgfx.draw_frame(X, Y, d.gfx)
+    uidraw.filled_rect(X + 14, Y + 35, X + 64, Y + 38, 0x2f)
+    if d.slider_var > 0 {
+        uidraw.slider(X + 14, Y + 36, d.slider_var, 2, -1, 0x74)
+    }
+    lbxfont.select(0, 0xd, 0, 0)
+    lbxfont.print_str_center(X + 57, Y + 11, strings.bs_line1)
+    lbxfont.print_str_center(X + 57, Y + 20, strings.bs_line2)
+    lbxfont.select(2, 6, 0, 0)
+    lbxfont.print_str_right(X + 104, Y + 35, strings.bs_bases)
+    lbxfont.print_num_right(X + 83, Y + 35, (p.missile_bases * d.slider_var) // 100)
+}
+
+task BaseScrap (g, api) {
+    val img, offs = lbx.item_get(lbx.LBXFILE_BACKGRND, 0x1e)
+    defer {
+        lbx.item_release(lbx.LBXFILE_BACKGRND, img, offs)
+    }
+    val p = g.planet@(g.planet_focus_i@api)
+    val d = [g = g, api = api, gfx = img@(offs, #), slider_var = 0]
+    uidraw.copy_buf()
+    uiwidget.finish_frame([])
+    uicursor.setup_area(1, uicursor.area_tbl, 0)
+    ;; before the objects: a reference to d pins it to them (#91)
+    uiobj.set_callback_and_delay(basescrap_draw_cb, d, 1)
+    pin objs = tasks()
+    val smg = ui_data.gfx.starmap
+    spawn @objs uiwidget.Button(X + 10, Y + 47, "", smg.reloc_bu_cancel, kbd.KEY_ESCAPE, :cancel)
+    spawn @objs uiwidget.Button(X + 66, Y + 47, "", smg.reloc_bu_accept, kbd.KEY_SPACE, :accept)
+    spawn @objs uiwidget.Slider(X + 14, Y + 35, 0, 100, 50, 9, uiobj.ref(d, :slider_var), nil, nil, 0, :slider)
+    spawn @objs uiwidget.Area(X + 10, Y + 33, X + 12, Y + 41, kbd.KEY_UNKNOWN, :minus)
+    spawn @objs uiwidget.Area(X + 66, Y + 33, X + 70, Y + 41, kbd.KEY_UNKNOWN, :plus)
+    loop {
+        val v = (await uiwidget.Input([objs])).v
+        uidelay.start()
+        val done = ifs {
+            (v == :cancel) || (v == :esc) => {
+                uisound.play_sfx_06()
+                true
+            }
+            v == :accept => {
+                uisound.play_sfx_24()
+                val n = (p.missile_bases * d.slider_var) // 100
+                set p.missile_bases = math.max(p.missile_bases - n, 0)
+                val e = g.eto@api
+                set e.reserve_bc = e.reserve_bc + ((n * techs.get_base_cost(g, api)) // 4)
+                true
+            }
+            v == :minus => {
+                set d.slider_var = math.max(d.slider_var - 2, 0)
+                false
+            }
+            v == :plus => {
+                set d.slider_var = math.min(d.slider_var + 2, 100)
+                false
+            }
+            else => false
+        }
+        until done
+        basescrap_draw_cb(d)
+        await uidraw.Finish([objs])
+        await uidelay.Delay(3)
+    }
+    uiobj.unset_callback()
+}
+
+func caught_draw_cb (d) {
+    val g = d.g
+    val e = g.eto@(d.api)
+    lbxgfx.draw_frame(X, Y, d.gfx)
+    uidraw.filled_rect(X + 5, Y + 5, X + 110, Y + 63, 0xfb)
+    lbxfont.select(2, 0, 0, 0)
+    ;; FIXME (C) split str to 3 and place using x
+    lbxfont.print_str_normal(X + 10, Y + 8, strings.sc_caught)
+    lbxfont.select(2, 6, 0, 0)
+    var y = Y + 20
+    loop i in g.players {
+        if (i != d.api) && boolvec.IS1(e.contact, i) {
+            lbxfont.print_str_normal(X + 11, y, to.stringf("%s:", strings.tbl_race@(g.eto@i.race)))
+            lbxfont.print_num_normal(X + 68, y, g.evn.spies_caught@i@(d.api))
+            lbxfont.print_num_normal(X + 96, y, g.evn.spies_caught@(d.api)@i)
+            set y = y + 8
+        }
+    }
+}
+
+task Caught (g, api) {
+    val img, offs = lbx.item_get(lbx.LBXFILE_BACKGRND, 0x1e)
+    defer {
+        lbx.item_release(lbx.LBXFILE_BACKGRND, img, offs)
+    }
+    val d = [g = g, api = api, gfx = img@(offs, #)]
+    uidraw.copy_buf()
+    uiwidget.finish_frame([])
+    uicursor.setup_area(1, uicursor.area_tbl, 0)
+    pin objs = tasks()
+    spawn @objs uiwidget.Area(0, 0, video.W - 1, video.H - 1, kbd.KEY_SPACE, :any)
+    uiobj.set_callback_and_delay(caught_draw_cb, d, 1)
+    loop {
+        val v = (await uiwidget.Input([objs])).v
+        uidelay.start()
+        if v != nil {
+            uisound.play_sfx_06()
+        }
+        until v != nil
+        caught_draw_cb(d)
+        await uidraw.Finish([objs])
+        await uidelay.Delay(1)
+    }
+    uiobj.unset_callback()
+}
+
+set uibasescrap ++= [
+    BaseScrap = BaseScrap,
+    Caught = Caught,
+]
+uibasescrap
