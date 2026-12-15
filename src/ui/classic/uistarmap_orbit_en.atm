@@ -1,0 +1,197 @@
+;; Port of c/src/ui/classic/uistarmap_orbit_en.c: a fleet of another player
+;; in orbit of a star, its ships shown by the scanner. As a task (#65), its
+;; objects as tasks (#79).
+
+import to
+val boolvec = import "../../boolvec.atm"
+val ctypes = import "../../ctypes.atm"
+val kbd = import "../../kbd.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val strings = import "../../game/game_str.atm"
+val types = import "../../game/game_types.atm"
+val uidefs = import "uidefs.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
+val uiobj = import "uiobj.atm"
+val uiwidget = import "uiwidget.atm"
+val uisearch = import "uisearch.atm"
+val uisound = import "uisound.atm"
+val common = import "uistarmap_common.atm"
+
+pin uistarmap_orbit_en = []
+
+val ui_data = uidefs.ui_data
+val sm = ui_data.starmap
+val NUM = types.NUM_SHIPDESIGNS
+
+func draw_cb (d) {
+    val g = d.g
+    val p = g.planet@(d.from)
+    val e = g.eto@(d.oe.player)
+    val smg = ui_data.gfx.starmap
+    common.draw_basic(d)
+    lbxgfx.draw_frame_offs_delay(((p.x - sm.x) * 2) + 23, ((p.y - sm.y) * 2) + 5 + d.oe.yoff, d.anim_delay == 0, smg.shipbord, common.LX0, common.LY0, common.LX1, common.LY1)
+    uidraw.filled_rect(225, 8, 314, 180, 7)
+    lbxgfx.draw_frame(224, 4, smg.movextr2)
+    uidraw.filled_rect(227, 8, 310, 39, 0)
+    lbxgfx.set_frame(smg.scanner, 0)
+    loop _ in sm.frame_scanner + 1 {
+        lbxgfx.draw_frame(227, 8, smg.scanner)
+    }
+    lbxfont.select_set_12_4(5, uidraw.tbl_banner_fontparam@(e.banner), 0, 0)
+    lbxfont.print_str_center(267, 10, strings.tbl_race@(e.race) ++ " " ++ strings.sm_fleet)
+    lbxfont.select_set_12_4(0, 0, 0, 0)
+    lbxfont.print_str_center(268, 33, strings.sm_inorbit)
+    val sd = g.srd@(d.oe.player).design
+    loop i in d.oe.sn0.num {
+        val x = 228 + ((i % 2) * 43)
+        val y = 44 + ((i // 2) * 40)
+        uidraw.filled_rect(x, y, x + 38, y + 24, 0)
+        uidraw.filled_rect(x, y + 28, x + 38, y + 34, 0x1c)
+        set sm.stars_xoff1 = 0
+        set sm.stars_xoff2 = 0
+        uidraw.stars(x, y, 0, 38)
+        val st = d.oe.sn0.type@i
+        val img = ui_data.gfx.ships@(sd@st.look)
+        lbxgfx.set_frame(img, 0)
+        lbxgfx.draw_frame(x, y, img)
+        lbxfont.select(0, 0xd, 0, 0)
+        lbxfont.print_num_right(x + 35, y + 19, d.oe.ships@st)
+        lbxfont.select(2, 0xa, 0, 0)
+        lbxfont.print_str_center(x + 19, y + 29, sd@st.name)
+    }
+    if d.anim_delay == 0 {
+        if sm.scanner_delay == 0 {
+            set sm.frame_scanner = (sm.frame_scanner + 1) % 20
+            set sm.scanner_delay = sm.scanner_delay + 1
+        } else {
+            set sm.scanner_delay = 0
+        }
+    }
+}
+
+;; the next (or previous) star with a fleet of the player in orbit, within
+;; the range of the scanners, or nil
+func orbit_next (g, d, forward) {
+    val op = sm.orbit_player
+    val e = g.eto@op
+    var i = d.from
+    loop {
+        set i = if forward => ((i + 1) % g.galaxy_stars) => (if i == 0 => (g.galaxy_stars - 1) => (i - 1))
+        val found = (common.first(0, e.shipdesigns_num, \(j) { e.orbit@i.ships@j != 0 }) != nil) && boolvec.IS1(g.planet@i.within_srange, d.api)
+        if found {
+            return i
+        }
+        until i == d.from
+    }
+    nil
+}
+
+task OrbitEn (g, active_player) {
+    val d = common.new_data(g, active_player)
+    set sm.frame_scanner = 0
+    set sm.scanner_delay = 0
+    set d.from = g.planet_focus_i@active_player
+    set d.oe = [player = sm.orbit_player, ships = ctypes.carray(NUM), sn0 = common.sn0_new(), yoff = 0]
+    val os = g.eto@(d.oe.player).orbit@(d.from).ships
+    loop i in NUM {
+        set d.oe.ships@i = os@i
+    }
+    common.sn0_setup(d.oe.sn0, NUM, d.oe.ships)
+    var n = 0
+    loop pi in d.oe.player {
+        val e = g.eto@pi
+        if common.first(0, e.shipdesigns_num, \(j) { e.orbit@(d.from).ships@j != 0 }) != nil {
+            set n = n + 1
+        }
+    }
+    set d.oe.yoff = n * 6
+    uiobj.set_callback_and_delay(draw_cb, d, common.delay())
+    var leave = false
+    var inp = await uiwidget.Input([])
+    loop {
+        val v = inp.v
+        uidelay.start()
+        common.handle_scrollkeys(d, v)
+        ifs {
+            common.handle_bottom(d, v) => {
+                set leave = true
+                uisound.play_sfx_24()
+            }
+            common.handle_misc(d, v) => uisound.play_sfx_24()
+            v == :search => {
+                uisound.play_sfx_24()
+                await uisearch.SetPos(g, active_player)
+            }
+        }
+        match v {
+            :enroute => {
+                set sm.fleet_selected = v.i
+                set ui_data.ui_main_loop_action = :enroute_sel
+                uisound.play_sfx_24()
+                set leave = true
+            }
+            :transport => {
+                set sm.fleet_selected = v.i
+                set ui_data.ui_main_loop_action = :transport_sel
+                uisound.play_sfx_24()
+                set leave = true
+            }
+            :orbit => {
+                set g.planet_focus_i@active_player = v.i
+                set d.from = v.i
+                set sm.orbit_player = v.j
+                set ui_data.ui_main_loop_action = if v.j == active_player => :orbit_own_sel => :orbit_en_sel
+                uisound.play_sfx_24()
+                set leave = true
+            }
+        }
+        ifs {
+            v == :esc => {
+                uisound.play_sfx_24()
+                set leave = true
+                set ui_data.ui_main_loop_action = :starmap
+            }
+            (v == :f4) || (v == :f5) => {
+                val i = orbit_next(g, d, v == :f4)
+                if i != nil {
+                    set g.planet_focus_i@active_player = i
+                    common.set_pos_focus(g, active_player)
+                    set d.from = i
+                    uisound.play_sfx_24()
+                    set leave = true
+                }
+            }
+        }
+        common.handle_ctrl(d, v)
+        if (v ?? :star) && (g.evn.build_finished_num@active_player == 0) {
+            set g.planet_focus_i@active_player = v.i
+            uisound.play_sfx_24()
+            set ui_data.ui_main_loop_action = :starmap
+            set leave = true
+        }
+        until leave
+        common.update_mouse_hover(d, inp.at)
+        draw_cb(d)
+        ;; the objects of this frame, in the order of C
+        pin objs = tasks()
+        spawn @objs uiwidget.Key(kbd.KEY_F4, :f4)
+        spawn @objs uiwidget.Key(kbd.KEY_F5, :f5)
+        common.add_fleets(d, objs)
+        common.add_stars(d, objs)
+        spawn @objs uiwidget.Key(kbd.KEY_SLASH, :search)
+        common.add_ctrl(d, objs)
+        common.add_bottom(d, objs, [])
+        common.add_misc(d, objs)
+        await uidraw.Finish([objs])
+        await uidelay.Delay(common.delay())
+        set inp = await uiwidget.Input([objs])
+    }
+    uiobj.unset_callback()
+}
+
+set uistarmap_orbit_en ++= [
+    OrbitEn = OrbitEn,
+]
+uistarmap_orbit_en

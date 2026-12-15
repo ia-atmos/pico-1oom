@@ -36,6 +36,7 @@ val gameopts = import "uigameopts.atm"
 val uidesign = import "uidesign.atm"
 val basescrap = import "uibasescrap.atm"
 val ships = import "uistarmap_ships.atm"
+val orbit_en = import "uistarmap_orbit_en.atm"
 val empire = import "uiempire.atm"
 val audience = import "../../game/game_audience.atm"
 val reloc = import "uistarmap_reloc.atm"
@@ -101,6 +102,12 @@ task Turn (g, load_game_i, pi) {
             :starmap => {
                 uicursor.setup_area(2, uicursor.area_tbl, 3)
                 await uistarmap.Do(g, pi)
+            }
+            :orbit_en_sel => {
+                boolvec.CLEAR(sm.select_prio_fleet, types.FLEET_ENROUTE_MAX)
+                boolvec.CLEAR(sm.select_prio_trans, types.TRANSPORT_MAX)
+                uicursor.setup_area(2, uicursor.area_tbl, 3)
+                await orbit_en.OrbitEn(g, pi)
             }
             :planet_ships => {
                 uicursor.setup_area(2, uicursor.area_tbl, 3)
