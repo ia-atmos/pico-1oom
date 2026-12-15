@@ -14,6 +14,7 @@ val uidefs = import "uidefs.atm"
 val uidelay = import "uidelay.atm"
 val uidraw = import "uidraw.atm"
 val uiobj = import "uiobj.atm"
+val uiwidget = import "uiwidget.atm"
 val uisound = import "uisound.atm"
 
 pin uidialog = []
@@ -50,7 +51,6 @@ func choose_draw_cb (d) {
 }
 
 task Do (d) {
-    val INVALID = uiobj.UIOBJI_INVALID
     val x = d.x
     val y = d.y
     uicursor.setup_area(2, uicursor.area_tbl, 0)
@@ -67,61 +67,48 @@ task Do (d) {
     val draw_cb = if d.dialog_type == 0 => yesno_draw_cb => choose_draw_cb
     uiobj.set_callback_and_delay(draw_cb, d, 1)
     uiobj.table_clear()
-    var oi_y = INVALID
-    var oi_n = INVALID
-    val oi_tbl = [INVALID, INVALID, INVALID]
+    ;; the buttons: :yes, :no, the amounts :amount [i]
+    pin objs = tasks()
     if d.dialog_type == 0 {
         val smg = uidefs.ui_data.gfx.starmap
-        set oi_y = uiobj.add_t0(x + 83, y + 60, "", smg.scrapbut_yes, kbd.KEY_y)
-        set oi_n = uiobj.add_t0(x + 18, y + 60, "", smg.scrapbut_no, kbd.KEY_n)
+        spawn @objs uiwidget.Button(x + 83, y + 60, "", smg.scrapbut_yes, kbd.KEY_y, :yes)
+        spawn @objs uiwidget.Button(x + 18, y + 60, "", smg.scrapbut_no, kbd.KEY_n, :no)
     } else {
         val adj = strings.tbl_nt_adj
         lbxfont.select(2, 6, 0, 0)
-        set oi_n = uiobj.add_t0(x + 10, y + 60, adj@0, d.gfx_robo_but, kbd.KEY_n)
-        set oi_tbl@0 = uiobj.add_t0(x + 42, y + 60, adj@1, d.gfx_robo_but, kbd.KEY_2)
-        set oi_tbl@1 = uiobj.add_t0(x + 74, y + 60, adj@2, d.gfx_robo_but, kbd.KEY_5)
-        set oi_tbl@2 = uiobj.add_t0(x + 106, y + 60, adj@3, d.gfx_robo_but, kbd.KEY_7)
+        spawn @objs uiwidget.Button(x + 10, y + 60, adj@0, d.gfx_robo_but, kbd.KEY_n, :no)
+        pin keys = &[kbd.KEY_2, kbd.KEY_5, kbd.KEY_7]
+        loop i in 3 {
+            spawn @objs uiwidget.Button(x + 42 + (i * 32), y + 60, adj@(i + 1), d.gfx_robo_but, keys@i, :amount [i = i])
+        }
     }
     ;; a frame: the answer, or nil and the frame drawn; then the delay
     loop {
         uidelay.start()
-        val oi = (await uiobj.Input()).oi
-        val r = ifs {
-            (oi == uiobj.UIOBJI_ESC) || (oi == oi_n) => {
+        val v = (await uiwidget.Input([objs])).v
+        val r = match v {
+            \{ (it == :esc) || (it == :no) } => {
                 uisound.play_sfx_06()
                 0
             }
-            oi == oi_y => {
+            :yes => {
                 uisound.play_sfx_24()
                 1
             }
-            else => {
-                val i = first3(oi_tbl, oi)
-                if i != nil {
-                    uisound.play_sfx_24()
-                }
-                if i != nil => i + 1 => nil
+            :amount => {
+                uisound.play_sfx_24()
+                v.i + 1
             }
         }
         if r == nil {
             draw_cb(d)
-            await uidraw.Finish()
+            await uidraw.Finish([objs])
         }
         await uidelay.Delay(1)
         if r != nil {
             return r
         }
     }
-}
-
-;; the index of oi in the three objects, or nil
-func first3 (tbl, oi) {
-    loop i in 3 {
-        if oi == tbl@i {
-            return i
-        }
-    }
-    nil
 }
 
 task Dialog (g, pi, str, x, y, we, dialog_type) {

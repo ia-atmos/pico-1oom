@@ -799,6 +799,17 @@ set uiwidget ++= [
     Slider = Slider,
     Wheel = Wheel,
     area_limited = area_limited,
+    ;; uiobj_at_cursor: what the object under the cursor means
+    at_cursor = func (pools) {
+        val v = view(pools)
+        meaning(v, at_cursor_i(v))
+    },
+    ;; uiobj_set_focus: the mouse to the middle of the object t (a task)
+    set_focus = func (t) {
+        if !uidefs.opt.mouse_warp_disabled {
+            uiobj.set_focus_forced_p(t.pub)
+        }
+    },
     finish_frame = \(pools) { finish_frame(view(pools)) },
 ]
 set uidraw.uiwidget = uiwidget

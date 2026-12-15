@@ -31,6 +31,7 @@ val uidefs = import "uidefs.atm"
 val uidelay = import "uidelay.atm"
 val uidraw = import "uidraw.atm"
 val uiobj = import "uiobj.atm"
+val uiwidget = import "uiwidget.atm"
 val uipal = import "uipal.atm"
 val uisound = import "uisound.atm"
 
@@ -465,27 +466,37 @@ func load_page (d, page_i) {
     pages@page_i(d)
     set d.item_count = menu.get_item_count()
     set d.scrollmisc = 0
-    set d.oi_plus = uiobj.add_inputkey(kbd.KEY_PLUS)
-    set d.oi_minus = uiobj.add_inputkey(kbd.KEY_MINUS)
-    set d.oi_equals = uiobj.add_inputkey(kbd.KEY_EQUALS)
     loop i in d.item_count {
         val it = d.items@i
         set it.data = menu.get_item(i)
         d.set_item_dimensions(d, i)
         set it.active = if it.data.is_active => it.data.is_active() => true
+    }
+    set d.page_new = true
+    true
+}
+
+;; the objects of a new page, in place of those of the last one: :plus,
+;; :minus, :equals; an item i, :item [i], with shift :item_shift [i], its
+;; wheel :item_wheel [i]
+func spawn_page (d, objs) {
+    loop t in objs {
+        abort t
+    }
+    spawn @objs uiwidget.Key(kbd.KEY_PLUS, :plus)
+    spawn @objs uiwidget.Key(kbd.KEY_MINUS, :minus)
+    spawn @objs uiwidget.Key(kbd.KEY_EQUALS, :equals)
+    loop i in d.item_count {
+        val it = d.items@i
         if it.active {
             val x0 = it.x - (it.w // 2)
             val x1 = it.x + (it.w // 2)
-            set it.oi = uiobj.add_mousearea(x0, it.y, x1, (it.y + it.h) - 2, it.data.key)
-            set it.oi_shift = uiobj.add_inputkey(bit.or(it.data.key, kbd.MOD_SHIFT))
-            set it.oi_wheel = uiobj.add_mousewheel(x0, it.y, x1, (it.y + it.h) - 2, ref(d, :scrollmisc))
-        } else {
-            set it.oi = uiobj.UIOBJI_INVALID
-            set it.oi_shift = uiobj.UIOBJI_INVALID
-            set it.oi_wheel = uiobj.UIOBJI_INVALID
+            spawn @objs uiwidget.Area(x0, it.y, x1, (it.y + it.h) - 2, it.data.key, :item [i = i])
+            spawn @objs uiwidget.Key(bit.or(it.data.key, kbd.MOD_SHIFT), :item_shift [i = i])
+            spawn @objs uiwidget.Wheel(x0, it.y, x1, (it.y + it.h) - 2, ref(d, :scrollmisc), :item_wheel [i = i])
         }
     }
-    true
+    set d.page_new = false
 }
 
 func push_page (d, page_i) {
@@ -506,14 +517,9 @@ func pop_page (d) {
     }
 }
 
-;; the item of an object (of its key with shift, of its wheel), -1 if none
-func get_item (d, oi, field) {
-    loop i in d.item_count {
-        if oi == d.items@i@field {
-            return i
-        }
-    }
-    (-1)
+;; the item of what an object means (v: :item [i], ... of tag), -1 if none
+func get_item (v, kind) {
+    if v ?? kind => v.i => (-1)
 }
 
 ;; the action of the item, or nil when the menu goes on
@@ -589,29 +595,29 @@ func item_do_minus (d, item_i, mod) {
 
 ;; a frame of the menu: the input since the last one (applied after the
 ;; frame is drawn, as MOO1), the frame; the action chosen, or nil
-task Frame (d) {
+task Frame (d, objs) {
     uidelay.start()
-    val inp = await uiobj.Input()
-    val oi1 = inp.oi
-    set d.highlight = get_item(d, uiobj.at_cursor(), :oi)
+    val inp = await uiwidget.Input([objs])
+    val v = inp.v
+    set d.highlight = get_item(inp.at, :item)
     draw_cb(d)
-    val clicked_i = get_item(d, oi1, :oi)
-    val shift_i = get_item(d, oi1, :oi_shift)
-    val wheel_i = get_item(d, oi1, :oi_wheel)
+    val clicked_i = get_item(v, :item)
+    val shift_i = get_item(v, :item_shift)
+    val wheel_i = get_item(v, :item_wheel)
     val act = ifs {
-        ((oi1 == d.oi_plus) || (oi1 == d.oi_equals)) && (d.highlight != -1) => {
+        ((v == :plus) || (v == :equals)) && (d.highlight != -1) => {
             uisound.play_sfx_24()
             item_do_plus(d, d.highlight, inp.mod)
         }
-        (oi1 == d.oi_minus) && (d.highlight != -1) => {
+        (v == :minus) && (d.highlight != -1) => {
             uisound.play_sfx_24()
             item_do_minus(d, d.highlight, inp.mod)
         }
         wheel_i != -1 => {
             uisound.play_sfx_24()
-            val v = if (d.scrollmisc >= 0) != uidefs.opt.mwi_counter => item_do_plus(d, wheel_i, inp.mod) => item_do_minus(d, wheel_i, inp.mod)
+            val x = if (d.scrollmisc >= 0) != uidefs.opt.mwi_counter => item_do_plus(d, wheel_i, inp.mod) => item_do_minus(d, wheel_i, inp.mod)
             set d.scrollmisc = 0
-            v
+            x
         }
         clicked_i != -1 => {
             uisound.play_sfx_24()
@@ -621,17 +627,20 @@ task Frame (d) {
             uisound.play_sfx_24()
             item_do_minus(d, shift_i, inp.mod)
         }
-        (oi1 == uiobj.UIOBJI_ESC) && (d.highlight != -1) => {
+        (v == :esc) && (d.highlight != -1) => {
             uisound.play_sfx_24()
             item_do_minus(d, d.highlight, inp.mod)
         }
-        oi1 == uiobj.UIOBJI_ESC => {
+        v == :esc => {
             pop_page(d)
             nil
         }
         else => nil
     }
-    uiobj.finish_frame()
+    if d.page_new {
+        spawn_page(d, objs)
+    }
+    uiwidget.finish_frame([objs])
     act
 }
 
@@ -648,22 +657,24 @@ task MenuDo (d) {
     uiobj.table_clear()
     uidraw.erase_buf()
     video.copy_back_to_page2()
+    pin objs = tasks()
     push_page(d, PAGE_MAIN)
-    set d.highlight = get_item(d, uiobj.at_cursor(), :oi)
+    spawn_page(d, objs)
+    set d.highlight = get_item(uiwidget.at_cursor([objs]), :item)
     uiobj.set_callback_and_delay(draw_cb, d, 2)
     defer {
         uiobj.unset_callback()
     }
     ;; after a game, the first frame fades in
     val fadein = uidraw.finish_mode != 0
-    var act = await Frame(d)
+    var act = await Frame(d, objs)
     if fadein {
         await uipal.Fadein(0x4b, 0x19, 1)
     }
     loop {
         await uidelay.Delay(2)
         until act != nil
-        set act = await Frame(d)
+        set act = await Frame(d, objs)
     }
     act
 }
@@ -676,9 +687,9 @@ func main_menu (newopts, customopts, challengeopts, load_game_i0) {
         set_item_dimensions = nil, page_stack = [0, 0, 0, 0], page_stack_i = -1,
         current_page_i = 0,
         items = (menu.MAX_ITEMS_PER_PAGE -> iter.range -> map \{
-            [data = nil, font_i = 0, x = 0, y = 0, w = 0, h = 0, oi = 0, oi_shift = 0, oi_wheel = 0, active = false]
+            [data = nil, font_i = 0, x = 0, y = 0, w = 0, h = 0, active = false]
         } -> to.vector),
-        item_count = 0, oi_plus = 0, oi_minus = 0, oi_equals = 0, scrollmisc = 0,
+        item_count = 0, page_new = false, scrollmisc = 0,
         frame = 0, refresh = false, highlight = 0, gfx_vortex = nil, gfx_title = nil,
     ]
     var flag_done = false

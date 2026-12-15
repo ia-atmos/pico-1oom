@@ -15,6 +15,7 @@ val uidefs = import "uidefs.atm"
 val uidelay = import "uidelay.atm"
 val uidraw = import "uidraw.atm"
 val uiobj = import "uiobj.atm"
+val uiwidget = import "uiwidget.atm"
 val uipal = import "uipal.atm"
 val uisound = import "uisound.atm"
 
@@ -67,16 +68,17 @@ task LoadGame (flag_moo13) {
     await uipal.Fadeout(0x19, 0x19, 1)
     lbxpal.select(2, -1, 0)
     uiobj.table_clear()
-    val oi_cancel = uiobj.add_mousearea(138, 145, 192, 161, kbd.KEY_ESCAPE)
-    val oi_ok = uiobj.add_mousearea(202, 145, 256, 161, kbd.KEY_SPACE)
-    uiobj.set_focus(oi_ok)
-    pin oi_save = []
+    ;; the buttons :cancel and :ok, the saves :save [i]
+    pin objs = tasks()
+    spawn @objs uiwidget.Area(138, 145, 192, 161, kbd.KEY_ESCAPE, :cancel)
+    val ok = spawn @objs uiwidget.Area(202, 145, 256, 161, kbd.KEY_SPACE, :ok)
+    uiwidget.set_focus(ok)
     loop i in d.savenum {
         val si = d.tbl_savei@i
         val y0 = if si < save.NUM_SAVES => (31 + (18 * si)) => (110 + (10 * si))
         val y1 = y0 + (if si < save.NUM_SAVES => 14 => 8)
         val x1 = 130 + (if si < save.NUM_SAVES => 134 => 70)
-        set oi_save@+ = uiobj.add_mousearea(130, y0, x1, y1, kbd.KEY_1 + si)
+        spawn @objs uiwidget.Area(130, y0, x1, y1, kbd.KEY_1 + si, :save [i = i])
     }
     set d.selected = 0
     uidraw.erase_buf()
@@ -84,28 +86,26 @@ task LoadGame (flag_moo13) {
     uiobj.set_callback_and_delay(draw_cb, d, 2)
     ;; a frame: the input, the frame; true when done (a save or cancel)
     val Frame = task () {
-        val oi = (await uiobj.Input()).oi
+        val v = (await uiwidget.Input([objs])).v
         uidelay.start()
-        loop i in d.savenum {
-            if oi == oi_save@i {
-                set d.selected = i
-                uisound.play_sfx_24()
-            }
+        if v ?? :save {
+            set d.selected = v.i
+            uisound.play_sfx_24()
         }
         val res = ifs {
-            (oi == oi_cancel) || (oi == uiobj.UIOBJI_ESC) => {
+            (v == :cancel) || (v == :esc) => {
                 uisound.play_sfx_06()
                 set d.selected = -1
                 true
             }
-            oi == oi_ok => {
+            v == :ok => {
                 uisound.play_sfx_24()
                 true
             }
             else => false
         }
         draw_cb(d)
-        uiobj.finish_frame()
+        uiwidget.finish_frame([objs])
         res
     }
     ;; the first frame fades in, then a frame every 2 ticks until done

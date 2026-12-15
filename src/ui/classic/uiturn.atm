@@ -8,6 +8,7 @@ val kbd = import "../../kbd.atm"
 val uidelay = import "uidelay.atm"
 val uidraw = import "uidraw.atm"
 val uiobj = import "uiobj.atm"
+val uiwidget = import "uiwidget.atm"
 val uisound = import "uisound.atm"
 val uiswitch = import "uiswitch.atm"
 val common = import "uistarmap_common.atm"
@@ -27,15 +28,16 @@ task TurnMsg (g, pi, str) {
     set d.sm.bottom_highlight = -1
     uiobj.set_callback_and_delay(turn_msg_draw_cb, d, 3)
     uiobj.table_clear()
-    uiobj.add_mousearea_all(kbd.KEY_SPACE)
+    pin objs = tasks()
+    spawn @objs uiwidget.Area(0, 0, video.W - 1, video.H - 1, kbd.KEY_SPACE, :next)
     ;; frames until a key or a click; the frame of that input is still drawn
     loop {
         uidelay.start()
-        val oi = (await uiobj.Input()).oi
+        val v = (await uiwidget.Input([objs])).v
         turn_msg_draw_cb(d)
-        await uidraw.Finish()
+        await uidraw.Finish([objs])
         await uidelay.Delay(3)
-        until oi != 0
+        until v != nil
     }
     uiobj.unset_callback()
     uiobj.table_clear()
