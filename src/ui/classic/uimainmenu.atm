@@ -517,7 +517,7 @@ func get_item (d, oi, field) {
 }
 
 ;; the action of the item, or nil when the menu goes on
-func item_do_plus (d, item_i) {
+func item_do_plus (d, item_i, mod) {
     val it = d.items@item_i
     val dt = it.data
     if dt.need_restart {
@@ -544,9 +544,9 @@ func item_do_plus (d, item_i) {
         (dt.type == menu.TYPE_INT) || (dt.type == menu.TYPE_ENUM) => {
             val r = dt.value_ptr
             val old_value = uiobj.rget(r)
-            val step = if !kbd.is_modifier(kbd.MOD_CTRL) => (((dt.value_max - dt.value_min) + 9) // 10) => 1
+            val step = if !(bit.and(mod, kbd.MOD_CTRL) != 0) => (((dt.value_max - dt.value_min) + 9) // 10) => 1
             var v = bit.and(old_value + step, 0xffffffff)
-            if kbd.is_modifier(kbd.MOD_ALT) {
+            if (bit.and(mod, kbd.MOD_ALT) != 0) {
                 set v = dt.value_max
             }
             set v = math.min(v, dt.value_max)
@@ -565,7 +565,7 @@ func item_do_plus (d, item_i) {
 }
 
 ;; the action of the item, or nil
-func item_do_minus (d, item_i) {
+func item_do_minus (d, item_i, mod) {
     val it = d.items@item_i
     val dt = it.data
     if dt.need_restart {
@@ -574,16 +574,16 @@ func item_do_minus (d, item_i) {
     if (dt.type == menu.TYPE_INT) || (dt.type == menu.TYPE_ENUM) {
         val r = dt.value_ptr
         val old_value = uiobj.rget(r)
-        val step = if !kbd.is_modifier(kbd.MOD_CTRL) => (((dt.value_max - dt.value_min) + 9) // 10) => 1
+        val step = if !(bit.and(mod, kbd.MOD_CTRL) != 0) => (((dt.value_max - dt.value_min) + 9) // 10) => 1
         ;; as C: unsigned, (v - min) < step
-        val v = if (bit.and(old_value - dt.value_min, 0xffffffff) < step) || kbd.is_modifier(kbd.MOD_ALT) => dt.value_min => (old_value - step)
+        val v = if (bit.and(old_value - dt.value_min, 0xffffffff) < step) || (bit.and(mod, kbd.MOD_ALT) != 0) => dt.value_min => (old_value - step)
         set r.tbl@(r.key) = v
         if dt.func_ && (old_value != v) {
             dt.func_()
         }
         nil
     } else {
-        item_do_plus(d, item_i)
+        item_do_plus(d, item_i, mod)
     }
 }
 
@@ -591,7 +591,8 @@ func item_do_minus (d, item_i) {
 ;; frame is drawn, as MOO1), the frame; the action chosen, or nil
 task Frame (d) {
     uidelay.start()
-    val oi1 = await uiobj.Input()
+    val inp = await uiobj.Input()
+    val oi1 = inp.oi
     set d.highlight = get_item(d, uiobj.at_cursor(), :oi)
     draw_cb(d)
     val clicked_i = get_item(d, oi1, :oi)
@@ -600,29 +601,29 @@ task Frame (d) {
     val act = ifs {
         ((oi1 == d.oi_plus) || (oi1 == d.oi_equals)) && (d.highlight != -1) => {
             uisound.play_sfx_24()
-            item_do_plus(d, d.highlight)
+            item_do_plus(d, d.highlight, inp.mod)
         }
         (oi1 == d.oi_minus) && (d.highlight != -1) => {
             uisound.play_sfx_24()
-            item_do_minus(d, d.highlight)
+            item_do_minus(d, d.highlight, inp.mod)
         }
         wheel_i != -1 => {
             uisound.play_sfx_24()
-            val v = if (d.scrollmisc >= 0) != uidefs.opt.mwi_counter => item_do_plus(d, wheel_i) => item_do_minus(d, wheel_i)
+            val v = if (d.scrollmisc >= 0) != uidefs.opt.mwi_counter => item_do_plus(d, wheel_i, inp.mod) => item_do_minus(d, wheel_i, inp.mod)
             set d.scrollmisc = 0
             v
         }
         clicked_i != -1 => {
             uisound.play_sfx_24()
-            item_do_plus(d, clicked_i)
+            item_do_plus(d, clicked_i, inp.mod)
         }
         shift_i != -1 => {
             uisound.play_sfx_24()
-            item_do_minus(d, shift_i)
+            item_do_minus(d, shift_i, inp.mod)
         }
         (oi1 == uiobj.UIOBJI_ESC) && (d.highlight != -1) => {
             uisound.play_sfx_24()
-            item_do_minus(d, d.highlight)
+            item_do_minus(d, d.highlight, inp.mod)
         }
         oi1 == uiobj.UIOBJI_ESC => {
             pop_page(d)

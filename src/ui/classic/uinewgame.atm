@@ -340,7 +340,7 @@ task NewGameExtra (newopts, d) {
     ;; a frame: the input (and its screens), the frame; true or false when
     ;; done (ok or cancel), nil to go on
     val Frame = task () {
-        val o = await uiobj.Input()
+        val o = (await uiobj.Input()).oi
         uidelay.start()
         if (o != uiobj.UIOBJI_ESC) && (o != uiobj.UIOBJI_NONE) && (o != oi.cancel) {
             uisound.play_sfx_24()
@@ -452,7 +452,7 @@ task NewGame (newopts) {
     uiobj.set_xyoff(1, 1)
     ;; a frame: the input, the frame; true (ok) or false (cancel) when done
     val Frame = task () {
-        val o = await uiobj.Input()
+        val o = (await uiobj.Input()).oi
         uidelay.start()
         if (o != uiobj.UIOBJI_ESC) && (o != uiobj.UIOBJI_NONE) {
             uisound.play_sfx_24()

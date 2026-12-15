@@ -31,7 +31,7 @@ task TurnMsg (g, pi, str) {
     ;; frames until a key or a click; the frame of that input is still drawn
     loop {
         uidelay.start()
-        val oi = await uiobj.Input()
+        val oi = (await uiobj.Input()).oi
         turn_msg_draw_cb(d)
         await uidraw.Finish()
         await uidelay.Delay(3)

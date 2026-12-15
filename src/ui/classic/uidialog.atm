@@ -85,7 +85,7 @@ task Do (d) {
     ;; a frame: the answer, or nil and the frame drawn; then the delay
     loop {
         uidelay.start()
-        val oi = await uiobj.Input()
+        val oi = (await uiobj.Input()).oi
         val r = ifs {
             (oi == uiobj.UIOBJI_ESC) || (oi == oi_n) => {
                 uisound.play_sfx_06()

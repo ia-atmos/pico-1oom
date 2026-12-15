@@ -76,7 +76,7 @@ pin st = [
     xoff = 1, yoff = -1, mouseoff = 0, handle_downcount = 0, kbd_alt_oi = 0,
     delay = 2, help_id = -1, flag_select_list_active = false,
     flag_select_list_multipage = false, kbd_movey = -1, flag_skip_delay = false,
-    flag_have_cb = false, callback = nil, cbdata = nil,
+    flag_have_cb = false, callback = nil, cbdata = nil, input_key_mod = nil,
 ]
 
 ;; uiobj_minx, ...: the limits of the lines and of the limited areas
@@ -1294,6 +1294,7 @@ task InputKbd () {
     var mx = mouse.m.x
     var my = mouse.m.y
     val key, oi = handle_kbd(0)
+    set st.input_key_mod = kbd.GET_MOD(key)
     val k = kbd.GET_KEY(key)
     val kmod = kbd.GET_KEYMOD(key)
     val c = get_keychar(key)
@@ -1693,7 +1694,7 @@ task SelectFromList3 (x, y, w, title, strtbl, selptr, condtbl, subtype, sp0v, up
     ;; a frame: the object chosen, or nil and the frame drawn
     val Step = task () {
         uidelay.start()
-        val o = await Input()
+        val o = (await Input()).oi
         val chosen = (o == oi_switch) || ((o != 0) && (o != oi_title) && !((o > 0) && (condtbl != nil) && !condtbl@(o - 1)))
         if chosen {
             return o
@@ -1772,7 +1773,7 @@ task InputWait () {
 }
 
 ;; uiobj_handle_input_cond: the input since the last frame, 0 if none
-task Input () {
+task InputOi () {
     if st.handle_downcount > 0 {
         set st.handle_downcount = st.handle_downcount - 1
         return 0
@@ -1782,6 +1783,21 @@ task Input () {
         return 0
     }
     await InputSub0()
+}
+
+;; the input of the frame with its modifiers, fixed when it is taken: those
+;; of the key that chose the object, or else those held when the frame took
+;; the input (a click, the wheel, none); a screen reads them here, not from
+;; the keyboard, which a later key changes (#74)
+task Input () {
+    set st.input_key_mod = nil
+    val oi = await InputOi()
+    [oi = oi, mod = st.input_key_mod || kbd.get_mod()]
+}
+
+;; whether the input inp was taken with the modifier mod (kbd.MOD_*)
+func has_mod (inp, mod) {
+    bit.and(inp.mod, mod) != 0
 }
 
 ;; the screen t (a task) until it ends: the rounds of the hardware (a poll
@@ -1808,6 +1824,7 @@ func run (t) {
 }
 
 set uiobj ++= [
+    has_mod = has_mod,
     ;; ui_help as a task, set by uihelp
     Help = nil,
     Input = Input,

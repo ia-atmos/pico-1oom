@@ -303,7 +303,8 @@ task Do (g, active_player) {
         var p = g.planet@(g.planet_focus_i@active_player)
         uiobj.set_help_id(if p.owner == active_player => 0 => 3)
         set scrollmisc.v = 0
-        var oi1 = await uiobj.Input()
+        val inp = await uiobj.Input()
+        var oi1 = inp.oi
         val oi2 = uiobj.at_cursor()
         uidelay.start()
         common.handle_scrollkeys(d, oi1)
@@ -399,7 +400,7 @@ task Do (g, active_player) {
         loop i in SLIDER_NUM {
             if oi1 == d.sm.oi_tbl_slider_lock@i {
                 ifs {
-                    kbd.is_modifier(kbd.MOD_CTRL) => {
+                    uiobj.has_mod(inp, kbd.MOD_CTRL) => {
                         ;; the lock of the slider for all the colonies
                         val q = strings.adj_set ++ strings.adj_slider@i ++ strings.adj_lock
                         if (await uidialog.YesNo(g, active_player, q, 50, 30, 0)) != 0 {
@@ -412,7 +413,7 @@ task Do (g, active_player) {
                         }
                         set leave = true
                     }
-                    kbd.is_modifier(kbd.MOD_ALT) => {
+                    uiobj.has_mod(inp, kbd.MOD_ALT) => {
                         ;; the lock of the slider for the colonies of the same special
                         val q = strings.adj_set ++ strings.adj_slider@i ++ strings.adj_lock2 ++ strings.adj_special@(p.special) ++ strings.adj_colonies
                         if (await uidialog.YesNo(g, active_player, q, 50, 30, 0)) != 0 {
@@ -436,16 +437,16 @@ task Do (g, active_player) {
                     var do_adj = false
                     if oi1 == d.sm.oi_tbl_slider_minus@i {
                         uisound.play_sfx_24()
-                        val v = p.slider@i - if kbd.is_modifier(kbd.MOD_CTRL) => 1 => 4
+                        val v = p.slider@i - if uiobj.has_mod(inp, kbd.MOD_CTRL) => 1 => 4
                         set p.slider@i = if v < 0 => 0 => v
                         set do_adj = true
                     } else {
                         if oi1 == d.sm.oi_tbl_slider_plus@i {
                             uisound.play_sfx_24()
-                            if kbd.is_modifier(kbd.MOD_ALT) {
+                            if uiobj.has_mod(inp, kbd.MOD_ALT) {
                                 planet_c.adjust_percent2(g, g.planet_focus_i@active_player, i, 100, true)
                             } else {
-                                val v = p.slider@i + if kbd.is_modifier(kbd.MOD_CTRL) => 1 => 4
+                                val v = p.slider@i + if uiobj.has_mod(inp, kbd.MOD_CTRL) => 1 => 4
                                 set p.slider@i = if v > 100 => 100 => v
                                 set do_adj = true
                             }
@@ -567,9 +568,9 @@ task Do (g, active_player) {
         }
         do {
             ;; the ratio of a slider for all the colonies (the extra of 1oom)
-            val i = common.first(0, SLIDER_NUM, \(k) { (oi1 == oi_adj@k) && (kbd.is_modifier(kbd.MOD_CTRL) || kbd.is_modifier(kbd.MOD_ALT)) })
+            val i = common.first(0, SLIDER_NUM, \(k) { (oi1 == oi_adj@k) && (uiobj.has_mod(inp, kbd.MOD_CTRL) || uiobj.has_mod(inp, kbd.MOD_ALT)) })
             if i != nil {
-                if kbd.is_modifier(kbd.MOD_CTRL) {
+                if uiobj.has_mod(inp, kbd.MOD_CTRL) {
                     val q = strings.nt_inc ++ strings.adj_slider@i ++ strings.adj_ratios
                     val button = await uidialog.Choose(g, active_player, q, 50, 30, 0)
                     if button != 0 {
