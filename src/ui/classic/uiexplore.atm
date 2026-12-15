@@ -1,0 +1,170 @@
+;; Port of c/src/ui/classic/uiexplore.c: a star explored (by a scout, by the
+;; scanner) or reached by a colony ship, with the small map, the planet and
+;; its growth and special; a colony ship asks whether to land. As a task
+;; (#65), with its objects as tasks (#79).
+;;
+;; Not ported yet: the landing (ui_landing), when the colony ship lands.
+
+val lbx = import "../../lbx.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val video = import "../../hw/video.atm"
+val kbd = import "../../kbd.atm"
+val planets = import "../../game/game_planet.atm"
+val strings = import "../../game/game_str.atm"
+val types = import "../../game/game_types.atm"
+val ui = import "../../ui.atm"
+val uidefs = import "uidefs.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
+val uigmap = import "uigmap.atm"
+val uiobj = import "uiobj.atm"
+val uiwidget = import "uiwidget.atm"
+val uisound = import "uisound.atm"
+val uiswitch = import "uiswitch.atm"
+val common = import "uistarmap_common.atm"
+
+pin uiexplore = []
+
+val ui_data = uidefs.ui_data
+
+;; the image i of the LBX file, kept in d.items to release
+func item (d, file, i) {
+    val p, offs = lbx.item_get(file, i)
+    set d.items@+ = [file, p, offs]
+    p@(offs, #)
+}
+
+;; the growth and the special of the planet, below its image
+func draw_planetinfo (g, planet) {
+    val p = g.planet@planet
+    if p.type == planets.PLANET_TYPE_NOT_HABITABLE {
+        return nil
+    }
+    val center = \(ty, s) { lbxfont.print_str_center(267, ty, s) }
+    var y = 0
+    if p.growth != planets.PLANET_GROWTH_NORMAL {
+        val i = if p.growth > planets.PLANET_GROWTH_NORMAL => (p.growth - 1) => p.growth
+        set y = 33
+        lbxfont.select_set_12_4(3, 0, 0, 0)
+        center(92, strings.ex_pg1@i)
+        center(101, strings.ex_pg2@i)
+        lbxfont.select_set_12_4(2, 0xa, 0, 0)
+        center(111, strings.ex_popgr)
+        center(118, strings.ex_pg3@i)
+    }
+    if p.special != planets.PLANET_SPECIAL_NORMAL {
+        val sp = p.special
+        val i1 = ifs {
+            sp == planets.PLANET_SPECIAL_4XTECH => planets.PLANET_SPECIAL_ARTIFACTS - 1
+            sp > planets.PLANET_SPECIAL_NORMAL => sp - 1
+            else => sp
+        }
+        lbxfont.select_set_12_4(3, 0, 0, 0)
+        center(96 + y, strings.ex_ps1@i1)
+        lbxfont.select_set_12_4(2, 0xa, 0, 0)
+        val s1, s2, s3 = if (sp != planets.PLANET_SPECIAL_ARTIFACTS) && (sp != planets.PLANET_SPECIAL_4XTECH) {
+            val i2 = if sp > planets.PLANET_SPECIAL_NORMAL => (sp - 2) => sp
+            (strings.ex_resopnt, strings.ex_fromind, strings.ex_ps2@i2)
+        } else {
+            (strings.ex_techpnt, strings.ex_fromres, if sp == planets.PLANET_SPECIAL_ARTIFACTS => strings.ex_aredbl => strings.ex_arequad)
+        }
+        center(106 + y, s1)
+        center(113 + y, s2)
+        center(120 + y, s3)
+    }
+}
+
+func draw_cb (d) {
+    val g = d.g
+    video.copy_back_from_page2()
+    uidraw.filled_rect(222, 4, 314, 179, 0)
+    lbxgfx.draw_frame(222, 4, d.gfx_explobac)
+    common.draw_planetinfo_2(g, d.api, types.PLAYER_NUM, d.planet)
+    lbxgfx.draw_frame(227, 58, d.gfx_colony)
+    uidraw.line1(227, 57, 227, 160, 0)
+    uidraw.line1(227, 57, 310, 57, 0)
+    uidraw.line1(310, 57, 310, 160, 0)
+    uigmap.draw_frame(d.gmap, d.api)
+    uigmap.draw_planet_border(g, d.planet)
+    lbxfont.select_set_12_1(3, 0xa, 0, 0)
+    val center = \(ty, s) { lbxfont.print_str_center(267, ty, s) }
+    ifs {
+        d.colony_ship => {
+            center(60, strings.ex_build)
+            center(69, strings.ex_colony)
+            lbxgfx.draw_frame(224, 159, d.gfx_yn_back)
+        }
+        d.by_scanner => {
+            center(58, strings.ex_planeta)
+            center(66, strings.ex_scanner)
+            center(74, strings.ex_explore)
+            center(82, strings.ex_starsys)
+        }
+        else => {
+            center(60, strings.ex_scout)
+            center(69, strings.ex_explore)
+            center(78, strings.ex_starsys)
+        }
+    }
+    draw_planetinfo(g, d.planet)
+}
+
+;; whether the colony ship lands (false for a scout or the scanner)
+task Explore (g, pi, planet_i, by_scanner, colony_ship) {
+    uiswitch.switch_1(g, pi)
+    val p = g.planet@planet_i
+    val d = [
+        g = g, api = pi, planet = planet_i, by_scanner = by_scanner, colony_ship = colony_ship,
+        gmap = uigmap.basic_init(g, true), items = [],
+    ]
+    set d.gfx_explobac = item(d, lbx.LBXFILE_BACKGRND, 0xf)
+    set d.gfx_contbutt = item(d, lbx.LBXFILE_BACKGRND, 0xc)
+    set d.gfx_yn_back = item(d, lbx.LBXFILE_BACKGRND, 0x18)
+    set d.gfx_colony = item(d, lbx.LBXFILE_COLONIES, (p.type * 2) + (if p.owner != types.PLAYER_NONE => 1 => 0))
+    defer {
+        uiobj.unset_callback()
+        loop _, it in d.items {
+            lbx.item_release(it@0, it@1, it@2)
+        }
+    }
+    uiobj.set_callback_and_delay(draw_cb, d, 4)
+    ;; :cont (or space), or :no and :yes for a colony ship
+    pin objs = tasks()
+    if !colony_ship {
+        spawn @objs uiwidget.Button(227, 164, "", d.gfx_contbutt, kbd.KEY_c, :cont)
+        spawn @objs uiwidget.Key(kbd.KEY_SPACE, :cont)
+    } else {
+        val smg = ui_data.gfx.starmap
+        spawn @objs uiwidget.Button(227, 163, "", smg.scrapbut_no, kbd.KEY_n, :no)
+        spawn @objs uiwidget.Button(271, 163, "", smg.scrapbut_yes, kbd.KEY_y, :yes)
+    }
+    loop {
+        uidelay.start()
+        val v = (await uiwidget.Input([objs])).v
+        match v {
+            \{ (it == :esc) || (it == :cont) || (it == :no) } => {
+                uisound.play_sfx_24()
+                return false
+            }
+            :yes => {
+                uisound.play_sfx_24()
+                ui.landing(g, pi, planet_i)
+                return colony_ship
+            }
+        }
+        draw_cb(d)
+        await uidraw.Finish([objs])
+        await uidelay.Delay(4)
+    }
+}
+
+set ui.explore = func (g, pi, planet_i, by_scanner, flag_colony_ship) {
+    pin t = spawn Explore(g, pi, planet_i, by_scanner, flag_colony_ship)
+    uiobj.run(t)
+}
+
+set uiexplore ++= [
+    Explore = Explore,
+]
+uiexplore

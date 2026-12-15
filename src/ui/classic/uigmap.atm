@@ -3,6 +3,9 @@
 ;; runs the frames of the move that the logic gives (game_turn.atm), and
 ;; shows each one (#65).
 ;;
+;; Also the small map of the explore screen (basic_init, draw_frame,
+;; draw_planet_border).
+;;
 ;; Not ported yet: the screen of the map (ui_gmap, the button Map).
 
 import bit
@@ -101,6 +104,22 @@ func draw_frame (d, pi) {
     blink_step(d.b)
 }
 
+;; ui_gmap_basic_init: the data of the small map (the star that blinks)
+func basic_init (g, show_player_switch) {
+    if !show_player_switch {
+        video.copy_buf()
+        common.draw_button_text([bottom_highlight = -1], false)
+        video.copy_back_to_page2()
+    }
+    [g = g, b = [g = g, countdown = -1, planet_i = 0]]
+}
+
+;; the border around planet_i on the small map
+func draw_planet_border (g, planet_i) {
+    val p = g.planet@planet_i
+    draw_offs(gx(g, p.x, 5), gy(g, p.y, 5), ui_data.gfx.starmap.slanbord)
+}
+
 ;; the move of the ships on the small map: for each player, a frame of the
 ;; move every 2 ticks (ui_gmap_basic_* of C, whose loop was in the logic)
 task Move (g, show_switch, players, start, step) {
@@ -137,6 +156,8 @@ set ui.gmap_move = func (g, show_switch, players, start, step) {
 
 set uigmap ++= [
     Move = Move,
+    basic_init = basic_init,
+    draw_planet_border = draw_planet_border,
     draw_frame = draw_frame,
 ]
 uigmap

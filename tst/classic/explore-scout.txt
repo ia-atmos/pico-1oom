@@ -1,0 +1,41 @@
+-nolog -skipintro
+# the explore screen: the scouts alone reach a star (the colony ship
+# stays: none of it chosen); Continue clicked
+wait 4
+key g
+key n
+wait 6
+key Space
+wait 8
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 20
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 20
+click 133 91
+wait 8
+click 114 74
+wait 8
+click 268 63
+wait 4
+click 291 186
+wait 8
+key n
+wait 40
+key n
+wait 60
+click 260 170
+wait 20
