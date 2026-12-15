@@ -409,9 +409,10 @@ func pre_draw_cb (d) {
     lbxgfx.draw_frame(227, 102, d.gfx_dfleet.gfx)
     lbxgfx.draw_frame(222, 4, d.gfx_fleet.gfx)
     if d.hide_other {
-        throw "uibattle: ui_gmap_basic_draw_only is not ported yet"
+        uigmap.draw_only(d.gmap, d.planet_i)
+    } else {
+        uigmap.draw_frame(d.gmap, d.party_u)
     }
-    uigmap.draw_frame(d.gmap, d.party_u)
     uigmap.draw_planet_border(g, d.planet_i)
     common.draw_planetinfo_2(g, d.party_u, d.party_d, d.planet_i)
     if p.owner != types.PLAYER_NONE {

@@ -96,9 +96,10 @@ func show_draw_cb (d) {
     uidraw.line1(227, 57, 310, 57, 0)
     uidraw.line1(310, 57, 310, 160, 0)
     if d.hide_other {
-        throw "uibomb: ui_gmap_basic_draw_only is not ported yet"
+        uigmap.draw_only(d.gmap, d.planet)
+    } else {
+        uigmap.draw_frame(d.gmap, d.api)
     }
-    uigmap.draw_frame(d.gmap, d.api)
     uigmap.draw_planet_border(g, d.planet)
     lbxfont.select_set_12_4(3, 0xa, 0, 0)
     lbxfont.print_str_center(267, 60, strings.sm_obomb1)

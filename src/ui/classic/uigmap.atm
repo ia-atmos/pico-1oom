@@ -116,6 +116,23 @@ func draw_frame (d, pi) {
     blink_step(g, d.b)
 }
 
+;; ui_gmap_basic_draw_only: the galaxy, and of the others only what is at
+;; planet pi (the ships in orbit, a monster): what a battle or a bombing
+;; shows when the players of one computer must not see each other's
+;; (hide_other)
+func draw_only (d, pi) {
+    val g = d.g
+    val p = g.planet@pi
+    draw_galaxy(d)
+    draw_orbits(g, pi)
+    loop _, r in [g.evn.crystal, g.evn.amoeba] {
+        if (r.exists != 0) && (r.killer == types.PLAYER_NONE) && (r.x == p.x) && (r.y == p.y) {
+            draw_offs(gx(g, r.x, 6), gy(g, r.y, 6), ui_data.gfx.planets.tmonster)
+        }
+    }
+    blink_step(g, d.b)
+}
+
 ;; ui_gmap_basic_init: the data of the small map (the star that blinks,
 ;; b). As C, one data for all (its static ctx): a switch of the screen
 ;; between the players, while the ships move, starts the blink again.
@@ -408,6 +425,7 @@ set uigmap ++= [
     Gmap = Gmap,
     Move = Move,
     basic_init = basic_init,
+    draw_only = draw_only,
     draw_planet_border = draw_planet_border,
     draw_frame = draw_frame,
 ]
