@@ -26,13 +26,19 @@ pin uigmap = []
 
 val ui_data = uidefs.ui_data
 
-;; a star that blinks, chosen at random every 4 frames
-func blink_step (b) {
-    if b.countdown < 0 {
-        set b.planet_i = rnd.rnd_0_nm1(b.g.galaxy_stars, ui_data)
+;; a star that blinks on the small map: after a frame is drawn
+;; (:gmap.drawn), a star chosen at random, then its blink over the next
+;; frames, b.countdown 3 to 0; b is what the frames draw
+task Blink (g, b) {
+    loop {
+        await :gmap.drawn
+        set b.planet_i = rnd.rnd_0_nm1(g.galaxy_stars, ui_data)
         set b.countdown = 3
-    } else {
-        set b.countdown = b.countdown - 1
+        loop {
+            await :gmap.drawn
+            set b.countdown = b.countdown - 1
+            until b.countdown < 0
+        }
     }
 }
 
@@ -101,17 +107,18 @@ func draw_frame (d, pi) {
             }
         }
     }
-    blink_step(d.b)
+    emit @:global :gmap.drawn
 }
 
-;; ui_gmap_basic_init: the data of the small map (the star that blinks)
+;; ui_gmap_basic_init: the data of the small map (the star that blinks, b,
+;; which the task Blink changes)
 func basic_init (g, show_player_switch) {
     if !show_player_switch {
         video.copy_buf()
         common.draw_button_text([bottom_highlight = -1], false)
         video.copy_back_to_page2()
     }
-    [g = g, b = [g = g, countdown = -1, planet_i = 0]]
+    [g = g, b = [countdown = -1, planet_i = 0]]
 }
 
 ;; the border around planet_i on the small map
@@ -129,7 +136,8 @@ task Move (g, show_switch, players, start, step) {
         video.copy_back_to_page2()
     }
     ;; the star that blinks, over all the frames
-    val d = [g = g, b = [g = g, countdown = -1, planet_i = 0]]
+    val d = [g = g, b = [countdown = -1, planet_i = 0]]
+    spawn Blink(g, d.b)
     loop _, pi in players {
         start(pi)
         if show_switch {
@@ -155,6 +163,7 @@ set ui.gmap_move = func (g, show_switch, players, start, step) {
 }
 
 set uigmap ++= [
+    Blink = Blink,
     Move = Move,
     basic_init = basic_init,
     draw_planet_border = draw_planet_border,
