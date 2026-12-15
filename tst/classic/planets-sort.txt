@@ -1,0 +1,98 @@
+-nolog -skipintro -uiextra
+# the planets with the extras: a colony founded (y), then the sorts by
+# each header, twice (up, then down), and the wheel
+wait 4
+key g
+key n
+wait 6
+key Space
+wait 8
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 20
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 20
+click 133 91
+wait 8
+click 114 74
+wait 8
+click 278 40
+wait 4
+click 291 186
+wait 8
+key n
+wait 40
+key n
+wait 60
+key y
+wait 80
+key B
+key Return
+wait 40
+key p
+wait 10
+click 14 12
+wait 4
+click 14 12
+wait 4
+click 40 12
+wait 4
+click 40 12
+wait 4
+click 78 12
+wait 4
+click 78 12
+wait 4
+click 93 12
+wait 4
+click 93 12
+wait 4
+click 107 12
+wait 4
+click 107 12
+wait 4
+click 125 12
+wait 4
+click 125 12
+wait 4
+click 144 12
+wait 4
+click 144 12
+wait 4
+click 163 12
+wait 4
+click 163 12
+wait 4
+click 184 12
+wait 4
+click 184 12
+wait 4
+click 205 12
+wait 4
+click 205 12
+wait 4
+click 241 12
+wait 4
+click 241 12
+wait 4
+click 288 12
+wait 4
+click 288 12
+wait 4
+scroll 1
+wait 4
+key Escape
+wait 10

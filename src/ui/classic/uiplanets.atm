@@ -1,0 +1,540 @@
+;; Port of c/src/ui/classic/uiplanets.c: the list of the planets of a
+;; player (12 a page), the tax, and the transfer of the reserve to a planet;
+;; with the extras, the list is sorted by a click on a header. As tasks
+;; (#65), their objects as tasks (#79).
+
+import math, to, vector
+val kbd = import "../../kbd.atm"
+val lbx = import "../../lbx.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val lib = import "../../lib.atm"
+val video = import "../../hw/video.atm"
+val cheat = import "../../game/game_cheat.atm"
+val misc = import "../../game/game_misc.atm"
+val planets = import "../../game/game_planet.atm"
+val strings = import "../../game/game_str.atm"
+val types = import "../../game/game_types.atm"
+val uicursor = import "uicursor.atm"
+val uidefs = import "uidefs.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
+val uiobj = import "uiobj.atm"
+val uisound = import "uisound.atm"
+val uiwidget = import "uiwidget.atm"
+
+pin uiplanets = []
+
+val o = uidefs.opt
+val ui_data = uidefs.ui_data
+
+val PLANETS_ON_SCREEN = 12
+
+;; the order of each player (ui_data.sorted.planets_order of C), kept from
+;; one visit to the next
+pin planets_order = vector.repeat([0], types.PLAYER_NUM)
+
+func item (i) {
+    val img, offs = lbx.item_get(lbx.LBXFILE_BACKGRND, i)
+    [img = img, offs = offs, gfx = img@(offs, #)]
+}
+
+;; strcmp of C on two strings (bytes up to a zero)
+func strcmp (a, b) {
+    val s0 = lib.cstr(a)
+    val s1 = lib.cstr(b)
+    loop k in math.min(#s0, #s1) {
+        if s0@k != s1@k {
+            return s0@k - s1@k
+        }
+    }
+    #s0 - #s1
+}
+
+;; the notes of a planet: an event, or (normal) its special, growth and
+;; stargate
+func notes_str (g, pli) {
+    val p = g.planet@pli
+    val evn = g.evn
+    ifs {
+        (evn.have_plague != 0) && (evn.plague_planet_i == pli) => [str = strings.pl_plague, normal = false]
+        (evn.have_nova != 0) && (evn.nova_planet_i == pli) => [str = strings.pl_nova, normal = false]
+        (evn.have_comet != 0) && (evn.comet_planet_i == pli) => [str = strings.pl_comet, normal = false]
+        (evn.have_pirates != 0) && (evn.pirates_planet_i == pli) => [str = strings.pl_pirates, normal = false]
+        p.unrest == planets.PLANET_UNREST_REBELLION => [str = strings.pl_rebellion, normal = false]
+        p.unrest == planets.PLANET_UNREST_UNREST => [str = strings.pl_unrest, normal = false]
+        (evn.have_accident != 0) && (evn.accident_planet_i == pli) => [str = strings.pl_accident, normal = false]
+        else => {
+            val s = ifs {
+                p.special != planets.PLANET_SPECIAL_NORMAL => strings.tbl_sm_pspecial@(p.special)
+                p.growth != planets.PLANET_GROWTH_NORMAL => strings.tbl_sm_pgrowth@(p.growth)
+                else => nil
+            }
+            val str = ifs {
+                !p.have_stargate => s
+                s == nil => strings.sm_stargate
+                else => s ++ " *"
+            }
+            [str = str, normal = true]
+        }
+    }
+}
+
+func dock_str (g, p) {
+    if p.buildship == types.BUILDSHIP_STARGATE {
+        strings.sm_stargate
+    } else {
+        g.srd@(p.owner).design@(p.buildship).name
+    }
+}
+
+;; the planet of the list at position k
+func planet_at (d, k) {
+    d.value@(d.index@k)
+}
+
+func draw_cb (d) {
+    val g = d.g
+    val e = g.eto@(d.api)
+    uidraw.color_buf(0x5d)
+    loop i in PLANETS_ON_SCREEN {
+        val k = d.pos + i
+        if (k >= 0) && (k < d.num) && (planet_at(d, k) == d.focus_i) {
+            val y = 21 + (i * 11)
+            uidraw.filled_rect(8, y, 309, y + 6, 0xeb)
+        }
+    }
+    lbxgfx.draw_frame(0, 0, d.gfx_report.gfx)
+    lbxgfx.set_new_frame(d.gfx_but_trans.gfx, 1)
+    lbxgfx.draw_frame(209, 181, d.gfx_but_trans.gfx)
+    uidraw.filled_rect(213, 159, 245, 162, 0x2f)
+    if e.tax > 0 {
+        uidraw.slider(213, 160, e.tax * 4, 25, -1, 0x73)
+    }
+    lbxfont.select(2, 8, 0, 0)
+    lbxfont.print_str_normal(210, 170, strings.pl_reserve)
+    lbxfont.select(2, 6, 0, 0)
+    lbxfont.print_str_right(272, 159, to.stringf("+%i", (e.tax * e.total_production_bc) // 2000))
+    lbxfont.print_str_normal(276, 159, strings.bc)
+    lbxfont.print_str_normal(276, 170, strings.bc)
+    lbxfont.print_num_right(272, 170, e.reserve_bc)
+    loop i in PLANETS_ON_SCREEN {
+        val k = d.pos + i
+        if (k >= 0) && (k < d.num) {
+            val pli = planet_at(d, k)
+            val y = 21 + (i * 11) + 1
+            val p = g.planet@pli
+            lbxfont.select(2, 0xb, 0, 0)
+            lbxfont.print_num_right(17, y, d.index@k + 1)
+            lbxfont.select(2, 0xd, 0, 0)
+            lbxfont.print_str_normal(25, y, p.name)
+            lbxfont.select(2, 6, 0, 0)
+            if o.extra_enabled {
+                lbxfont.print_num_right(99, y, p.pop)
+                lbxfont.select(2, 1, 0, 0)
+                lbxfont.print_num_normal(102, y, p.max_pop3)
+            } else {
+                lbxfont.print_num_right(83, y, p.pop)
+            }
+            if p.pop != p.pop_prev {
+                val up = p.pop > p.pop_prev
+                if o.extra_enabled {
+                    lbxfont.select(2, if up => 0xe => 0xb, 0, 0)
+                }
+                val s = if up => to.stringf("+%i", p.pop - p.pop_prev) => to.stringf("-%i", p.pop_prev - p.pop)
+                if o.extra_enabled {
+                    lbxfont.print_str_right(83, y, s)
+                } else {
+                    val smg = ui_data.gfx.starmap
+                    lbxgfx.draw_frame(92, y - 1, if up => smg.gr_arrow_u => smg.gr_arrow_d)
+                    lbxfont.print_str_right(111, y, s)
+                }
+            }
+            lbxfont.select(2, 6, 0, 0)
+            if o.extra_enabled && (p.battlebg == 0) {
+                lbxfont.select(2, 1, 0, 0)
+                lbxfont.print_str_right(149, y, "neb")
+            } else {
+                lbxfont.print_str_right(149, y, strings.tbl_roman@(p.shield))
+            }
+            lbxfont.select(2, 6, 0, 0)
+            lbxfont.print_num_right(132, y, p.factories)
+            lbxfont.print_num_right(170, y, p.missile_bases)
+            if p.waste != 0 {
+                lbxfont.print_num_right(189, y, p.waste)
+            }
+            lbxfont.select(0, 0xe, 0, 0)
+            lbxfont.print_num_right(214, y, if p.unrest == planets.PLANET_UNREST_REBELLION => 0 => p.total_prod)
+            lbxfont.select(2, 0xb, 0, 0)
+            val n = notes_str(g, pli)
+            if n.normal {
+                lbxfont.select(2, 1, 0, 0)
+            }
+            if n.str != nil {
+                lbxfont.print_str_normal(268, y, n.str)
+            }
+            if o.extra_enabled {
+                lbxfont.select(2, 6, 0, 0)
+            }
+            if p.slider@(planets.PLANET_SLIDER_SHIP) > 0 {
+                lbxfont.print_str_normal(221, y, dock_str(g, p))
+            }
+        }
+    }
+    lbxfont.select(2, 6, 0, 0)
+    val buf = vector.repeat([0], 64)
+    misc.print_prod_of_total(g, d.api, e.ship_maint_bc, buf, 64)
+    lbxfont.print_str_right(59, 174, lib.cstr(buf))
+    misc.print_prod_of_total(g, d.api, e.bases_maint_bc, buf, 64)
+    lbxfont.print_str_right(59, 185, lib.cstr(buf))
+    var spy = 0
+    loop pi in types.PLAYER_NUM {
+        if pi != d.api {
+            set spy = spy + e.spying@pi
+        }
+    }
+    lbxfont.print_str_right(116, 174, to.stringf("%i.%i%%", spy // 10, spy % 10))
+    lbxfont.print_str_right(116, 185, to.stringf("%i.%i%%", e.security // 10, e.security % 10))
+    lbxfont.print_str_right(195, 174, to.stringf("%i %s", e.total_trade_bc, strings.bc))
+    lbxfont.print_str_right(195, 185, to.stringf("%i %s", e.total_production_bc, strings.bc))
+    lbxfont.select_set_12_1(5, 8, 0, 0)
+    lbxfont.print_str_center(66, 161, strings.pl_spending)
+    lbxfont.print_str_center(163, 161, strings.pl_tincome)
+}
+
+;; ---------------------------------------------------------------------------
+
+val TX = 100
+val TY = 50
+
+func transfer_draw_cb (d) {
+    val g = d.g
+    val p = g.planet@(d.planet_i)
+    val e = g.eto@(d.api)
+    video.copy_back_from_page2()
+    lbxgfx.draw_frame(TX, TY, d.gfx_transfer.gfx)
+    uidraw.filled_rect(TX + 14, TY + 35, TX + 64, TY + 38, 0x2f)
+    if d.amount_trans > 0 {
+        uidraw.slider(TX + 14, TY + 36, d.amount_trans, 2, -1, 0x74)
+    }
+    lbxfont.select(0, 0xd, 0, 0)
+    lbxfont.print_str_center(TX + 57, TY + 11, strings.pl_transof)
+    lbxfont.print_str_center(TX + 57, TY + 20, strings.pl_resto ++ " " ++ lib.cstr(p.name))
+    lbxfont.select(2, 6, 0, 0)
+    lbxfont.print_str_right(TX + 104, TY + 35, strings.bc)
+    lbxfont.print_num_right(TX + 95, TY + 35, (d.amount_trans * e.reserve_bc) // 100)
+}
+
+;; the dialog of the transfer of the reserve to d.planet_i; its objects are
+;; made once, before its first input, as C
+task Transfer (d) {
+    val g = d.g
+    val p = g.planet@(d.planet_i)
+    val e = g.eto@(d.api)
+    val smg = ui_data.gfx.starmap
+    set d.amount_trans = 0
+    uidraw.copy_buf()
+    uicursor.setup_area(1, uicursor.area_tbl, 0)
+    lbxgfx.set_new_frame(d.gfx_but_ok.gfx, 1)
+    lbxgfx.set_new_frame(d.gfx_but_trans.gfx, 1)
+    lbxgfx.set_new_frame(smg.reprtbut_up, 1)
+    lbxgfx.set_new_frame(smg.reprtbut_down, 1)
+    lbxgfx.draw_frame(292, 159, smg.reprtbut_up)
+    lbxgfx.draw_frame(292, 176, smg.reprtbut_down)
+    lbxgfx.draw_frame(256, 181, d.gfx_but_ok.gfx)
+    lbxgfx.draw_frame(209, 181, d.gfx_but_trans.gfx)
+    video.copy_back_to_page2()
+    val prod = math.max(p.prod_after_maint - p.reserve, 0)
+    var allreserve = e.reserve_bc
+    val all = if allreserve != 0 => ((prod * 100) // allreserve) => 0
+    pin objs = tasks()
+    ;; FIXME (C) the key of cancel was "\x01xb"?
+    spawn @objs uiwidget.Button(TX + 10, TY + 47, "", smg.reloc_bu_cancel, kbd.KEY_LEFT, :cancel)
+    spawn @objs uiwidget.Button(TX + 66, TY + 47, "", smg.reloc_bu_accept, kbd.KEY_SPACE, :accept)
+    spawn @objs uiwidget.Slider(TX + 14, TY + 35, 0, 100, 50, 9, uiobj.ref(d, :amount_trans), nil, nil, 0, :amount)
+    spawn @objs uiwidget.Area(TX + 10, TY + 33, TX + 12, TY + 41, kbd.KEY_UNKNOWN, :minus)
+    spawn @objs uiwidget.Area(TX + 66, TY + 33, TX + 70, TY + 41, kbd.KEY_UNKNOWN, :plus)
+    spawn @objs uiwidget.Key(kbd.KEY_EQUALS, :all)
+    spawn @objs uiwidget.Key(kbd.KEY_HASH, :all)
+    uiobj.set_callback_and_delay(transfer_draw_cb, d, 1)
+    loop {
+        val v = (await uiwidget.Input([objs])).v
+        uidelay.start()
+        var done = false
+        ifs {
+            (v == :cancel) || (v == :esc) => {
+                uisound.play_sfx_06()
+                set done = true
+            }
+            v == :accept => {
+                uisound.play_sfx_24()
+                val bc = (d.amount_trans * allreserve) // 100
+                set p.reserve = p.reserve + bc
+                set allreserve = math.max(allreserve - bc, 0)
+                set e.reserve_bc = allreserve
+                set done = true
+            }
+            v == :minus => {
+                uisound.play_sfx_24()
+                set d.amount_trans = math.max(d.amount_trans - 2, 0)
+            }
+            v == :plus => {
+                uisound.play_sfx_24()
+                set d.amount_trans = math.min(d.amount_trans + 2, 100)
+            }
+            v == :all => {
+                uisound.play_sfx_24()
+                set d.amount_trans = math.min(math.max(all, 0), 100)
+            }
+        }
+        until done
+        transfer_draw_cb(d)
+        await uidraw.Finish([objs])
+        await uidelay.Delay(1)
+    }
+}
+
+;; ---------------------------------------------------------------------------
+
+;; the sorts by the headers: a key of a planet (with the index of the list
+;; to break ties, from the last), in the order of the headers; a first
+;; click sorts up for index and name, down for the others
+func cmp_value (a, b, i0, i1) {
+    if a != b => (a - b) => (i1 - i0)
+}
+
+func cmp_str (s0, s1, i0, i1) {
+    cmp_value(strcmp(s1, s0), 0, i0, i1)
+}
+
+;; the comparisons of the sorts up, one per header
+func cmp_inc (d, si, i0, i1) {
+    val g = d.g
+    val pli0 = d.value@i0
+    val pli1 = d.value@i1
+    val p0 = g.planet@pli0
+    val p1 = g.planet@pli1
+    val var_ = \(k) { cmp_value(p0@k, p1@k, i0, i1) }
+    match si {
+        0 => i0 - i1
+        1 => strcmp(p0.name, p1.name)
+        2 => cmp_value(p0.pop - p0.pop_prev, p1.pop - p1.pop_prev, i0, i1)
+        3 => var_(:pop)
+        4 => var_(:max_pop3)
+        5 => var_(:factories)
+        6 => cmp_value(if p0.battlebg != 0 => p0.shield => -1, if p1.battlebg != 0 => p1.shield => -1, i0, i1)
+        7 => var_(:missile_bases)
+        8 => var_(:waste)
+        9 => {
+            val prod = \(q) { if q.unrest == planets.PLANET_UNREST_REBELLION => 0 => q.total_prod }
+            cmp_value(prod(p0), prod(p1), i0, i1)
+        }
+        10 => {
+            val dock = \(q) { if q.slider@(planets.PLANET_SLIDER_SHIP) > 0 => dock_str(g, q) => "\xff" }
+            cmp_str(dock(p0), dock(p1), i0, i1)
+        }
+        11 => {
+            val n0 = notes_str(g, pli0)
+            val n1 = notes_str(g, pli1)
+            ifs {
+                n1.normal && !n0.normal => 1
+                n0.normal && !n1.normal => -1
+                !n0.normal && !n1.normal => cmp_str(n0.str, n1.str, i0, i1)
+                p0.special > p1.special => 1
+                p0.special < p1.special => -1
+                else => var_(:growth)
+            }
+        }
+    }
+}
+
+func cmp (d, i0, i1) {
+    val si = d.order_i // 2
+    val first_up = si < 2
+    val up = if (d.order_i % 2) == 0 => first_up => !first_up
+    if up => cmp_inc(d, si, i0, i1) => cmp_inc(d, si, i1, i0)
+}
+
+;; ui_planets_sort: the order is total, so any sort gives the one of qsort
+func sort (d) {
+    loop a in d.num {
+        var b = a
+        loop {
+            while (b > 0) && (cmp(d, d.index@(b - 1), d.index@b) > 0)
+            val t = d.index@b
+            set d.index@b = d.index@(b - 1)
+            set d.index@(b - 1) = t
+            set b = b - 1
+        }
+    }
+    set planets_order@(d.api) = d.order_i
+    loop k in d.num {
+        if planet_at(d, k) == d.focus_i {
+            set d.pos = k - 5
+            break
+        }
+    }
+    clamp(d)
+}
+
+func clamp (d) {
+    if (d.pos + PLANETS_ON_SCREEN) >= d.num {
+        set d.pos = d.num - PLANETS_ON_SCREEN
+    }
+    set d.pos = math.max(d.pos, 0)
+}
+
+;; the headers of the sorts (extras)
+val SORT_X0 = &[8, 23, 71, 87, 101, 117, 138, 155, 176, 194, 220, 267]
+val SORT_X1 = &[20, 60, 86, 99, 113, 134, 151, 172, 192, 216, 262, 310]
+
+;; the list until a planet is chosen (the focus) or the screen is left; a
+;; planet chosen for a transfer opens its dialog, then the list again
+task Planets (g, api) {
+    val d = [
+        g = g, api = api, focus_i = g.planet_focus_i@api, order_i = 0, pos = 0, num = 0,
+        index = [], value = [], amount_trans = 0, planet_i = 0,
+        gfx_report = item(1), gfx_but_trans = item(0x1c), gfx_but_ok = item(0x1d), gfx_transfer = item(0x1e),
+    ]
+    defer {
+        val release = \(gx) { lbx.item_release(lbx.LBXFILE_BACKGRND, gx.img, gx.offs) }
+        release(d.gfx_report)
+        release(d.gfx_but_trans)
+        release(d.gfx_but_ok)
+        release(d.gfx_transfer)
+    }
+    uiobj.set_help_id(37)
+    loop pli in g.galaxy_stars {
+        if g.planet@pli.owner == api {
+            if pli == d.focus_i {
+                set d.pos = d.num - 5   ;; WASBUG MOO1 uses i - 5
+            }
+            set d.index@+ = d.num
+            set d.value@+ = pli
+            set d.num = d.num + 1
+        }
+    }
+    if o.extra_enabled {
+        set d.order_i = planets_order@api
+        sort(d)
+    }
+    val e = g.eto@api
+    val scroll = [v = 0]
+    var done = false
+    loop {
+        var trans = false
+        misc.update_production(g)    ;; for the production shown after transfers
+        uiobj.set_callback_and_delay(draw_cb, d, 1)
+        ;; the planet of a transfer, or nil when done
+        val pli_trans = do {
+            pin keep = tasks()
+            spawn @keep uiwidget.AltStr("moola", :alt_moola)
+            var chosen = nil
+            var inp = await uiwidget.Input([keep])
+            loop {
+                val v = inp.v
+                uidelay.start()
+                ifs {
+                    (v == :ok) || (v == :esc) => {
+                        uisound.play_sfx_06()
+                        set done = true
+                    }
+                    v == :up => {
+                        uisound.play_sfx_24()
+                        set d.pos = d.pos - PLANETS_ON_SCREEN
+                    }
+                    v == :down => {
+                        uisound.play_sfx_24()
+                        set d.pos = d.pos + PLANETS_ON_SCREEN
+                    }
+                    v == :wheel => {
+                        set d.pos = d.pos + scroll.v
+                        set scroll.v = 0
+                    }
+                }
+                match v {
+                    :planet => {
+                        uisound.play_sfx_24()
+                        if trans {
+                            set chosen = v.pli
+                        } else {
+                            set g.planet_focus_i@api = v.pli
+                            set done = true
+                        }
+                    }
+                }
+                until chosen != nil
+                if (v == :alt_moola) && cheat.moola(g, api) {
+                    uisound.play_sfx_24()
+                }
+                clamp(d)
+                ifs {
+                    v == :minus => {
+                        uisound.play_sfx_24()
+                        set e.tax = math.max(e.tax - 5, 0)
+                    }
+                    v == :plus => {
+                        uisound.play_sfx_24()
+                        set e.tax = math.min(e.tax + 5, 200)
+                    }
+                    v == :trans => {
+                        uisound.play_sfx_24()
+                        set trans = true
+                    }
+                }
+                match v {
+                    :sort => {
+                        val o2 = v.i * 2
+                        set d.order_i = if o2 == d.order_i => (o2 + 1) => o2
+                        sort(d)
+                    }
+                }
+                uicursor.setup_area(1, uicursor.area_tbl, if trans => 9 => 0)
+                until done
+                ;; the objects of this frame, in the order of C
+                pin objs = tasks()
+                val smg = ui_data.gfx.starmap
+                spawn @objs uiwidget.Button(292, 159, "", smg.reprtbut_up, kbd.KEY_COMMA, :up)
+                spawn @objs uiwidget.Button(292, 176, "", smg.reprtbut_down, kbd.KEY_PERIOD, :down)
+                spawn @objs uiwidget.Button(256, 181, "", d.gfx_but_ok.gfx, kbd.KEY_o, :ok)
+                loop i in PLANETS_ON_SCREEN {
+                    val k = i + d.pos
+                    if k < d.num {
+                        val y = 21 + (i * 11)
+                        spawn @objs uiwidget.Area(7, y, 248, y + 8, kbd.KEY_UNKNOWN, :planet [pli = planet_at(d, k)])
+                    }
+                }
+                if o.extra_enabled {
+                    loop i in 12 {
+                        spawn @objs uiwidget.Area(SORT_X0@i, 8, SORT_X1@i, 16, kbd.KEY_UNKNOWN, :sort [i = i])
+                    }
+                }
+                spawn @objs uiwidget.Wheel(0, 0, 319, 159, uiobj.ref(scroll, :v), :wheel)
+                if !trans {
+                    if e.reserve_bc != 0 {
+                        spawn @objs uiwidget.Button(209, 181, "", d.gfx_but_trans.gfx, kbd.KEY_t, :trans)
+                    }
+                    spawn @objs uiwidget.Slider(213, 160, 0, 200, 32, 9, uiobj.ref(e, :tax), nil, nil, 0, :tax)
+                    spawn @objs uiwidget.Area(208, 157, 211, 165, kbd.KEY_UNKNOWN, :minus)
+                    spawn @objs uiwidget.Area(247, 157, 251, 165, kbd.KEY_UNKNOWN, :plus)
+                }
+                draw_cb(d)  ;; FIXME (C) not needed in original
+                await uidraw.Finish([keep, objs])
+                await uidelay.Delay(1)
+                set inp = await uiwidget.Input([keep, objs])
+            }
+            chosen
+        }
+        until pli_trans == nil
+        set d.planet_i = pli_trans
+        await Transfer(d)
+        uicursor.setup_area(1, uicursor.area_tbl, 0)
+    }
+    uiobj.unset_callback()
+    uiobj.set_help_id(-1)
+}
+
+set uiplanets ++= [
+    Planets = Planets,
+]
+uiplanets

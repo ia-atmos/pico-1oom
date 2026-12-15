@@ -1,0 +1,71 @@
+-nolog -skipintro
+# the planets: the tax (plus, minus, slider), the moola cheat, a transfer
+# of the reserve (plus, equals, slider, accept), the focus by a click
+wait 4
+key g
+key n
+wait 6
+key Space
+wait 8
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 20
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 20
+key p
+wait 10
+click 249 161
+wait 5
+click 249 161
+wait 5
+click 209 161
+wait 5
+click 230 161
+wait 5
+key m alt
+wait 3
+key o alt
+wait 3
+key o alt
+wait 3
+key l alt
+wait 3
+key a alt
+wait 5
+key t
+wait 5
+click 100 22
+wait 10
+click 168 87
+wait 5
+key =
+wait 5
+click 130 86
+wait 5
+key Space
+wait 10
+key .
+wait 5
+key ,
+wait 5
+scroll 1
+wait 5
+click 100 22
+wait 20
+key p
+wait 10
+key Escape
+wait 20

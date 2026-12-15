@@ -27,6 +27,7 @@ val enroute = import "uistarmap_enroute.atm"
 val starview = import "uistarview.atm"
 val tech = import "uitech.atm"
 val races = import "uiraces.atm"
+val planets_ui = import "uiplanets.atm"
 val empire = import "uiempire.atm"
 val audience = import "../../game/game_audience.atm"
 val reloc = import "uistarmap_reloc.atm"
@@ -148,6 +149,11 @@ task Turn (g, load_game_i, pi) {
                     audience.game_audience(g, pi, opponi)
                 }
                 set ui_data.ui_main_loop_action = :races
+            }
+            :planets => {
+                await planets_ui.Planets(g, pi)
+                common.set_pos_focus(g, pi)
+                set ui_data.ui_main_loop_action = :starmap
             }
             :starview => {
                 await starview.Starview(g, pi)
