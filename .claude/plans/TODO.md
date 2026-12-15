@@ -89,6 +89,8 @@ Last update: 2026-12-14
 | #68 | lang main `bbd3fa98` (atmos#214, relayed by `atmos` 2026-12-14, the author: "Sim"): no bitwise operators, the functions of the standard module `bit` (`bit.and`, `bit.or`, `bit.xor`, `bit.not`, `bit.shl`, `bit.shr`); `&` only the constant prefix | work | done: lang `c10a3a1f`, `etc/mig-bit.py --apply` rewrote 530 operators in 54 files (no file declares `bit`, no `<-- &[...]`); the whole suite passed plain (109 saves, state 2834, classic 11, cmdline 31, every oracle identical); ASAN next |
 | #69 | Excerpt, good (#65): `src/ui/classic/uinewgame.atm`, `ReadName`: `loop { ...; until #buf != 0; ... }` in place of `flag_ok`; the name is read until it is not blank | excerpt | reported 2026-12-15 |
 | #70 | Excerpt, bad (#65): `src/ui/classic/uinewgame.atm`, `d.fadein`: a fade-in pending between screens, set by one and taken by whichever shows the next frame; state that C shares between its screens, kept as a field because the screen that takes it depends on the input | excerpt | reported 2026-12-15 |
+| #71 | Excerpt, good (#65): `src/ui/classic/uistarmap.atm:635`, the star map as `loop { val left = await Frame(); until left }`: a frame is a task that gives whether to leave | excerpt | reported 2026-12-15 |
+| #72 | Excerpt, bad (#65): `src/ui/classic/uistarmap.atm:307`, `var leave = false` in `Frame`, set in 8 places by the handlers of the input, which go on after it as in C (a choice can still change the focus); a flag inside one frame, not across frames | excerpt | reported 2026-12-15 |
 
 ## Pause
 
