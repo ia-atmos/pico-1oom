@@ -1,0 +1,59 @@
+-nolog -skipintro
+# the fleets (f): a scout sent, as fleet-send; the moving fleet chosen,
+# the fleet in orbit chosen, the scrap mode left with Escape
+wait 4
+key g
+key n
+wait 6
+key Space
+wait 8
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 20
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 20
+click 133 91
+wait 8
+click 114 74
+wait 8
+click 278 40
+wait 4
+click 291 186
+wait 8
+key n
+wait 40
+key f
+wait 10
+key .
+wait 6
+click 100 60
+wait 10
+key Escape
+wait 10
+key f
+wait 10
+key s
+wait 6
+move 100 100
+wait 6
+key Escape
+wait 10
+key f
+wait 10
+click 100 30
+wait 10
+key Escape
+wait 10

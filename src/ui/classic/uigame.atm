@@ -28,6 +28,7 @@ val starview = import "uistarview.atm"
 val tech = import "uitech.atm"
 val races = import "uiraces.atm"
 val planets_ui = import "uiplanets.atm"
+val fleet = import "uifleet.atm"
 val empire = import "uiempire.atm"
 val audience = import "../../game/game_audience.atm"
 val reloc = import "uistarmap_reloc.atm"
@@ -61,6 +62,7 @@ task Turn (g, load_game_i, pi) {
     set ui_data.start_planet_focus_i = g.planet_focus_i@pi
     ;; the opponent chosen in the races screen, for a report or an audience
     var opponi = -1
+    var scrapi = -1
     turn_start.messages(g, pi)
     boolvec.CLEAR(sm.select_prio_fleet, types.FLEET_ENROUTE_MAX)
     boolvec.CLEAR(sm.select_prio_trans, types.TRANSPORT_MAX)
@@ -149,6 +151,16 @@ task Turn (g, load_game_i, pi) {
                     audience.game_audience(g, pi, opponi)
                 }
                 set ui_data.ui_main_loop_action = :races
+            }
+            :fleet => {
+                set scrapi = await fleet.Fleet(g, pi)
+                match ui_data.ui_main_loop_action {
+                    :orbit_own_sel => common.set_pos_focus(g, pi)
+                    :enroute_sel => {
+                        val r = g.enroute@(sm.fleet_selected)
+                        common.set_pos(g, r.x, r.y)
+                    }
+                }
             }
             :planets => {
                 await planets_ui.Planets(g, pi)

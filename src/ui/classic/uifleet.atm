@@ -1,0 +1,360 @@
+;; Port of c/src/ui/classic/uifleet.c: the fleets of a player (in orbit and
+;; moving), 5 a page, with their ships by design; a fleet is chosen to
+;; select it on the star map, or a design to scrap; with the extras, the
+;; list is sorted by a click on a header. As tasks (#65), their objects as
+;; tasks (#79).
+
+import math, vector
+val boolvec = import "../../boolvec.atm"
+val kbd = import "../../kbd.atm"
+val lbx = import "../../lbx.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val lib = import "../../lib.atm"
+val misc = import "../../game/game_misc.atm"
+val strings = import "../../game/game_str.atm"
+val types = import "../../game/game_types.atm"
+val common = import "uistarmap_common.atm"
+val uicursor = import "uicursor.atm"
+val uidefs = import "uidefs.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
+val uiobj = import "uiobj.atm"
+val uisound = import "uisound.atm"
+val uiwidget = import "uiwidget.atm"
+
+pin uifleet = []
+
+val o = uidefs.opt
+val ui_data = uidefs.ui_data
+
+val FLEET_LINES = 5
+
+;; the order of each player (ui_data.sorted.fleet_order of C), kept from one
+;; visit to the next
+pin fleet_order = vector.repeat([0], types.PLAYER_NUM)
+
+;; strcmp of C on two strings (bytes up to a zero)
+func strcmp (a, b) {
+    val s0 = lib.cstr(a)
+    val s1 = lib.cstr(b)
+    loop k in math.min(#s0, #s1) {
+        if s0@k != s1@k {
+            return s0@k - s1@k
+        }
+    }
+    #s0 - #s1
+}
+
+;; the fleet at position k of the list: [enroute, ei, pli]
+func fleet_at (d, k) {
+    d.value@(d.index@k)
+}
+
+func ships_of (d, fl) {
+    if fl.enroute => d.g.enroute@(fl.ei).ships => d.g.eto@(d.api).orbit@(fl.pli).ships
+}
+
+func draw_cb (d) {
+    val g = d.g
+    val e = g.eto@(d.api)
+    val sd = g.srd@(d.api).design
+    val sm = ui_data.starmap
+    val smg = ui_data.gfx.starmap
+    uidraw.color_buf(0x3a)
+    uidraw.filled_rect(5, 15, 40, 190, 0)
+    lbxgfx.draw_frame(0, 0, d.gfx)
+    lbxgfx.set_new_frame(smg.fleetbut_scrap, 1)
+    lbxgfx.draw_frame(224, 181, smg.fleetbut_scrap)
+    lbxgfx.set_new_frame(smg.fleetbut_up, 1)
+    lbxgfx.set_new_frame(smg.fleetbut_down, 1)
+    lbxgfx.draw_frame(307, 24, smg.fleetbut_up)
+    lbxgfx.draw_frame(307, 156, smg.fleetbut_down)
+    lbxfont.select_set_12_4(0, 0, 0, 0)
+    lbxfont.print_str_normal(7, 6, strings.fl_station)
+    val num = math.min(d.num - d.pos, FLEET_LINES)
+    loop i in e.shipdesigns_num {
+        lbxfont.select(2, 0xd, 0, 0)
+        lbxfont.print_str_center((44 * i) + 48 + 19, 6, sd@i.name)
+    }
+    loop i in num {
+        val y = (33 * i) + 17
+        val fl = fleet_at(d, i + d.pos)
+        val p = g.planet@(fl.pli)
+        if boolvec.IS1(p.explored, d.api) {
+            lbxgfx.draw_frame(6, y, ui_data.gfx.planets.planet@(p.infogfx))
+            val seenowner = g.seen@(d.api)@(fl.pli).owner
+            lbxfont.select(2, if seenowner != types.PLAYER_NONE => uidraw.tbl_banner_fontparam@(g.eto@seenowner.banner) => 4, 0, 0)
+            lbxfont.print_str_center(24, y + 12, if fl.enroute => strings.fl_moving => strings.fl_inorbit)
+            lbxfont.print_str_center(24, y + 19, p.name)
+        } else {
+            lbxfont.select_set_12_4(2, 0xe, 0, 0)
+            lbxfont.print_str_center(24, y + 7, strings.fl_unknown)
+            lbxfont.print_str_center(24, y + 14, strings.fl_system)
+        }
+        val s = ships_of(d, fl)
+        loop j in e.shipdesigns_num {
+            val ships = s@j
+            if ships != 0 {
+                val x = (44 * j) + 48
+                uidraw.filled_rect(x, y, x + 36, y + 25, 0)
+                if fl.enroute {
+                    uidraw.stars(x, y + 1, j * 5, 37)
+                } else {
+                    val xoff1 = sm.stars_xoff1
+                    val xoff2 = sm.stars_xoff2
+                    set sm.stars_xoff1 = 0
+                    set sm.stars_xoff2 = 0
+                    uidraw.stars(x, y + 1, j * 10, 37)
+                    set sm.stars_xoff1 = xoff1
+                    set sm.stars_xoff2 = xoff2
+                }
+                val img = ui_data.gfx.ships@(sd@j.look)
+                lbxgfx.set_frame(img, 0)
+                if fl.enroute {
+                    loop _ in sm.frame_ship + 1 {
+                        lbxgfx.draw_frame(x, y + 1, img)
+                    }
+                } else {
+                    lbxgfx.draw_frame(x, y + 1, img)
+                }
+                lbxfont.select(0, 0xd, 0, 0)
+                lbxfont.print_num_right(x + 31, y + 19, ships)
+            }
+        }
+    }
+    loop i in FLEET_LINES - num {
+        val y = ((num + i) * 33) + 17
+        uidraw.filled_rect(7, y, 40, y + 25, 0x3a)
+    }
+    set sm.frame_ship = (sm.frame_ship + 1) % 5
+    uidraw.set_stars_xoffs(false)
+    lbxfont.select(2, 6, 0, 0)
+    lbxfont.print_num_right(137, 185, e.ship_maint_bc)
+}
+
+;; the fleets: those in orbit by star, then those moving
+func fleets (g, api) {
+    val e = g.eto@api
+    val any = \(s) { common.first(0, e.shipdesigns_num, \(j) { s@j != 0 }) != nil }
+    val fl = []
+    loop pli in g.galaxy_stars {
+        if any(e.orbit@pli.ships) {
+            set fl@+ = [enroute = false, ei = 0, pli = pli]
+        }
+    }
+    loop ei in g.enroute_num {
+        val r = g.enroute@ei
+        if (r.owner == api) && any(r.ships) {
+            set fl@+ = [enroute = true, ei = ei, pli = r.dest]
+        }
+    }
+    fl
+}
+
+;; ---------------------------------------------------------------------------
+
+;; the sorts by the headers: index, station, then a design (its count, then
+;; those of the next designs, the star, the index); a first click sorts up
+;; for index and station, down for the designs
+func cmp_inc (d, si, i0, i1) {
+    val g = d.g
+    val f0 = d.value@i0
+    val f1 = d.value@i1
+    val p0 = g.planet@(f0.pli)
+    val p1 = g.planet@(f1.pli)
+    val api = g.active_player
+    match si {
+        0 => i0 - i1
+        1 => {
+            val u0 = boolvec.IS0(p0.explored, api)
+            val u1 = boolvec.IS0(p1.explored, api)
+            ifs {
+                u0 && u1 => i0 - i1
+                u0 => -1
+                u1 => 1
+                else => strcmp(p0.name, p1.name)
+            }
+        }
+        else => {
+            val n = g.eto@api.shipdesigns_num
+            val s0 = ships_of(d, f0)
+            val s1 = ships_of(d, f1)
+            val sj = si - 2
+            val j = common.first(0, n, \(k) { s0@((sj + k) % n) != s1@((sj + k) % n) })
+            ifs {
+                j != nil => s0@((sj + j) % n) - s1@((sj + j) % n)
+                f0.pli != f1.pli => f0.pli - f1.pli
+                else => i0 - i1
+            }
+        }
+    }
+}
+
+func cmp (d, i0, i1) {
+    val si = d.order_i // 2
+    val first_up = si < 2
+    val up = if (d.order_i % 2) == 0 => first_up => !first_up
+    if up => cmp_inc(d, si, i0, i1) => cmp_inc(d, si, i1, i0)
+}
+
+;; ui_fleet_sort: stable, as the qsort of glibc (a merge sort) for the
+;; stations of the same name
+func sort (d) {
+    loop a in d.num {
+        var b = a
+        loop {
+            while (b > 0) && (cmp(d, d.index@(b - 1), d.index@b) > 0)
+            val t = d.index@b
+            set d.index@b = d.index@(b - 1)
+            set d.index@(b - 1) = t
+            set b = b - 1
+        }
+    }
+    set fleet_order@(d.api) = d.order_i
+}
+
+;; the headers of the sorts (extras)
+val SORT_X0 = &[0, 10, 47, 91, 134, 178, 222, 267]
+val SORT_X1 = &[9, 41, 87, 131, 174, 218, 262, 307]
+
+;; the design to scrap, or -1; the action of the main loop is set
+task Fleet (g, api) {
+    val img, offs = lbx.item_get(lbx.LBXFILE_BACKGRND, 0)
+    defer {
+        lbx.item_release(lbx.LBXFILE_BACKGRND, img, offs)
+    }
+    val e = g.eto@api
+    misc.update_maint_costs(g)
+    val fl = fleets(g, api)
+    val d = [g = g, api = api, pos = 0, num = #fl, lines = 0, order_i = 0, gfx = img@(offs, #), index = [], value = []]
+    loop k in d.num {
+        set d.index@+ = k
+        set d.value@+ = fl@k
+    }
+    set ui_data.starmap.frame_ship = 0
+    if o.extra_enabled {
+        set d.order_i = fleet_order@api
+        sort(d)
+    }
+    val scroll = [v = 0]
+    var scrap = false
+    var ret = -1
+    var done = false
+    uiobj.set_help_id(8)
+    uiobj.set_callback_and_delay(draw_cb, d, 3)
+    uicursor.setup_area(1, uicursor.area_tbl, 0)
+    var inp = await uiwidget.Input([])
+    loop {
+        val v = inp.v
+        uidelay.start()
+        ifs {
+            (v == :ok) || (v == :esc) => {
+                uisound.play_sfx_24()
+                set done = true
+                set ui_data.ui_main_loop_action = :starmap
+            }
+            v == :view => {
+                uisound.play_sfx_24()
+                set done = true
+                set ui_data.ui_main_loop_action = :specs
+            }
+            v == :scrap => {
+                uisound.play_sfx_24()
+                set scrap = true
+            }
+            v == :up => {
+                uisound.play_sfx_24()
+                set d.pos = math.max(d.pos - FLEET_LINES, 0)
+            }
+            v == :down => {
+                uisound.play_sfx_24()
+                set d.pos = math.max(math.min(d.pos + FLEET_LINES, d.num - FLEET_LINES), 0)
+            }
+            v == :wheel => {
+                set d.pos = math.max(math.min(d.pos + scroll.v, d.num - FLEET_LINES), 0)
+                set scroll.v = 0
+            }
+        }
+        match v {
+            :ship => {
+                uisound.play_sfx_24()
+                set ret = v.i
+                set ui_data.ui_main_loop_action = :mustscrap
+                set ui_data.ui_main_loop_action_prev = :fleet
+                set ui_data.ui_main_loop_action_next = :fleet
+                set done = true
+            }
+            :line => {
+                uisound.play_sfx_24()
+                val f = fleet_at(d, d.pos + v.i)
+                if f.enroute {
+                    set ui_data.ui_main_loop_action = :enroute_sel
+                    set ui_data.starmap.fleet_selected = f.ei
+                } else {
+                    set ui_data.ui_main_loop_action = :orbit_own_sel
+                    set g.planet_focus_i@api = f.pli
+                }
+                set done = true
+            }
+            :sort => {
+                val o2 = v.i * 2
+                set d.order_i = if o2 == d.order_i => (o2 + 1) => o2
+                sort(d)
+            }
+        }
+        until done
+        set d.pos = math.max(math.min(d.pos, d.num - FLEET_LINES), 0)
+        set d.lines = math.min(d.num - d.pos, FLEET_LINES)
+        draw_cb(d)
+        ;; the objects of this frame, in the order of C
+        pin objs = tasks()
+        val smg = ui_data.gfx.starmap
+        val fix = o.illogical_hotkey_fix
+        spawn @objs uiwidget.Button(268, 181, "", smg.fleetbut_ok, kbd.KEY_SPACE, :ok)
+        spawn @objs uiwidget.Button(180, 181, "", smg.fleetbut_view, if fix => kbd.KEY_s => kbd.KEY_v, :view)
+        if d.pos > 0 {
+            spawn @objs uiwidget.Button(307, 24, "", smg.fleetbut_up, kbd.KEY_COMMA, :up)
+        }
+        if (d.num - 5) > d.pos {
+            spawn @objs uiwidget.Button(307, 156, "", smg.fleetbut_down, kbd.KEY_PERIOD, :down)
+        }
+        if (e.shipdesigns_num > 1) && !scrap {
+            spawn @objs uiwidget.Button(224, 181, "", smg.fleetbut_scrap, if fix => kbd.KEY_c => kbd.KEY_s, :scrap)
+        } else {
+            lbxgfx.set_new_frame(smg.fleetbut_scrap, 1)
+            lbxgfx.draw_frame(224, 181, smg.fleetbut_scrap)
+        }
+        ifs {
+            scrap => {
+                loop i in e.shipdesigns_num {
+                    val x = (44 * i) + 48
+                    spawn @objs uiwidget.Area(x, 0, x + 38, 180, kbd.KEY_UNKNOWN, :ship [i = i])
+                }
+            }
+            o.extra_enabled => {
+                loop i in 2 + e.shipdesigns_num {
+                    spawn @objs uiwidget.Area(SORT_X0@i, 5, SORT_X1@i, 12, kbd.KEY_UNKNOWN, :sort [i = i])
+                }
+            }
+        }
+        loop i in d.lines {
+            spawn @objs uiwidget.Area(5, 15 + (i * 33), 288, 44 + (i * 33), kbd.KEY_UNKNOWN, :line [i = i])
+        }
+        if d.num >= FLEET_LINES {
+            spawn @objs uiwidget.Wheel(0, 0, 319, 199, uiobj.ref(scroll, :v), :wheel)
+        }
+        await uidraw.Finish([objs])
+        await uidelay.Delay(3)
+        uicursor.setup_area(1, uicursor.area_tbl, if scrap => 0xa => 0)
+        set inp = await uiwidget.Input([objs])
+    }
+    uiobj.unset_callback()
+    uiobj.set_help_id(-1)
+    ret
+}
+
+set uifleet ++= [
+    Fleet = Fleet,
+]
+uifleet

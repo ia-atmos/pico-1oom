@@ -1,0 +1,73 @@
+-nolog -skipintro -uiextra
+# the fleets with the extras: the sorts by each header, twice (up, then
+# down)
+wait 4
+key g
+key n
+wait 6
+key Space
+wait 8
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 20
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 20
+click 133 91
+wait 8
+click 114 74
+wait 8
+click 278 40
+wait 4
+click 291 186
+wait 8
+key n
+wait 40
+key f
+wait 10
+click 4 8
+wait 4
+click 4 8
+wait 4
+click 25 8
+wait 4
+click 25 8
+wait 4
+click 67 8
+wait 4
+click 67 8
+wait 4
+click 111 8
+wait 4
+click 111 8
+wait 4
+click 154 8
+wait 4
+click 154 8
+wait 4
+click 198 8
+wait 4
+click 198 8
+wait 4
+click 242 8
+wait 4
+click 242 8
+wait 4
+click 287 8
+wait 4
+click 287 8
+wait 4
+key Escape
+wait 10
