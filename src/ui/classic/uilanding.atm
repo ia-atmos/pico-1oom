@@ -159,6 +159,7 @@ set ui.landing = func (g, pi, planet_i) {
 }
 
 set uilanding ++= [
+    Prepare = Prepare,
     Landing = Landing,
 ]
 uilanding

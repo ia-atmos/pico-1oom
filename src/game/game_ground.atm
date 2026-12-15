@@ -389,8 +389,13 @@ func turn_ground_resolve_all (g) {
     buf
 }
 
+;; the ground combat shown, kept by the module (the interface keeps it in
+;; its callback, as the static data of C)
+pin the_gr = ground_s()
+
 func turn_ground_show_all (g, buf) {
-    pin gr = ground_s()
+    val gr = the_gr
+    ctypes.cstruct_copy(gr, ground_s())
     var pos = 0
     ;; TODO reorder for minimum player switching
     loop {
