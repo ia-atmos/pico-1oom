@@ -1,0 +1,61 @@
+-nolog -skipintro -uiextra
+# the map of the galaxy (m), after a scout sent as fleet-send: the modes by
+# keys and clicks, a star chosen (the focus); then the map left by Space; with the extras, a click on the map moves the star map
+wait 4
+key g
+key n
+wait 6
+key Space
+wait 8
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 20
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 20
+click 133 91
+wait 8
+click 114 74
+wait 8
+click 278 40
+wait 4
+click 291 186
+wait 8
+key n
+wait 40
+key m
+wait 12
+key e
+wait 8
+key m
+wait 8
+click 250 30
+wait 8
+click 250 50
+wait 8
+click 250 70
+wait 8
+key c
+wait 8
+click 120 100
+wait 12
+key m
+wait 12
+click 100 100
+wait 12
+key m
+wait 8
+key Space
+wait 12

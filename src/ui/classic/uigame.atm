@@ -30,6 +30,7 @@ val races = import "uiraces.atm"
 val planets_ui = import "uiplanets.atm"
 val fleet = import "uifleet.atm"
 val specs = import "uispecs.atm"
+val gmap = import "uigmap.atm"
 val empire = import "uiempire.atm"
 val audience = import "../../game/game_audience.atm"
 val reloc = import "uistarmap_reloc.atm"
@@ -172,6 +173,12 @@ task Turn (g, load_game_i, pi) {
                 } else {
                     set ui_data.ui_main_loop_action = :starmap
                 }
+            }
+            :map => {
+                if await gmap.Gmap(g, pi) {
+                    common.set_pos_focus(g, pi)
+                }
+                set ui_data.ui_main_loop_action = :starmap
             }
             :planets => {
                 await planets_ui.Planets(g, pi)

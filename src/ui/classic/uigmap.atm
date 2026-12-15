@@ -6,20 +6,30 @@
 ;; Also the small map of the explore screen (basic_init, draw_frame,
 ;; draw_planet_border).
 ;;
-;; Not ported yet: the screen of the map (ui_gmap, the button Map).
+;; And the screen of the map (Gmap, the button Map): the galaxy by colonies,
+;; environments or minerals; a star chosen is the focus.
 
-import bit
+import bit, iter, math, to
 val boolvec = import "../../boolvec.atm"
+val kbd = import "../../kbd.atm"
+val lbx = import "../../lbx.atm"
+val lbxfont = import "../../lbxfont.atm"
 val lbxgfx = import "../../lbxgfx.atm"
+val mouse = import "../../mouse.atm"
 val rnd = import "../../rnd.atm"
 val video = import "../../hw/video.atm"
+val game = import "../../game/game.atm"
+val planets = import "../../game/game_planet.atm"
+val strings = import "../../game/game_str.atm"
 val types = import "../../game/game_types.atm"
 val ui = import "../../ui.atm"
 val uidefs = import "uidefs.atm"
 val uidelay = import "uidelay.atm"
 val uidraw = import "uidraw.atm"
 val uiobj = import "uiobj.atm"
+val uisound = import "uisound.atm"
 val uiswitch = import "uiswitch.atm"
+val uiwidget = import "uiwidget.atm"
 val common = import "uistarmap_common.atm"
 
 pin uigmap = []
@@ -162,7 +172,244 @@ set ui.gmap_move = func (g, show_switch, players, start, step) {
     uiobj.run(t)
 }
 
+;; ---------------------------------------------------------------------------
+;; the screen of the map
+
+;; the position on the map of the screen of a point of the galaxy
+func mx (g, x, add) { ((x * 224) // g.galaxy_maxx) + add }
+func my (g, y, add) { ((y * 185) // g.galaxy_maxy) + add }
+
+func gmap_offs (x, y, img) {
+    lbxgfx.draw_frame_offs(x, y, img, 7, 7, 230, 191)
+}
+
+func gmap_draw_cb (d) {
+    val g = d.g
+    val api = d.api
+    val smg = ui_data.gfx.starmap
+    val races = [api]
+    loop i in g.players {
+        if (i != api) && game.IS_ALIVE(g, i) {
+            set races@+ = i
+        }
+    }
+    uiobj.set_limits(7, 7, 230, 191)
+    uidraw.erase_buf()
+    lbxgfx.draw_frame(0, 0, smg.sky)
+    lbxgfx.draw_frame(0, 0, d.gfx.mapview)
+    loop i in g.nebula_num {
+        gmap_offs(mx(g, g.nebula_x@i, 7), my(g, g.nebula_y@i, 7), smg.smnebula@i)
+    }
+    loop i in g.enroute_num {
+        val r = g.enroute@i
+        if boolvec.IS1(r.visible, api) {
+            gmap_offs(mx(g, r.x, 7), my(g, r.y, 7), smg.tinyship@(g.eto@(r.owner).banner))
+        }
+    }
+    loop i in g.transport_num {
+        val r = g.transport@i
+        if boolvec.IS1(r.visible, api) {
+            gmap_offs(mx(g, r.x, 7), my(g, r.y, 7), smg.tinytran@(g.eto@(r.owner).banner))
+        }
+    }
+    if uidefs.opt.extra_enabled {
+        val buf = to.stringf("Year %i", g.year + 2299)
+        lbxfont.select(0, 6, 0, 0)
+        lbxfont.set_color_c_n(0, 5)
+        lbxfont.print_str_normal(9, 9, buf)
+        lbxfont.set_color_c_n(194, 5)
+        lbxfont.print_str_normal(8, 8, buf)
+    }
+    loop i in g.galaxy_stars {
+        val p = g.planet@i
+        if boolvec.IS1(p.within_srange, api) {
+            loop j in g.players {
+                val e = g.eto@j
+                if common.first(0, e.shipdesigns_num, \(k) { e.orbit@i.ships@k != 0 }) != nil {
+                    ;; FIXME (C) all drawn to same position?
+                    gmap_offs(mx(g, p.x, 14), my(g, p.y, 8), smg.tinyship@(e.banner))
+                }
+            }
+        }
+    }
+    loop i in g.galaxy_stars {
+        val p = g.planet@i
+        val x = mx(g, p.x, 7)
+        val y = my(g, p.y, 7)
+        if boolvec.IS1(p.explored, api) || (d.mode == 0) {
+            val img = smg.smstars@(p.star_type)
+            if (d.b.planet_i == i) && (d.b.countdown > 0) {
+                lbxgfx.set_new_frame(img, d.b.countdown)
+            } else {
+                lbxgfx.set_frame(img, 0)
+            }
+            lbxgfx.draw_frame(x, y, img)
+        } else {
+            lbxgfx.set_frame(smg.smallstr, 0)
+            lbxgfx.draw_frame(x + 1, y + 1, smg.smallstr)
+        }
+    }
+    val have_colony_for = \(t) { t < g.eto@api.have_colony_for }
+    loop i in g.galaxy_stars {
+        val p = g.planet@i
+        val x = mx(g, p.x, 7)
+        val y = my(g, p.y, 7)
+        val owner = if boolvec.IS1(p.within_srange, api) => p.owner => g.seen@api@i.owner
+        if owner != types.PLAYER_NONE {
+            lbxgfx.draw_frame(x + 2, y - 3, smg.smalflag@(g.eto@owner.banner))
+        }
+        ifs {
+            (d.mode == 1) && boolvec.IS1(p.explored, api) => {
+                ;; WASBUG? (C) the colonies of the player 0, not the active one
+                lbxfont.select_set_12_1(2, if p.type < g.eto@0.have_colony_for => 5 => 0xe, 0, 0)
+                val pt = math.max(planets.PLANET_TYPE_TERRAN - p.type, 0)
+                lbxfont.print_str_normal_limit(x + 7, y, to.bytes([strings.gm_tchar@pt]), 7, 7, 230, 191)
+            }
+            (d.mode == 2) && boolvec.IS1(p.explored, api) && (p.special != planets.PLANET_SPECIAL_NORMAL) => {
+                if p.special > planets.PLANET_SPECIAL_ARTIFACTS {
+                    lbxfont.select(2, 1, 0, 0)
+                } else {
+                    lbxfont.select_set_12_1(2, if p.special != planets.PLANET_SPECIAL_ARTIFACTS => 5 => 0xe, 0, 0)
+                }
+                if p.special == planets.PLANET_SPECIAL_4XTECH {
+                    lbxfont.select(2, 0xe, 0, 0)
+                }
+                lbxfont.print_str_center_limit(x + 2, y + 7, strings.tbl_gm_spec@(p.special), 7, 7, 230, 191)
+            }
+        }
+    }
+    match d.mode {
+        0 => {
+            lbxfont.select(0, 6, 0, 0)
+            loop i, ri in races {
+                val e = g.eto@ri
+                lbxgfx.draw_frame(245, 105 + (10 * i), smg.smalflag@(e.banner))
+                lbxfont.print_str_normal(260, 105 + (10 * i), strings.tbl_race@(e.race))
+            }
+        }
+        1 => {
+            val tchar = \(i, x, y) {
+                lbxfont.select(2, if have_colony_for(planets.PLANET_TYPE_TERRAN - i) => 5 => 0xe, 0, 0)
+                lbxfont.print_str_normal(x, y, to.bytes([strings.gm_tchar@i]))
+                lbxfont.select(2, 6, 0, 0)
+            }
+            loop i in 7 {
+                tchar(i, 241, 105 + (7 * i))
+                lbxfont.print_str_normal(247, 105 + (7 * i), strings.tbl_sm_pltype@(13 - i))
+            }
+            loop k in 7 {
+                val i = k + 7
+                tchar(i, 276, 105 + (7 * k))
+                lbxfont.print_str_normal(282, 105 + (7 * k), if i == 13 => strings.st_none2 => strings.tbl_sm_pltype@(13 - i))
+            }
+            lbxfont.print_str_normal(247, 160, strings.gm_unable)
+            uidraw.filled_rect(241, 161, 243, 163, 0x44)
+        }
+        2 => {
+            val sp = strings.tbl_sm_pspecial
+            lbxfont.select_set_12_1(2, 5, 0, 0)
+            lbxfont.print_str_normal(240, 103, sp@0)
+            lbxfont.print_str_normal(240, 111, sp@1)
+            lbxfont.select_set_12_1(2, 1, 0, 0)
+            lbxfont.print_str_normal(240, 119, sp@4)
+            lbxfont.print_str_normal(240, 127, sp@5)
+            lbxfont.select_set_12_1(2, 0xe, 0, 0)
+            lbxfont.print_str_normal(240, 135, sp@3)
+            lbxfont.print_str_normal(240, 143, strings.tbl_gm_spec@6)
+            lbxfont.select(2, 6, 0, 0)
+            loop k, s in &[strings.gm_prod, strings.gm_prod, strings.gm_prod, strings.gm_prod, strings.gm_tech, strings.gm_tech] {
+                lbxfont.print_str_normal(295, 103 + (8 * k), s)
+            }
+            loop k, s in &[strings.gm_1_3, strings.gm_1_2, strings.gm_2x, strings.gm_3x, strings.gm_2x, strings.gm_4x] {
+                lbxfont.print_str_right(291, 103 + (8 * k), s)
+            }
+            lbxfont.print_str_center(275, 152, strings.gm_prodb1)
+            lbxfont.print_str_center(275, 159, strings.gm_prodb2)
+            lbxfont.print_str_center(275, 166, strings.gm_prodb3)
+        }
+    }
+    lbxfont.set_temp_color(0x2b)
+    lbxfont.select_set_12_4(4, 0xf, 0, 0)
+    lbxfont.print_str_normal(242, 8, strings.gm_gmap)
+    lbxfont.print_str_normal(250, 88, strings.gm_mapkey)
+    lbxfont.set_temp_color(0)
+    emit @:global :gmap.drawn
+    ;; the part of the galaxy on the star map
+    val bx = mx(g, ui_data.starmap.x, 7)
+    val by = my(g, ui_data.starmap.y, 7)
+    if uidefs.opt.sm_expanded_scroll {
+        gmap_offs(bx, by, smg.bmap)
+    } else {
+        lbxgfx.draw_frame(bx, by, smg.bmap)
+    }
+}
+
+;; ui_gmap: whether a star was chosen (the focus); its objects are made once,
+;; before the first input, as C
+task Gmap (g, api) {
+    val items = [0x30, 0x31, 0x32, 0x33, 0x34] -> iter.v -> map \{
+        val img, offs = lbx.item_get(lbx.LBXFILE_STARMAP, it)
+        [img = img, offs = offs, gfx = img@(offs, #)]
+    } -> to.vector
+    defer {
+        loop _, it in items {
+            lbx.item_release(lbx.LBXFILE_STARMAP, it.img, it.offs)
+        }
+    }
+    val gfx = [mapview = items@0.gfx, but_col = items@1.gfx, but_env = items@2.gfx, but_min = items@3.gfx, but_ok = items@4.gfx]
+    val d = [g = g, api = api, mode = 0, gfx = gfx, b = [countdown = -1, planet_i = 0]]
+    spawn Blink(g, d.b)
+    ;; before the objects: a reference to d.mode pins d to them (#91)
+    uiobj.set_help_id(9)
+    uiobj.set_callback_and_delay(gmap_draw_cb, d, 4)
+    pin objs = tasks()
+    spawn @objs uiwidget.Button(246, 181, "", gfx.but_ok, kbd.KEY_SPACE, :ok)
+    val mode = uiobj.ref(d, :mode)
+    spawn @objs uiwidget.SetVal(246, 27, "", gfx.but_col, mode, 0, kbd.KEY_c, :mode)
+    spawn @objs uiwidget.SetVal(246, 47, "", gfx.but_env, mode, 1, kbd.KEY_e, :mode)
+    spawn @objs uiwidget.SetVal(246, 67, "", gfx.but_min, mode, 2, kbd.KEY_m, :mode)
+    loop i in g.galaxy_stars {
+        val p = g.planet@i
+        val x = mx(g, p.x, 7)
+        val y = my(g, p.y, 7)
+        ;; FIXME (C) limits not set! ... but no need to limit anyway
+        spawn @objs uiwidget.Area(x, y, x + 4, y + 4, kbd.KEY_UNKNOWN, :planet [i = i])
+    }
+    if uidefs.opt.extra_enabled {
+        spawn @objs uiwidget.Area(7, 7, 230, 191, kbd.KEY_UNKNOWN, :map)
+    }
+    uiobj.set_downcount(1)
+    var focus = false
+    loop {
+        val v = (await uiwidget.Input([objs])).v
+        uidelay.start()
+        var done = (v == :ok) || (v == :esc)
+        if v != nil {
+            uisound.play_sfx_24()
+        }
+        match v {
+            :planet => {
+                set g.planet_focus_i@api = v.i
+                set focus = true
+                set done = true
+            }
+            :map => {
+                common.set_pos(g, ((mouse.m.x - 7) * g.galaxy_maxx) // 224, ((mouse.m.y - 7) * g.galaxy_maxy) // 185)
+                set done = true
+            }
+        }
+        until done
+        gmap_draw_cb(d)
+        await uidraw.Finish([objs])
+        await uidelay.Delay(4)
+    }
+    uiobj.unset_callback()
+    uiobj.set_help_id(-1)
+    focus
+}
+
 set uigmap ++= [
+    Gmap = Gmap,
     Blink = Blink,
     Move = Move,
     basic_init = basic_init,
