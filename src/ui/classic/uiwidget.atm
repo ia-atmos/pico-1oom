@@ -41,6 +41,7 @@ val H = video.H
 val st = uiobj.st
 val OFFSCREEN = uiobj.OFFSCREEN
 val T = uiobj.T
+val UIOBJI_INVALID = -1000
 
 ;; --------------------------------------------------------------------------
 ;; the objects
@@ -82,6 +83,26 @@ task Button (x, y, str, img, key, v) {
     } with {
         loop e on :obj.click {
             uiobj.handle_t03_cond(pub, !e.focus)
+        }
+    }
+}
+
+;; uiobj_add_t3: a button of a group that sets *vptr to z18, shown pressed
+;; while *vptr is z18; a press that moves away from it sets *vptr to none
+task SetVal (x, y, str, img, vptr, z18, key, v) {
+    set pub = rect(x, y, (x + lbxgfx.get_w(img)) - 1, (y + lbxgfx.get_h(img)) - 1, T.SETVAL, key, v) ++ [
+        str = str, lbxdata = img, indep = img@0x10 != 0, z18 = ctypes.i16(z18),
+        fontnum = lbxfont.get_current_fontnum(), fonta2 = lbxfont.get_current_fonta2(),
+    ]
+    set pub.vptr = vptr
+    par {
+        loop on :obj.draw {
+            uiobj.handle_t03_cond(pub, uiobj.rget(vptr) != pub.z18)
+        }
+    } with {
+        loop e on :obj.click {
+            uiobj.rset(vptr, if !e.focus => UIOBJI_INVALID => pub.z18)
+            uiobj.handle_t03_cond(pub, uiobj.rget(vptr) != pub.z18)
         }
     }
 }
@@ -1304,6 +1325,7 @@ set uiwidget ++= [
     SelectFromList3 = SelectFromList3,
     Key = Key,
     Scroll = Scroll,
+    SetVal = SetVal,
     Slider = Slider,
     Wheel = Wheel,
     area_limited = area_limited,
