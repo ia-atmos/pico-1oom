@@ -1,0 +1,67 @@
+-nolog -skipintro
+# the ships built: the Ship slider raised (+ eight times), turns; the screen
+# of the new ships (Space)
+wait 4
+key g
+key n
+wait 6
+key Space
+wait 8
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 20
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 20
+click 281 85
+wait 3
+click 281 85
+wait 3
+click 281 85
+wait 3
+click 281 85
+wait 3
+click 281 85
+wait 3
+click 281 85
+wait 3
+click 281 85
+wait 3
+click 281 85
+wait 3
+key n
+wait 50
+key Space
+wait 10
+key n
+wait 50
+key Space
+wait 10
+key n
+wait 50
+key Space
+wait 10
+key n
+wait 50
+key Space
+wait 10
+key n
+wait 50
+key Space
+wait 10
+key n
+wait 50
+key Space
+wait 10

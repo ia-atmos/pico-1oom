@@ -177,8 +177,13 @@ func print_votes (n, buf, bufsize) {
     lib.cstr(buf)
 }
 
+;; the election, kept by the module (the interface keeps it in its
+;; callback, as the static data of C)
+pin the_el = election_s()
+
 func game_election (g) {
-    pin el = election_s()
+    val el = the_el
+    ctypes.cstruct_copy(el, election_s())
     pin vbuf = ctypes.carray(0x20)     ;; char[]
     set el.g = g
     set el.buf = ui.get_strbuf()

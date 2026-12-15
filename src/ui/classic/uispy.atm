@@ -1,0 +1,503 @@
+;; Port of c/src/ui/classic/uispy_esp.c and uispy_sab.c: the spies of a
+;; player steal a tech (the field chosen), a tech of the player stolen, the
+;; sabotage. As tasks (#65), run by their ui.spy_*.
+
+import bit, data, to, vector
+val boolvec = import "../../boolvec.atm"
+val kbd = import "../../kbd.atm"
+val lbx = import "../../lbx.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val lib = import "../../lib.atm"
+val video = import "../../hw/video.atm"
+val planets = import "../../game/game_planet.atm"
+val strings = import "../../game/game_str.atm"
+val techs = import "../../game/game_tech.atm"
+val types = import "../../game/game_types.atm"
+val ui = import "../../ui.atm"
+val uidefs = import "uidefs.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
+val uiempire = import "uiempire.atm"
+val uigmap = import "uigmap.atm"
+val uiobj = import "uiobj.atm"
+val uisound = import "uisound.atm"
+val uiswitch = import "uiswitch.atm"
+val uiwidget = import "uiwidget.atm"
+val common = import "uistarmap_common.atm"
+
+pin uispy = []
+
+val ui_data = uidefs.ui_data
+
+func item (i) {
+    val img, offs = lbx.item_get(lbx.LBXFILE_BACKGRND, i)
+    [img = img, offs = offs, gfx = img@(offs, #)]
+}
+
+func release (it) {
+    lbx.item_release(lbx.LBXFILE_BACKGRND, it.img, it.offs)
+}
+
+;; the box of a field of tech
+func field_xy (i) {
+    return ((i // 3) * 102) + 20, ((i % 3) * 22) + 97
+}
+
+func steal_draw_cb (d) {
+    val g = d.g
+    val e = g.eto@(d.target)
+    video.copy_back_from_page3()
+    uigmap.draw_frame(d.gmap, d.spy)
+    lbxgfx.draw_frame(6, 24, d.gfx.gfx)
+    ;; the race in capitals, "AN" before a vowel in it
+    val r = lib.cstr(strings.tbl_race@(e.race))
+    var rbuf = data.copy(r)
+    var usean = false
+    loop k in #rbuf {
+        var c = rbuf@k
+        if (c >= 0x61) && (c <= 0x7a) {
+            set c = c - 0x20
+            set rbuf@k = c
+        }
+        if (c == 0x41) || (c == 0x45) || (c == 0x49) || (c == 0x4f) || (c == 0x55) {
+            set usean = true
+        }
+    }
+    val buf = strings.es_youresp1 ++ (if usean => "N" => "") ++ " " ++ rbuf ++ " " ++ strings.es_youresp2
+    lbxfont.select_set_12_1(0, 8, 0, 0)
+    lbxfont.print_str_center(118, 30, buf)
+    lbxfont.print_str_normal(23, 83, strings.es_youresp3)
+    lbxgfx.draw_frame(102, 43, ui_data.gfx.planets.race@(e.race))
+    loop i in types.TECH_FIELD_NUM {
+        if bit_set(d.flags_field, i) {
+            val x, y = field_xy(i)
+            uidraw.filled_rect(x, y, x + 86, y + 11, 4)
+            lbxfont.select(5, 0xe, 0, 0)
+            lbxfont.print_str_center(x + 43, y + 3, strings.tbl_te_field@i)
+        }
+    }
+}
+
+func bit_set (v, i) {
+    bit.and(v, bit.shl(1, i)) != 0
+}
+
+task Steal (g, spy, target, flags_field) {
+    uiswitch.switch_1(g, spy)
+    uisound.play_music(0xf)
+    video.copy_back_from_page2()
+    video.copy_back_to_page3()
+    val d = [g = g, spy = spy, target = target, flags_field = flags_field, gmap = uigmap.basic_init(g, true), gfx = item(0xd)]
+    defer {
+        release(d.gfx)
+    }
+    spawn uigmap.Blink(g, d.gmap.b)
+    var selected = -1
+    var report = true
+    loop {
+        ;; the objects, made again after the report (restart of C)
+        until !report
+        set report = false
+        pin objs = tasks()
+        loop i in types.TECH_FIELD_NUM {
+            if bit_set(flags_field, i) {
+                val x, y = field_xy(i)
+                spawn @objs uiwidget.Area(x - 2, y - 2, x + 88, y + 13, kbd.KEY_UNKNOWN, :field [i = i])
+            }
+        }
+        if g.gaux.flag_cheat_spy_hint {
+            spawn @objs uiwidget.Area(18, 43, 210, 76, kbd.KEY_UNKNOWN, :report)
+        }
+        uiobj.set_callback_and_delay(steal_draw_cb, d, 4)
+        loop {
+            uidelay.start()
+            val v = (await uiwidget.Input([objs])).v
+            var done = false
+            ifs {
+                v == :esc => {
+                    uisound.play_sfx_24()
+                    set selected = -1
+                    set done = true
+                }
+                v == :report => {
+                    await uiempire.Report(g, spy, target)
+                    set report = true
+                }
+                v ?? :field => {
+                    uisound.play_sfx_24()
+                    set selected = v.i
+                    set done = true
+                }
+            }
+            until done || report
+            steal_draw_cb(d)
+            await uidraw.Finish([objs])
+            await uidelay.Delay(4)
+        }
+    }
+    uisound.stop_music()
+    uiobj.unset_callback()
+    video.copy_back_from_page3()
+    video.copy_back_to_page2()
+    selected
+}
+
+func stolen_draw_cb (d) {
+    val g = d.g
+    val s, fontparam = if d.spy != types.PLAYER_NONE {
+        val e = g.eto@(d.spy)
+        (strings.tbl_race@(e.race), uidraw.tbl_banner_fontparam@(e.banner))
+    } else {
+        (strings.es_unkn, 2)
+    }
+    video.copy_back_from_page2()
+    uigmap.draw_frame(d.gmap, d.api)
+    uidraw.filled_rect(31, 62, 202, 103, 0x36)
+    lbxgfx.draw_frame(31, 62, d.gfx.gfx)
+    lbxfont.select_set_12_1(5, fontparam, 0, 0)
+    lbxfont.print_str_center(116, 70, s ++ " " ++ strings.es_thesp1)
+    lbxfont.select(0, 0, 0, 0)
+    lbxfont.print_str_center(118, 84, s ++ " " ++ strings.es_thesp2 ++ " ")
+    val buf = vector.repeat([0], 0x80)
+    techs.get_name(g.gaux, d.field, d.tech, buf, 0x80)
+    lbxfont.print_str_center(118, 94, lib.cstr(buf))
+}
+
+task Stolen (g, pi, spy, field, tech) {
+    uiswitch.switch_1(g, pi)
+    val d = [g = g, api = pi, spy = spy, field = field, tech = tech, gmap = uigmap.basic_init(g, true), gfx = item(0xe)]
+    defer {
+        release(d.gfx)
+    }
+    spawn uigmap.Blink(g, d.gmap.b)
+    pin objs = tasks()
+    spawn @objs uiwidget.Area(0, 0, video.W - 1, video.H - 1, kbd.KEY_SPACE, :any)
+    loop {
+        uidelay.start()
+        val v = (await uiwidget.Input([objs])).v
+        stolen_draw_cb(d)
+        await uidraw.Finish([objs])
+        await uidelay.Delay(3)
+        until v != nil
+    }
+}
+
+set ui.spy_steal = func (g, spy, target, flags_field) {
+    pin t = spawn Steal(g, spy, target, flags_field)
+    uiobj.run(t)
+}
+set ui.spy_stolen = func (g, pi, spy, field, tech) {
+    pin t = spawn Stolen(g, pi, spy, field, tech)
+    uiobj.run(t)
+}
+
+;; ---------------------------------------------------------------------------
+;; the sabotage
+
+func sab_load (d) {
+    set d.saboback = item(0x5)
+    set d.sabobac2 = item(0x32)
+    set d.butt_revolt = item(0x33)
+    set d.butt_bases = item(0x6)
+    set d.butt_ind = item(0xa)
+    set d.basexplo = item(0x7)
+    set d.ind_expl = item(0x8)
+    set d.framing = item(0x9)
+    set d.contbutt = item(0xc)
+    set d.contback = item(0xb)
+    set_colony(d)
+}
+
+func set_colony (d) {
+    val img, offs = lbx.item_get(lbx.LBXFILE_COLONIES, (d.g.planet@(d.planet).type * 2) + 1)
+    set d.colony = [img = img, offs = offs, gfx = img@(offs, #)]
+}
+
+func free_colony (d) {
+    lbx.item_release(lbx.LBXFILE_COLONIES, d.colony.img, d.colony.offs)
+}
+
+func sab_free (d) {
+    loop _, it in [d.saboback, d.sabobac2, d.butt_revolt, d.butt_bases, d.butt_ind, d.basexplo, d.ind_expl, d.framing, d.contbutt, d.contback] {
+        release(it)
+    }
+    free_colony(d)
+}
+
+func sab_data (g, api, spy, target, planet) {
+    [g = g, api = api, spy = spy, target = target, other1 = types.PLAYER_NONE, other2 = types.PLAYER_NONE,
+     act = ui.SABOTAGE_NONE, snum = 0, planet = planet, gmap = uigmap.basic_init(g, true)]
+}
+
+;; the flags of the planets of the target on the small map
+func target_flags (g, target) {
+    val e = g.eto@target
+    loop i in g.galaxy_stars {
+        val p = g.planet@i
+        if p.owner == target {
+            val x = ((p.x * 215) // g.galaxy_maxx) + 5 + 3
+            val y = (((p.y * 171) // g.galaxy_maxy) + 5) - 2
+            lbxgfx.draw_frame(x, y, ui_data.gfx.starmap.smalflag@(e.banner))
+        }
+    }
+}
+
+func sabotage_draw_cb (d) {
+    val g = d.g
+    val e = g.eto@(d.target)
+    val p = g.planet@(d.planet)
+    video.copy_back_from_page2()
+    uidraw.filled_rect(222, 4, 314, 179, 0)
+    lbxgfx.draw_frame(222, 4, d.sabobac2.gfx)
+    common.draw_planetinfo_2(g, d.api, d.target, d.planet)
+    lbxgfx.draw_frame_offs(228, 70, d.colony.gfx, 228, 110, 309, 143)
+    uidraw.filled_rect(228, 58, 309, 68, uidraw.tbl_banner_color2@(e.banner))
+    lbxfont.select(5, 6, 0, 0)
+    lbxfont.print_str_center(269, 60, strings.tbl_races@(e.race))
+    uidraw.filled_rect(227, 73, 310, 105, 0)
+    uidraw.filled_rect(228, 74, 309, 104, 7)
+    lbxfont.select_set_12_1(5, 0, 0, 0)
+    lbxfont.print_str_split(228, 79, 80, strings.sb_choose, 2, video.H)
+    uigmap.draw_frame(d.gmap, d.api)
+    lbxfont.select_set_12_4(0, 0xa, 0, 0)
+    val pop, bases, fact = if boolvec.IS1(p.within_srange, d.api) {
+        (p.pop, p.missile_bases, p.factories)
+    } else {
+        val sn = g.seen@(d.api)@(d.planet)
+        lbxfont.print_str_normal(230, 111, strings.sb_lastrep)
+        (sn.pop, sn.bases, sn.factories)
+    }
+    if pop > 0 {
+        lbxfont.print_str_normal(230, 120, strings.sb_pop)
+        lbxfont.print_num_right(305, 120, pop)
+    }
+    if fact > 0 {
+        lbxfont.print_str_normal(230, 128, strings.sb_fact)
+        lbxfont.print_num_right(305, 128, fact)
+    }
+    if bases > 0 {
+        lbxfont.print_str_normal(230, 136, strings.sb_bases)
+        lbxfont.print_num_right(305, 136, bases)
+    }
+    uigmap.draw_planet_border(g, d.planet)
+    target_flags(g, d.target)
+}
+
+func sabotage_draw_anim (img, anim, soundframe) {
+    val frame = if anim => lbxgfx.get_frame(img) => 0
+    lbxgfx.set_frame(img, 0)
+    loop _ in frame + 1 {
+        lbxgfx.draw_frame(227, 73, img)
+    }
+    if frame == soundframe {
+        uisound.play_sfx(0x11)
+    }
+}
+
+func sabotage_done_draw_cb (d) {
+    val g = d.g
+    val e = g.eto@(d.target)
+    val p = g.planet@(d.planet)
+    video.copy_back_from_page2()
+    uidraw.filled_rect(222, 4, 314, 179, 0)
+    lbxgfx.draw_frame(222, 4, d.saboback.gfx)
+    lbxgfx.draw_frame(222, 159, d.contback.gfx)
+    lbxgfx.draw_frame_offs(228, 70, d.colony.gfx, 228, 110, 309, 158)
+    ifs {
+        d.act == ui.SABOTAGE_FACT => sabotage_draw_anim(d.ind_expl.gfx, d.snum > 0, 11)
+        d.act == ui.SABOTAGE_BASES => sabotage_draw_anim(d.basexplo.gfx, d.snum > 0, 5)
+        d.act == ui.SABOTAGE_REVOLT => sabotage_draw_anim(d.ind_expl.gfx, false, 100)
+    }
+    common.draw_planetinfo_2(g, d.api, d.target, d.planet)
+    uidraw.filled_rect(228, 58, 309, 68, uidraw.tbl_banner_color2@(e.banner))
+    lbxfont.select(5, 6, 0, 0)
+    lbxfont.print_str_center(269, 60, strings.tbl_races@(e.race))
+    var buf = if d.spy == types.PLAYER_NONE {
+        strings.sb_unkn ++ " "
+    } else {
+        (if d.spy == d.api => strings.sb_your => strings.tbl_race@(g.eto@(d.spy).race)) ++ " " ++ strings.sb_spies ++ " "
+    }
+    if d.snum > 0 {
+        set buf = buf ++ ifs {
+            d.act == ui.SABOTAGE_BASES => to.stringf("%s %i %s", strings.sb_destr, d.snum, if d.snum == 1 => strings.sb_mbase => strings.sb_mbases)
+            d.act == ui.SABOTAGE_REVOLT => {
+                if p.unrest == planets.PLANET_UNREST_REBELLION {
+                    strings.sb_increv
+                } else {
+                    val v = if p.pop == 0 => 0 => ((p.rebels * 100) // p.pop)
+                    to.stringf("%s %i %s %i%%.", strings.sb_inc1, d.snum, strings.sb_inc2, v)
+                }
+            }
+            else => to.stringf("%s %i %s", strings.sb_destr, d.snum, if d.snum == 1 => strings.sb_fact2 => strings.sb_facts)
+        }
+    } else {
+        set buf = buf ++ strings.sb_failed
+        ifs {
+            d.act == ui.SABOTAGE_BASES => {
+                if p.missile_bases == 0 {
+                    set buf = strings.sb_nobases
+                }
+            }
+            ;; FIXME (C) never happens?
+            d.act == ui.SABOTAGE_REVOLT => set buf = buf ++ strings.sb_noinc
+            else => {
+                if p.factories == 0 {
+                    set buf = strings.sb_nofact
+                }
+            }
+        }
+    }
+    lbxfont.select_set_12_4(5, 5, 0, 0)
+    lbxfont.print_str_split(228, 118, 84, buf, 2, video.H)
+    uigmap.draw_frame(d.gmap, d.api)
+    uigmap.draw_planet_border(g, d.planet)
+    lbxgfx.set_new_frame(d.contbutt.gfx, 1)
+    lbxgfx.draw_frame(227, 163, d.contbutt.gfx)
+    if d.other2 != types.PLAYER_NONE {
+        val e1 = g.eto@(d.other1)
+        val e2 = g.eto@(d.other2)
+        uidraw.filled_rect(31, 62, 202, 125, 0xbb)
+        uidraw.filled_rect(37, 68, 196, 91, 0xba)
+        lbxgfx.draw_frame(31, 62, d.framing.gfx)
+        uidraw.filled_rect(50, 106, 110, 120, 0)
+        uidraw.filled_rect(51, 107, 109, 119, uidraw.tbl_banner_color2@(e1.banner))
+        uidraw.filled_rect(122, 106, 183, 120, 0)
+        uidraw.filled_rect(123, 107, 182, 119, uidraw.tbl_banner_color2@(e2.banner))
+        lbxfont.select(5, 6, 0, 0)
+        lbxfont.print_str_center(80, 110, strings.tbl_races@(e1.race))
+        lbxfont.print_str_center(152, 110, strings.tbl_races@(e2.race))
+        lbxfont.select(5, 6, 0, 0)
+        lbxfont.set_gap_h(2)
+        lbxfont.print_str_split(40, 70, 154, strings.sb_frame, 3, video.H)
+        lbxfont.select(0, 0, 0, 0)
+        lbxfont.print_str_center(115, 96, strings.nt_victim)
+    }
+}
+
+;; ui_spy_sabotage_ask: [action, planet]
+task SabotageAsk (g, spy, target) {
+    uiswitch.switch_1(g, spy)
+    val planet = common.first(0, g.galaxy_stars, \(i) { g.planet@i.owner == target })
+    if planet == nil {
+        [ui.SABOTAGE_NONE, 0]
+    } else {
+        val d = sab_data(g, spy, spy, target, planet)
+        sab_load(d)
+        defer {
+            sab_free(d)
+        }
+        spawn uigmap.Blink(g, d.gmap.b)
+        uisound.play_music(0x10)
+        uiobj.set_callback_and_delay(sabotage_draw_cb, d, 4)
+        var action = ui.SABOTAGE_NONE
+        var v = (await uiwidget.Input([])).v
+        loop {
+            uidelay.start()
+            if v != nil {
+                uisound.play_sfx_24()
+            }
+            ifs {
+                v == :esc => set action = ui.SABOTAGE_NONE
+                v == :bases => set action = ui.SABOTAGE_BASES
+                v == :ind => set action = ui.SABOTAGE_FACT
+                v == :revolt => set action = ui.SABOTAGE_REVOLT
+                v ?? :planet => {
+                    set d.planet = v.i
+                    free_colony(d)
+                    set_colony(d)
+                }
+            }
+            pin objs = tasks()
+            spawn @objs uiwidget.Button(227, 147, "", d.butt_bases.gfx, kbd.KEY_b, :bases)
+            spawn @objs uiwidget.Button(267, 147, "", d.butt_ind.gfx, kbd.KEY_f, :ind)
+            if g.planet@(d.planet).unrest == planets.PLANET_UNREST_NORMAL {
+                spawn @objs uiwidget.Button(227, 163, "", d.butt_revolt.gfx, kbd.KEY_i, :revolt)
+            }
+            loop i in g.galaxy_stars {
+                val p = g.planet@i
+                if p.owner == target {
+                    val x = ((p.x * 215) // g.galaxy_maxx) + 5
+                    val y = ((p.y * 171) // g.galaxy_maxy) + 5
+                    spawn @objs uiwidget.Area(x - 1, y - 1, x + 7, y + 7, kbd.KEY_UNKNOWN, :planet [i = i])
+                }
+            }
+            sabotage_draw_cb(d)
+            await uidraw.Finish([objs])
+            await uidelay.Delay(4)
+            until (v == :esc) || (v == :bases) || (v == :ind) || (v == :revolt)
+            set v = (await uiwidget.Input([objs])).v
+        }
+        uiobj.unset_callback()
+        uisound.stop_music()
+        [action, d.planet]
+    }
+}
+
+;; ui_spy_sabotage_done: the race framed (chosen), or none
+task SabotageDone (g, pi, spy, target, act, other1, other2, planet, snum) {
+    uiswitch.switch_1(g, pi)
+    val d = sab_data(g, pi, spy, target, planet)
+    set d.other1 = other1
+    set d.other2 = other2
+    set d.act = act
+    set d.snum = snum
+    sab_load(d)
+    defer {
+        sab_free(d)
+    }
+    spawn uigmap.Blink(g, d.gmap.b)
+    if snum > 0 {
+        uisound.play_music(0x11)
+    }
+    lbxgfx.set_frame(d.basexplo.gfx, 0)
+    lbxgfx.set_frame(d.ind_expl.gfx, 0)
+    pin objs = tasks()
+    if other2 == types.PLAYER_NONE {
+        spawn @objs uiwidget.Button(227, 163, "", d.contbutt.gfx, kbd.KEY_c, :cont)
+        spawn @objs uiwidget.Key(kbd.KEY_SPACE, :cont)
+    } else {
+        spawn @objs uiwidget.Area(50, 106, 110, 120, kbd.KEY_UNKNOWN, :other1)
+        spawn @objs uiwidget.Area(122, 106, 183, 120, kbd.KEY_UNKNOWN, :other2)
+    }
+    uiobj.set_callback_and_delay(sabotage_done_draw_cb, d, 4)
+    var other = types.PLAYER_NONE
+    loop {
+        uidelay.start()
+        val v = (await uiwidget.Input([objs])).v
+        val done = ifs {
+            (v == :esc) || (v == :cont) => true
+            v == :other1 => {
+                set other = other1
+                true
+            }
+            v == :other2 => {
+                set other = other2
+                true
+            }
+            else => false
+        }
+        if done {
+            uisound.play_sfx_24()
+        }
+        sabotage_done_draw_cb(d)
+        await uidraw.Finish([objs])
+        await uidelay.Delay(4)
+        until done
+    }
+    uiobj.unset_callback()
+    uisound.stop_music()
+    other
+}
+
+set ui.spy_sabotage_ask = func (g, spy, target) {
+    pin t = spawn SabotageAsk(g, spy, target)
+    val r = uiobj.run(t)
+    return r@0, r@1
+}
+set ui.spy_sabotage_done = func (g, pi, spy, target, act, other1, other2, planet, snum) {
+    pin t = spawn SabotageDone(g, pi, spy, target, act, other1, other2, planet, snum)
+    uiobj.run(t)
+}
+
+uispy

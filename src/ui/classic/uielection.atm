@@ -1,0 +1,269 @@
+;; Port of c/src/ui/classic/uielection.c: the election of the council. The
+;; logic (game_election.atm) runs it and calls ui.election_*: each runs a
+;; task of this module (uiobj.run); the screen data is kept by the module
+;; between the calls, as the static data of C (#65).
+
+val kbd = import "../../kbd.atm"
+val lbx = import "../../lbx.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val lbxpal = import "../../lbxpal.atm"
+val lib = import "../../lib.atm"
+val video = import "../../hw/video.atm"
+val election = import "../../game/game_election.atm"
+val strings = import "../../game/game_str.atm"
+val types = import "../../game/game_types.atm"
+val ui = import "../../ui.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
+val uiobj = import "uiobj.atm"
+val uipal = import "uipal.atm"
+val uisound = import "uisound.atm"
+val uiswitch = import "uiswitch.atm"
+val uiwidget = import "uiwidget.atm"
+
+pin uielection = []
+
+val C = lbx.LBXFILE_COUNCIL
+
+;; the data of the screen (election_data_s of C)
+pin d = [el = nil, gfx_cylinder = nil, gfx_racem = [], gfx_race = [], flag_countdown = false, count = 0, items = []]
+
+func item (i) {
+    val img, offs = lbx.item_get(C, i)
+    set d.items@+ = [img = img, offs = offs]
+    img@(offs, #)
+}
+
+func load_data () {
+    val el = d.el
+    val g = el.g
+    uidraw.erase_buf()
+    loop _, i in &[0x17, 0, 0x16] {
+        val img, offs = lbx.item_get(C, i)
+        lbxgfx.draw_frame(0, 0, img@(offs, #))
+        lbx.item_release(C, img, offs)
+    }
+    video.copy_back_to_page2()
+    set d.items = []
+    set d.gfx_cylinder = item(1)
+    set d.gfx_racem = [nil, nil, nil, nil]
+    val num = math_range(el.num, 1, 4)
+    loop i in num {
+        set d.gfx_racem@i = item(0xc + g.eto@(el.tbl_ei@i).race)
+    }
+    set d.gfx_race = []
+    loop i in el.num + 1 {
+        set d.gfx_race@+ = item(0x2 + g.eto@(el.tbl_ei@i).race)
+    }
+}
+
+func math_range (v, lo, hi) {
+    if v < lo => lo => (if v > hi => hi => v)
+}
+
+func free_data () {
+    loop _, it in d.items {
+        lbx.item_release(C, it.img, it.offs)
+    }
+    set d.items = []
+}
+
+func draw_cb (dd) {
+    val el = dd.el
+    val g = el.g
+    video.copy_back_from_page2()
+    if (el.cur_i != types.PLAYER_NONE) && (dd.count == 0) {
+        val img = dd.gfx_race@(el.cur_i)
+        val fn = lbxgfx.get_frame(img)
+        lbxgfx.set_frame(img, 0)
+        loop _ in fn + 1 {
+            lbxgfx.draw_frame(125, 0, img)
+        }
+    }
+    lbxgfx.draw_frame(0, 0, dd.gfx_cylinder)
+    pin lx0 = &[50, 200, 0, 275]
+    pin lx1 = &[125, 275, 50, 319]
+    loop i in (if el.num < 4 => el.num => 4) {
+        lbxgfx.draw_frame_offs(0, 0, dd.gfx_racem@i, lx0@i, 0, lx1@i, video.H - 1)
+    }
+    if el.str != nil {
+        lbxfont.select_set_12_1(3, 0, 0, 0)
+        lbxfont.set_gap_h(1)
+        lbxfont.print_str_split(10, 169, 305, lib.cstr(el.str), 0, video.H)
+    }
+    if dd.flag_countdown {
+        set dd.count = dd.count - 1
+        if dd.count <= 0 {
+            set dd.flag_countdown = false
+            set dd.count = 0
+        }
+    }
+    if el.flag_show_votes {
+        val vbuf = vector_n(0x20)
+        val votes = \(n) { lib.cstr(election.print_votes(n, vbuf, 0x20)) }
+        lbxfont.select(3, 1, 0, 0)
+        lbxfont.print_str_normal(10, 10, votes(el.got_votes@0) ++ " " ++ lib.cstr(g.emperor_names@(el.candidate@0)))
+        lbxfont.print_str_right(310, 10, votes(el.got_votes@1) ++ " " ++ lib.cstr(g.emperor_names@(el.candidate@1)))
+        lbxfont.print_str_center(160, 10, votes(el.total_votes) ++ " " ++ strings.el_total)
+    }
+}
+
+func vector_n (n) {
+    val v = []
+    loop _ in n {
+        set v@+ = 0
+    }
+    v
+}
+
+;; ---------------------------------------------------------------------------
+
+task Start (el) {
+    set d.el = el
+    uiswitch.switch_all(el.g)
+    video.copy_back_from_page2()
+    video.copy_back_to_page3()
+    if uidraw.finish_mode == 0 {
+        await uipal.Fadeout(0xa, 0xf, 1)
+    }
+    set uidraw.finish_mode = 2
+    uisound.stop_music()
+    uidelay.start()
+    await uidelay.Delay(1)
+    lbxpal.select(10, -1, 0)
+    lbxpal.set_update_range(0, 255)
+    lbxpal.build_colortables()
+    load_data()
+    uisound.play_music(0x27)
+    uiobj.set_callback_and_delay(draw_cb, d, 3)
+}
+
+;; frames (the delay, then the end of the frame, as C) until a click or a
+;; key on objs, or until stop()
+task Frames (objs, delay, stop) {
+    var v = nil
+    loop {
+        uidelay.start()
+        if objs != nil {
+            set v = (await uiwidget.Input([objs])).v
+        }
+        until (v != nil) || stop()
+        draw_cb(d)
+        await uidelay.Delay(delay)
+        await uidraw.Finish(if objs != nil => [objs] => [])
+    }
+    v
+}
+
+task Show (el) {
+    set d.count = 0
+    pin objs = tasks()
+    spawn @objs uiwidget.Area(0, 0, video.W - 1, video.H - 1, kbd.KEY_SPACE, :any)
+    uiobj.set_downcount(1)
+    await Frames(objs, el.ui_delay, \{ false })
+}
+
+task Delay (el, n) {
+    set d.flag_countdown = true
+    set d.count = n
+    await Frames(nil, el.ui_delay, \{ !d.flag_countdown })
+}
+
+task Vote (el, player_i) {
+    val g = el.g
+    val name = \(i) {
+        val pi = el.candidate@i
+        strings.el_bull ++ " " ++ (if pi == player_i => strings.el_self => lib.cstr(g.emperor_names@pi))
+    }
+    ;; not pinned: the objects keep it
+    val choice = [v = -1]
+    val ref = uiobj.ref(choice, :v)
+    pin objs = tasks()
+    lbxfont.select(3, 1, 0, 0)
+    spawn @objs uiwidget.Area(150, 169, 190, 177, kbd.KEY_1, :c1)
+    spawn @objs uiwidget.Area(150, 179, 190, 187, kbd.KEY_2, :c2)
+    spawn @objs uiwidget.Area(150, 189, 190, 197, kbd.KEY_0, :ca)
+    spawn @objs uiwidget.TextLine(150, 169, 40, name(0), false, ref, 1, 0, 0, kbd.KEY_UNKNOWN, :t1)
+    spawn @objs uiwidget.TextLine(150, 179, 40, name(1), false, ref, 2, 0, 0, kbd.KEY_UNKNOWN, :t2)
+    spawn @objs uiwidget.TextLine(150, 189, 40, strings.el_bull ++ " " ++ strings.el_abs, false, ref, 0, 0, 0, kbd.KEY_UNKNOWN, :t0)
+    val v = await Frames(objs, 3, \{ false })
+    ifs {
+        v == :c1 => 1
+        v == :c2 => 2
+        else => 0
+    }
+}
+
+task Accept (el, player_i) {
+    val choice = [v = -1]
+    val ref = uiobj.ref(choice, :v)
+    lbxfont.select_set_12_1(3, 0, 0, 0)
+    val y = if lbxfont.calc_str_width(lib.cstr(el.str)) >= (160 - 10) => 179 => 169
+    pin objs = tasks()
+    lbxfont.select(3, 1, 0, 0)
+    spawn @objs uiwidget.Area(160, y, 200, y + 8, kbd.KEY_y, :yes)
+    spawn @objs uiwidget.Area(160, y + 10, 200, y + 18, kbd.KEY_n, :no)
+    spawn @objs uiwidget.TextLine(160, y, 40, strings.el_bull ++ " " ++ strings.el_yes, false, ref, 1, 0, 0, kbd.KEY_UNKNOWN, :t1)
+    spawn @objs uiwidget.TextLine(160, y + 10, 40, strings.el_bull ++ " " ++ strings.el_no2, false, ref, 0, 0, 0, kbd.KEY_UNKNOWN, :t0)
+    ;; as C: the frame after the choice is drawn too
+    var accept = false
+    loop {
+        uidelay.start()
+        val v = (await uiwidget.Input([objs])).v
+        if (v == :yes) || (v == :esc) {
+            set accept = true
+        }
+        if v == :no {
+            set accept = false
+        }
+        if v != nil {
+            uisound.play_sfx_24()
+        }
+        draw_cb(d)
+        await uidelay.Delay(3)
+        await uidraw.Finish([objs])
+        until v != nil
+    }
+    accept
+}
+
+task End (el) {
+    uisound.stop_music()
+    await uipal.Fadeout(0xa, 0xf, 1)
+    set uidraw.finish_mode = 2
+    video.copy_back_from_page3()
+    video.copy_back_to_page2()
+    lbxpal.select(0, -1, 0)
+    lbxpal.set_update_range(0, 255)
+    lbxpal.build_colortables()
+    uiobj.unset_callback()
+    free_data()
+}
+
+set ui.election_start = func (el) {
+    pin t = spawn Start(el)
+    uiobj.run(t)
+}
+set ui.election_show = func (el) {
+    pin t = spawn Show(el)
+    uiobj.run(t)
+}
+set ui.election_delay = func (el, n) {
+    pin t = spawn Delay(el, n)
+    uiobj.run(t)
+}
+set ui.election_vote = func (el, player_i) {
+    pin t = spawn Vote(el, player_i)
+    uiobj.run(t)
+}
+set ui.election_accept = func (el, player_i) {
+    pin t = spawn Accept(el, player_i)
+    uiobj.run(t)
+}
+set ui.election_end = func (el) {
+    pin t = spawn End(el)
+    uiobj.run(t)
+}
+
+uielection

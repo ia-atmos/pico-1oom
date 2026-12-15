@@ -1599,6 +1599,7 @@ set uiwidget ++= [
     Toggle = Toggle,
     SetVal = SetVal,
     TextInput = TextInput,
+    TextLine = TextLine,
     Slider = Slider,
     Wheel = Wheel,
     area_limited = area_limited,
