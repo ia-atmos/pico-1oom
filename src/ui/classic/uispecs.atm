@@ -1,0 +1,273 @@
+;; Port of c/src/ui/classic/uispecs.c: the designs of a player (their
+;; specs, count and cost), a design renamed or chosen to scrap; the dialog
+;; to scrap a design; the notice that one must be scrapped before a new
+;; design. As tasks (#65), their objects as tasks (#79).
+
+import data, to
+val kbd = import "../../kbd.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val lib = import "../../lib.atm"
+val util = import "../../util.atm"
+val video = import "../../hw/video.atm"
+val design = import "../../game/game_design.atm"
+val misc = import "../../game/game_misc.atm"
+val parsed = import "../../game/game_parsed.atm"
+val shipdesign = import "../../game/game_shipdesign.atm"
+val shiptech = import "../../game/game_shiptech.atm"
+val strings = import "../../game/game_str.atm"
+val uidefs = import "uidefs.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
+val uiobj = import "uiobj.atm"
+val uisound = import "uisound.atm"
+val uiwidget = import "uiwidget.atm"
+
+pin uispecs = []
+
+val ui_data = uidefs.ui_data
+
+;; the name of a weapon (plural unless one, or death spores) and its shots
+func weap_strs (wi, wn) {
+    val w = shiptech.tbl_shiptech_weap@wi
+    ;; FIXME (C) make plural form somehow modifiable
+    val name = if (wn != 1) && (wi != shiptech.WEAPON_DEATH_SPORES) => (w.nameptr() ++ "s") => w.nameptr()
+    [name = name, shots = if w.numshots > 0 => to.string(w.numshots) => nil]
+}
+
+func draw_cb1 (d) {
+    val g = d.g
+    val e = g.eto@(d.api)
+    val srd = g.srd@(d.api)
+    val sm = ui_data.starmap
+    val smg = ui_data.gfx.starmap
+    uidraw.color_buf(0x3a)
+    lbxgfx.draw_frame(0, 0, smg.viewship)
+    loop si in e.shipdesigns_num {
+        val sd = srd.design@si
+        val sp = parsed.shipparsed_t()
+        parsed.from_design(sp, sd, 1)
+        val y = (si * 32) + 5
+        lbxgfx.draw_frame(44, y - 1, smg.viewshp2)
+        uidraw.filled_rect(6, y, 37, y + 29, 0)
+        uidraw.stars(6, y + 1, si * 5, 32)
+        val img = ui_data.gfx.ships@(sp.look)
+        lbxgfx.set_frame(img, 0)
+        loop _ in sm.frame_ship + 1 {
+            lbxgfx.draw_frame(6, y + 3, img)
+        }
+        lbxgfx.set_new_frame(smg.viewshbt, 1)
+        lbxgfx.draw_frame(106, y + 1, smg.viewshbt)
+        lbxfont.select(0, 0xd, 0, 0)
+        lbxfont.print_num_right(35, y + 22, srd.shipcount@si)
+        if d.renamei != si {
+            lbxfont.print_str_normal(49, y + 2, sp.name)
+        }
+        lbxfont.select(2, 0xb, 0, 0)
+        lbxfont.print_num_right(86, y + 13, sp.defense)
+        lbxfont.print_num_right(86, y + 23, sp.misdefense)
+        lbxfont.print_num_right(126, y + 13, sp.complevel)
+        lbxfont.print_num_right(126, y + 23, sp.hp)
+        lbxfont.print_num_right(163, y + 3, sp.absorb)
+        lbxfont.print_num_right(163, y + 13, sp.engine + 1)
+        lbxfont.print_num_right(163, y + 23, sp.man)
+        lbxfont.select(2, 0xa, 0, 0)
+        loop wi in shipdesign.WEAPON_SLOT_NUM {
+            if sp.wpnn@wi != 0 {
+                val wy = y + 3 + (wi * 7)
+                lbxfont.print_num_right(176, wy, sp.wpnn@wi)
+                val ws = weap_strs(sp.wpnt@wi, sp.wpnn@wi)
+                lbxfont.print_str_normal(180, wy, ws.name)
+                if ws.shots != nil {
+                    lbxfont.print_str_right(250, wy, ws.shots)
+                    lbxfont.print_str_normal(252, wy, "&")
+                }
+            }
+        }
+        if sp.special@0 == 0 {
+            lbxfont.select(2, 0xa, 0, 0)
+        } else {
+            lbxfont.set_color_c_n(0xb5, 5)
+        }
+        lbxfont.print_str_center(285, y + 2, strings.tbl_st_specsh@(sp.special@0))
+        if sp.special@1 != 0 {
+            lbxfont.print_str_center(285, y + 9, strings.tbl_st_specsh@(sp.special@1))
+        }
+        if sp.special@2 != 0 {
+            lbxfont.print_str_center(285, y + 16, strings.tbl_st_specsh@(sp.special@2))
+        }
+        lbxfont.select(2, 0xa, 0, 0)
+        lbxfont.print_str_normal(262, y + 23, strings.sp_cost)
+        lbxfont.print_str_normal(305, y + 23, strings.bc)
+        lbxfont.print_num_right(295, y + 23, sd.cost)
+    }
+    uidraw.set_stars_xoffs(false)
+    set sm.frame_ship = (sm.frame_ship + 1) % 5
+}
+
+func before_draw_cb (d) {
+    draw_cb1(d)
+    lbxgfx.apply_colortable(0, 0, video.W - 1, video.H - 1, 0)
+    lbxgfx.draw_frame(67, 73, ui_data.gfx.starmap.dismiss)
+    lbxfont.select_set_12_1(3, 0, 0, 0)
+    lbxfont.print_str_split(74, 83, 174, strings.sp_before, 2, video.H)
+}
+
+func mustscrap_draw_cb (d) {
+    val srd = d.g.srd@(d.api)
+    val img = ui_data.gfx.ships@(srd.design@(d.scrapi).look)
+    video.copy_back_from_page2()
+    lbxgfx.draw_frame(107, 50, ui_data.gfx.starmap.scrap)
+    lbxfont.select(2, 6, 0, 0)
+    lbxfont.print_str_split(117, 58, 90, strings.sp_only6, 2, video.H)
+    lbxgfx.set_frame(img, 0)
+    lbxgfx.draw_frame(114, 102, img)
+    lbxfont.select(0, 0xd, 0, 0)
+    lbxfont.print_num_right(143, 119, srd.shipcount@(d.scrapi))
+    lbxfont.select(0, 0, 0, 0)
+    lbxfont.print_str_split(150, 107, 60, strings.sp_wantscrap, 0, video.H)
+}
+
+;; ---------------------------------------------------------------------------
+
+;; ui_specs_before: the designs, dimmed, under the notice; until a click
+task Before (g, api) {
+    misc.update_maint_costs(g)
+    val d = [g = g, api = api, renamei = -1, scrapi = -1]
+    set ui_data.starmap.frame_ship = 0
+    set ui_data.starmap.stars_xoff1 = 0
+    set ui_data.starmap.stars_xoff2 = 0
+    uiobj.set_callback_and_delay(before_draw_cb, d, 2)
+    var v = (await uiwidget.Input([])).v
+    loop {
+        uidelay.start()
+        val done = v != nil
+        before_draw_cb(d)
+        pin objs = tasks()
+        spawn @objs uiwidget.Area(0, 0, video.W - 1, video.H - 1, kbd.KEY_UNKNOWN, :ma)
+        await uidraw.Finish([objs])
+        await uidelay.Delay(3)
+        until done
+        set v = (await uiwidget.Input([objs])).v
+    }
+    uiobj.unset_callback()
+}
+
+;; ui_specs_mustscrap: the dialog to scrap design scrapi, over the screen
+;; dimmed; the next action of the main loop by the answer
+task MustScrap (g, api, scrapi) {
+    val d = [g = g, api = api, renamei = -1, scrapi = scrapi]
+    set ui_data.starmap.frame_ship = 0
+    uiobj.set_callback_and_delay(mustscrap_draw_cb, d, 2)
+    uidraw.copy_buf()
+    lbxgfx.apply_colortable(0, 0, video.W - 1, video.H - 1, 0)
+    video.copy_back_to_page2()
+    var v = (await uiwidget.Input([])).v
+    loop {
+        uidelay.start()
+        ifs {
+            (v == :no) || (v == :esc) => {
+                uisound.play_sfx_06()
+                set ui_data.ui_main_loop_action = ui_data.ui_main_loop_action_next
+            }
+            v == :yes => {
+                uisound.play_sfx_24()
+                design.scrap(g, api, scrapi, ui_data.flag_scrap_for_new_design)
+                set ui_data.ui_main_loop_action = ui_data.ui_main_loop_action_prev
+            }
+        }
+        until (v == :no) || (v == :esc) || (v == :yes)
+        mustscrap_draw_cb(d)
+        pin objs = tasks()
+        spawn @objs uiwidget.Button(116, 132, "", ui_data.gfx.starmap.scrapbut_no, kbd.KEY_n, :no)
+        spawn @objs uiwidget.Button(165, 132, "", ui_data.gfx.starmap.scrapbut_yes, kbd.KEY_y, :yes)
+        await uidraw.Finish([objs])
+        await uidelay.Delay(2)
+        set v = (await uiwidget.Input([objs])).v
+    }
+    uiobj.unset_callback()
+}
+
+;; ui_specs: the design chosen to scrap, or -1; the action of the main loop
+;; is set (cheat: a view only, no buttons)
+task Specs (g, api, cheat) {
+    misc.update_maint_costs(g)
+    val d = [g = g, api = api, renamei = -1, scrapi = -1]
+    set ui_data.starmap.frame_ship = 0
+    set ui_data.starmap.stars_xoff1 = 0
+    set ui_data.starmap.stars_xoff2 = 0
+    val srd = g.srd@api
+    var scrapi = -1
+    uiobj.set_help_id(35)
+    uiobj.set_callback_and_delay(draw_cb1, d, 2)
+    var v = (await uiwidget.Input([])).v
+    loop {
+        uidelay.start()
+        var done = false
+        if (v == :ma) || (v == :esc) {
+            if !cheat {
+                set ui_data.ui_main_loop_action = :fleet
+                set ui_data.flag_scrap_for_new_design = false
+            }
+            set done = true
+        }
+        match v {
+            :scrap => {
+                uisound.play_sfx_24()
+                set scrapi = v.i
+                set ui_data.ui_main_loop_action = :mustscrap
+                if ui_data.flag_scrap_for_new_design {
+                    await MustScrap(g, api, scrapi)
+                } else {
+                    set ui_data.ui_main_loop_action_prev = :specs
+                    set ui_data.ui_main_loop_action_next = :specs
+                }
+                set done = true
+            }
+            :rename => {
+                pin ctbl = &[0x34, 0x34, 0x34, 0x34, 0x34, 0x34, 0x34, 0x34]
+                val name = srd.design@(v.i).name
+                ;; not pinned: the text input keeps it
+                val buf = data.copy(lib.cstr(name))
+                lbxfont.select(0, 0xd, 0, 0)
+                set d.renamei = v.i
+                if await uiwidget.ReadStr(49, (v.i * 32) + 7, 55, buf, shipdesign.SHIP_NAME_LEN - 1, 0, false, ctbl) {
+                    val s = util.trim(buf)
+                    if #s != 0 {
+                        lib.strcpy(name, s, shipdesign.SHIP_NAME_LEN)
+                    }
+                }
+                set d.renamei = -1
+                set done = true
+            }
+        }
+        until done
+        val sd_num = g.eto@api.shipdesigns_num
+        draw_cb1(d)
+        pin objs = tasks()
+        if !cheat {
+            if sd_num > 1 {
+                loop i in sd_num {
+                    spawn @objs uiwidget.Button(106, (i * 32) + 6, "", ui_data.gfx.starmap.viewshbt, kbd.KEY_1 + i, :scrap [i = i])
+                }
+            }
+            loop i in sd_num {
+                spawn @objs uiwidget.Area(46, (i * 32) + 6, 103, (i * 32) + 13, kbd.KEY_UNKNOWN, :rename [i = i])
+            }
+        }
+        spawn @objs uiwidget.Area(0, 0, video.W - 1, video.H - 1, kbd.KEY_o, :ma)
+        await uidraw.Finish([objs])
+        await uidelay.Delay(3)
+        set v = (await uiwidget.Input([objs])).v
+    }
+    uiobj.unset_callback()
+    uiobj.set_help_id(-1)
+    scrapi
+}
+
+set uispecs ++= [
+    Before = Before,
+    MustScrap = MustScrap,
+    Specs = Specs,
+]
+uispecs

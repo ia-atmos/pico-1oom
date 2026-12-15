@@ -1,0 +1,55 @@
+-nolog -skipintro
+# the specs of the designs (fleet, v): a design renamed, the scrap
+# dialog answered no then yes; the scrap from the fleet screen (s), no
+wait 4
+key g
+key n
+wait 6
+key Space
+wait 8
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 20
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 20
+key f
+wait 10
+key v
+wait 10
+click 70 10
+wait 6
+key Backspace
+key X
+key Return
+wait 10
+key 2
+wait 10
+key n
+wait 10
+key 3
+wait 10
+key y
+wait 10
+key Escape
+wait 10
+key s
+wait 6
+click 110 100
+wait 10
+key n
+wait 10
+key Escape
+wait 10

@@ -29,6 +29,7 @@ val tech = import "uitech.atm"
 val races = import "uiraces.atm"
 val planets_ui = import "uiplanets.atm"
 val fleet = import "uifleet.atm"
+val specs = import "uispecs.atm"
 val empire = import "uiempire.atm"
 val audience = import "../../game/game_audience.atm"
 val reloc = import "uistarmap_reloc.atm"
@@ -160,6 +161,16 @@ task Turn (g, load_game_i, pi) {
                         val r = g.enroute@(sm.fleet_selected)
                         common.set_pos(g, r.x, r.y)
                     }
+                }
+            }
+            :specs => {
+                set scrapi = await specs.Specs(g, pi, false)
+            }
+            :mustscrap => {
+                if scrapi >= 0 {
+                    await specs.MustScrap(g, pi, scrapi)
+                } else {
+                    set ui_data.ui_main_loop_action = :starmap
                 }
             }
             :planets => {
