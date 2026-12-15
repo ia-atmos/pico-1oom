@@ -1,0 +1,39 @@
+-nolog -skipintro
+# the view of the home star: from the star map (a click on the star), i
+# twice, a click; again from the image of the planet, Space
+wait 4
+key g
+key n
+wait 6
+key Space
+wait 8
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 20
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 20
+click 118 97
+wait 10
+key i
+wait 6
+key i
+wait 6
+click 100 100
+wait 20
+click 230 30
+wait 10
+key Space
+wait 20

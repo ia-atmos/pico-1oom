@@ -1,0 +1,228 @@
+;; Port of c/src/ui/classic/uistarview.c: the view of a star from its planet
+;; (the planet, its star, its shield, the ships in orbit, the population,
+;; factories, bases and waste), until a click or a key; `i` changes what is
+;; shown (an extra). As a task (#65), its objects as tasks (#79).
+
+import bit, data, math, to
+val gfxaux = import "../../gfxaux.atm"
+val kbd = import "../../kbd.atm"
+val lbx = import "../../lbx.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val lbxpal = import "../../lbxpal.atm"
+val lib = import "../../lib.atm"
+val video = import "../../hw/video.atm"
+val planets = import "../../game/game_planet.atm"
+val strings = import "../../game/game_str.atm"
+val types = import "../../game/game_types.atm"
+val uidefs = import "uidefs.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
+val uiobj = import "uiobj.atm"
+val uipal = import "uipal.atm"
+val uiwidget = import "uiwidget.atm"
+val uisound = import "uisound.atm"
+
+pin uistarview = []
+
+val o = uidefs.opt
+val ui_data = uidefs.ui_data
+val H = video.H
+
+pin ship_x = &[225, 175, 225, 175, 275, 125]
+pin ship_y = &[66, 33, 100, 66, 100, 33]
+
+func lower (s) {
+    val t = data.copy(s)
+    loop i in #t {
+        if (t@i >= 0x41) && (t@i <= 0x5a) {
+            set t@i = t@i + 0x20
+        }
+    }
+    t
+}
+
+;; a heap of n tens of an image, in rows of ten, from y0 up; the y above it
+func draw_heap (n10, y0, img, dx) {
+    val v12 = n10
+    val v10 = (v12 + 9) // 10
+    loop i in v10 {
+        val v14 = if i == (v10 - 1) => (v12 - ((v10 - 1) * 10)) => 10
+        loop j in v14 {
+            lbxgfx.draw_frame((j * dx) + (bit.and(i, 1) * (dx // 2)) + 5, y0 - (((v10 - 1) - i) * 5), img)
+        }
+    }
+    y0 - ((v10 * 5) + 10)
+}
+
+;; the special of the planet: its name, what it changes, and by how much
+func special_strs (sp) {
+    val ps1 = strings.ex_ps1
+    ifs {
+        sp == planets.PLANET_SPECIAL_ULTRA_POOR => (ps1@0, strings.sv_resp, strings.sv_1_3x)
+        sp == planets.PLANET_SPECIAL_POOR => (ps1@1, strings.sv_resp, strings.sv_1_2x)
+        sp == planets.PLANET_SPECIAL_RICH => (ps1@3, strings.sv_resp, strings.sv_2x)
+        sp == planets.PLANET_SPECIAL_ULTRA_RICH => (ps1@4, strings.sv_resp, strings.sv_3x)
+        sp == planets.PLANET_SPECIAL_ARTIFACTS => (ps1@2, strings.sv_techp, strings.sv_2x)
+        sp == planets.PLANET_SPECIAL_4XTECH => (ps1@2, strings.sv_techp, strings.sv_4x)
+        else => ("(null)", "(null)", "(null)")
+    }
+}
+
+func draw_cb (d) {
+    val g = d.g
+    val p = g.planet@(d.planet_i)
+    val s = g.seen@(d.api)@(d.planet_i)
+    val sowner = s.owner
+    val habitable = p.type != planets.PLANET_TYPE_NOT_HABITABLE
+    val shown = (sowner != types.PLAYER_NONE) && (d.mode != 0)
+    uidraw.erase_buf()
+    if habitable {
+        lbxgfx.draw_frame(0, 0, d.gfx.planet)
+        if !d.flag_pal {
+            set d.flag_pal = true
+            lbxgfx.apply_palette(d.gfx.planet)
+            lbxgfx.apply_palette(d.gfx.star)
+        }
+    }
+    if (p.shield != 0) && (sowner != types.PLAYER_NONE) {
+        lbxgfx.draw_frame(0, 0, d.gfx.shield)
+    }
+    lbxgfx.draw_frame(212, 0, d.gfx.star)
+    lbxfont.select(4, 0, 0, 0)
+    lbxfont.print_str_center(170, 2, lib.cstr(p.name))
+    lbxfont.select(3, 0xb, 0, 0)
+    val ptype = lower(strings.tbl_sm_pltype@(p.type))
+    lbxfont.print_str_center(170, 17, if habitable => (ptype ++ " " ++ strings.sv_envir) => ptype)
+    if p.have_stargate {
+        lbxfont.select(5, 0xb, 0, 0)
+        lbxfont.print_str_center(269, 134, strings.sv_stargt)
+    }
+    if shown {
+        val e = g.eto@sowner
+        val sd = g.srd@sowner.design
+        var n = 0
+        lbxfont.select(0, 0x8, 0, 0)
+        loop i in e.shipdesigns_num {
+            val ships = e.orbit@(d.planet_i).ships@i
+            if ships > 0 {
+                val x = ship_x@n
+                val y = ship_y@n
+                val img = ui_data.gfx.ships@(sd@i.look)
+                lbxgfx.set_new_frame(img, (d.frame + i) % 5)
+                gfxaux.draw_frame_to(img, ui_data.aux.ship_p1)
+                gfxaux.draw_frame_from(x + 8, y + 8, ui_data.aux.ship_p1)
+                lbxfont.print_num_right(x + 39, y + 25, ships)
+                set n = n + 1
+            }
+        }
+        if p.shield != 0 {
+            lbxfont.select(0, 0xd, 0, 0)
+            lbxfont.print_str_normal(8, 10, strings.sv_shild1 ++ " " ++ strings.tbl_roman@(p.shield) ++ " " ++ strings.sv_shild2)
+        }
+        uidraw.filled_rect(225, 144, 319, 199, 0xf0)
+        uidraw.box2(225, 144, 319, 199, 0xb3, 0xb3, 0xb3, 0xb3)
+        lbxfont.select(0, 0xe, 0, 0)
+        lbxfont.print_str_right(284, 149, strings.sv_psize)
+        lbxfont.print_str_right(284, 159, strings.sv_fact)
+        lbxfont.print_str_right(284, 169, strings.sv_waste)
+        lbxfont.print_str_right(284, 179, strings.sv_pop)
+        lbxfont.print_str_right(284, 189, strings.sv_growth)
+        lbxfont.select(0, 0xd, 0, 0)
+        lbxfont.print_num_right(308, 149, p.max_pop3)
+        lbxfont.print_num_right(308, 159, s.factories)
+        lbxfont.print_num_right(308, 169, p.waste)
+        lbxfont.print_num_right(308, 179, s.pop)
+        if (sowner == d.api) && (p.pop != p.pop_prev) {
+            lbxfont.print_str_right(308, 189, to.stringf("%+i", p.pop - p.pop_prev))
+        }
+    } else {
+        if habitable && ((p.special != planets.PLANET_SPECIAL_NORMAL) || (p.growth != planets.PLANET_GROWTH_NORMAL)) {
+            val y0 = if p.growth != planets.PLANET_GROWTH_NORMAL => 122 => 162
+            val line = func (y, s1, s2) {
+                lbxfont.select_set_12_4(5, 0xd, 0, 0)
+                lbxfont.print_str_normal(8, y, s1 ++ ":")
+                lbxfont.select_set_12_4(5, 0xa, 0, 0)
+                lbxfont.print_str_split(80, y, 110, s2, 0, H)
+            }
+            if p.special != planets.PLANET_SPECIAL_NORMAL {
+                val str0, str1, str2 = special_strs(p.special)
+                line(y0, str0, str1 ++ " " ++ str2)
+            }
+            if p.growth != planets.PLANET_GROWTH_NORMAL {
+                val i = if p.growth > planets.PLANET_GROWTH_NORMAL => (p.growth - 1) => p.growth
+                line(162, strings.sv_pg1@i, strings.sv_popgr ++ " " ++ strings.sv_pg2@i)
+            }
+        }
+    }
+    if shown {
+        var y0 = 184
+        set y0 = draw_heap((s.pop + 9) // 10, y0, d.gfx.pop, 18)
+        set y0 = draw_heap((math.min(s.factories, 1200) + 9) // 10, y0, d.gfx.fact, 18)
+        set y0 = draw_heap((math.min(s.bases, 300) + 4) // 5, y0, d.gfx.base, 14)
+        draw_heap((math.min(p.waste, 200) + 9) // 10, y0, d.gfx.waste, 18)
+    }
+    set d.frame = (d.frame + 1) % 5
+}
+
+task Starview (g, pi) {
+    val planet_i = g.planet_focus_i@pi
+    val p = g.planet@planet_i
+    val items = []
+    val get = \(i) {
+        val img, offs = lbx.item_get(lbx.LBXFILE_STARVIEW, i)
+        set items@+ = [img, offs]
+        img@(offs, #)
+    }
+    defer {
+        loop _, it in items {
+            lbx.item_release(lbx.LBXFILE_STARVIEW, it@0, it@1)
+        }
+    }
+    val d = [
+        g = g, api = pi, planet_i = planet_i, frame = 0, flag_pal = false,
+        mode = if p.owner == types.PLAYER_NONE => 0 => 1,
+    ]
+    await uipal.Fadeout(0xa, 0xf, 1)
+    set uidraw.finish_mode = 2
+    lbxpal.select(5, -1, 0)
+    ;; the star types 3 and 4 are swapped in the file
+    pin star_i = &[0, 1, 2, 4, 3, 5]
+    set d.gfx = [
+        planet = get(7 + p.infogfx), shield = get(0), star = get(1 + (star_i@(p.star_type) || p.star_type)),
+        pop = get(0x2a), fact = get(0x2b), waste = get(0x2c), base = get(0x2d),
+    ]
+    uiobj.set_callback_and_delay(draw_cb, d, 4)
+    ;; any click (:done), and i to change what is shown (:mode)
+    pin objs = tasks()
+    spawn @objs uiwidget.Area(0, 0, video.W - 1, H - 1, kbd.KEY_UNKNOWN, :done)
+    if o.extra_enabled {
+        spawn @objs uiwidget.Key(kbd.KEY_i, :mode)
+    }
+    uiobj.set_help_id(34)
+    uiobj.set_downcount(1)
+    loop {
+        uidelay.start()
+        val v = (await uiwidget.Input([objs])).v
+        if v == :mode {
+            set d.mode = (d.mode + 1) % 2
+        }
+        until (v != nil) && (v != :mode)
+        draw_cb(d)
+        await uidraw.Finish([objs])
+        await uidelay.Delay(3)
+    }
+    uisound.play_sfx_24()
+    uidelay.start()
+    await uidelay.Delay(1)
+    uiobj.unset_callback()
+    await uipal.Fadeout(0xa, 0xf, 1)
+    set uidraw.finish_mode = 2
+    lbxpal.select(0, -1, 0)
+    uiobj.set_help_id(-1)
+}
+
+set uistarview ++= [
+    Starview = Starview,
+]
+uistarview
