@@ -68,6 +68,8 @@ pin st = [
     delay = 2, help_id = -1, flag_select_list_active = false,
     flag_select_list_multipage = false, kbd_movey = -1, flag_skip_delay = false,
     flag_have_cb = false, callback = nil, cbdata = nil, input_key_mod = nil,
+    ;; uiobj_clicked_oi: what the object pressed means (for the draw), nil
+    clicked = nil,
 ]
 
 ;; uiobj_minx, ...: the limits of the lines and of the limited areas

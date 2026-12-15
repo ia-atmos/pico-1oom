@@ -11,6 +11,8 @@ pin uisorted = []
 
 pin planets_order = vector.repeat([0], types.PLAYER_NUM)
 pin fleet_order = vector.repeat([0], types.PLAYER_NUM)
+;; the group of weapons of the list of the design (ui_data.sorted.weapon_type)
+pin weapon_type = vector.repeat([0], types.PLAYER_NUM)
 
 ;; strcmp of C on two strings (bytes up to a zero)
 func strcmp (a, b) {
@@ -58,5 +60,6 @@ set uisorted ++= [
     planets_order = planets_order,
     sort = sort,
     strcmp = strcmp,
+    weapon_type = weapon_type,
 ]
 uisorted

@@ -88,6 +88,31 @@ task Button (x, y, str, img, key, v) {
     }
 }
 
+;; uiobj_add_t2: a button that sets *vptr to 1 when released (shown pressed
+;; while it is 1)
+task Set (x, y, str, img, vptr, key, v) {
+    set pub = rect(x, y, (x + lbxgfx.get_w(img)) - 1, (y + lbxgfx.get_h(img)) - 1, T.SET, key, v) ++ [
+        str = str, lbxdata = img, indep = img@0x10 != 0,
+        fontnum = lbxfont.get_current_fontnum(), fonta2 = lbxfont.get_current_fonta2(),
+    ]
+    set pub.vptr = vptr
+    par {
+        loop on :obj.draw {
+            uiobj.handle_t03_cond(pub, uiobj.rget(vptr) == 0)
+        }
+    } with {
+        loop e on :obj.click {
+            uiobj.handle_t03_cond(pub, (!e.focus) && (uiobj.rget(vptr) == 0))
+        }
+    } with {
+        loop on :obj.release {
+            if uiobj.rget(vptr) == 0 {
+                uiobj.rset(vptr, 1)
+            }
+        }
+    }
+}
+
 ;; uiobj_add_t3: a button of a group that sets *vptr to z18, shown pressed
 ;; while *vptr is z18; a press that moves away from it sets *vptr to none
 task SetVal (x, y, str, img, vptr, z18, key, v) {
@@ -511,6 +536,185 @@ task SelectFromList3 (x, y, w, title, strtbl, selptr, condtbl, subtype, sp0v, up
         :switch => -2
         :item => v.i
         else => -1
+    }
+}
+
+;; uiobj_select_from_list4: as SelectFromList3, the list by pages of linenum
+;; lines, moved by the buttons up and down (uplbx, dnlbx), the wheel and the
+;; keys of direction past its ends; a page is a pool of its objects, made
+;; again in the middle of a frame, as C
+task SelectFromList4 (x, y, w, title, strtbl, selptr, condtbl, linenum, upx, upy, uplbx, dnx, dny, dnlbx, subtype, sp0v, update_at_cursor, add_switch, sx, sy) {
+    set st.flag_select_list_active = true
+    set st.flag_select_list_multipage = true
+    set st.kbd_movey = 0
+    val fonta4 = lbxfont.get_current_fonta4()
+    val fonta2b = lbxfont.get_current_fonta2b()
+    uiobj.set_downcount(1)
+    val dy = lbxfont.get_gap_h() + lbxfont.get_height()
+    val itemnum = strtbl_len(strtbl)
+    val foundi = first(0, itemnum, \(i) { cond_ok(condtbl, i) }) || 0
+    var itemoffs = do {
+        val i = uiobj.rget(selptr)
+        val i0 = if (i < 0) || (i >= itemnum) => 0 => i
+        if (i0 + linenum) > itemnum => math.max(itemnum - linenum, 0) => i0
+    }
+    ;; not pinned: the objects keep it
+    val vt = [v18 = 0, upvar = 0, dnvar = 0, scroll = 0]
+    var curval = 0
+    var first_page = true
+    ;; the end of a frame is due (after a page made again)
+    var tail = false
+    var copied = false
+    var res = nil
+    loop {
+        pin objs = tasks()
+        if !first_page {
+            lbxfont.select(lbxfont.get_current_fontnum(), lbxfont.get_current_fonta2(), fonta2b, 0)
+            uiobj.rset(selptr, -1)
+            val last = (itemoffs + linenum) - 1
+            if st.kbd_movey == 1 {
+                if cond_ok(condtbl, last) {
+                    uiobj.rset(selptr, last)
+                } else {
+                    var i = last
+                    loop {
+                        while i > 0
+                        if cond_ok(condtbl, i) {
+                            uiobj.rset(selptr, i)
+                            break
+                        }
+                        set i = i - 1
+                    }
+                }
+            } else {
+                val i = first(itemoffs, itemoffs + linenum, \(k) { cond_ok(condtbl, k) })
+                if i != nil {
+                    uiobj.rset(selptr, i)
+                }
+            }
+        }
+        val end_ = math.min(itemnum, itemoffs + linenum)
+        loop k in end_ - itemoffs {
+            val itemi = itemoffs + k
+            spawn @objs TextLine(x, y + ((k + 1) * dy), w, strtbl@itemi, cond_ok(condtbl, itemi), selptr, itemi, subtype, sp0v, kbd.KEY_UNKNOWN, :item [i = itemi])
+        }
+        if first_page {
+            val sel = uiobj.rget(selptr)
+            if (sel < 0) || (sel >= itemnum) {
+                uiobj.rset(selptr, if (foundi >= 0) && (foundi < itemnum) => itemoffs => -1)
+            }
+        }
+        lbxfont.select(lbxfont.get_current_fontnum(), lbxfont.get_current_fonta2(), fonta4, 0)
+        spawn @objs TextLine(x, y, w, title, false, uiobj.ref(vt, :v18), 1, 0, 0, kbd.KEY_UNKNOWN, :title)
+        set vt.upvar = if itemoffs == 0 => 1 => 0
+        set vt.dnvar = if end_ >= itemnum => 1 => 0
+        spawn @objs Set(upx, upy, "", uplbx, uiobj.ref(vt, :upvar), kbd.KEY_PAGEUP, :up)
+        spawn @objs Set(dnx, dny, "", dnlbx, uiobj.ref(vt, :dnvar), kbd.KEY_PAGEDOWN, :dn)
+        if add_switch {
+            spawn @objs Area(120, sy + 3, 200, sy + 11, kbd.KEY_UNKNOWN, :switch)
+        }
+        spawn @objs Wheel(0, 0, 319, 199, uiobj.ref(vt, :scroll), :wheel)
+        if first_page {
+            set curval = uiobj.rget(selptr)
+            set first_page = false
+        }
+        loop {
+            if tail {
+                set st.kbd_movey = 0
+                if update_at_cursor {
+                    val at = meaning(at_cursor_t([objs]))
+                    if at ?? :item {
+                        uiobj.rset(selptr, at.i)
+                    }
+                }
+                uiobj.do_callback()
+                uipal.set_n()
+                finish_frame([objs])
+                if !copied {
+                    video.copy_buf()
+                    set copied = true
+                }
+                await uidelay.Delay(st.delay)
+            }
+            set tail = true
+            uidelay.start()
+            val c = (await Input([objs])).v
+            if (c == :esc) || ((c ?? :item) && cond_ok(condtbl, c.i)) || (c == :switch) {
+                set res = c
+                break
+            }
+            val rebuild = ifs {
+                c == :up => {
+                    set itemoffs = math.max(itemoffs - linenum, 0)
+                    true
+                }
+                c == :dn => {
+                    var i = itemoffs + linenum
+                    if (i + linenum) > itemnum {
+                        set i = math.max(itemnum - linenum, 0)
+                    }
+                    set itemoffs = if i >= itemnum => itemoffs => i
+                    true
+                }
+                c == :wheel => {
+                    var i = itemoffs + vt.scroll
+                    set vt.scroll = 0
+                    if (i + linenum) > itemnum {
+                        set i = itemnum - linenum
+                    }
+                    set i = math.max(i, 0)
+                    set itemoffs = if i >= itemnum => itemoffs => i
+                    true
+                }
+                else => false
+            }
+            val moved = ifs {
+                st.kbd_movey == 1 => {
+                    var i = itemoffs + 1
+                    var j = itemoffs + linenum
+                    loop {
+                        while (j < itemnum) && (condtbl != nil) && !condtbl@j
+                        set j = j + 1
+                        set i = i + 1
+                    }
+                    if j >= itemnum {
+                        set i = itemoffs
+                    }
+                    if (i + linenum) > itemnum {
+                        set i = math.max(itemnum - linenum, 0)
+                    }
+                    set itemoffs = i
+                    true
+                }
+                st.kbd_movey == -1 => {
+                    var i = math.max(itemoffs - 1, 0)
+                    loop {
+                        while (i >= 0) && (condtbl != nil) && !condtbl@i
+                        set i = i - 1
+                    }
+                    set itemoffs = math.max(i, 0)
+                    true
+                }
+                else => false
+            }
+            until rebuild || moved
+        }
+        until res != nil
+    }
+    set st.flag_select_list_active = false
+    set st.flag_select_list_multipage = false
+    mouse.getclear_click_hw()
+    mouse.getclear_click_sw()
+    match res {
+        :switch => {
+            uiobj.rset(selptr, curval)
+            -2
+        }
+        :item => res.i
+        else => {
+            uiobj.rset(selptr, curval)
+            -1
+        }
     }
 }
 
@@ -1175,6 +1379,7 @@ task InputSub0 (pools) {
     var mx = mouse.m.x
     var my = mouse.m.y
     set_focused(pools, nil)
+    set st.clicked = nil
     set st.mouseoff = uicursor.c.mouseoff
     if kbd.have_keypress() {
         return await InputKbd(pools)
@@ -1197,6 +1402,8 @@ task InputSub0 (pools) {
         set st.mouseoff = uicursor.c.mouseoff
         set t = find_at(pools, mx, my)
         if t {
+            ;; as C, it stays the one clicked after the input
+            set st.clicked = meaning(t)
             await ClickObj(pools, t, mx, my)
             await FinishCallbackDelay(pools, 1)
             mouse.getclear_click_sw()
@@ -1256,6 +1463,7 @@ task InputSub0 (pools) {
             await ClickObj(pools, t, mx, my)
         }
         set clicked = t
+        set st.clicked = meaning(t)
         if st.flag_skip_delay {
             break
         }
@@ -1266,6 +1474,7 @@ task InputSub0 (pools) {
     if clicked && (type_of(clicked) == T.SLIDER) {
         uiobj.do_callback()
     }
+    set st.clicked = nil
     if t {
         mouse.getclear_click_hw()
         mouse.getclear_click_sw()
@@ -1360,8 +1569,10 @@ set uiwidget ++= [
     ReadStr = ReadStr,
     SelectFromList1 = SelectFromList1,
     SelectFromList3 = SelectFromList3,
+    SelectFromList4 = SelectFromList4,
     Key = Key,
     Scroll = Scroll,
+    Set = Set,
     SetVal = SetVal,
     TextInput = TextInput,
     Slider = Slider,

@@ -6,7 +6,7 @@
 ;; `Turn` gives the action and the save to load (the `load_game_i_ptr` of
 ;; C), as a pair.
 
-import to, bit
+import bit, data, to
 val boolvec = import "../../boolvec.atm"
 val lbx = import "../../lbx.atm"
 val lbxpal = import "../../lbxpal.atm"
@@ -15,6 +15,7 @@ val game = import "../../game/game.atm"
 val planets = import "../../game/game_planet.atm"
 val turn_start = import "../../game/game_turn_start.atm"
 val types = import "../../game/game_types.atm"
+val design = import "../../game/game_design.atm"
 val ui = import "../../ui.atm"
 val uicursor = import "uicursor.atm"
 val uidefs = import "uidefs.atm"
@@ -32,6 +33,7 @@ val fleet = import "uifleet.atm"
 val specs = import "uispecs.atm"
 val gmap = import "uigmap.atm"
 val gameopts = import "uigameopts.atm"
+val uidesign = import "uidesign.atm"
 val empire = import "uiempire.atm"
 val audience = import "../../game/game_audience.atm"
 val reloc = import "uistarmap_reloc.atm"
@@ -174,6 +176,29 @@ task Turn (g, load_game_i, pi) {
                 } else {
                     set ui_data.ui_main_loop_action = :starmap
                 }
+            }
+            :design => {
+                val gd = design.game_design_s()
+                val sd_num = g.eto@pi.shipdesigns_num
+                design.prepare(g, gd, pi, g.current_design@pi)
+                var ok = await uidesign.Design(g, gd, pi)
+                if ok && (sd_num == types.NUM_SHIPDESIGNS) {
+                    await specs.Before(g, pi)
+                    set ui_data.ui_main_loop_action = :specs
+                    set ui_data.ui_main_loop_action_next = :specs
+                    set ui_data.ui_main_loop_action_prev = :design
+                    set ui_data.flag_scrap_for_new_design = true
+                    set scrapi = await specs.Specs(g, pi, false)
+                    set ok = g.eto@pi.shipdesigns_num < types.NUM_SHIPDESIGNS
+                    if ok {
+                        design.look_fix(g, pi, gd.sd)
+                    }
+                }
+                if ok {
+                    design.add(g, pi, gd.sd, true)
+                }
+                set g.current_design@pi = data.copy(gd.sd)
+                set ui_data.ui_main_loop_action = :starmap
             }
             :gameopts => {
                 val r = await gameopts.GameOpts(g)

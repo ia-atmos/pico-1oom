@@ -1,0 +1,88 @@
+-nolog -skipintro
+# the design of a ship (d): hull, look, each list of parts (chosen or
+# escaped), the counts of a weapon (+, ctrl+, alt+, -), the name, build
+wait 4
+key g
+key n
+wait 6
+key Space
+wait 8
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 20
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 20
+key d
+wait 10
+click 40 170
+wait 6
+click 145 165
+wait 6
+click 30 24
+wait 10
+click 150 112
+wait 10
+click 100 73
+wait 10
+click 120 103
+wait 10
+click 62 71
+wait 6
+key z ctrl
+click 62 71
+wait 6
+click 62 78
+wait 6
+key z alt
+click 62 71
+wait 6
+key z ctrl
+click 62 78
+wait 6
+click 30 118
+wait 10
+key Escape
+wait 10
+click 200 36
+wait 10
+key Escape
+wait 10
+click 200 48
+wait 10
+click 150 100
+wait 10
+click 200 24
+wait 10
+key Escape
+wait 10
+click 30 36
+wait 10
+key Escape
+wait 10
+click 30 48
+wait 10
+key Escape
+wait 10
+click 145 182
+wait 6
+click 240 153
+wait 6
+key Backspace
+key Q
+key Return
+wait 10
+key b
+wait 20
