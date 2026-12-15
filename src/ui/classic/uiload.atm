@@ -33,7 +33,7 @@ func draw_cb (d) {
     }
 }
 
-func load_game_do (flag_moo13) {
+task LoadGame (flag_moo13) {
     ;; not pinned: the callback of uiobj keeps it
     val d = [selected = 0, savenum = 0, tbl_savei = [], flag_moo13 = flag_moo13]
     val n = if uidefs.opt.load_opts_extra => save.NUM_ALL_SAVES => save.NUM_SAVES
@@ -55,10 +55,16 @@ func load_game_do (flag_moo13) {
         val p, offs = lbx.item_get(lbx.LBXFILE_VORTEX, it)
         [img = p@(offs, #), p = p, offs = offs]
     } -> to.vector
+    defer {
+        uiobj.unset_callback()
+        loop _, it in items {
+            lbx.item_release(lbx.LBXFILE_VORTEX, it.p, it.offs)
+        }
+    }
     set d.gfx_loadgame = items@0.img
     set d.gfx_lg_gray = items@1.img
     set d.gfx_lg_green = items@2.img
-    uipal.fadeout_19_19_1()
+    await uipal.Fadeout(0x19, 0x19, 1)
     lbxpal.select(2, -1, 0)
     uiobj.table_clear()
     val oi_cancel = uiobj.add_mousearea(138, 145, 192, 161, kbd.KEY_ESCAPE)
@@ -76,47 +82,53 @@ func load_game_do (flag_moo13) {
     uidraw.erase_buf()
     video.copy_back_to_page2()
     uiobj.set_callback_and_delay(draw_cb, d, 2)
-    var flag_done = false
-    var flag_fadein = false
-    loop {
-        until flag_done
-        val oi = uiobj.handle_input_cond()
-        uidelay.prepare()
+    ;; a frame: the input, the frame; true when done (a save or cancel)
+    val Frame = task () {
+        val oi = await uiobj.Input()
+        uidelay.start()
         loop i in d.savenum {
             if oi == oi_save@i {
                 set d.selected = i
                 uisound.play_sfx_24()
             }
         }
-        if (oi == oi_cancel) || (oi == uiobj.UIOBJI_ESC) {
-            uisound.play_sfx_06()
-            set d.selected = -1
-            set flag_done = true
-        }
-        if oi == oi_ok {
-            uisound.play_sfx_24()
-            set flag_done = true
+        val res = ifs {
+            (oi == oi_cancel) || (oi == uiobj.UIOBJI_ESC) => {
+                uisound.play_sfx_06()
+                set d.selected = -1
+                true
+            }
+            oi == oi_ok => {
+                uisound.play_sfx_24()
+                true
+            }
+            else => false
         }
         draw_cb(d)
         uiobj.finish_frame()
-        if !flag_fadein {
-            uipal.fadein_4b_19_1()
-            set flag_fadein = true
-        }
-        uidelay.ticks_or_click(2)
+        res
     }
-    uiobj.unset_callback()
-    loop _, it in items {
-        lbx.item_release(lbx.LBXFILE_VORTEX, it.p, it.offs)
+    ;; the first frame fades in, then a frame every 2 ticks until done
+    var done = await Frame()
+    await uipal.Fadein(0x4b, 0x19, 1)
+    loop {
+        await uidelay.Delay(2)
+        until done
+        set done = await Frame()
     }
     if d.selected >= 0 => d.tbl_savei@(d.selected) => -1
 }
 
-set ui.load_game = \{ load_game_do(false) }
-set ui.load_game_moo13 = \{ load_game_do(true) }
+;; the screen until it ends, its result (uiobj.run)
+func run_screen (flag_moo13) {
+    pin t = spawn LoadGame(flag_moo13)
+    uiobj.run(t)
+}
+
+set ui.load_game = \{ run_screen(false) }
+set ui.load_game_moo13 = \{ run_screen(true) }
 
 set uiload ++= [
-    load_game = \{ load_game_do(false) },
-    load_game_moo13 = \{ load_game_do(true) },
+    LoadGame = LoadGame,
 ]
 uiload

@@ -936,17 +936,6 @@ func click_obj (oi, mx0, my0) {
     }
 }
 
-func finish_callback_delay_p (delay) {
-    uidelay.prepare()
-    if st.flag_have_cb {
-        do_callback()
-    }
-    uipal.set_n()
-    finish_frame()
-    ;; MOO1 does not wait with no callback; 1oom does, to update the mouse
-    uidelay.ticks_or_click(delay)
-}
-
 func slider_cb (p, value) {
     if p.cb {
         p.cb(p.ctx, p.slideri, ctypes.i16(value))
@@ -996,93 +985,6 @@ func toggle_or_set (p) {
             }
         }
     }
-}
-
-func handle_input_kbd () {
-    var mx = mouse.m.x
-    var my = mouse.m.y
-    val key, oi = handle_kbd(0)
-    val k = kbd.GET_KEY(key)
-    val kmod = kbd.GET_KEYMOD(key)
-    val c = get_keychar(key)
-    if k == kbd.KEY_UNKNOWN {
-        return 0
-    }
-    ;; the debug keys F11 and F12 of MOO1 are left out, as in C
-    if kmod == kbd.KEY_F1 {
-        if st.help_id != -1 {
-            uiobj.help(st.help_id)
-        }
-        return 0
-    }
-    if kmod == kbd.KEY_ESCAPE {
-        return -1
-    }
-    var p = tbl@oi
-    if p.type == TYPE_ALTSTR {
-        return oi
-    }
-    if (kmod == p.key) || ((c != 0) && (c == p.key)) {
-        if p.type == TYPE_SLIDER {
-            return 0
-        }
-        if oi != 0 {
-            if p.x0 == OFFSCREEN {
-                set mx = OFFSCREEN
-                set my = OFFSCREEN
-            } else {
-                set mx = smidx(p)
-                set my = smidy(p)
-            }
-            click_obj(oi, mx, my)
-            toggle_or_set(p)
-        }
-        finish_callback_delay_p(1)
-        set st.focus_oi = -1
-        return oi
-    }
-    if k == kbd.KEY_RETURN {
-        val oi4 = find_obj_at_cursor()
-        if oi4 != 0 {
-            set p = tbl@oi4
-            if p.type != TYPE_SLIDER {
-                click_obj(oi4, mx, my)
-            }
-            toggle_or_set(p)
-            if !st.flag_skip_delay {
-                finish_callback_delay_p(1)
-            }
-            set st.focus_oi = -1
-            return oi4
-        } else {
-            if st.flag_select_list_active {
-                loop oi5 in (1, st.table_num) {
-                    val q = tbl@oi5
-                    if (q.type == TYPE_TEXTLINE) && (rget(q.vptr) == q.z18) && q.z12 {
-                        set st.focus_oi = -1
-                        return oi5
-                    }
-                }
-            }
-        }
-    }
-    if (c == 0x2b) || (c == 0x2d) {
-        val oi6 = find_obj_at_cursor()
-        if oi6 != 0 {
-            val q = tbl@oi6
-            if q.type == TYPE_SLIDER {
-                if c == 0x2b {
-                    slider_plus(q, 5)
-                } else {
-                    slider_minus(q, 5)
-                }
-                set st.focus_oi = -1
-                return oi6
-            }
-        }
-    }
-    set st.focus_oi = -1
-    0
 }
 
 func handle_input_scroll (mx, my) {
@@ -1135,124 +1037,6 @@ func handle_input_scroll (mx, my) {
             oi
         }
     }
-}
-
-func handle_input_sub0 () {
-    var oi = 0
-    var mx = mouse.m.x
-    var my = mouse.m.y
-    set st.focus_oi = -1
-    set st.clicked_oi = 0
-    set st.mouseoff = uicursor.c.mouseoff
-    if kbd.have_keypress() {
-        return handle_input_kbd()
-    }
-    if mouse.m.scroll != 0 {
-        return handle_input_scroll(mx, my)
-    }
-    if mouse.m.buttons == 0 {
-        if !mouse.getclear_click_hw() {
-            return 0
-        }
-        if mouse.m.click_buttons == mouse.BUTTON_MASK_RIGHT {
-            mouse.getclear_click_hw()
-            mouse.getclear_click_sw()
-            return -1
-        }
-        set mx = mouse.m.click_x
-        set my = mouse.m.click_y
-        uicursor.update_gfx_i(mx, my)
-        set st.mouseoff = uicursor.c.mouseoff
-        set oi = first(0, st.table_num, \{ is_at_xy(tbl@it, mx, my) }) || 0
-        if oi != 0 {
-            set st.clicked_oi = oi
-            click_obj(oi, mx, my)
-            finish_callback_delay_p(1)
-        }
-        set st.focus_oi = -1
-        if oi != 0 {
-            mouse.getclear_click_sw()
-        }
-        set st.clicked_oi = oi
-        return oi
-    }
-    val mb = mouse.m.buttons
-    if mb == mouse.BUTTON_MASK_RIGHT {
-        loop {
-            while mouse.m.buttons == mouse.BUTTON_MASK_RIGHT
-            finish_callback_delay_p(1)
-        }
-        mouse.getclear_click_hw()
-        mouse.getclear_click_sw()
-        return -1
-    }
-    val lmbfix = uidefs.opt.mouse_lmb_fix
-    if lmbfix {
-        set oi = find_obj_at_cursor()
-    }
-    loop {
-        while mouse.m.buttons != 0
-        set mx = mouse.m.x
-        set my = mouse.m.y
-        set st.mouseoff = uicursor.c.mouseoff
-        if lmbfix {
-            if is.in(tbl@oi.type, [TYPE_TEXTLINE, TYPE_SETVAL]) {
-                val oi_next = find_obj_at_cursor()
-                if (oi_next != 0) && (tbl@oi.type == tbl@oi_next.type) {
-                    set oi = oi_next
-                }
-            }
-        } else {
-            set oi = find_obj_at_cursor()
-        }
-        if oi == 0 {
-            if st.focus_oi != -1 {
-                val q = tbl@(st.focus_oi)
-                if q.type == TYPE_SLIDER {
-                    do_callback()
-                }
-                if (q.type != TYPE_SETVAL) && (q.type != TYPE_TEXTLINE) {
-                    handle_click(st.focus_oi, false)
-                    hw.mouse_set_xy(mx, my)
-                }
-                set st.focus_oi = -1
-            }
-            mouse.set_click_xy(mx, my)
-            break
-        }
-        val p = tbl@oi
-        if (oi != st.focus_oi) && (p.type != TYPE_TEXTINPUT) {
-            if (st.focus_oi >= 0) && (tbl@(st.focus_oi).type == TYPE_SLIDER) {
-                do_callback()
-            }
-            click_obj(oi, mx, my)
-        }
-        set st.clicked_oi = oi
-        if st.flag_skip_delay {
-            break
-        }
-        if mouse.m.buttons != 0 {
-            finish_callback_delay_p(st.delay)
-        }
-    }
-    if tbl@(st.clicked_oi).type == TYPE_SLIDER {
-        do_callback()
-    }
-    set st.clicked_oi = 0
-    if oi != 0 {
-        mouse.getclear_click_hw()
-        mouse.getclear_click_sw()
-        val p = tbl@oi
-        ifs {
-            p.type == TYPE_TEXTINPUT => click_obj(oi, mx, my)
-            else => toggle_or_set(p)
-        }
-    }
-    set st.focus_oi = -1
-    if lmbfix && (oi != find_obj_at_cursor()) && (tbl@oi.type != TYPE_TEXTINPUT) {
-        return 0
-    }
-    if mb == mouse.BUTTON_MASK_RIGHT => (- oi) => oi
 }
 
 func set_focus_forced (oi) {
@@ -1471,47 +1255,6 @@ func set_limits (minx0, miny0, maxx0, maxy0) {
     set lim.maxy = maxy
 }
 
-func input_flush () {
-    set st.clicked_oi = 0
-    loop {
-        while kbd.have_keypress()
-        kbd.get_keypress()
-    }
-    loop {
-        while mouse.m.buttons != 0
-        finish_callback_delay_p(st.delay)
-    }
-}
-
-func input_wait () {
-    var got_any = false
-    var got_mb = false
-    input_flush()
-    loop {
-        while !got_any
-        if (mouse.m.buttons != 0) || mouse.getclear_click_hw() {
-            set got_any = true
-            set got_mb = true
-        }
-        if kbd.have_keypress() {
-            val k = kbd.GET_KEY(kbd.get_keypress())
-            if (k != kbd.KEY_UNKNOWN) && ((k < kbd.KEY_NUMLOCK) || (k > kbd.KEY_COMPOSE)) {
-                set got_any = true
-                mouse.getclear_click_hw()
-            }
-        }
-        finish_callback_delay_p(st.delay)
-    }
-    if got_mb {
-        loop {
-            while mouse.m.buttons != 0
-            finish_callback_delay_p(st.delay)
-        }
-    }
-    mouse.getclear_click_hw()
-    mouse.getclear_click_sw()
-}
-
 ;; --------------------------------------------------------------------------
 ;; the lists to select from: strtbl the texts (to its end or a nil), condtbl
 ;; whether each can be chosen (nil: all), selptr a reference to the one
@@ -1523,286 +1266,6 @@ func strtbl_len (strtbl) {
 
 func cond_ok (condtbl, i) {
     (condtbl == nil) || condtbl@i
-}
-
-func select_from_list3 (x, y, w, title, strtbl, selptr, condtbl, subtype, sp0v, update_at_cursor, add_switch, sx, sy) {
-    var ty = y
-    var di = -1
-    var flag_copy_buf = false
-    var found = false
-    ;; not pinned: an object keeps it
-    val vt = [v18 = 0]
-    var oi_switch = UIOBJI_INVALID
-    set st.flag_select_list_active = true
-    uiobj.set_downcount(1)
-    uiobj.table_clear()
-    val h = lbxfont.get_height()
-    val dy = lbxfont.get_gap_h() + h
-    val n = strtbl_len(strtbl)
-    loop itemi in n {
-        if !found {
-            if cond_ok(condtbl, itemi) {
-                set di = itemi
-                set found = true
-            }
-        }
-        set ty = ty + dy
-        add_ta(x, ty, w, strtbl@itemi, cond_ok(condtbl, itemi), selptr, itemi, subtype, sp0v, kbd.KEY_UNKNOWN)
-    }
-    lbxfont.select(lbxfont.get_current_fontnum(), lbxfont.get_current_fonta2(), lbxfont.get_current_fonta4(), 0)
-    val oi_title = add_ta(x, y, w, title, false, ref(vt, :v18), 1, 0, 0, kbd.KEY_UNKNOWN)
-    if add_switch {
-        set oi_switch = add_mousearea(120, sy + 3, 200, sy + 11, kbd.KEY_UNKNOWN)
-    }
-    val sel = rget(selptr)
-    if (sel < 0) || (sel >= n) || (sel < di) {
-        rset(selptr, if (di >= 0) && (di < n) => tbl@(di + 1).z18 => -1)
-    }
-    var oi = 0
-    loop {
-        uidelay.prepare()
-        set oi = uiobj.handle_input_cond()
-        if oi == oi_switch {
-            break
-        }
-        var flag_done = oi != 0
-        if (oi == oi_title) || ((oi > 0) && (condtbl != nil) && !condtbl@(oi - 1)) {
-            set flag_done = false
-        }
-        if flag_done {
-            break
-        }
-        do_callback()
-        if update_at_cursor {
-            val oi2 = at_cursor()
-            if oi2 > 0 {
-                rset(selptr, tbl@oi2.z18)
-            }
-        }
-        uipal.set_n()
-        finish_frame()
-        if !flag_copy_buf {
-            video.copy_buf()
-            set flag_copy_buf = true
-        }
-        uidelay.ticks_or_click(st.delay)
-    }
-    uiobj.table_clear()
-    set st.flag_select_list_active = false
-    mouse.getclear_click_hw()
-    mouse.getclear_click_sw()
-    ifs {
-        oi == oi_switch => -2
-        oi < 0 => -1
-        else => oi - 1
-    }
-}
-
-func select_from_list4 (x, y, w, title, strtbl, selptr, condtbl, linenum, upx, upy, uplbx, dnx, dny, dnlbx, subtype, sp0v, update_at_cursor, add_switch, sx, sy) {
-    var flag_copy_buf = false
-    ;; not pinned: objects keep them
-    val vt = [v18 = 0, upvar = 0, dnvar = 0, scroll = 0]
-    var oi_switch = UIOBJI_INVALID
-    set st.flag_select_list_active = true
-    set st.flag_select_list_multipage = true
-    set st.kbd_movey = 0
-    val fonta4 = lbxfont.get_current_fonta4()
-    val fonta2b = lbxfont.get_current_fonta2b()
-    uiobj.set_downcount(1)
-    uiobj.table_clear()
-    val h = lbxfont.get_height()
-    val dy = lbxfont.get_gap_h() + h
-    val itemnum = strtbl_len(strtbl)
-    val foundi = first(0, itemnum, \{ cond_ok(condtbl, it) }) || 0
-    var itemoffs = rget(selptr)
-    if (itemoffs < 0) || (itemoffs >= itemnum) {
-        set itemoffs = 0
-    }
-    if (itemoffs + linenum) > itemnum {
-        set itemoffs = math.max(itemnum - linenum, 0)
-    }
-    var oi_title = 0
-    var oi_up = 0
-    var oi_dn = 0
-    var oi_wheel = 0
-    ;; the lines of the page from itemoffs, the title, the buttons, the wheel
-    val add_page = func () {
-        var ty = y + dy
-        var itemi = itemoffs
-        loop {
-            while (itemi < itemnum) && ((itemi - itemoffs) < linenum)
-            add_ta(x, ty, w, strtbl@itemi, cond_ok(condtbl, itemi), selptr, itemi, subtype, sp0v, kbd.KEY_UNKNOWN)
-            set itemi = itemi + 1
-            set ty = ty + dy
-        }
-        itemi
-    }
-    val add_rest = func (itemi) {
-        lbxfont.select(lbxfont.get_current_fontnum(), lbxfont.get_current_fonta2(), fonta4, 0)
-        set oi_title = add_ta(x, y, w, title, false, ref(vt, :v18), 1, 0, 0, kbd.KEY_UNKNOWN)
-        set vt.upvar = if itemoffs == 0 => 1 => 0
-        set vt.dnvar = if itemi >= itemnum => 1 => 0
-        set oi_up = add_t2(upx, upy, "", uplbx, ref(vt, :upvar), kbd.KEY_PAGEUP)
-        set oi_dn = add_t2(dnx, dny, "", dnlbx, ref(vt, :dnvar), kbd.KEY_PAGEDOWN)
-        if add_switch {
-            set oi_switch = add_mousearea(120, sy + 3, 200, sy + 11, kbd.KEY_UNKNOWN)
-        }
-        set oi_wheel = add_mousewheel(0, 0, 319, 199, ref(vt, :scroll))
-    }
-    val itemi0 = add_page()
-    val sel = rget(selptr)
-    if (sel < 0) || (sel >= itemnum) {
-        rset(selptr, if (foundi >= 0) && (foundi < itemnum) => itemoffs => -1)
-    }
-    add_rest(itemi0)
-    val curval = rget(selptr)
-    var oi = 0
-    loop {
-        uidelay.prepare()
-        set oi = uiobj.handle_input_cond()
-        if (oi < 0) || ((oi > 0) && (oi < oi_title) && tbl@oi.z12) {
-            break
-        }
-        var flag_rebuild = false
-        ifs {
-            oi == oi_up => {
-                set itemoffs = math.max(itemoffs - linenum, 0)
-                set flag_rebuild = true
-            }
-            oi == oi_dn => {
-                var i = itemoffs + linenum
-                if (i + linenum) > itemnum {
-                    set i = math.max(itemnum - linenum, 0)
-                }
-                if i >= itemnum {
-                    set i = itemoffs
-                }
-                set itemoffs = i
-                set flag_rebuild = true
-            }
-            oi == oi_wheel => {
-                var i = itemoffs + vt.scroll
-                set vt.scroll = 0
-                if (i + linenum) > itemnum {
-                    set i = itemnum - linenum
-                }
-                set i = math.max(i, 0)
-                if i >= itemnum {
-                    set i = itemoffs
-                }
-                set itemoffs = i
-                set flag_rebuild = true
-            }
-            oi == oi_switch => break
-        }
-        ifs {
-            st.kbd_movey == 1 => {
-                var i = itemoffs + 1
-                var j = itemoffs + linenum
-                loop {
-                    while (j < itemnum) && (condtbl != nil) && !condtbl@j
-                    set j = j + 1
-                    set i = i + 1
-                }
-                if j >= itemnum {
-                    set i = itemoffs
-                }
-                if (i + linenum) > itemnum {
-                    set i = math.max(itemnum - linenum, 0)
-                }
-                set itemoffs = i
-                set flag_rebuild = true
-            }
-            st.kbd_movey == -1 => {
-                var i = math.max(itemoffs - 1, 0)
-                loop {
-                    while (i >= 0) && (condtbl != nil) && !condtbl@i
-                    set i = i - 1
-                }
-                set itemoffs = math.max(i, 0)
-                set flag_rebuild = true
-            }
-        }
-        if flag_rebuild {
-            uiobj.table_clear()
-            lbxfont.select(lbxfont.get_current_fontnum(), lbxfont.get_current_fonta2(), fonta2b, 0)
-            rset(selptr, -1)
-            if st.kbd_movey == 1 {
-                val last = (itemoffs + linenum) - 1
-                if cond_ok(condtbl, last) {
-                    rset(selptr, last)
-                } else {
-                    var i = last
-                    loop {
-                        while i > 0
-                        if cond_ok(condtbl, i) {
-                            rset(selptr, i)
-                            break
-                        }
-                        set i = i - 1
-                    }
-                }
-            } else {
-                if cond_ok(condtbl, itemoffs) {
-                    rset(selptr, itemoffs)
-                } else {
-                    val i = first(itemoffs, itemoffs + linenum, \{ cond_ok(condtbl, it) })
-                    if i != nil {
-                        rset(selptr, i)
-                    }
-                }
-            }
-            add_rest(add_page())
-        }
-        set st.kbd_movey = 0
-        if update_at_cursor {
-            val oi2 = at_cursor()
-            if oi2 > 0 {
-                rset(selptr, tbl@oi2.z18)
-            }
-        }
-        do_callback()
-        uipal.set_n()
-        finish_frame()
-        if !flag_copy_buf {
-            video.copy_buf()
-            set flag_copy_buf = true
-        }
-        uidelay.ticks_or_click(st.delay)
-    }
-    uiobj.table_clear()
-    set st.flag_select_list_active = false
-    set st.flag_select_list_multipage = false
-    mouse.getclear_click_hw()
-    mouse.getclear_click_sw()
-    ifs {
-        oi == oi_switch => {
-            rset(selptr, curval)
-            -2
-        }
-        oi < 0 => {
-            rset(selptr, curval)
-            -1
-        }
-        else => (oi + itemoffs) - 1
-    }
-}
-
-;; a line of text to type into buf (a mutable string); false if escaped
-func read_str (x, y, w, buf, max_chars, rcolor, alignr, ctbl) {
-    uiobj.table_clear()
-    loop {
-        while mouse.m.buttons != 0
-        hw.event_handle()
-    }
-    mouse.getclear_click_hw()
-    mouse.getclear_click_sw()
-    uiobj.set_downcount(1)
-    val oi = add_textinput(x, y, w, buf, max_chars, rcolor, alignr, false, ctbl, kbd.KEY_UNKNOWN)
-    set st.focus_oi = oi
-    val flag_quit = textinput_do(tbl@oi, w, buf, max_chars, true, false)
-    uiobj.table_clear()
-    !flag_quit
 }
 
 
@@ -1840,7 +1303,7 @@ task InputKbd () {
     ;; the debug keys F11 and F12 of MOO1 are left out, as in C
     if kmod == kbd.KEY_F1 {
         if st.help_id != -1 {
-            uiobj.help(st.help_id)
+            await uiobj.Help(st.help_id)
         }
         return 0
     }
@@ -2270,6 +1733,44 @@ task SelectFromList1 (x, y, w, title, strtbl, selptr, condtbl, subtype, sp0v, ua
     await SelectFromList3(x, y, w, title, strtbl, selptr, condtbl, subtype, sp0v, uac, false, 0, 0)
 }
 
+;; uiobj_input_wait as a task: frames until a key or a press of the mouse
+;; (then until its release)
+task InputWait () {
+    set st.clicked_oi = 0
+    loop {
+        while kbd.have_keypress()
+        kbd.get_keypress()
+    }
+    loop {
+        while mouse.m.buttons != 0
+        await FinishCallbackDelay(st.delay)
+    }
+    ;; as C, the frame after the key or the press is still drawn
+    val got_mb = loop {
+        val mb = (mouse.m.buttons != 0) || mouse.getclear_click_hw()
+        var key = false
+        if kbd.have_keypress() {
+            val k = kbd.GET_KEY(kbd.get_keypress())
+            if (k != kbd.KEY_UNKNOWN) && ((k < kbd.KEY_NUMLOCK) || (k > kbd.KEY_COMPOSE)) {
+                set key = true
+                mouse.getclear_click_hw()
+            }
+        }
+        await FinishCallbackDelay(st.delay)
+        if mb || key {
+            break(mb)
+        }
+    }
+    if got_mb {
+        loop {
+            while mouse.m.buttons != 0
+            await FinishCallbackDelay(st.delay)
+        }
+    }
+    mouse.getclear_click_hw()
+    mouse.getclear_click_sw()
+}
+
 ;; uiobj_handle_input_cond: the input since the last frame, 0 if none
 task Input () {
     if st.handle_downcount > 0 {
@@ -2307,7 +1808,10 @@ func run (t) {
 }
 
 set uiobj ++= [
+    ;; ui_help as a task, set by uihelp
+    Help = nil,
     Input = Input,
+    InputWait = InputWait,
     ReadStr = ReadStr,
     SelectFromList1 = SelectFromList1,
     SelectFromList3 = SelectFromList3,
@@ -2348,21 +1852,6 @@ set uiobj ++= [
     find_obj_at_cursor = find_obj_at_cursor,
     finish_frame = finish_frame,
     get_clicked_oi = \{ st.clicked_oi },
-    handle_input_cond = func () {
-        if st.handle_downcount > 0 {
-            set st.handle_downcount = st.handle_downcount - 1
-            return 0
-        }
-        set st.handle_downcount = 0
-        if st.table_num <= 1 {
-            return 0
-        }
-        handle_input_sub0()
-    },
-    ;; ui_help, set by uihelp
-    help = \{ nil },
-    input_flush = input_flush,
-    input_wait = input_wait,
     lim = lim,
     ref = ref,
     rget = rget,
@@ -2426,11 +1915,6 @@ set uiobj ++= [
     },
     tbl = tbl,
     textinput_do = textinput_do,
-    read_str = read_str,
-    select_from_list1 = \(x, y, w, title, strtbl, selptr, condtbl, subtype, sp0v, uac) { select_from_list3(x, y, w, title, strtbl, selptr, condtbl, subtype, sp0v, uac, false, 0, 0) },
-    select_from_list2 = \(x, y, w, title, strtbl, selptr, condtbl, linenum, upx, upy, uplbx, dnx, dny, dnlbx, subtype, sp0v, uac) { select_from_list4(x, y, w, title, strtbl, selptr, condtbl, linenum, upx, upy, uplbx, dnx, dny, dnlbx, subtype, sp0v, uac, false, 0, 0) },
-    select_from_list3 = select_from_list3,
-    select_from_list4 = select_from_list4,
     unset_callback = func () {
         set st.callback = nil
         set st.cbdata = nil

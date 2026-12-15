@@ -731,7 +731,10 @@ func main_menu (newopts, customopts, challengeopts, load_game_i0) {
     }
     uisound.stop_music()
     if ret != ui.MAIN_MENU_ACT_QUIT_GAME {
-        uipal.fadeout_19_19_1()
+        do {
+            pin t = spawn uipal.Fadeout(0x19, 0x19, 1)
+            uiobj.run(t)
+        }
     }
     lbx.item_release(lbx.LBXFILE_VORTEX, vp, voffs)
     lbx.item_release(lbx.LBXFILE_V11, tp, toffs)

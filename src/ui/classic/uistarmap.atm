@@ -108,43 +108,43 @@ func fill_oi_slider (d, p) {
     }
 }
 
-func do_help (g, api) {
+task DoHelp (g, api) {
     val e = g.eto@api
     val srd = g.srd@api
     val p = g.planet@(g.evn.home@api)
     val hs = g.evn.help_shown@api
     ;; the help i, once: marked as shown, then shown
-    val mark = func (i, help_i) {
+    val Mark = task (i, help_i) {
         boolvec.SET1(hs, i)
-        uihelp.help(help_i)
+        await uihelp.Help(help_i)
     }
     val has = \(field, tech) { techs.player_has_tech(g, field, tech, api) != 0 }
     val PROP = types.TECH_FIELD_PROPULSION
     val PLAN = types.TECH_FIELD_PLANETOLOGY
     if boolvec.IS0(hs, 0) && (g.year == 1) {
-        mark(0, 0x00)
+        await Mark(0, 0x00)
         return nil
     }
     if boolvec.IS0(hs, 2) && (bit.and(e.contact@0, bit.not(bit.shl(1, api))) != 0) {
-        mark(2, 0x13)
+        await Mark(2, 0x13)
         return nil
     }
     if boolvec.IS0(hs, 1) && (p.missile_bases == 0) && (p.pop >= 70) {
-        mark(1, 0x12)
+        await Mark(1, 0x12)
         return nil
     }
     if boolvec.IS0(hs, 3) && (g.year >= 70) {
-        mark(3, 0x14)
+        await Mark(3, 0x14)
         return nil
     }
     if boolvec.IS0(hs, 4) && (g.year >= 30) {
-        mark(4, 0x16)
+        await Mark(4, 0x16)
         return nil
     }
     if boolvec.IS0(hs, 5) {
         loop i in e.tech.completed@(types.TECH_FIELD_WEAPON) {
             if (i >= 1) && (srd.researchcompleted@(types.TECH_FIELD_WEAPON)@i != 2) {
-                mark(5, 0x17)
+                await Mark(5, 0x17)
                 return nil
             }
         }
@@ -163,18 +163,18 @@ func do_help (g, api) {
             }
         }
         if have_explored && can_colonize {
-            mark(6, 0x19)
+            await Mark(6, 0x19)
             return nil
         }
     }
     if boolvec.IS0(hs, 8) && (p.factories >= 50) && (e.race != types.RACE_SILICOID) {
-        mark(8, 0x1a)
+        await Mark(8, 0x1a)
         return nil
     }
     if boolvec.IS0(hs, 9) {
         loop i in 8 {
             if has(PROP, techtypes.TECH_PROP_NUCLEAR_ENGINES + (i * 6)) {
-                mark(9, 0x18)
+                await Mark(9, 0x18)
                 return nil
             }
         }
@@ -182,25 +182,25 @@ func do_help (g, api) {
     if boolvec.IS0(hs, 10) {
         loop i in 4 {
             if has(types.TECH_FIELD_FORCE_FIELD, techtypes.TECH_FFLD_CLASS_V_PLANETARY_SHIELD + (i * 10)) {
-                mark(10, 0x1c)
+                await Mark(10, 0x1c)
                 return nil
             }
         }
     }
     if boolvec.IS0(hs, 11) && has(PLAN, techtypes.TECH_PLAN_SOIL_ENRICHMENT) {
-        mark(11, 0x1d)
+        await Mark(11, 0x1d)
         return nil
     }
     if boolvec.IS0(hs, 12) && has(PLAN, techtypes.TECH_PLAN_ATMOSPHERIC_TERRAFORMING) {
-        mark(12, 0x1e)
+        await Mark(12, 0x1e)
         return nil
     }
     if boolvec.IS0(hs, 13) && has(PLAN, techtypes.TECH_PLAN_ADVANCED_SOIL_ENRICHMENT) {
-        mark(13, 0x1f)
+        await Mark(13, 0x1f)
         return nil
     }
     if boolvec.IS0(hs, 14) && has(PROP, techtypes.TECH_PROP_INTERGALACTIC_STAR_GATES) {
-        mark(14, 0x20)
+        await Mark(14, 0x20)
     }
 }
 
@@ -250,8 +250,7 @@ func orbit_next (g, api, next) {
     nil
 }
 
-func do_ (g, active_player) {
-    var flag_done = false
+task Do (g, active_player) {
     val scrollmisc = [v = 0]
     val d = common.new_data(g, active_player)
     set d.sm = [
@@ -286,7 +285,8 @@ func do_ (g, active_player) {
         common.set_tbl_invalid(oi_adj)
     }
 
-    uidelay.delay_1()
+    uidelay.start()
+    await uidelay.Delay(1)
     uisound.stop_music()    ;; or fade?
     uiobj.set_downcount(1)
     misc.update_production(g)
@@ -302,14 +302,15 @@ func do_ (g, active_player) {
 
     uiobj.set_callback_and_delay(draw_cb1, d, common.delay())
 
-    loop {
-        until flag_done
+    ;; a frame: the input, its actions, the frame; true to leave the star map
+    val Frame = task () {
+        var leave = false
         var p = g.planet@(g.planet_focus_i@active_player)
         uiobj.set_help_id(if p.owner == active_player => 0 => 3)
         set scrollmisc.v = 0
-        var oi1 = uiobj.handle_input_cond()
+        var oi1 = await uiobj.Input()
         val oi2 = uiobj.at_cursor()
-        uidelay.prepare()
+        uidelay.start()
         common.handle_scrollkeys(d, oi1)
         val focus = \(i) {
             set g.planet_focus_i@active_player = i
@@ -317,19 +318,19 @@ func do_ (g, active_player) {
         }
         val action = func (a) {
             set ui_data.ui_main_loop_action = a
-            set flag_done = true
+            set leave = true
             uisound.play_sfx_24()
         }
         ifs {
             common.handle_oi_bottom_buttons(d, oi1) => {
-                set flag_done = true
+                set leave = true
                 uisound.play_sfx_24()
             }
             common.handle_oi_misc(d, oi1) => uisound.play_sfx_24()
             (oi1 == d.sm.oi_ship) && o.sm_ships_enabled => {
                 uisound.play_sfx_24()
                 set ui_data.ui_main_loop_action = :planet_ships
-                set flag_done = true
+                set leave = true
                 set oi1 = 0
             }
             oi1 == d.sm.oi_reloc => action(:reloc)
@@ -344,8 +345,9 @@ func do_ (g, active_player) {
                     }
                 }
                 uisound.play_sfx_24()
-                set flag_done = true
-                uidelay.delay_1()
+                set leave = true
+                uidelay.start()
+                await uidelay.Delay(1)
             }
             oi1 == oi_alt_galaxy => {
                 if cheat.galaxy(g, active_player) {
@@ -362,7 +364,7 @@ func do_ (g, active_player) {
             oi1 == l.oi_search => {
                 uisound.play_sfx_24()
                 not_ported("ui_search_set_pos")
-                set flag_done = true
+                set leave = true
             }
         }
         loop i in g.enroute_num {
@@ -496,7 +498,7 @@ func do_ (g, active_player) {
                 if boolvec.IS1(g.eto@active_player.orbit@i.visible, active_player) {
                     set sm.orbit_player = active_player
                     set ui_data.ui_main_loop_action = :orbit_own_sel
-                    set flag_done = true
+                    set leave = true
                 }
             }
             ((oi1 == l.oi_f8) || (oi1 == l.oi_f9)) && g.eto@active_player.have_ia_scanner => {
@@ -514,7 +516,7 @@ func do_ (g, active_player) {
                     uisound.play_sfx_24()
                     set sm.orbit_player = active_player
                     set ui_data.ui_main_loop_action = :orbit_own_sel
-                    set flag_done = true
+                    set leave = true
                 }
             }
             oi1 == l.oi_wheelname => {
@@ -531,14 +533,14 @@ func do_ (g, active_player) {
                 val buf = data.copy(lib.cstr(p.name))
                 lbxfont.select_set_12_4(4, 0xf, 0, 0)
                 set d.planet_draw_name = false
-                if uiobj.read_str(239, 10, 65, buf, planets.PLANET_NAME_LEN - 1, 0, false, ctbl) {
+                if await uiobj.ReadStr(239, 10, 65, buf, planets.PLANET_NAME_LEN - 1, 0, false, ctbl) {
                     val s = trim(buf)
                     if #s != 0 {
                         lib.strcpy(p.name, s, planets.PLANET_NAME_LEN)
                     }
                 }
                 set d.planet_draw_name = true
-                set flag_done = true
+                set leave = true
             }
         }
         loop i in SLIDER_NUM {
@@ -555,7 +557,7 @@ func do_ (g, active_player) {
         }
         set p = g.planet@(g.planet_focus_i@active_player)
         common.update_mouse_hover(d, oi2)
-        if !flag_done {
+        if !leave {
             draw_cb1(d)
             uiobj.table_set_last(oi_alt_events)
             clear_local()
@@ -620,18 +622,24 @@ func do_ (g, active_player) {
             if g.evn.build_finished_num@active_player != 0 {
                 uicursor.setup_area(2, uicursor.area_tbl, 0)
             }
-            uidraw.finish()
+            await uidraw.Finish()
             if g.difficulty < types.DIFFICULTY_AVERAGE {
-                do_help(g, active_player)
+                await DoHelp(g, active_player)
             }
             misc.rng_step(g)
-            uidelay.ticks_or_click(common.delay())
+            await uidelay.Delay(common.delay())
         }
+        leave
+    }
+    loop {
+        val left = await Frame()
+        until left
     }
     uiobj.table_clear()
     uiobj.unset_callback()
     uiobj.set_help_id(-1)
-    uidelay.delay_1()
+    uidelay.start()
+    await uidelay.Delay(1)
 }
 
 ;; util_trim_whitespace
@@ -650,7 +658,7 @@ func trim (s) {
 }
 
 set uistarmap ++= [
-    do_ = do_,
+    Do = Do,
     remove_build_finished = remove_build_finished,
 ]
 uistarmap

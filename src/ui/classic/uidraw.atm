@@ -365,9 +365,9 @@ func copy_line (x0, y0, x1, y1) {
     }
 }
 
-func finish_wipe_anim () {
+task FinishWipeAnim () {
     loop f in 10 {
-        uidelay.prepare()
+        uidelay.start()
         loop xi in W // 20 {
             val x = xi * 20
             loop yi in H // 20 {
@@ -380,7 +380,7 @@ func finish_wipe_anim () {
             }
         }
         video.redraw_front()
-        uidelay.us_or_click(uidelay.ticks_to_us(1) // 2)
+        await uidelay.DelayUs(uidelay.ticks_to_us(1) // 2)
     }
     uicursor.store_bg0(mouse.m.x, mouse.m.y)
     video.draw_buf()
@@ -388,16 +388,17 @@ func finish_wipe_anim () {
     uicursor.setup_area(1, uicursor.area_tbl, 0)
 }
 
-func finish () {
+;; ui_draw_finish of a screen as a task (#65)
+task Finish () {
     ifs {
         uidraw.finish_mode == 0 => {
             uipal.set_n()
             uidraw.uiobj.finish_frame()
         }
-        uidraw.finish_mode == 1 => finish_wipe_anim()
+        uidraw.finish_mode == 1 => await FinishWipeAnim()
         uidraw.finish_mode == 2 => {
             uidraw.uiobj.finish_frame()
-            uipal.fadein_4b_19_1()
+            await uipal.Fadein(0x4b, 0x19, 1)
         }
     }
     set uidraw.finish_mode = 0
@@ -476,6 +477,7 @@ func textbox_2str (str1, str2, y00) {
 }
 
 set uidraw ++= [
+    Finish = Finish,
     box1 = box1,
     box2 = box2,
     box_fill = box_fill,
@@ -484,7 +486,6 @@ set uidraw ++= [
     copy_buf = \{ video.copy_buf() },
     erase_buf = erase_buf,
     filled_rect = filled_rect,
-    finish = finish,
     ;; ui_draw_finish_mode
     finish_mode = 0,
     line1 = line1,

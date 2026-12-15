@@ -56,30 +56,6 @@ func fade_n (fadepercent) {
     update()
 }
 
-func fadeout (start, step, delay) {
-    var v = start
-    loop {
-        while v < 0x65
-        uidelay.prepare()
-        lbxpal.set_update_range(0, 255)
-        fade_n(v)
-        uidelay.ticks_or_click(delay)
-        set v = v + step
-    }
-}
-
-func fadein (start, step, delay) {
-    var v = start
-    loop {
-        while v >= 0
-        uidelay.prepare()
-        lbxpal.set_update_range(0, 255)
-        fade_n(v)
-        uidelay.ticks_or_click(delay)
-        set v = v - step
-    }
-}
-
 ;; the fades as tasks (#65), a step a frame of the delay
 task Fadeout (start, step, delay) {
     var v = start
@@ -110,15 +86,5 @@ set uipal ++= [
     Fadeout = Fadeout,
     fade_n = fade_n,
     set_n = set_n,
-    fadeout_19_19_1 = \{ fadeout(0x19, 0x19, 1) },
-    fadeout_14_14_2 = \{ fadeout(0x14, 0x14, 2) },
-    fadeout_a_f_1 = \{ fadeout(0xa, 0xf, 1) },
-    fadeout_4_3_1 = \{ fadeout(4, 3, 1) },
-    fadeout_5_5_1 = \{ fadeout(5, 5, 1) },
-    fadein_60_3_1 = \{ fadein(0x60, 3, 1) },
-    fadein_5f_5_1 = \{ fadein(0x5f, 5, 1) },
-    fadein_5a_f_1 = \{ fadein(0x5f, 0xf, 1) },
-    fadein_50_14_2 = \{ fadein(0x50, 0x14, 2) },
-    fadein_4b_19_1 = \{ fadein(0x4b, 0x19, 1) },
 ]
 uipal

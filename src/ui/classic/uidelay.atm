@@ -78,8 +78,8 @@ func start () {
 ;; ui_delay_ticks_or_click as a task: at least a round; then until the time
 ;; since `start` passes, or a click (a press and its release); meanwhile the
 ;; cursor follows the mouse, at most every MOUSE_UPDATE_LIMIT
-task Delay (ticks) {
-    val end = t_mark + ticks_to_us(ticks)
+task DelayUs (us) {
+    val end = t_mark + us
     val t0 = t_now
     par :any {
         await :round
@@ -104,8 +104,13 @@ task Delay (ticks) {
     }
 }
 
+task Delay (ticks) {
+    await DelayUs(ticks_to_us(ticks))
+}
+
 set uidelay ++= [
     Delay = Delay,
+    DelayUs = DelayUs,
     start = start,
     ;; the time of the screens as tasks, set by uiobj.run
     tick = func (dt) {
@@ -118,13 +123,5 @@ set uidelay ++= [
     ticks_or_click = ticks_or_click,
     ticks_to_us = ticks_to_us,
     us_or_click = us_or_click,
-    delay_1 = func () {
-        prepare()
-        ticks_or_click(1)
-    },
-    delay_1e = func () {
-        prepare()
-        ticks_or_click(0x1e)
-    },
 ]
 uidelay

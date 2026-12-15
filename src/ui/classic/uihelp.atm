@@ -101,7 +101,8 @@ func draw (str0, str1, x, y, w, ltype, lx1, ly1, c, colorpos) {
     lbxfont.print_str_split(x + 6, yt + 6, w - 12, str1, 0, video.H)
 }
 
-func help (help_index0) {
+;; ui_help of a screen as a task (#65): the same, its wait a task
+task Help (help_index0) {
     if (help_index0 < 0) || !uidefs.ui_data.have_help {
         return nil
     }
@@ -144,7 +145,7 @@ func help (help_index0) {
         lbxfont.select(old_fontnum, old_fonta2, 0, 0)
         uiobj.finish_frame()
         video.copy_buf()
-        uiobj.input_wait()
+        await uiobj.InputWait()
         video.copy_back_from_page3()
         set help_index = g16(OFFS_NEXT)
         until help_index == 0
@@ -153,8 +154,8 @@ func help (help_index0) {
     lbx.item_release(lbx.LBXFILE_HELP, ptr, offs)
 }
 
-set uiobj.help = help
+set uiobj.Help = Help
 set uihelp ++= [
-    help = help,
+    Help = Help,
 ]
 uihelp

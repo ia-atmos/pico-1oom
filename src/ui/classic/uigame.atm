@@ -3,8 +3,8 @@
 ;; screen to screen by `ui_data.ui_main_loop_action`.
 ;;
 ;; Of the screens only the star map is ported so far; the others throw.
-;; `turn` returns the action and the save to load (the `load_game_i_ptr`
-;; of C).
+;; `Turn` gives the action and the save to load (the `load_game_i_ptr` of
+;; C), as a pair.
 
 import to, bit
 val boolvec = import "../../boolvec.atm"
@@ -20,6 +20,7 @@ val uicursor = import "uicursor.atm"
 val uidefs = import "uidefs.atm"
 val uidraw = import "uidraw.atm"
 val uipal = import "uipal.atm"
+val uiobj = import "uiobj.atm"
 val uistarmap = import "uistarmap.atm"
 val common = import "uistarmap_common.atm"
 
@@ -42,7 +43,7 @@ func item (f, i) {
     p@(offs, #)
 }
 
-func turn (g, load_game_i, pi) {
+task Turn (g, load_game_i, pi) {
     if g.gaux.local_players > 1 {
         not_ported("ui_switch_1_opts")
     }
@@ -77,12 +78,12 @@ func turn (g, load_game_i, pi) {
         match ui_data.ui_main_loop_action {
             :starmap => {
                 uicursor.setup_area(2, uicursor.area_tbl, 3)
-                uistarmap.do_(g, pi)
+                await uistarmap.Do(g, pi)
             }
             :next_turn => {
                 set ui_data.ui_main_loop_action = :starmap
                 set ui_data.news.flag_also = false
-                return (ui.TURN_ACT_NEXT_TURN, load_game_i)
+                return [ui.TURN_ACT_NEXT_TURN, load_game_i]
             }
             else => not_ported("ui_main_loop_action " ++ to.string(ui_data.ui_main_loop_action))
         }
@@ -137,11 +138,15 @@ func end (g) {
 }
 
 set ui.game_start = start
-set ui.game_turn = turn
+set ui.game_turn = func (g, load_game_i, pi) {
+    pin t = spawn Turn(g, load_game_i, pi)
+    val r = uiobj.run(t)
+    (r@0, r@1)
+}
 set ui.game_end = end
 set uigame ++= [
     end = end,
     start = start,
-    turn = turn,
+    Turn = Turn,
 ]
 uigame
