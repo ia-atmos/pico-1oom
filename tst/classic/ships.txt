@@ -1,0 +1,40 @@
+-nolog -skipintro
+# the design built at a planet (ui_sm_ships_enabled, ships.cfg): Sol, s;
+# a design clicked, another with ctrl (everywhere), s (the next), accept
+wait 4
+key g
+key n
+wait 6
+key Space
+wait 8
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 20
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 20
+click 97 107
+wait 8
+key s
+wait 10
+click 245 115
+wait 8
+key z ctrl
+click 245 90
+wait 8
+key s
+wait 8
+key Space
+wait 10

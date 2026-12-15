@@ -36,6 +36,14 @@ for case in "$@"; do
     for side in c atm; do
         rm -rf "$TMP/u_$side"
         mkdir "$TMP/u_$side"
+    done
+    # a file NAME.cfg next to the case: the config of both (C's format)
+    cfg=${case%.txt}.cfg
+    if [ -e "$cfg" ]; then
+        cp "$cfg" "$TMP/u_c/1oom_config_game_classic_test.txt"
+        python3 -I "$DIR/cfg2atm.py" "$cfg" > "$TMP/u_atm/1oom_config_game_classic_test.atm"
+    fi
+    for side in c atm; do
         tail -n +2 "$case" | "$TMP/$side" -data "$DATA" -user "$TMP/u_$side" $opts > "$TMP/$side.out" 2>&1 || true
         grep -E '^(frame|front|>|end)' "$TMP/$side.out" > "$TMP/$side.txt" || true
     done
