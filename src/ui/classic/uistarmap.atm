@@ -1,8 +1,5 @@
 ;; Port of c/src/ui/classic/uistarmap.c: the star map, the main screen of
 ;; a turn (ui_starmap_do), with the planet in focus at the right.
-;;
-;; Not ported yet (they throw): the dialogs of the slider locks and ratios
-;; (ctrl/alt clicks, uidialog.c) and the search ('/', uisearch.c).
 
 import data, iter, to, vector, bit
 val boolvec = import "../../boolvec.atm"
@@ -26,6 +23,8 @@ val uidelay = import "uidelay.atm"
 val uidraw = import "uidraw.atm"
 val uihelp = import "uihelp.atm"
 val uiobj = import "uiobj.atm"
+val uidialog = import "uidialog.atm"
+val uisearch = import "uisearch.atm"
 val uisound = import "uisound.atm"
 val common = import "uistarmap_common.atm"
 
@@ -36,10 +35,6 @@ val SLIDER_NUM = planets.PLANET_SLIDER_NUM
 val o = uidefs.opt
 val ui_data = uidefs.ui_data
 val sm = ui_data.starmap
-
-func not_ported (name) {
-    throw "uistarmap: " ++ name ++ " is not ported yet"
-}
 
 func draw_cb1 (d) {
     common.draw_basic(d)
@@ -363,7 +358,7 @@ task Do (g, active_player) {
             oi1 == oi_alt_p => cheat.traits(g, active_player)
             oi1 == l.oi_search => {
                 uisound.play_sfx_24()
-                not_ported("ui_search_set_pos")
+                await uisearch.SetPos(g, active_player)
                 set leave = true
             }
         }
@@ -403,11 +398,38 @@ task Do (g, active_player) {
         }
         loop i in SLIDER_NUM {
             if oi1 == d.sm.oi_tbl_slider_lock@i {
-                if kbd.is_modifier(kbd.MOD_CTRL) || kbd.is_modifier(kbd.MOD_ALT) {
-                    not_ported("ui_dialog_yesno")
-                } else {
-                    set p.slider_lock@i = if p.slider_lock@i != 0 => 0 => 1
-                    uisound.play_sfx_24()
+                ifs {
+                    kbd.is_modifier(kbd.MOD_CTRL) => {
+                        ;; the lock of the slider for all the colonies
+                        val q = strings.adj_set ++ strings.adj_slider@i ++ strings.adj_lock
+                        if (await uidialog.YesNo(g, active_player, q, 50, 30, 0)) != 0 {
+                            val v = if p.slider_lock@i != 0 => 0 => 1
+                            loop pi in g.galaxy_stars {
+                                if g.planet@pi.owner == active_player {
+                                    set g.planet@pi.slider_lock@i = v
+                                }
+                            }
+                        }
+                        set leave = true
+                    }
+                    kbd.is_modifier(kbd.MOD_ALT) => {
+                        ;; the lock of the slider for the colonies of the same special
+                        val q = strings.adj_set ++ strings.adj_slider@i ++ strings.adj_lock2 ++ strings.adj_special@(p.special) ++ strings.adj_colonies
+                        if (await uidialog.YesNo(g, active_player, q, 50, 30, 0)) != 0 {
+                            val v = if p.slider_lock@i != 0 => 0 => 1
+                            loop pi in g.galaxy_stars {
+                                val q2 = g.planet@pi
+                                if (q2.owner == active_player) && (q2.special == p.special) {
+                                    set q2.slider_lock@i = v
+                                }
+                            }
+                        }
+                        set leave = true
+                    }
+                    else => {
+                        set p.slider_lock@i = if p.slider_lock@i != 0 => 0 => 1
+                        uisound.play_sfx_24()
+                    }
                 }
             } else {
                 if p.slider_lock@i == 0 {
@@ -543,9 +565,31 @@ task Do (g, active_player) {
                 set leave = true
             }
         }
-        loop i in SLIDER_NUM {
-            if (oi1 == oi_adj@i) && (kbd.is_modifier(kbd.MOD_CTRL) || kbd.is_modifier(kbd.MOD_ALT)) {
-                not_ported("ui_dialog_choose")
+        do {
+            ;; the ratio of a slider for all the colonies (the extra of 1oom)
+            val i = common.first(0, SLIDER_NUM, \(k) { (oi1 == oi_adj@k) && (kbd.is_modifier(kbd.MOD_CTRL) || kbd.is_modifier(kbd.MOD_ALT)) })
+            if i != nil {
+                if kbd.is_modifier(kbd.MOD_CTRL) {
+                    val q = strings.nt_inc ++ strings.adj_slider@i ++ strings.adj_ratios
+                    val button = await uidialog.Choose(g, active_player, q, 50, 30, 0)
+                    if button != 0 {
+                        loop pi in g.galaxy_stars {
+                            if g.planet@pi.owner == active_player {
+                                planet_c.adjust_percent2(g, pi, i, numbers.tbl_tech_autoadj@button, true)
+                            }
+                        }
+                    }
+                } else {
+                    val q = strings.adj_set ++ strings.adj_slider@i ++ strings.adj_max
+                    if (await uidialog.YesNo(g, active_player, q, 50, 30, 0)) != 0 {
+                        loop pi in g.galaxy_stars {
+                            if g.planet@pi.owner == active_player {
+                                planet_c.adjust_percent2(g, pi, i, 100, true)
+                            }
+                        }
+                    }
+                }
+                set leave = true
             }
         }
         do {

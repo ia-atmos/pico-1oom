@@ -1,0 +1,50 @@
+-nolog -skipintro
+# the dialogs and the search of the star map: ctrl- and alt-clicks on the
+# locks of the sliders (yes, no), a planet searched by a prefix, a cheat
+wait 4
+key g
+key n
+wait 6
+key Space
+wait 8
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 20
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+wait 6
+key z ctrl
+wait 3
+click 235 85
+wait 8
+key y
+wait 8
+key z alt
+wait 3
+click 235 96
+wait 8
+key n
+wait 8
+key /
+wait 4
+text s
+wait 2
+key Return
+wait 8
+key /
+wait 4
+text /moola
+wait 2
+key Return
+wait 10

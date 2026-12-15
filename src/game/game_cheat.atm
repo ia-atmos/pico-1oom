@@ -71,6 +71,10 @@ set cheat ++= [
     events = events,
     galaxy = galaxy,
     moola = moola,
+    news = news,
+    spy_hint = spy_hint,
+    stars = stars,
+    tech_hint = tech_hint,
     traits = traits,
 ]
 cheat

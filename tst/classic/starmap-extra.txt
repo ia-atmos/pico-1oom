@@ -1,0 +1,38 @@
+-nolog -skipintro -uiextra
+# the choice of a ratio for every colony (an extra of 1oom): ctrl-click on
+# the amount of a slider, then alt-click (to the maximum)
+wait 4
+key g
+key n
+wait 6
+key Space
+wait 8
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 20
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+wait 6
+key z ctrl
+wait 3
+click 300 107
+wait 8
+key 5
+wait 8
+key z alt
+wait 3
+click 300 118
+wait 8
+key y
+wait 10
