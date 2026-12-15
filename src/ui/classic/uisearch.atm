@@ -18,6 +18,7 @@ val uicursor = import "uicursor.atm"
 val uidraw = import "uidraw.atm"
 val util = import "../../util.atm"
 val uiobj = import "uiobj.atm"
+val uispecs = import "uispecs.atm"
 val uiwidget = import "uiwidget.atm"
 val common = import "uistarmap_common.atm"
 
@@ -105,7 +106,9 @@ task Search (g, pi) {
             c != nil => c@1(g, pi)
             (#s >= 7) && same(s@(0, 7), "/oracle") && (#s == 8) && (s@7 >= 0x30) && (s@7 <= 0x35) => {
                 uicursor.setup_area(1, uicursor.area_tbl, 0)
-                throw "uisearch: ui_specs (/oracle) is not ported yet"
+                ;; the specs of any of the six players (a cheat), also of one
+                ;; not in the game (no designs, as C)
+                await uispecs.Specs(g, s@7 - 0x30, true)
             }
             #s != 0 => set pli = search_planet(g, pi, s)
         }
