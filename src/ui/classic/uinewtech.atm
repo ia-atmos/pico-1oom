@@ -1,30 +1,498 @@
-;; Port of c/src/ui/classic/uinewtech.c, so far its frame: after a turn,
-;; for each human player, the new techs and the fields whose next project
-;; must be chosen. The screen of each (ui_newtech_do) is not ported yet: it
-;; throws.
+;; Port of c/src/ui/classic/uinewtech.c: after a turn, for each human
+;; player, the new techs (research, spies, found, trade) and the fields
+;; whose next project must be chosen; with the dialogs that a tech asks
+;; (to reduce the ecology, to adjust the sliders) and the frame of the
+;; theft by spies. As tasks (#65), the objects as tasks (#79).
 
-import iter
-val ui = import "../../ui.atm"
+import data, math, to
+val ctypes = import "../../ctypes.atm"
+val lbx = import "../../lbx.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val lib = import "../../lib.atm"
+val kbd = import "../../kbd.atm"
+val video = import "../../hw/video.atm"
+val diplo = import "../../game/game_diplo.atm"
+val game = import "../../game/game.atm"
+val misc = import "../../game/game_misc.atm"
+val numbers = import "../../game/game_num.atm"
+val planets = import "../../game/game_planet.atm"
+val planet_c = import "../../game/game_planet_c.atm"
+val strings = import "../../game/game_str.atm"
 val techs = import "../../game/game_tech.atm"
+val techtypes = import "../../game/game_techtypes.atm"
 val types = import "../../game/game_types.atm"
+val ui = import "../../ui.atm"
+val uidefs = import "uidefs.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
 val uiobj = import "uiobj.atm"
+val uipal = import "uipal.atm"
+val uiwidget = import "uiwidget.atm"
 val uisound = import "uisound.atm"
+val uiswitch = import "uiswitch.atm"
 
 pin uinewtech = []
 
-func newtech (g, pi) {
+val ui_data = uidefs.ui_data
+val H = video.H
+
+pin music_tbl = &[5, 6, 7, 5, 5, 5]
+
+;; an image of an LBX file, to release
+func item_get (file, i) {
+    val img, offs = lbx.item_get(file, i)
+    [file = file, img = img, offs = offs, gfx = img@(offs, #)]
+}
+
+func item_release (it) {
+    if it {
+        lbx.item_release(it.file, it.img, it.offs)
+    }
+}
+
+func strbuf () { ui.get_strbuf() }
+
+;; the text of buf (a char[] that a function of the game filled)
+func str (buf) { lib.cstr(buf) }
+
+func upper (s) {
+    val t = data.copy(s)
+    loop i in #t {
+        if (t@i >= 0x61) && (t@i <= 0x7a) {
+            set t@i = t@i - 0x20
+        }
+    }
+    t
+}
+
+func draw_cb1 (d) {
+    val g = d.g
+    val buf = strbuf()
+    video.copy_back_from_page2()
+    do {
+        val spies = d.gfx_spies.gfx
+        val frame = lbxgfx.get_frame(spies)
+        lbxgfx.set_frame(spies, 0)
+        loop _ in frame + 1 {
+            lbxgfx.draw_frame(0, 0, spies)
+        }
+        set d.anim = (d.anim + 1) % 3
+        if d.anim != 0 {
+            lbxgfx.set_new_frame(spies, frame)
+        }
+    }
+    techs.get_newtech_msg(g, d.api, d.nt, buf, ui.STRBUF_SIZE)
+    lbxfont.select_set_12_4(5, 5, 0, 0)
+    lbxfont.print_str_center(161, 7, str(buf))
+    if d.nt.source != types.TECHSOURCE_CHOOSE {
+        techs.get_name(g.gaux, d.nt.field, d.nt.tech, buf, ui.STRBUF_SIZE)
+        lbxfont.select_set_12_4(5, 8, 0, 0)
+        lbxfont.print_str_center(160, 32, upper(str(buf)))
+        techs.get_descr(g.gaux, d.nt.field, d.nt.tech, buf, ui.STRBUF_SIZE)
+        lbxfont.select_set_12_5(4, 0xf, 0, 0)
+        val s = str(buf)
+        val y = if lbxfont.calc_split_str_h(305, s) >= 36 => 150 => 160
+        lbxfont.print_str_split(9, y, 305, s, 3, H)
+    }
+    if d.nt.frame {
+        ;; ui_newtech_draw_frame
+        val c2 = uidraw.tbl_banner_color2
+        val o1 = g.eto@(d.nt.other1)
+        val o2 = g.eto@(d.nt.other2)
+        uidraw.filled_rect(31, 62, 202, 125, 0xfb)
+        uidraw.filled_rect(37, 68, 196, 91, 0x04)
+        lbxgfx.draw_frame(31, 62, d.gfx_framing)
+        uidraw.filled_rect(50, 106, 110, 120, 0x00)
+        uidraw.filled_rect(51, 107, 109, 119, c2@(o1.banner))
+        uidraw.filled_rect(122, 106, 183, 120, 0x00)
+        uidraw.filled_rect(123, 107, 182, 119, c2@(o2.banner))
+        lbxfont.select(5, 6, 0, 0)
+        lbxfont.print_str_center(80, 110, strings.tbl_races@(o1.race))
+        lbxfont.print_str_center(152, 110, strings.tbl_races@(o2.race))
+        lbxfont.select(5, 0, 0, 0)
+        lbxfont.set_gap_h(2)
+        lbxfont.print_str_split(40, 70, 154, strings.nt_frame, 3, H)
+        lbxfont.select(0, 0, 0, 0)
+        lbxfont.print_str_center(115, 96, strings.nt_victim)
+    }
+}
+
+;; --------------------------------------------------------------------------
+;; the next project of a field, chosen from a list
+
+func choose_next_draw_cb (d) {
+    val x = 145
+    val y = 30
+    val tech = d.tbl_tech@(d.selected)
+    set d.nt.source = types.TECHSOURCE_CHOOSE
+    draw_cb1(d)
+    val yo = math.max(((if d.num_next > 10 => 8 => 9) * d.num_next) + 8, 30)
+    uidraw.filled_rect(x, y, x + 165, y + yo + 12, 0xf9)
+    lbxgfx.draw_frame_offs(x, y, d.gfx_pulldown_u, 0, y, video.W - 1, (y + yo) - 1)
+    ;; WASBUG MOO1 does not limit the bottom part
+    lbxgfx.draw_frame_offs(x, y + yo, d.gfx_pulldown_d, 0, 0, video.W - 1, H - 1)
+    lbxfont.select(5, 0xe, 0, 0)
+    lbxfont.print_str_center(x + 85, y + 5, strings.tbl_te_field@(d.nt.field) ++ " " ++ strings.te_techno)
+    lbxfont.select_set_12_1(0, 0, 0xe, 0)
+    val buf = strbuf()
+    techs.get_descr(d.g.gaux, d.nt.field, tech, buf, ui.STRBUF_SIZE)
+    var cost = techs.get_next_rp(d.g, d.api, d.nt.field, tech)
+    if numbers.tech_costmuld2 != 100 {
+        set cost = (cost * numbers.tech_costmuld2) // 100
+    }
+    if numbers.tech_costmul != 100 {
+        set cost = (cost * numbers.tech_costmul) // 100
+    }
+    val s = str(buf) ++ to.stringf(" \x02(%u %s)\x01", cost, strings.te_rp)
+    lbxfont.print_str_split(151, y + yo + 18, 156, s, 0, H)
+}
+
+task ChooseNext (d) {
+    val di = if d.num_next > 10 => 8 => 9
+    val buf = strbuf()
+    val names = []
+    loop i in d.num_next {
+        val tech = d.tech_next@i
+        set d.tbl_tech@i = tech
+        techs.get_name(d.g.gaux, d.nt.field, tech, buf, 35)
+        set names@+ = data.copy(str(buf))
+    }
+    val cond = []
+    loop _ in types.TECH_NEXT_MAX + 1 {
+        set cond@+ = true
+    }
+    uiobj.set_callback_and_delay(choose_next_draw_cb, d, 1)
+    set d.selected = 0
+    choose_next_draw_cb(d)
+    lbxfont.select(0, 0, 0, 0)
+    lbxfont.set_gap_h(di - 6)
+    uidraw.filled_rect(155, 49, 304, 56, 0x60)
+    loop i, name in names {
+        lbxfont.print_str_normal(156, (i * di) + di + 41, name)
+    }
+    lbxfont.select_set_12_1(0, 0, 0, 0)
+    await uidraw.Finish()
+    lbxfont.select(0, 0, 0, 0)
+    lbxfont.set_gap_h(di - 6)
+    await uiwidget.SelectFromList1(156, 41, 148, "", names, uiobj.ref(d, :selected), cond, 1, 0x60, true)
+    uisound.play_sfx_24()
+    uidelay.start()
+    techs.start_next(d.g, d.api, d.nt.field, d.tbl_tech@(d.selected))
+    await uidelay.Delay(2)
+    uiobj.unset_callback()
+}
+
+;; --------------------------------------------------------------------------
+;; the dialog that a tech asks: to reduce the ecology (yes, no), or by how
+;; much to adjust a slider of all the colonies (no, and three amounts)
+
+func adjust_draw_cb (d) {
+    val x = 150
+    val y = 30
+    draw_cb1(d)
+    uidraw.filled_rect(x, y, x + 135, y + 80, 0xf9)
+    lbxgfx.draw_frame(x, y, if d.dialog_type == 0 => d.gfx_eco_chng2 => d.gfx_eco_chng4)
+    lbxfont.select_set_12_1(0, 0, 0, 0)
+    val typestr = \(s1, s2, tx, ty, we) {
+        val s = strings.nt_doyou ++ strings.nt_inc ++ s1 ++ (s2 || "")
+        lbxfont.print_str_split(tx + 15, ty + 16, 110 + we, s, 3, H)
+    }
+    match d.dialog_type {
+        0 => {
+            val smg = ui_data.gfx.starmap
+            lbxfont.print_str_split(x + 15, y + 11, 110, strings.nt_doyou ++ strings.nt_redueco, 3, H)
+            lbxgfx.set_frame(smg.scrapbut_yes, 0)
+            lbxgfx.set_frame(smg.scrapbut_no, 0)
+            lbxgfx.draw_frame(x + 83, y + 60, smg.scrapbut_yes)
+            lbxgfx.draw_frame(x + 18, y + 60, smg.scrapbut_no)
+        }
+        1 => typestr(strings.nt_ind, nil, x, y, 0)
+        2 => typestr(strings.nt_ecoall, strings.nt_terra, x, y, 0)
+        3 => typestr(strings.nt_def, nil, x, y - 5, 0)
+        4 => typestr(strings.nt_ecostd, strings.nt_terra, x - 1, y - 5, 2)
+        5 => typestr(strings.nt_ecohost, strings.nt_terra, x - 1, y - 5, 2)
+    }
+}
+
+pin tbl_si = &[planets.PLANET_SLIDER_IND, planets.PLANET_SLIDER_ECO, planets.PLANET_SLIDER_DEF, planets.PLANET_SLIDER_ECO, planets.PLANET_SLIDER_ECO]
+pin tbl_gr = &[0, 0, 0, 1, 2]
+
+task Adjust (d) {
+    val x = 150
+    val y = 30
+    uiobj.set_callback_and_delay(adjust_draw_cb, d, 1)
+    ;; :yes, :no, the amounts :amount [i]
+    pin objs = tasks()
+    if d.dialog_type == 0 {
+        val smg = ui_data.gfx.starmap
+        spawn @objs uiwidget.Button(x + 83, y + 60, "", smg.scrapbut_yes, kbd.KEY_y, :yes)
+        spawn @objs uiwidget.Button(x + 18, y + 60, "", smg.scrapbut_no, kbd.KEY_n, :no)
+    } else {
+        val adj = strings.tbl_nt_adj
+        lbxfont.select(2, 6, 0, 0)
+        spawn @objs uiwidget.Button(x + 10, y + 60, adj@0, d.gfx_robo_but, kbd.KEY_n, :no)
+        pin keys = &[kbd.KEY_2, kbd.KEY_5, kbd.KEY_7]
+        loop i in 3 {
+            spawn @objs uiwidget.Button(x + 42 + (i * 32), y + 60, adj@(i + 1), d.gfx_robo_but, keys@i, :amount [i = i])
+        }
+    }
+    loop {
+        uidelay.start()
+        val v = (await uiwidget.Input([objs])).v
+        val done = match v {
+            \{ (it == :esc) || (it == :no) } => {
+                uisound.play_sfx_06()
+                true
+            }
+            :yes => {
+                uisound.play_sfx_24()
+                techs.update_tech_util(d.g)
+                misc.update_eco_on_waste(d.g, d.api, true)
+                true
+            }
+            :amount => {
+                uisound.play_sfx_24()
+                techs.update_tech_util(d.g)
+                if !numbers.newtech_adjust_fix {
+                    misc.update_eco_on_waste(d.g, d.api, true)
+                }
+                planet_c.adjust_percent(d.g, d.api, tbl_si@(d.dialog_type - 1), numbers.tbl_tech_autoadj@(v.i + 1), tbl_gr@(d.dialog_type - 1))
+                true
+            }
+            else => false
+        }
+        if !done {
+            adjust_draw_cb(d)
+            await uidraw.Finish([objs])
+        }
+        await uidelay.Delay(1)
+        until done
+    }
+}
+
+;; --------------------------------------------------------------------------
+
+;; the dialog that the tech asks (its type), or nil; the best techs of the
+;; player move on (as C, in the interface)
+func dialog_of (d) {
+    val g = d.g
+    val api = d.api
+    val tech = d.nt.tech
+    val field = d.nt.field
+    val evn = g.evn
+    if tech >= 51 {
+        return nil
+    }
+    var dialog = nil
+    if (field == types.TECH_FIELD_CONSTRUCTION) && (((tech - 5) % 10) == 0) && (evn.best_wastereduce@api < tech) {
+        set dialog = 0
+        set evn.best_wastereduce@api = tech
+    }
+    if (field == types.TECH_FIELD_PLANETOLOGY) && (evn.best_ecorestore@api < tech) {
+        if false
+          || (tech == techtypes.TECH_PLAN_IMPROVED_ECO_RESTORATION)
+          || (tech == techtypes.TECH_PLAN_ENHANCED_ECO_RESTORATION)
+          || (tech == techtypes.TECH_PLAN_ADVANCED_ECO_RESTORATION)
+          || (tech == techtypes.TECH_PLAN_COMPLETE_ECO_RESTORATION) {
+            set dialog = 0
+            set evn.best_ecorestore@api = tech
+        }
+    }
+    if g.eto@api.race == types.RACE_SILICOID {
+        set dialog = nil
+    }
+    if (field == types.TECH_FIELD_COMPUTER) && (((tech - 8) % 10) == 0) && (evn.best_roboctrl@api < tech) {
+        set dialog = 1
+        set evn.best_roboctrl@api = tech
+    }
+    if field == types.TECH_FIELD_PLANETOLOGY {
+        if (((tech - 2) % 6) == 0) && (evn.best_terraform@api < tech) {
+            set dialog = 2
+            set evn.best_terraform@api = tech
+        }
+        if (tech == techtypes.TECH_PLAN_SOIL_ENRICHMENT) || (tech == techtypes.TECH_PLAN_ADVANCED_SOIL_ENRICHMENT) {
+            set dialog = 4
+        }
+        if tech == techtypes.TECH_PLAN_ATMOSPHERIC_TERRAFORMING {
+            set dialog = 5
+        }
+    }
+    if (field == types.TECH_FIELD_FORCE_FIELD) && (((tech - 12) % 10) == 0) {
+        set dialog = 3
+    }
+    dialog
+}
+
+;; the new tech shown, until a key or a click (or the race framed)
+task Show (d) {
+    val g = d.g
+    uiobj.set_callback_and_delay(draw_cb1, d, 1)
+    ;; :ok, or the two races to frame, :other [pi]
+    pin objs = tasks()
+    if !d.nt.frame {
+        spawn @objs uiwidget.Area(0, 0, video.W - 1, H - 1, kbd.KEY_SPACE, :ok)
+    } else {
+        spawn @objs uiwidget.Area(50, 106, 110, 120, kbd.KEY_UNKNOWN, :other [pi = d.nt.other1])
+        spawn @objs uiwidget.Area(122, 106, 183, 120, kbd.KEY_UNKNOWN, :other [pi = d.nt.other2])
+    }
+    loop {
+        uidelay.start()
+        val v = (await uiwidget.Input([objs])).v
+        val done = match v {
+            \{ (it == :esc) || (it == :ok) } => true
+            :other => {
+                uisound.play_sfx_24()
+                set g.evn.stolen_spy@(d.nt.stolen_from)@(d.api) = v.pi
+                diplo.esp_frame(g, v.pi, d.nt.stolen_from)
+                true
+            }
+            else => false
+        }
+        draw_cb1(d)
+        await uidraw.Finish([objs])
+        await uidelay.Delay(3)
+        until done
+    }
+}
+
+;; ui_newtech_do: a new tech (its dialog, then the next project if it was
+;; the current one), or a field to choose the next project of
+task Do (d) {
+    val g = d.g
+    if d.cur_source != d.nt.source {
+        if (d.nt.source <= types.TECHSOURCE_FOUND) || (d.cur_source != 0) {
+            val m = if (d.nt.source == types.TECHSOURCE_RESEARCH) || (d.nt.source > types.TECHSOURCE_CHOOSE) => d.music_i => music_tbl@(d.nt.source)
+            uisound.play_music(m)
+        }
+        set d.flag_music = true
+        set d.cur_source = d.nt.source
+    }
+    val dialog = dialog_of(d)
+    if (uidraw.finish_mode == 0) && d.flag_fadeout {
+        await uipal.Fadeout(0xa, 0xf, 1)
+        set uidraw.finish_mode = 2
+    }
+    set d.flag_fadeout = false
+    loop {
+        if d.flag_choose_next {
+            val xt = g.evn.newtech@(d.api).next@(d.nt.field)
+            set d.num_next = xt.num
+            if d.num_next == 0 {
+                return nil
+            }
+            loop k in d.num_next {
+                set d.tech_next@k = xt.tech@k
+            }
+            set d.nt.frame = false
+            set d.nt.source = types.TECHSOURCE_CHOOSE
+            await ChooseNext(d)
+            break
+        }
+        await Show(d)
+        if dialog != nil {
+            set d.dialog_type = dialog
+            await Adjust(d)
+        }
+        ;; the current project found: then its next one is chosen
+        until !d.flag_is_current
+        set d.flag_is_current = false
+        set d.flag_choose_next = true
+        set d.nt.frame = false
+    }
+    uiobj.unset_callback()
+}
+
+task Newtech (g, pi) {
+    val e = g.eto@pi
     uisound.stop_music()
     uiobj.set_xyoff(0, 0)
-    val shown = (g.evn.newtech@pi.num > 0)
-        || (types.TECH_FIELD_NUM -> iter.range -> any \{ techs.game_tech_can_choose(g, pi, it) } -> run)
-    if shown {
-        throw "uinewtech: ui_newtech_do is not ported yet"
+    val bg = \(i) { item_get(lbx.LBXFILE_BACKGRND, i) }
+    val items = [bg(9), bg(0x1a), bg(0x1b), bg(0x1f), bg(0x30), bg(0x31)]
+    val d = [
+        g = g, api = pi, nt = game.newtech_t(), music_i = 0, cur_source = -1, anim = 0,
+        dialog_type = 0, flag_fadeout = true, flag_music = false, flag_is_current = false,
+        flag_choose_next = false, tech_next = ctypes.carray(types.TECH_NEXT_MAX), num_next = 0,
+        selected = 0, tbl_tech = ctypes.carray(types.TECH_NEXT_MAX + 1),
+        gfx_framing = items@0.gfx, gfx_pulldown_u = items@1.gfx, gfx_pulldown_d = items@2.gfx,
+        gfx_eco_chng2 = items@3.gfx, gfx_eco_chng4 = items@4.gfx, gfx_robo_but = items@5.gfx,
+        gfx_spies = nil,
+    ]
+    defer {
+        loop _, it in items {
+            item_release(it)
+        }
+        item_release(d.gfx_spies)
+    }
+    val spies = func (v) {
+        item_release(d.gfx_spies)
+        set d.gfx_spies = item_get(lbx.LBXFILE_SPIES, v)
+    }
+    var flag_copybuf = false
+    val copybuf = func () {
+        if !flag_copybuf {
+            set flag_copybuf = true
+            uiswitch.switch_1(g, pi)
+            video.copy_back_from_page2()
+            video.copy_back_to_page3()
+        }
+    }
+    loop i in g.evn.newtech@pi.num {
+        ctypes.cstruct_copy(d.nt, g.evn.newtech@pi.d@i)
+        copybuf()
+        set d.flag_is_current = g.eto@pi.tech.project@(d.nt.field) == d.nt.tech
+        set d.flag_choose_next = false
+        uidraw.erase_buf()
+        val lab = item_get(lbx.LBXFILE_TECHNO, if d.nt.source != types.TECHSOURCE_TRADE => d.nt.source => 0)
+        lbxgfx.draw_frame(0, 0, lab.gfx)
+        pin tbl = &[9, 22, 20, 25, 15, 29]
+        val tech = item_get(lbx.LBXFILE_TECHNO, if d.nt.tech <= 50 => techs.get_gfx_i(g.gaux, d.nt.field, d.nt.tech) => tbl@(d.nt.field))
+        lbxgfx.draw_frame(145, 54, tech.gfx)
+        video.copy_back_to_page2()
+        spies(if d.nt.source == types.TECHSOURCE_TRADE => g.eto@(d.nt.v06).race => ((d.nt.source * 10) + e.race))
+        set d.music_i = music_tbl@(d.nt.source)
+        await Do(d)
+        item_release(lab)
+        item_release(tech)
+    }
+    loop field in types.TECH_FIELD_NUM {
+        if techs.game_tech_can_choose(g, pi, field) {
+            copybuf()
+            if d.cur_source == -1 {
+                uidraw.erase_buf()
+                val lab = item_get(lbx.LBXFILE_TECHNO, 0)
+                lbxgfx.draw_frame(0, 0, lab.gfx)
+                video.copy_back_to_page2()
+                item_release(lab)
+                spies(e.race)
+                set d.music_i = music_tbl@0
+            }
+            set d.nt.field = field
+            set d.nt.tech = 0
+            set d.nt.source = types.TECHSOURCE_CHOOSE
+            set d.flag_choose_next = true
+            set d.nt.frame = false
+            await Do(d)
+        }
+    }
+    if d.flag_music {
+        uisound.stop_music()
+    }
+    if flag_copybuf {
+        video.copy_back_from_page3()
+        video.copy_back_to_page2()
+        await uipal.Fadeout(0xa, 0xf, 1)
+        set uidraw.finish_mode = 2
     }
     set g.evn.newtech@pi.num = 0
 }
 
-set ui.newtech = newtech
+set ui.newtech = func (g, pi) {
+    pin t = spawn Newtech(g, pi)
+    uiobj.run(t)
+}
+
 set uinewtech ++= [
-    newtech = newtech,
+    Newtech = Newtech,
 ]
 uinewtech
