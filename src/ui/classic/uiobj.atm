@@ -61,10 +61,9 @@ func rset (r, v) {
     set r.tbl@(r.key) = ctypes.i16(v)
 }
 
-;; the state of C (uiobj_focus_oi, ...); focus_oi and clicked_oi are
-;; positions in the objects of the input under way (uiwidget)
+;; the state of the input of C (uiobj_*); the focus is a field of the objects
+;; (uiwidget)
 pin st = [
-    focus_oi = -1, clicked_oi = 0,
     xoff = 1, yoff = -1, mouseoff = 0, handle_downcount = 0, kbd_alt_oi = 0,
     delay = 2, help_id = -1, flag_select_list_active = false,
     flag_select_list_multipage = false, kbd_movey = -1, flag_skip_delay = false,
@@ -391,12 +390,6 @@ set uiobj ++= [
         set st.yoff = yoff
     },
     st = st,
-    ;; uiobj_table_clear: no object in focus or clicked (the objects are those
-    ;; of the pools of a screen, see uiwidget)
-    table_clear = func () {
-        set st.focus_oi = -1
-        set st.clicked_oi = 0
-    },
     ;; the callback off and back on, around the help (uiobj_table_num_store
     ;; and _restore)
     callback_off = func () {

@@ -461,7 +461,6 @@ func load_page (d, page_i) {
         return false
     }
     set d.current_page_i = page_i
-    uiobj.table_clear()
     menu.clear()
     pages@page_i(d)
     set d.item_count = menu.get_item_count()
@@ -679,7 +678,6 @@ task MenuDo (d) {
     }
     lbxpal.select(1, -1, 0)
     uicursor.setup_area(1, uicursor.area_all_i1, 0)
-    uiobj.table_clear()
     uidraw.erase_buf()
     video.copy_back_to_page2()
     push_page(d, PAGE_MAIN)

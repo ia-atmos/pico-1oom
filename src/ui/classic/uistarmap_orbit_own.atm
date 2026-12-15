@@ -195,7 +195,6 @@ task OrbitOwn (g, active_player) {
         set d.oo.ships@i = os@i
     }
     common.sn0_setup(d.oo.sn0, NUM, d.oo.ships)
-    uiobj.table_clear()
     val scrollship = [v = 0]
     uiobj.set_help_id(16)
     uiobj.set_callback_and_delay(draw_cb, d, common.delay())
@@ -418,7 +417,6 @@ task OrbitOwn (g, active_player) {
         set inp = await uiwidget.Input([objs])
     }
     uiobj.unset_callback()
-    uiobj.table_clear()
     uiobj.set_help_id(-1)
     set g.planet_focus_i@active_player = d.from
 }

@@ -27,7 +27,6 @@ task TurnMsg (g, pi, str) {
     val d = [g = g, api = pi, str = str, sm = common.new_data(g, pi)]
     set d.sm.bottom_highlight = -1
     uiobj.set_callback_and_delay(turn_msg_draw_cb, d, 3)
-    uiobj.table_clear()
     pin objs = tasks()
     spawn @objs uiwidget.Area(0, 0, video.W - 1, video.H - 1, kbd.KEY_SPACE, :next)
     ;; frames until a key or a click; the frame of that input is still drawn
@@ -40,7 +39,6 @@ task TurnMsg (g, pi, str) {
         until v != nil
     }
     uiobj.unset_callback()
-    uiobj.table_clear()
     uisound.play_sfx_24()
     uidelay.start()
     await uidelay.Delay(1)

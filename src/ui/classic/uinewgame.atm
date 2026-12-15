@@ -107,7 +107,6 @@ task ChooseRace (newopts, d) {
         await uipal.Fadein(0x4b, 0x19, 1)
     }
     uiobj.set_callback_and_delay(draw_race_cb, d, 2)
-    uiobj.table_clear()
     lbxfont.select(5, 0xf, 0, 0)
     val race = await uiwidget.SelectFromList1(0xa, 0xa, 0x32, strings.ng_choose_race, d.str_tbl_2space_race, uiobj.ref(d, :selected), nil, 0xf, 2, true)
     if race == -1 {
@@ -148,7 +147,6 @@ task ChooseBanner (newopts, d) {
     set d.selected = 0
     set d.frame = 0
     set d.str_title = nil
-    uiobj.table_clear()
     uiobj.set_callback_and_delay(draw_banner_cb, d, 2)
     lbxfont.select(5, 0xf, 0, 0)
     val banner = await uiwidget.SelectFromList1(0xa, 0xa, 0x32, strings.ng_choose_banner, d.str_tbl_2space_banner, uiobj.ref(d, :selected), nil, 0xf, 2, true)
@@ -188,7 +186,6 @@ task ReadName (newopts, d, flag_generate0, field, title, w, max_chars, len, gen)
     }
     uiobj.set_callback_and_delay(draw_banner_cb, d, 2)
     set d.str_title = title
-    uiobj.table_clear()
     ;; until a name that is not blank
     loop {
         lbxfont.select(5, 0xf, 0xf, 0xf)
@@ -223,7 +220,6 @@ task HName (newopts, d, flag_generate) {
 
 task RaceBannerNames (newopts, d) {
     set d.pi = types.PLAYER_0
-    uiobj.table_clear()
     await uipal.Fadeout(0x19, 0x19, 1)
     set d.fadein = true
     lbxpal.select(4, -1, 0)
@@ -291,7 +287,6 @@ task NewGameExtra (newopts, d) {
             }
         }
     }
-    uiobj.table_clear()
     await uipal.Fadeout(0x19, 0x19, 1)
     set d.fadein = true
     lbxpal.select(4, -1, 0)

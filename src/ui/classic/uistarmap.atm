@@ -254,7 +254,6 @@ task Do (g, active_player) {
     misc.update_production(g)
     misc.update_visibility(g)
     set ui_data.gfx.colonies.current = nil
-    uiobj.table_clear()
     ;; the strings typed with alt hold, for the whole screen
     pin keep = tasks()
     spawn @keep uiwidget.AltStr("galaxy", :alt_galaxy)
@@ -630,7 +629,6 @@ task Do (g, active_player) {
         set scrollmisc.v = 0
         set inp = await uiwidget.Input([keep, objs])
     }
-    uiobj.table_clear()
     uiobj.unset_callback()
     uiobj.set_help_id(-1)
     uidelay.start()

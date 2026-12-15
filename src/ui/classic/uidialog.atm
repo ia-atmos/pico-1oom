@@ -59,14 +59,12 @@ task Do (d) {
     set d.gfx_eco_chng4 = item(d, 0x30)
     set d.gfx_robo_but = item(d, 0x31)
     defer {
-        uiobj.table_clear()
         loop _, it in d.items {
             lbx.item_release(lbx.LBXFILE_BACKGRND, it@0, it@1)
         }
     }
     val draw_cb = if d.dialog_type == 0 => yesno_draw_cb => choose_draw_cb
     uiobj.set_callback_and_delay(draw_cb, d, 1)
-    uiobj.table_clear()
     ;; the buttons: :yes, :no, the amounts :amount [i]
     pin objs = tasks()
     if d.dialog_type == 0 {

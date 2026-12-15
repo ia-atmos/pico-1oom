@@ -359,7 +359,6 @@ func late_init () {
     if !uidefs.ui_data.have_help {
         log.warning("Help disabled due to missing %s\n", lbx.name(lbx.LBXFILE_HELP))
     }
-    uiobj.table_clear()
     kbd.clear()
     hw.kbd_set_repeat(o.kbd_repeat)
     0

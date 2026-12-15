@@ -67,7 +67,6 @@ task LoadGame (flag_moo13) {
     set d.gfx_lg_green = items@2.img
     await uipal.Fadeout(0x19, 0x19, 1)
     lbxpal.select(2, -1, 0)
-    uiobj.table_clear()
     ;; the buttons :cancel and :ok, the saves :save [i]
     pin objs = tasks()
     spawn @objs uiwidget.Area(138, 145, 192, 161, kbd.KEY_ESCAPE, :cancel)

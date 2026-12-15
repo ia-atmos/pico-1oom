@@ -89,7 +89,6 @@ task Search (g, pi) {
     video.copy_buf()
     video.copy_back_to_page2()
     uiwidget.finish_frame([])
-    uiobj.table_clear()
     uiobj.set_callback_and_delay(draw_cb, nil, 1)
     lbxfont.select(0, 0, 0, 0)
     var pli = -1
@@ -111,7 +110,6 @@ task Search (g, pi) {
         }
     }
     uiobj.unset_callback()
-    uiobj.table_clear()
     video.copy_back_from_page2()
     uiwidget.finish_frame([])
     pli
