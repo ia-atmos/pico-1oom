@@ -22,6 +22,7 @@ val uidefs = import "uidefs.atm"
 val uidelay = import "uidelay.atm"
 val uidraw = import "uidraw.atm"
 val uihelp = import "uihelp.atm"
+val util = import "../../util.atm"
 val uiobj = import "uiobj.atm"
 val uiwidget = import "uiwidget.atm"
 val uidialog = import "uidialog.atm"
@@ -511,7 +512,7 @@ task Do (g, active_player) {
                 lbxfont.select_set_12_4(4, 0xf, 0, 0)
                 set d.planet_draw_name = false
                 if await uiwidget.ReadStr(239, 10, 65, buf, planets.PLANET_NAME_LEN - 1, 0, false, ctbl) {
-                    val s = trim(buf)
+                    val s = util.trim(buf)
                     if #s != 0 {
                         lib.strcpy(p.name, s, planets.PLANET_NAME_LEN)
                     }
@@ -635,20 +636,6 @@ task Do (g, active_player) {
     await uidelay.Delay(1)
 }
 
-;; util_trim_whitespace
-func trim (s) {
-    var a = 0
-    var b = #s
-    loop {
-        while (a < b) && ((s@a == 0x20) || (s@a == 9))
-        set a = a + 1
-    }
-    loop {
-        while (b > a) && ((s@(b - 1) == 0x20) || (s@(b - 1) == 9))
-        set b = b - 1
-    }
-    s@(a, b)
-}
 
 set uistarmap ++= [
     Do = Do,

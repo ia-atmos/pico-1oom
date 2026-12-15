@@ -23,6 +23,7 @@ val ui = import "../../ui.atm"
 val uidefs = import "uidefs.atm"
 val uidelay = import "uidelay.atm"
 val uidraw = import "uidraw.atm"
+val util = import "../../util.atm"
 val uiobj = import "uiobj.atm"
 val uiwidget = import "uiwidget.atm"
 val uipal = import "uipal.atm"
@@ -159,20 +160,6 @@ task ChooseBanner (newopts, d) {
     banner
 }
 
-;; a string with no blanks at its ends (util_trim_whitespace)
-func trim (s) {
-    var a = 0
-    var b = #s
-    loop {
-        while (a < b) && ((s@a == 0x20) || (s@a == 9))
-        set a = a + 1
-    }
-    loop {
-        while (b > a) && ((s@(b - 1) == 0x20) || (s@(b - 1) == 9))
-        set b = b - 1
-    }
-    data.copy(s@(a, b))
-}
 
 ;; a name typed: field `field` of the player, at most max_chars typed, kept
 ;; to len - 1 (a char[len] of C); gen the name to propose
@@ -195,7 +182,7 @@ task ReadName (newopts, d, flag_generate0, field, title, w, max_chars, len, gen)
         if !(await uiwidget.ReadStr(0xf, 0x16, w, buf, max_chars, 0, false, tbl_cursor_color)) {
             return false
         }
-        set buf = trim(buf)
+        set buf = util.trim(buf)
         until #buf != 0
         set flag_generate = true
     }

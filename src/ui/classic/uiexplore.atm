@@ -2,8 +2,6 @@
 ;; scanner) or reached by a colony ship, with the small map, the planet and
 ;; its growth and special; a colony ship asks whether to land. As a task
 ;; (#65), with its objects as tasks (#79).
-;;
-;; Not ported yet: the landing (ui_landing), when the colony ship lands.
 
 val lbx = import "../../lbx.atm"
 val lbxfont = import "../../lbxfont.atm"
@@ -18,6 +16,7 @@ val uidefs = import "uidefs.atm"
 val uidelay = import "uidelay.atm"
 val uidraw = import "uidraw.atm"
 val uigmap = import "uigmap.atm"
+val uilanding = import "uilanding.atm"
 val uiobj = import "uiobj.atm"
 val uiwidget = import "uiwidget.atm"
 val uisound = import "uisound.atm"
@@ -150,7 +149,7 @@ task Explore (g, pi, planet_i, by_scanner, colony_ship) {
             }
             :yes => {
                 uisound.play_sfx_24()
-                ui.landing(g, pi, planet_i)
+                await uilanding.Landing(g, pi, planet_i)
                 return colony_ship
             }
         }

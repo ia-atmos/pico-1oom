@@ -16,6 +16,7 @@ val planets = import "../../game/game_planet.atm"
 val types = import "../../game/game_types.atm"
 val uicursor = import "uicursor.atm"
 val uidraw = import "uidraw.atm"
+val util = import "../../util.atm"
 val uiobj = import "uiobj.atm"
 val uiwidget = import "uiwidget.atm"
 val common = import "uistarmap_common.atm"
@@ -93,7 +94,7 @@ task Search (g, pi) {
     lbxfont.select(0, 0, 0, 0)
     var pli = -1
     if await uiwidget.ReadStr(POS_X + 2, POS_Y + 2, 90, buf, planets.PLANET_NAME_LEN - 1, 0, false, ctbl) {
-        val s = trim(buf)
+        val s = util.trim(buf)
         val cheats = [
             ["/galaxy", cheat.galaxy], ["/elections", cheat.elections], ["/events", cheat.events],
             ["/spyhint", cheat.spy_hint], ["/stars", cheat.stars], ["/techhint", cheat.tech_hint],
@@ -115,20 +116,6 @@ task Search (g, pi) {
     pli
 }
 
-;; util_trim_whitespace
-func trim (s) {
-    var a = 0
-    var b = #s
-    loop {
-        while (a < b) && ((s@a == 0x20) || (s@a == 9))
-        set a = a + 1
-    }
-    loop {
-        while (b > a) && ((s@(b - 1) == 0x20) || (s@(b - 1) == 9))
-        set b = b - 1
-    }
-    s@(a, b)
-}
 
 ;; ui_search_set_pos: the focus on the planet found; whether found
 task SetPos (g, pi) {

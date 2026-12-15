@@ -31,6 +31,21 @@ func fname_split (path) {
     return data.copy(path@(0, p)), data.copy(path@(p + 1, #))
 }
 
+;; s with no blanks (' ', '\t') at its ends, a new string
+func trim (s) {
+    var a = 0
+    var b = #s
+    loop {
+        while (a < b) && ((s@a == 0x20) || (s@a == 9))
+        set a = a + 1
+    }
+    loop {
+        while (b > a) && ((s@(b - 1) == 0x20) || (s@(b - 1) == 9))
+        set b = b - 1
+    }
+    data.copy(s@(a, b))
+}
+
 ;; On a vector of bytes (a `char[]`), in place.
 func trim_whitespace (buf, bufsize) {
     var i = 0
@@ -218,6 +233,7 @@ set util ++= [
     table_remove_item_any_order = table_remove_item_any_order,
     table_remove_item_keep_order = table_remove_item_keep_order,
     table_remove_item_keep_order_zero = table_remove_item_keep_order_zero,
+    trim = trim,
     trim_whitespace = trim_whitespace,
 ]
 util
