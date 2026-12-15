@@ -1,0 +1,70 @@
+-nolog -skipintro
+# colonists sent from Sol to the new colony X (after the landing): x, X
+# clicked, + + ctrl+ -, a click on the slider, Space; x again, Escape; a turn
+wait 4
+key g
+key n
+wait 6
+key Space
+wait 8
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 20
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 20
+click 133 91
+wait 8
+click 114 74
+wait 8
+click 278 40
+wait 4
+click 291 186
+wait 8
+key n
+wait 40
+key n
+wait 60
+key y
+wait 80
+key B
+key Backspace
+key X
+key Return
+wait 40
+key n
+wait 40
+key x
+wait 8
+click 118 78
+wait 8
+key +
+wait 4
+key +
+wait 4
+key + ctrl
+wait 4
+key -
+wait 4
+click 275 128
+wait 6
+key Space
+wait 8
+key x
+wait 8
+key Escape
+wait 8
+key n
+wait 60

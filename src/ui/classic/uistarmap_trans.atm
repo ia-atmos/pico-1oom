@@ -1,0 +1,287 @@
+;; Port of c/src/ui/classic/uistarmap_trans.c: population sent from a planet
+;; to another (a transport), the star and the number chosen on the star map.
+;; As a task (#65), its objects as tasks (#79).
+
+import data, math, to
+val boolvec = import "../../boolvec.atm"
+val kbd = import "../../kbd.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val video = import "../../hw/video.atm"
+val misc = import "../../game/game_misc.atm"
+val planets = import "../../game/game_planet.atm"
+val strings = import "../../game/game_str.atm"
+val types = import "../../game/game_types.atm"
+val uidefs = import "uidefs.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
+val uiobj = import "uiobj.atm"
+val uiwidget = import "uiwidget.atm"
+val uisearch = import "uisearch.atm"
+val uisound = import "uisound.atm"
+val common = import "uistarmap_common.atm"
+
+pin uistarmap_trans = []
+
+val o = uidefs.opt
+val ui_data = uidefs.ui_data
+val sm = ui_data.starmap
+val H = video.H
+val LX0 = common.LX0
+val LY0 = common.LY0
+val LX1 = common.LX1
+val LY1 = common.LY1
+
+func lower (s) {
+    val t = data.copy(s)
+    loop i in #t {
+        if (t@i >= 0x41) && (t@i <= 0x5a) {
+            set t@i = t@i + 0x20
+        }
+    }
+    t
+}
+
+func draw_hmm5 () {
+    uidraw.filled_rect(227, 73, 310, 83, 4)
+    uidraw.filled_rect(228, 74, 309, 83, 7)
+    uidraw.line1(226, 79, 226, 83, 0xfd)
+    uidraw.line1(225, 79, 225, 83, 0xfc)
+    uidraw.line1(312, 77, 312, 82, 0xfc)
+    uidraw.line1(311, 79, 311, 84, 0xfd)
+}
+
+func draw_cb (d) {
+    val g = d.g
+    val api = d.api
+    val focus = g.planet_focus_i@api
+    val pf = g.planet@(d.from)
+    val pt = g.planet@focus
+    val smg = ui_data.gfx.starmap
+    val trans_max = pf.pop // 2
+    val split = \(x, y, w, s) { lbxfont.print_str_split(x, y, w, s, 2, H) }
+    uiobj.set_help_id(17)
+    common.draw_basic(d)
+    val x0 = ((pf.x - sm.x) * 2) + 8
+    val y0 = ((pf.y - sm.y) * 2) + 8
+    if pt.owner == api {
+        lbxgfx.draw_frame(222, 80, smg.relocate)
+        if pt.unrest == planets.PLANET_UNREST_REBELLION {
+            draw_hmm5()
+        }
+    } else {
+        lbxgfx.draw_frame_offs(222, 80, smg.relocate, 0, 83, 310, 199)
+        if boolvec.IS0(pt.explored, api) {
+            uidraw.filled_rect(227, 57, 310, 159, 0)
+            lbxgfx.draw_frame_offs(224, 5, smg.unexplor, 227, 57, 310, 159)
+        } else {
+            uidraw.filled_rect(227, 73, 310, 159, 7)
+            uidraw.box1(227, 73, 310, 159, 4, 4)
+        }
+    }
+    lbxgfx.draw_frame_offs_delay(x0, y0, d.anim_delay == 0, smg.planbord, LX0, LY0, LX1, LY1)
+    lbxgfx.set_new_frame(smg.reloc_bu_accept, 1)
+    lbxgfx.draw_frame(271, 163, smg.reloc_bu_accept)
+    if d.from != focus {
+        val x1 = ((pt.x - sm.x) * 2) + 14
+        val y1 = ((pt.y - sm.y) * 2) + 14
+        val red = !d.tr.other || (pt.within_frange@api != 1) || boolvec.IS0(pt.explored, api)
+            || (pt.owner == types.PLAYER_NONE) || (pt.type < g.eto@api.have_colony_for)
+        uidraw.line_limit_ctbl(x0 + 6, y0 + 6, x1, y1, if red => common.colortbl_line_red => common.colortbl_line_green, 5, sm.line_anim_phase)
+    }
+    if (d.from != focus) || (o.extra_enabled && d.tr.other) {
+        ifs {
+            pt.within_frange@api != 1 => {
+                lbxfont.select_set_12_1(0, 0xe, 5, 0)
+                lbxfont.set_gap_h(1)
+                split(228, 94, 82, strings.sm_notrange)
+                ;; as C, sm_seltr is shown, not the distance it formats
+                split(229, 125, 80, strings.sm_seltr)
+            }
+            boolvec.IS0(pt.explored, api) => {
+                lbxfont.select(0, 0xe, 0, 0)
+                split(229, 105, 80, strings.sm_trfirste)
+            }
+            pt.type < g.eto@api.have_colony_for => {
+                lbxfont.select(0, 6, 0, 0)
+                lbxfont.set_gap_h(1)
+                val s = strings.sm_trcontr1 ++ " " ++ lower(strings.tbl_sm_pltype@(pt.type) ++ " ") ++ strings.sm_trcontr2
+                lbxfont.print_str_split(228, 111, 82, s, 2, H)
+            }
+            pt.owner == types.PLAYER_NONE => {
+                lbxfont.select(0, 0xe, 0, 0)
+                split(230, 105, 80, strings.sm_trfirstc)
+            }
+            else => {
+                uiobj.set_help_id(1)
+                val buf = if pf.have_stargate && pt.have_stargate && (pf.owner == pt.owner) {
+                    strings.sm_stargate
+                } else {
+                    val eta = misc.calc_eta_trans(g, g.eto@api.have_engine, pf.x, pf.y, pt.x, pt.y)
+                    to.stringf("%s %i %s", strings.sm_eta, eta, if eta == 1 => strings.sm_turn => strings.sm_turns)
+                }
+                lbxfont.select(0, 0, 0, 0)
+                lbxfont.print_str_center(268, 149, buf)
+                lbxgfx.draw_frame(230, 123, smg.tran_bar)
+                lbxfont.select(0, 6, 0, 0)
+                ;; WASBUG MOO1 tests for == PLAYER_NONE
+                val treaty = if pt.owner != types.PLAYER_NONE => g.eto@api.treaty@(pt.owner) => types.TREATY_NONE
+                if (treaty == types.TREATY_NONAGGRESSION) || (treaty == types.TREATY_ALLIANCE) {
+                    lbxfont.print_str_split(228, 105, 84, strings.sm_trwarna, 2, H)
+                } else {
+                    val v = (if pf.owner == pt.owner => pt.pop => 0) + d.tr.num
+                    if pt.max_pop3 < v {
+                        if d.anim_delay == 0 {
+                            set d.tr.blink = !d.tr.blink
+                        }
+                        if d.tr.blink {
+                            lbxfont.select(0, 5, 0, 0)
+                            split(228, 101, 80, to.stringf("%s %i %s", strings.sm_trwarnm1, pt.max_pop3, strings.sm_trwarnm2))
+                        }
+                    } else {
+                        lbxfont.print_str_split(228, 105, 84, if pt.owner == pf.owner => strings.sm_trchnum1 => strings.sm_trchnum2, 2, H)
+                    }
+                }
+                lbxfont.select_set_12_1(0, 1, 0, 0)
+                lbxfont.print_num_right(273, 137, d.tr.num)
+                uidraw.filled_rect(258, 127, 299, 129, 0x2f)
+                if d.tr.num > 0 {
+                    uidraw.slider(258, 127, d.tr.num * 40, trans_max, 0, 0x73)
+                }
+            }
+        }
+    } else {
+        lbxfont.select(0, 6, 0, 0)
+        split(229, 110, 80, strings.sm_seltr)
+    }
+    lbxfont.select_set_12_1(5, 5, 0, 0)
+    lbxfont.print_str_center(269, if d.tr.other && (pt.within_frange@api != 1) => 77 => 90, strings.sm_transs)
+}
+
+task Trans (g, active_player) {
+    val d = common.new_data(g, active_player)
+    set d.controllable = true
+    val pi = g.planet_focus_i@active_player
+    set d.from = pi
+    val p = g.planet@pi
+    set d.tr = [blink = false, other = p.trans_num != 0, num = p.trans_num]
+    set g.planet_focus_i@active_player = if d.tr.other => p.trans_dest => pi
+    val trans_max = p.pop // 2
+    uiobj.set_callback_and_delay(draw_cb, d, common.delay())
+    var leave = false
+    var with_accept = false
+    val accept = func (pt) {
+        uisound.play_sfx_24()
+        set leave = true
+        if boolvec.IS1(pt.explored, active_player) && (pt.within_frange@active_player == 1) {
+            set p.trans_dest = g.planet_focus_i@active_player
+            set p.trans_num = d.tr.num
+        }
+        if d.from == g.planet_focus_i@active_player {
+            set p.trans_num = 0
+        }
+        set ui_data.ui_main_loop_action = :starmap
+    }
+    var inp = await uiwidget.Input([])
+    loop {
+        val v = inp.v
+        uidelay.start()
+        val pt = g.planet@(g.planet_focus_i@active_player)
+        common.handle_scrollkeys(d, v)
+        ifs {
+            common.handle_bottom(d, v) => {
+                set leave = true
+                uisound.play_sfx_24()
+            }
+            common.handle_misc(d, v) => uisound.play_sfx_24()
+            v == :search => {
+                uisound.play_sfx_24()
+                if await uisearch.SetPos(g, active_player) {
+                    set d.tr.other = true
+                }
+            }
+        }
+        val step = (trans_max + 9) // 10
+        ifs {
+            (v == :cancel) || (v == :esc) => {
+                uisound.play_sfx_06()
+                set leave = true
+                set ui_data.ui_main_loop_action = :starmap
+            }
+            v == :accept => accept(pt)
+            v == :minus => {
+                uisound.play_sfx_24()
+                set d.tr.num = ifs {
+                    uiobj.has_mod(inp, kbd.MOD_CTRL) => math.max(d.tr.num - step, 0)
+                    uiobj.has_mod(inp, kbd.MOD_ALT) => 0
+                    else => math.max(d.tr.num - 1, 0)
+                }
+                if o.extra_enabled {
+                    set d.tr.other = true
+                }
+            }
+            (v == :plus) || (v == :equals) => {
+                uisound.play_sfx_24()
+                val n = ifs {
+                    uiobj.has_mod(inp, kbd.MOD_CTRL) => d.tr.num + step
+                    uiobj.has_mod(inp, kbd.MOD_ALT) => trans_max
+                    else => d.tr.num + 1
+                }
+                set d.tr.num = math.min(n, trans_max)
+                if o.extra_enabled {
+                    set d.tr.other = true
+                }
+            }
+        }
+        common.handle_ctrl(d, v)
+        if v ?? :star {
+            if o.extra_enabled && with_accept && (g.planet_focus_i@active_player == v.i) {
+                accept(pt)
+            } else {
+                set d.tr.other = true
+                set g.planet_focus_i@active_player = v.i
+                uisound.play_sfx_24()
+            }
+        }
+        until leave
+        val pt2 = g.planet@(g.planet_focus_i@active_player)
+        common.update_mouse_hover(d, inp.at)
+        draw_cb(d)
+        ;; the objects of this frame, in the order of C
+        pin objs = tasks()
+        common.add_stars(d, objs)
+        val smg = ui_data.gfx.starmap
+        spawn @objs uiwidget.Button(227, 163, "", smg.reloc_bu_cancel, kbd.KEY_ESCAPE, :cancel)
+        set with_accept = d.tr.other && (pt2.owner != types.PLAYER_NONE) && (pt2.within_frange@active_player == 1)
+            && boolvec.IS1(pt2.explored, active_player) && (pt2.type >= g.eto@active_player.have_colony_for)
+        ifs {
+            with_accept => {
+                spawn @objs uiwidget.Button(271, 163, "", smg.reloc_bu_accept, kbd.KEY_SPACE, :accept)
+                spawn @objs uiwidget.Slider(258, 124, 0, trans_max, 41, 8, uiobj.ref(d.tr, :num), nil, nil, 0, :slider)
+                spawn @objs uiwidget.Area(252, 124, 256, 131, kbd.KEY_MINUS, :minus)
+                spawn @objs uiwidget.Area(301, 124, 305, 131, kbd.KEY_PLUS, :plus)
+                spawn @objs uiwidget.Area(301, 124, 305, 131, kbd.KEY_EQUALS, :equals)
+            }
+            o.extra_enabled && !d.tr.other => {
+                spawn @objs uiwidget.Key(kbd.KEY_MINUS, :minus)
+                spawn @objs uiwidget.Key(kbd.KEY_PLUS, :plus)
+                spawn @objs uiwidget.Key(kbd.KEY_EQUALS, :equals)
+            }
+        }
+        spawn @objs uiwidget.Key(kbd.KEY_SLASH, :search)
+        common.add_ctrl(d, objs)
+        common.add_bottom(d, objs, [])
+        common.add_misc(d, objs)
+        await uidraw.Finish([objs])
+        await uidelay.Delay(common.delay())
+        set inp = await uiwidget.Input([objs])
+    }
+    uiobj.unset_callback()
+    uiobj.set_help_id(-1)
+    set g.planet_focus_i@active_player = d.from
+}
+
+set uistarmap_trans ++= [
+    Trans = Trans,
+]
+uistarmap_trans

@@ -26,6 +26,7 @@ val orbit_own = import "uistarmap_orbit_own.atm"
 val enroute = import "uistarmap_enroute.atm"
 val starview = import "uistarview.atm"
 val reloc = import "uistarmap_reloc.atm"
+val trans = import "uistarmap_trans.atm"
 val common = import "uistarmap_common.atm"
 
 pin uigame = []
@@ -102,6 +103,10 @@ task Turn (g, load_game_i, pi) {
             :reloc => {
                 uicursor.setup_area(2, uicursor.area_tbl, 1)
                 await reloc.Reloc(g, pi)
+            }
+            :trans => {
+                uicursor.setup_area(2, uicursor.area_tbl, 1)
+                await trans.Trans(g, pi)
             }
             :starview => {
                 await starview.Starview(g, pi)
