@@ -1,0 +1,141 @@
+;; Port of c/src/ui/classic/uigmap.c, its basic part: the small map of the
+;; galaxy on which the ships move while a turn is processed. The logic of
+;; the game draws it frame by frame (game_turn.atm); each frame waits as a
+;; task (#65), given the rounds of the hardware by uiobj.run.
+;;
+;; Not ported yet: the screen of the map (ui_gmap, the button Map).
+
+import bit
+val boolvec = import "../../boolvec.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val rnd = import "../../rnd.atm"
+val video = import "../../hw/video.atm"
+val types = import "../../game/game_types.atm"
+val ui = import "../../ui.atm"
+val uidefs = import "uidefs.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
+val uiobj = import "uiobj.atm"
+val uiswitch = import "uiswitch.atm"
+val common = import "uistarmap_common.atm"
+
+pin uigmap = []
+
+val ui_data = uidefs.ui_data
+
+;; a star that blinks, chosen at random every 4 frames
+func blink_step (b) {
+    if b.countdown < 0 {
+        set b.planet_i = rnd.rnd_0_nm1(b.g.galaxy_stars, ui_data)
+        set b.countdown = 3
+    } else {
+        set b.countdown = b.countdown - 1
+    }
+}
+
+;; the position on the small map of a point of the galaxy
+func gx (g, x, add) { ((x * 215) // g.galaxy_maxx) + add }
+func gy (g, y, add) { ((y * 171) // g.galaxy_maxy) + add }
+
+func draw_offs (x, y, img) {
+    lbxgfx.draw_frame_offs(x, y, img, 6, 6, 221, 177)
+}
+
+func draw_galaxy (d) {
+    val g = d.g
+    val smg = ui_data.gfx.starmap
+    uidraw.filled_rect(6, 6, 221, 177, 0)
+    draw_offs(0, 0, smg.sky)
+    loop i in g.nebula_num {
+        draw_offs(gx(g, g.nebula_x@i, 6), gy(g, g.nebula_y@i, 6), smg.smnebula@i)
+    }
+    loop i in g.galaxy_stars {
+        val p = g.planet@i
+        val img = smg.smstars@(p.star_type)
+        if (d.b.planet_i == i) && (d.b.countdown > 0) {
+            lbxgfx.set_new_frame(img, d.b.countdown)
+        } else {
+            lbxgfx.set_frame(img, 0)
+        }
+        lbxgfx.draw_frame(gx(g, p.x, 6), gy(g, p.y, 6), img)
+    }
+}
+
+;; the ships in orbit of planet i (all drawn at the same place, as C)
+func draw_orbits (g, i) {
+    val p = g.planet@i
+    loop j in g.players {
+        val r = g.eto@j.orbit@i
+        if common.first(0, g.eto@j.shipdesigns_num, \(k) { r.ships@k != 0 }) != nil {
+            draw_offs(gx(g, p.x, 13), gy(g, p.y, 7), ui_data.gfx.starmap.tinyship@(g.eto@j.banner))
+        }
+    }
+}
+
+func draw_frame (d, pi) {
+    val g = d.g
+    val smg = ui_data.gfx.starmap
+    draw_galaxy(d)
+    if pi >= 0 {
+        val fleets = func (rs, num, imgs) {
+            loop i in num {
+                val r = rs@i
+                if boolvec.IS1(r.visible, pi) {
+                    draw_offs(gx(g, r.x, 6), gy(g, r.y, 6), imgs@(g.eto@(r.owner).banner))
+                }
+            }
+        }
+        fleets(g.enroute, g.enroute_num, smg.tinyship)
+        fleets(g.transport, g.transport_num, smg.tinytran)
+        loop i in g.galaxy_stars {
+            if boolvec.IS1(g.planet@i.within_srange, pi) {
+                draw_orbits(g, i)
+            }
+        }
+        loop _, r in [g.evn.crystal, g.evn.amoeba] {
+            if (r.exists != 0) && (r.killer == types.PLAYER_NONE) {
+                draw_offs(gx(g, r.x, 6), gy(g, r.y, 6), ui_data.gfx.planets.tmonster)
+            }
+        }
+    }
+    blink_step(d.b)
+}
+
+;; ui_gmap_basic_finish_frame: the frame, then 2 ticks from its start
+task FinishFrame () {
+    await uidraw.Finish()
+    await uidelay.Delay(2)
+}
+
+set ui.gmap_basic_init = func (g, show_player_switch) {
+    val ctx = [g = g, b = [g = g, countdown = -1, planet_i = 0], show_switch = show_player_switch]
+    if !show_player_switch {
+        video.copy_buf()
+        common.draw_button_text([bottom_highlight = -1], false)
+        video.copy_back_to_page2()
+    }
+    ctx
+}
+set ui.gmap_basic_shutdown = \(ctx) { nil }
+set ui.gmap_basic_start_player = func (ctx, pi) {
+    if ctx.show_switch {
+        uiswitch.switch_1(ctx.g, pi)
+        video.copy_buf()
+        video.copy_back_to_page2()
+    }
+}
+set ui.gmap_basic_start_frame = func (ctx, pi) {
+    uidelay.start()
+    video.copy_back_from_page2()
+}
+set ui.gmap_basic_draw_frame = draw_frame
+set ui.gmap_basic_finish_frame = func (ctx, pi) {
+    pin t = spawn FinishFrame()
+    uiobj.run(t)
+}
+
+set uigmap ++= [
+    FinishFrame = FinishFrame,
+    draw_frame = draw_frame,
+]
+uigmap

@@ -1,0 +1,30 @@
+;; Port of c/src/ui/classic/uinewtech.c, so far its frame: after a turn,
+;; for each human player, the new techs and the fields whose next project
+;; must be chosen. The screen of each (ui_newtech_do) is not ported yet: it
+;; throws.
+
+import iter
+val ui = import "../../ui.atm"
+val techs = import "../../game/game_tech.atm"
+val types = import "../../game/game_types.atm"
+val uiobj = import "uiobj.atm"
+val uisound = import "uisound.atm"
+
+pin uinewtech = []
+
+func newtech (g, pi) {
+    uisound.stop_music()
+    uiobj.set_xyoff(0, 0)
+    val shown = (g.evn.newtech@pi.num > 0)
+        || (types.TECH_FIELD_NUM -> iter.range -> any \{ techs.game_tech_can_choose(g, pi, it) } -> run)
+    if shown {
+        throw "uinewtech: ui_newtech_do is not ported yet"
+    }
+    set g.evn.newtech@pi.num = 0
+}
+
+set ui.newtech = newtech
+set uinewtech ++= [
+    newtech = newtech,
+]
+uinewtech

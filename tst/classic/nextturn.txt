@@ -1,0 +1,46 @@
+-nolog -skipintro
+# eight next turns from the first year: the small map of the galaxy while
+# each turn is processed, then the help of a home planet of 70 (its keys
+# take the last turns)
+wait 4
+key g
+key n
+wait 6
+key Space
+wait 8
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 20
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 20
+key n
+wait 40
+key n
+wait 40
+key n
+wait 40
+key n
+wait 40
+key n
+wait 40
+key n
+wait 40
+key n
+wait 40
+key n
+wait 40
+key n
+wait 60

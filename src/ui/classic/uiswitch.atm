@@ -1,0 +1,20 @@
+;; Port of c/src/ui/classic/uiswitch.c: the switch of the screen between the
+;; players of a game on one computer. So far only what a game of one player
+;; needs: nothing; the switch itself throws, not ported yet.
+
+val boolvec = import "../../boolvec.atm"
+val game = import "../../game/game.atm"
+
+pin uiswitch = []
+
+func switch_1 (g, pi) {
+    if (g.gaux.local_players <= 1) || game.IS_AI(g, pi) {
+        return nil
+    }
+    throw "uiswitch: ui_switch_1 is not ported yet"
+}
+
+set uiswitch ++= [
+    switch_1 = switch_1,
+]
+uiswitch

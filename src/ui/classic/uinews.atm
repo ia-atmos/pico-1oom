@@ -1,0 +1,32 @@
+;; Port of c/src/ui/classic/uinews.c, so far its start and end: the news of
+;; a turn (GNN). The screen of a news item (ui_news) is not ported yet: it
+;; throws.
+
+val ui = import "../../ui.atm"
+val uidefs = import "uidefs.atm"
+val uidraw = import "uidraw.atm"
+val uiobj = import "uiobj.atm"
+val uipal = import "uipal.atm"
+
+pin uinews = []
+
+val ui_data = uidefs.ui_data
+
+set ui.news_start = func () {
+    set ui_data.news.flag_also = false
+}
+
+set ui.news = func (g, ns) {
+    throw "uinews: ui_news is not ported yet"
+}
+
+set ui.news_end = func () {
+    if ui_data.news.flag_also {
+        set ui_data.news.flag_also = false
+        pin t = spawn uipal.Fadeout(0xa, 0xf, 1)
+        uiobj.run(t)
+        set uidraw.finish_mode = 2
+    }
+}
+
+uinews

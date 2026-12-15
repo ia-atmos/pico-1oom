@@ -1,0 +1,61 @@
+;; Port of c/src/ui/classic/uiturn.c: before a turn is processed (the
+;; buttons of the star map dimmed), and the messages of a turn over the
+;; star map, until a key or a click. As tasks (#65).
+
+val video = import "../../hw/video.atm"
+val ui = import "../../ui.atm"
+val kbd = import "../../kbd.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
+val uiobj = import "uiobj.atm"
+val uisound = import "uisound.atm"
+val uiswitch = import "uiswitch.atm"
+val common = import "uistarmap_common.atm"
+
+pin uiturn = []
+
+func turn_msg_draw_cb (d) {
+    common.draw_basic(d.sm)
+    uidraw.textbox_2str("", d.str, 74)
+}
+
+task TurnMsg (g, pi, str) {
+    uiswitch.switch_1(g, pi)
+    val tempnum = g.evn.build_finished_num@pi
+    set g.evn.build_finished_num@pi = 0
+    val d = [g = g, api = pi, str = str, sm = common.new_data(g, pi)]
+    set d.sm.bottom_highlight = -1
+    uiobj.set_callback_and_delay(turn_msg_draw_cb, d, 3)
+    uiobj.table_clear()
+    uiobj.add_mousearea_all(kbd.KEY_SPACE)
+    ;; frames until a key or a click; the frame of that input is still drawn
+    loop {
+        uidelay.start()
+        val oi = await uiobj.Input()
+        turn_msg_draw_cb(d)
+        await uidraw.Finish()
+        await uidelay.Delay(3)
+        until oi != 0
+    }
+    uiobj.unset_callback()
+    uiobj.table_clear()
+    uisound.play_sfx_24()
+    uidelay.start()
+    await uidelay.Delay(1)
+    set g.evn.build_finished_num@pi = tempnum
+}
+
+set ui.turn_pre = func (g) {
+    common.draw_button_text([bottom_highlight = -1], false)
+    video.copy_back_to_page2()
+}
+
+set ui.turn_msg = func (g, pi, str) {
+    pin t = spawn TurnMsg(g, pi, str)
+    uiobj.run(t)
+}
+
+set uiturn ++= [
+    TurnMsg = TurnMsg,
+]
+uiturn
