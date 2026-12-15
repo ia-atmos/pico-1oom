@@ -93,6 +93,8 @@ Last update: 2026-12-14
 | #72 | Excerpt, bad (#65): `src/ui/classic/uistarmap.atm:307`, `var leave = false` in `Frame`, set in 8 places by the handlers of the input, which go on after it as in C (a choice can still change the focus); a flag inside one frame, not across frames | excerpt | reported 2026-12-15 |
 | #73 | Excerpt, good (#65): `src/ui/classic/uisearch.atm`, the cheats of the search as a list of [text, function], taken by `filter` and `take(1)` (C: a chain of `else if strcasecmp`) | excerpt | reported 2026-12-15 |
 | #74 | Excerpt, bad (#65): `src/ui/classic/uistarmap.atm`, ctrl/alt on a lock of a slider: the modifier must be read once, before the dialog, as the `if/else` of C: the key that answers the dialog changes the modifiers of kbd (state of the hardware read by the logic, the bug it caused while porting) | excerpt | reported 2026-12-15 |
+| #75 | Excerpt, good (#65): `src/ui/classic/uiturn.atm`, `ui.turn_msg`: a function of the interface that the logic calls spawns the task of the screen and runs it (`pin t = spawn TurnMsg(...)` then `uiobj.run(t)`); the logic stays in functions | excerpt | reported 2026-12-15 |
+| #76 | Excerpt, bad (#65): `src/ui/classic/uigmap.atm`, the small map while ships move: the loop of the animation is in the logic of the game (`game_turn.atm` calls start, draw and finish of each frame), as in C, so the interface only gives a task for the wait of one frame at a time | excerpt | reported 2026-12-15 |
 
 ## Pause
 
