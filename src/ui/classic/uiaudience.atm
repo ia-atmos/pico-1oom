@@ -1,0 +1,358 @@
+;; Port of c/src/ui/classic/uiaudience.c: an audience with another race
+;; (diplomacy): its ambassador, what it says, the answers chosen from a
+;; list. The logic (game_audience.atm) calls start, the show* and ask*
+;; functions, newtech and end; each runs a screen as a task (#65).
+;;
+;; The data of the audience (`au`) is the logic's, pinned there: the screen
+;; keeps what it draws of it (`d`, the static data of C), taken again at
+;; each call, since the callback of uiobj keeps `d`.
+
+import data, math
+val kbd = import "../../kbd.atm"
+val lbx = import "../../lbx.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val lbxpal = import "../../lbxpal.atm"
+val lib = import "../../lib.atm"
+val video = import "../../hw/video.atm"
+val types = import "../../game/game_types.atm"
+val ui = import "../../ui.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
+val uinewtech = import "uinewtech.atm"
+val uiobj = import "uiobj.atm"
+val uipal = import "uipal.atm"
+val uiwidget = import "uiwidget.atm"
+val uisound = import "uisound.atm"
+val uiswitch = import "uiswitch.atm"
+
+pin uiaudience = []
+
+val H = video.H
+
+pin tbl_music = &[0x16, 0x14, 0x22, 0x20, 0x1c, 0x12, 0x18, 0x24, 0x1a, 0x1e]
+
+;; the data of the screen over the calls of an audience
+pin d = [
+    mode = 0, buf = "", gfxi = 0, musi = 0, strtbl = [], condtbl = nil,
+    gfx_border = nil, gfx_race = nil, gfx_emperor = nil,
+    music_0 = 0, music_1 = 0, music_i = -1, last_gfxi = 0xff, delay = 0,
+    g = nil, ph = 0, pa = 0,
+]
+
+;; what is drawn of au, at this call
+func take (au) {
+    set d.mode = au.mode
+    set d.buf = if au.buf == nil => "" => data.copy(lib.cstr(au.buf))
+    set d.gfxi = au.gfxi
+    set d.musi = au.musi
+    val names = []
+    loop i in #au.strtbl {
+        val s = au.strtbl@i
+        while s
+        set names@+ = data.copy(s)
+    }
+    set d.strtbl = names
+    set d.condtbl = if au.condtbl => data.copy(au.condtbl) => nil
+}
+
+func item (i) {
+    val img, offs = lbx.item_get(lbx.LBXFILE_EMBASSY, i)
+    [img = img, offs = offs, gfx = img@(offs, #)]
+}
+
+func release (it) {
+    if it {
+        lbx.item_release(lbx.LBXFILE_EMBASSY, it.img, it.offs)
+    }
+}
+
+func load_data () {
+    val g = d.g
+    val ra = g.eto@(d.pa).race
+    set d.gfx_border = item(0)
+    val back = item(1)
+    uidraw.erase_buf()
+    lbxgfx.draw_frame(0, 0, back.gfx)
+    uiwidget.finish_frame([])
+    uidraw.erase_buf()
+    lbxgfx.draw_frame(0, 0, back.gfx)
+    release(back)
+    set d.gfx_race = item(0x2 + ra)
+    set d.gfx_emperor = item(0xc + g.eto@(d.ph).banner)
+    set d.music_0 = tbl_music@ra
+    set d.music_1 = tbl_music@ra + 1
+}
+
+func free_data () {
+    release(d.gfx_border)
+    release(d.gfx_race)
+    release(d.gfx_emperor)
+    set d.gfx_border = nil
+    set d.gfx_race = nil
+    set d.gfx_emperor = nil
+}
+
+;; the ambassador: its pose by gfxi, the animation of its talk
+func draw_race () {
+    val gfx = d.gfx_race.gfx
+    val x = 96
+    if d.gfxi != d.last_gfxi {
+        val f = ifs {
+            d.gfxi <= 2 => 2
+            d.gfxi == 3 => 0
+            d.gfxi <= 5 => 1
+            else => -1
+        }
+        if f >= 0 {
+            lbxgfx.set_new_frame(gfx, f)
+        }
+    }
+    val frame = lbxgfx.get_frame(gfx)
+    val anim = func () {
+        val fr = math.max(frame, 2)
+        lbxgfx.set_new_frame(gfx, 2)
+        loop _ in (fr - 2) + 1 {
+            lbxgfx.draw_frame(x, 0, gfx)
+        }
+        set d.delay = (d.delay + 1) % 4
+        if d.delay != 0 {
+            lbxgfx.set_new_frame(gfx, fr)
+        }
+    }
+    ;; the first frames of the pose, n times
+    val still = func (n, count) {
+        lbxgfx.set_frame(gfx, 0)
+        loop _ in n {
+            lbxgfx.draw_frame(x, 0, gfx)
+        }
+        if count {
+            set d.delay = (d.delay + 1) % 4
+        }
+    }
+    match d.gfxi {
+        0 => anim()
+        1 => if frame < 2 => still(1, true) => anim()
+        2 => if frame < 2 => still(2, true) => anim()
+        3 => still(1, false)
+        4 => still(2, false)
+    }
+    set d.last_gfxi = d.gfxi
+}
+
+func play_music (musi) {
+    val mi = ifs {
+        (musi == 0) || (musi == 1) => d.music_0
+        musi == 2 => d.music_1
+        else => -1
+    }
+    if (mi >= 0) && (d.music_i != mi) {
+        set d.music_i = mi
+        uisound.play_music(mi)
+    }
+}
+
+func draw_frame () {
+    lbxgfx.draw_frame(0, -2, d.gfx_emperor.gfx)
+    lbxgfx.draw_frame(0, 0, d.gfx_border.gfx)
+}
+
+;; the text, its lines closer when it is long
+func draw_text (y, fonta2, fonta4, fit) {
+    lbxfont.select(3, fonta2, fonta4, 0)
+    lbxfont.set_gap_h(1)
+    if fit && (lbxfont.calc_split_str_h(245, d.buf) > 39) {
+        lbxfont.set_gap_h(0)
+    }
+    lbxfont.print_str_split(38, y, 245, d.buf, 0, H)
+}
+
+func draw_cb1 (dd) {
+    if d.mode != 1 {
+        draw_race()
+    }
+    draw_frame()
+    if (d.mode >= 0) && (d.mode <= 2) {
+        draw_text(140, 2, 0, false)
+    }
+}
+
+func draw_cb2 (dd) {
+    draw_race()
+    draw_frame()
+    draw_text(140, 1, 0, true)
+}
+
+func draw_cb3 (dd) {
+    draw_race()
+    draw_frame()
+    draw_text(140, 2, 1, false)
+}
+
+func draw_cb4 (dd) {
+    draw_race()
+    draw_frame()
+    draw_text(136, 1, 0, true)
+}
+
+;; --------------------------------------------------------------------------
+
+task Start () {
+    set d.delay = 0
+    set d.music_i = -1
+    set d.last_gfxi = 0xff
+    if uidraw.finish_mode == 0 {
+        await uipal.Fadeout(0xa, 0xf, 1)
+    }
+    set uidraw.finish_mode = 2
+    uisound.stop_music()
+    uidelay.start()
+    await uidelay.Delay(1)
+    load_data()
+    lbxpal.select(7, -1, 0)
+    lbxpal.set_update_range(0, 255)
+    lbxpal.build_colortables()
+    uiobj.set_callback_and_delay(draw_cb1, d, 3)
+    uiobj.set_downcount(1)
+}
+
+;; show1: the text until a click (a key of the list, Escape)
+task Show1 () {
+    play_music(d.musi)
+    uiobj.set_callback_and_delay(draw_cb1, d, 1)
+    uiobj.set_downcount(1)
+    ;; the area of the click of a frame, for the input of the next one (none
+    ;; before the first)
+    uidelay.start()
+    var v = (await uiwidget.Input([])).v
+    loop {
+        until v == :esc
+        pin objs = tasks()
+        if (d.mode >= 0) && (d.mode <= 2) {
+            spawn @objs uiwidget.Area(0, 0, video.W - 1, H - 1, kbd.KEY_UNKNOWN, :next)
+        }
+        draw_cb1(d)
+        await uidelay.Delay(1)
+        await uidraw.Finish([objs])
+        uidelay.start()
+        set v = (await uiwidget.Input([objs])).v
+        until v == :next
+    }
+}
+
+;; show2, show3: the text until a click
+task Show (draw_cb, finish_first) {
+    play_music(d.musi)
+    uiobj.set_callback_and_delay(draw_cb, d, 1)
+    uiobj.set_downcount(1)
+    pin objs = tasks()
+    spawn @objs uiwidget.Area(0, 0, video.W - 1, H - 1, kbd.KEY_UNKNOWN, :next)
+    loop {
+        uidelay.start()
+        until (await uiwidget.Input([objs])).v != nil
+        draw_cb(d)
+        if finish_first {
+            await uidraw.Finish([objs])
+            await uidelay.Delay(1)
+        } else {
+            await uidelay.Delay(1)
+            await uidraw.Finish([objs])
+        }
+    }
+}
+
+;; ask: the answer chosen from the list at y
+task Ask (y, draw_cb) {
+    play_music(d.musi)
+    uiobj.set_callback_and_delay(draw_cb, d, 1)
+    uiobj.set_downcount(1)
+    lbxfont.select(0, 2, 3, 0)
+    val sel = [v = 0]
+    await uiwidget.SelectFromList1(38, y, 245, "", d.strtbl, uiobj.ref(sel, :v), d.condtbl, 0xf, 0xb, true)
+}
+
+task Newtech (au, pi) {
+    val g = d.g
+    await uipal.Fadeout(0xa, 0xf, 1)
+    set uidraw.finish_mode = 2
+    lbxpal.select(0, -1, 0)
+    lbxpal.set_update_range(0, 255)
+    lbxpal.build_colortables()
+    if pi == types.PLAYER_NONE {
+        await uinewtech.Newtech(g, d.ph)
+        await uinewtech.Newtech(g, d.pa)
+    } else {
+        await uinewtech.Newtech(g, pi)
+    }
+    val flag_switched = uiswitch.switch_2(g, d.ph, d.pa)
+    if flag_switched {
+        await uipal.Fadeout(0xa, 0xf, 1)
+    }
+    lbxpal.select(7, -1, 0)
+    lbxpal.set_update_range(0, 255)
+    if !flag_switched && (uidraw.finish_mode == 0) {
+        await uipal.Fadeout(0xa, 0xf, 1)
+    }
+    uidraw.erase_buf()
+    uiwidget.finish_frame([])
+    uidraw.erase_buf()
+    free_data()
+    load_data()
+    set uidraw.finish_mode = if flag_switched => 2 => 0
+    lbxpal.build_colortables()
+    uisound.play_music(d.music_0)
+}
+
+task End () {
+    uiobj.unset_callback()
+    uisound.stop_music()
+    await uipal.Fadeout(0xa, 0xf, 1)
+    set uidraw.finish_mode = 2
+    lbxpal.select(0, -1, 0)
+    lbxpal.set_update_range(0, 255)
+    lbxpal.build_colortables()
+    uiswitch.switch_1(d.g, d.ph)
+    free_data()
+}
+
+;; a call of the logic: the screen T run on what au is now
+func call (au, T, ...) {
+    take(au)
+    pin t = spawn T(...)
+    uiobj.run(t)
+}
+
+set ui.audience_start = func (au) {
+    uiswitch.switch_2(au.g, au.ph, au.pa)
+    set d.g = au.g
+    set d.ph = au.ph
+    set d.pa = au.pa
+    call(au, Start)
+}
+set ui.audience_show1 = \(au) { call(au, Show1) }
+set ui.audience_show2 = \(au) { call(au, Show, draw_cb2, true) }
+set ui.audience_show3 = \(au) { call(au, Show, draw_cb3, false) }
+set ui.audience_ask2a = \(au) { call(au, Ask, 145, draw_cb2) }
+set ui.audience_ask2b = func (au) {
+    take(au)
+    lbxfont.select(3, 1, 0, 0)
+    lbxfont.set_gap_h(1)
+    var strh = lbxfont.calc_split_str_h(245, d.buf)
+    if strh > 39 {
+        lbxfont.set_gap_h(0)
+        set strh = lbxfont.calc_split_str_h(245, d.buf)
+    }
+    call(au, Ask, 133 + strh, draw_cb2)
+}
+set ui.audience_ask3 = func (au) {
+    take(au)
+    lbxfont.select(3, 2, 1, 0)
+    lbxfont.set_gap_h(1)
+    val strh = lbxfont.calc_split_str_h(245, d.buf)
+    call(au, Ask, 139 + strh, draw_cb3)
+}
+set ui.audience_ask4 = \(au) { call(au, Ask, 139, draw_cb4) }
+set ui.audience_newtech = \(au, pi) { call(au, Newtech, au, pi) }
+set ui.audience_end = \(au) { call(au, End) }
+
+uiaudience

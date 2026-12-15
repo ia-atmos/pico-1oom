@@ -21,7 +21,16 @@ func switch_all (g) {
     throw "uiswitch: ui_switch_all is not ported yet"
 }
 
+;; whether the screen switched between the two players (one player: no)
+func switch_2 (g, pi1, pi2) {
+    if g.gaux.local_players <= 1 {
+        return false
+    }
+    throw "uiswitch: ui_switch_2 is not ported yet"
+}
+
 set uiswitch ++= [
+    switch_2 = switch_2,
     switch_all = switch_all,
     switch_1 = switch_1,
 ]
