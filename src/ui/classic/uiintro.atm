@@ -1,0 +1,159 @@
+;; Port of c/src/ui/classic/uiintro.c: the intro of the game, the seven
+;; animations of INTRO.LBX and INTRO2.LBX with their sounds, until a key or a
+;; click. A task (#65), run by ui.play_intro.
+
+import iter, to
+val kbd = import "../../kbd.atm"
+val lbx = import "../../lbx.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val lbxpal = import "../../lbxpal.atm"
+val log = import "../../log.atm"
+val hw = import "../../hw/hw.atm"
+val video = import "../../hw/video.atm"
+val strings = import "../../game/game_str.atm"
+val ui = import "../../ui.atm"
+val uicursor = import "uicursor.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
+val uiobj = import "uiobj.atm"
+val uipal = import "uipal.atm"
+val uisound = import "uisound.atm"
+val uiwidget = import "uiwidget.atm"
+
+val SFX_ID_1 = uisound.NUM_SOUNDS + 0
+val SFX_ID_3 = uisound.NUM_SOUNDS + 1
+val SFX_ID_5 = uisound.NUM_SOUNDS + 2
+
+val INTRO = lbx.LBXFILE_INTRO
+val INTRO2 = lbx.LBXFILE_INTRO2
+val INTROSND = lbx.LBXFILE_INTROSND
+
+func check_intro_files () {
+    val missing = [INTRO, INTRO2, INTROSND] -> iter.v -> filter \{ !lbx.exists(it) } -> to.vector
+    if #missing > 0 {
+        log.warning("skipping intro due to missing %s\n", lbx.name(missing@0))
+        false
+    } else {
+        true
+    }
+}
+
+;; the animations: the file and its item, the frames, the fade in, the erase
+;; of frame 1, the sound at a frame, the delay after a frame (by the frame
+;; after it)
+val ANIMS = [
+    [file = INTRO, i = 0, n = 0x73, fadein = [0x50, 0x14, 2], erase1 = false,
+     sound = \{ nil }, delay = \{ 3 }],
+    [file = INTRO, i = 1, n = 0x1e, fadein = [0x60, 3, 1], erase1 = true,
+     sound = \(f) { if (f == 9) || (f == 0xe) || (f == 0x13) { hw.audio_sfx_play(SFX_ID_5) } },
+     delay = \(f) { if (f > 0xe) && (f < 0x1a) => 1 => 3 }],
+    [file = INTRO, i = 2, n = 0x46, fadein = [0x50, 0x14, 2], erase1 = true,
+     sound = \(f) { if (f == 0x32) || (f == 0x37) || (f == 0x3c) || (f == 0x41) { hw.audio_sfx_play(SFX_ID_3) } },
+     delay = \(f) { if f < 0x32 => 3 => 1 }],
+    [file = INTRO, i = 3, n = 0x45, fadein = [0x50, 0x14, 2], erase1 = true,
+     sound = \(f) { if (f == 0x14) || (f == 0x28) { hw.audio_sfx_play(SFX_ID_1) } }, delay = \{ 3 }],
+    [file = INTRO2, i = 0, n = 0x28, fadein = [0x50, 0x14, 2], erase1 = true,
+     sound = \(f) { if f == 0x14 { hw.audio_sfx_play(SFX_ID_1) } }, delay = \{ 3 }],
+    [file = INTRO2, i = 1, n = 0x1e, fadein = [0x50, 0x14, 2], erase1 = true,
+     sound = \{ nil }, delay = \{ 3 }],
+    [file = INTRO2, i = 2, n = 0xb4, fadein = [0x50, 0x14, 2], erase1 = true,
+     sound = \(f) { if f == 0xb2 { hw.audio_music_fadeout() } }, delay = \{ 4 }],
+]
+
+;; an animation, its frames until the last or a key or a click: whether
+;; it was not skipped
+task Anim (objs, a) {
+    val ptr, offs = lbx.item_get(a.file, a.i)
+    defer {
+        lbx.item_release(a.file, ptr, offs)
+    }
+    val gfx = ptr@(offs, #)
+    await uipal.Fadeout(0x14, 0x14, 2)
+    var frame = 0
+    var skipped = false
+    loop {
+        while frame < a.n
+        uidelay.start()
+        val v = (await uiwidget.Input([objs])).v
+        set skipped = (v == :skip) || (v == :esc)
+        until skipped
+        if frame == 0 {
+            uidraw.erase_buf()
+        } else {
+            if (frame == 1) && a.erase1 {
+                uidraw.erase_buf()
+            }
+            a.sound(frame)
+            lbxgfx.set_frame(gfx, frame - 1)
+            lbxgfx.draw_frame_pal(0, 0, gfx)
+        }
+        lbxgfx.draw_frame_pal(0, 0, gfx)
+        if frame == 0 {
+            uiwidget.finish_frame([objs])
+            await uipal.Fadein(a.fadein@0, a.fadein@1, a.fadein@2)
+        } else {
+            uipal.set_n()
+            uiwidget.finish_frame([objs])
+        }
+        set frame = frame + 1
+        await uidelay.Delay(a.delay(frame))
+    }
+    !skipped
+}
+
+task Intro () {
+    if !check_intro_files() {
+        return nil
+    }
+    await uipal.Fadeout(0x14, 0x14, 2)
+    lbxpal.select(0, -1, 0)
+    uidraw.erase_buf()
+    lbxfont.select(5, 1, 0, 0)
+    lbxfont.print_str_normal(0, 0, strings.in_loading)
+    uicursor.setup_area(1, uicursor.area_all_i0, 0)
+    uiwidget.finish_frame([])
+    await uipal.Fadein(0x60, 3, 1)
+    await uipal.Fadeout(4, 3, 1)
+
+    ;; the sounds, here and not in uisound: only the intro plays them
+    hw.audio_sfx_batch_start(SFX_ID_5)
+    val sfxs = [[SFX_ID_5, 5], [SFX_ID_3, 3], [SFX_ID_1, 1]] -> iter.v -> map \{
+        val p, offs, len = lbx.item_get_with_len(INTROSND, it@1)
+        hw.audio_sfx_init(it@0, p@(offs, #), len)
+        [id = it@0, p = p, offs = offs]
+    } -> to.vector
+    hw.audio_sfx_batch_end()
+    defer {
+        loop _, s in sfxs {
+            hw.audio_sfx_release(s.id)
+            lbx.item_release(INTROSND, s.p, s.offs)
+        }
+    }
+
+    uisound.play_music(0)
+    uidraw.erase_buf()
+    uiwidget.finish_frame([])
+    uidraw.erase_buf()
+    lbxpal.select(1, -1, 0)
+    set uiobj.st.flag_skip_delay = true
+    pin objs = tasks()
+    spawn @objs uiwidget.Area(0, 0, video.W - 1, video.H - 1, kbd.KEY_UNKNOWN, :skip)
+    uiobj.set_downcount(2)
+    loop _, a in ANIMS {
+        until !(await Anim(objs, a))
+    }
+
+    await uipal.Fadeout(0x14, 0x14, 2)
+    uidraw.erase_buf()
+    uiwidget.finish_frame([])
+    uidraw.erase_buf()
+    await uipal.Fadeout(0x14, 0x14, 2)
+    set uiobj.st.flag_skip_delay = false
+    uisound.stop_music()
+}
+
+set ui.play_intro = func () {
+    pin t = spawn Intro()
+    uiobj.run(t)
+}

@@ -1,0 +1,14 @@
+-nolog
+# the intro: Space does not skip it (its object takes no key), a click in
+# its first animation does; then the main menu. The moves (to where the
+# mouse is) pass the fades, where an event comes after 100 polls with no
+# frame
+move 0 0
+move 0 0
+move 0 0
+move 0 0
+key Space
+wait 60
+click 100 100
+move 0 0
+wait 40

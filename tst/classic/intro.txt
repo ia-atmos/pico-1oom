@@ -1,0 +1,15 @@
+-nolog
+# the intro, whole: the loading screen, the seven animations, then the
+# main menu (from frame 539). The moves (to where the mouse is) pace the
+# script: an event comes after its wait in frames, or after 100 polls with
+# no frame (the fades)
+move 0 0
+wait 300
+move 0 0
+wait 300
+move 0 0
+wait 300
+move 0 0
+wait 300
+move 0 0
+wait 300
