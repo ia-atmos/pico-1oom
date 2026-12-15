@@ -73,13 +73,11 @@ set ui.turn_pre = func (g) { not_set("ui_turn_pre") }
 set ui.copyprotection_check = func (g) { not_set("ui_copyprotection_check") }
 set ui.copyprotection_lose = func (g, ge) { not_set("ui_copyprotection_lose") }
 
-;; The map while the ships move (`ctx` is what `ui_gmap_basic_init` gives).
-set ui.gmap_basic_init = func (g, show_player_switch) { not_set("ui_gmap_basic_init") }
-set ui.gmap_basic_start_player = func (ctx, pi) { not_set("ui_gmap_basic_start_player") }
-set ui.gmap_basic_start_frame = func (ctx, pi) { not_set("ui_gmap_basic_start_frame") }
-set ui.gmap_basic_draw_frame = func (ctx, pi) { not_set("ui_gmap_basic_draw_frame") }
-set ui.gmap_basic_finish_frame = func (ctx, pi) { not_set("ui_gmap_basic_finish_frame") }
-set ui.gmap_basic_shutdown = func (ctx) { not_set("ui_gmap_basic_shutdown") }
+;; The move of the ships after a turn (`ui_gmap_basic_*` of C, inverted):
+;; for each player of `players`, `start(pi)`, then `step()` frame by frame
+;; until it gives false; the interface shows the frames as it runs them
+;; (`show_switch`: a game of several players on one computer).
+set ui.gmap_move = func (g, show_switch, players, start, step) { not_set("ui_gmap_basic") }
 
 set ui.newtech = func (g, pi) { not_set("ui_newtech") }
 set ui.newships = func (g, pi) { not_set("ui_newships") }

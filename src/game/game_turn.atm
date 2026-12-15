@@ -750,61 +750,62 @@ func turn_move_frame_items (g, tbl, num, frame, odd_frame, flag_more0, is_fleet)
 func move_ships (g) {
     val local_multiplayer = g.gaux.local_players > 1
     var move_back = false
-    val ctx = ui.gmap_basic_init(g, local_multiplayer)
+    var frame = 0
     if local_multiplayer {
         turn_copy_items(g.gaux.move_temp.enroute, g.enroute, g.enroute_num)
         turn_copy_items(g.gaux.move_temp.transport, g.transport, g.transport_num)
         ctypes.cstruct_copy(g.gaux.move_temp.crystal, g.evn.crystal)
         ctypes.cstruct_copy(g.gaux.move_temp.amoeba, g.evn.amoeba)
     }
-    set g.active_player = 0
-    loop {
-        while g.active_player < g.players
-        if boolvec.IS1(g.is_ai, g.active_player) {
-            set g.active_player = g.active_player + 1
-            skip
+    ;; the human players, each shown the whole move (in a game of several
+    ;; on one computer, each from the positions before it)
+    val players = []
+    loop pi in g.players {
+        if boolvec.IS0(g.is_ai, pi) {
+            set players@+ = pi
         }
+    }
+    ;; before the frames of player pi
+    val start = func (pi) {
+        set g.active_player = pi
         if move_back {
             turn_copy_items(g.enroute, g.gaux.move_temp.enroute, g.enroute_num)
             turn_copy_items(g.transport, g.gaux.move_temp.transport, g.transport_num)
             ctypes.cstruct_copy(g.evn.crystal, g.gaux.move_temp.crystal)
             ctypes.cstruct_copy(g.evn.amoeba, g.gaux.move_temp.amoeba)
         }
+        set move_back = local_multiplayer
         misc.update_visibility(g)
-        var flag_more = true
-        ui.gmap_basic_start_player(ctx, g.active_player)
-        var frame = 0
-        loop {
-            while (frame < 20) && flag_more
-            misc.update_visibility(g)
-            val odd_frame = bit.and(frame, 1) != 0
-            ui.gmap_basic_start_frame(ctx, g.active_player)
-            set flag_more = false
-            set flag_more = turn_move_frame_items(g, g.enroute, g.enroute_num, frame, odd_frame, flag_more, true)
-            set flag_more = turn_move_frame_items(g, g.transport, g.transport_num, frame, odd_frame, flag_more, false)
-            loop i in 2 {
-                val m = if i == 0 => g.evn.crystal => g.evn.amoeba
-                if (m.exists != 0) && (m.counter <= 0) {
-                    val p = g.planet@(m.dest)
-                    val x1 = p.x
-                    val y1 = p.y
-                    var x = m.x
-                    var y = m.y
-                    if ((x != x1) || (y != y1)) && (frame < 2) {
-                        set x, y = util_math.go_line_dist(x, y, x1, y1, if odd_frame => 6 => 5)
-                        set m.x = x
-                        set m.y = y
-                    }
+        set frame = 0
+    }
+    ;; a frame of the move (at most 20); whether another follows
+    val step = func () {
+        misc.update_visibility(g)
+        val odd_frame = bit.and(frame, 1) != 0
+        var flag_more = false
+        set flag_more = turn_move_frame_items(g, g.enroute, g.enroute_num, frame, odd_frame, flag_more, true)
+        set flag_more = turn_move_frame_items(g, g.transport, g.transport_num, frame, odd_frame, flag_more, false)
+        loop i in 2 {
+            val m = if i == 0 => g.evn.crystal => g.evn.amoeba
+            if (m.exists != 0) && (m.counter <= 0) {
+                val p = g.planet@(m.dest)
+                val x1 = p.x
+                val y1 = p.y
+                var x = m.x
+                var y = m.y
+                if ((x != x1) || (y != y1)) && (frame < 2) {
+                    set x, y = util_math.go_line_dist(x, y, x1, y1, if odd_frame => 6 => 5)
+                    set m.x = x
+                    set m.y = y
                 }
             }
-            ui.gmap_basic_draw_frame(ctx, g.active_player)
-            ui.gmap_basic_finish_frame(ctx, g.active_player)
-            set frame = frame + 1
         }
-        set move_back = local_multiplayer
-        set g.active_player = g.active_player + 1
+        set frame = frame + 1
+        flag_more && (frame < 20)
     }
-    ui.gmap_basic_shutdown(ctx)
+    ;; the interface runs the frames, and shows them as it does
+    ui.gmap_move(g, local_multiplayer, players, start, step)
+    set g.active_player = g.players
     var ri = 0
     loop {
         while ri < g.enroute_num

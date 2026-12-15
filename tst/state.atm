@@ -319,12 +319,14 @@ set ui.battle_ai_pre = func (bt) { nil }
 set ui.battle_ai_post = func (bt) { false }
 set ui.sound_play_sfx = func (sfxi) { nil }
 
-set ui.gmap_basic_init = func (g_, show_player_switch) { nil }
-set ui.gmap_basic_start_player = func (ctx, pi) { nil }
-set ui.gmap_basic_start_frame = func (ctx, pi) { nil }
-set ui.gmap_basic_draw_frame = func (ctx, pi) { nil }
-set ui.gmap_basic_finish_frame = func (ctx, pi) { nil }
-set ui.gmap_basic_shutdown = func (ctx) { nil }
+set ui.gmap_move = func (g_, show_switch, players, start, step) {
+    loop _, pi in players {
+        start(pi)
+        loop {
+            until !step()
+        }
+    }
+}
 
 func do_op (op) {
     val name = to.tag(vector.slices(op, ":")@0, :name)

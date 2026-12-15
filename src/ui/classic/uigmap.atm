@@ -1,7 +1,7 @@
 ;; Port of c/src/ui/classic/uigmap.c, its basic part: the small map of the
-;; galaxy on which the ships move while a turn is processed. The logic of
-;; the game draws it frame by frame (game_turn.atm); each frame waits as a
-;; task (#65), given the rounds of the hardware by uiobj.run.
+;; galaxy on which the ships move while a turn is processed: the task Move
+;; runs the frames of the move that the logic gives (game_turn.atm), and
+;; shows each one (#65).
 ;;
 ;; Not ported yet: the screen of the map (ui_gmap, the button Map).
 
@@ -101,41 +101,42 @@ func draw_frame (d, pi) {
     blink_step(d.b)
 }
 
-;; ui_gmap_basic_finish_frame: the frame, then 2 ticks from its start
-task FinishFrame () {
-    await uidraw.Finish()
-    await uidelay.Delay(2)
-}
-
-set ui.gmap_basic_init = func (g, show_player_switch) {
-    val ctx = [g = g, b = [g = g, countdown = -1, planet_i = 0], show_switch = show_player_switch]
-    if !show_player_switch {
+;; the move of the ships on the small map: for each player, a frame of the
+;; move every 2 ticks (ui_gmap_basic_* of C, whose loop was in the logic)
+task Move (g, show_switch, players, start, step) {
+    if !show_switch {
         video.copy_buf()
         common.draw_button_text([bottom_highlight = -1], false)
         video.copy_back_to_page2()
     }
-    ctx
-}
-set ui.gmap_basic_shutdown = \(ctx) { nil }
-set ui.gmap_basic_start_player = func (ctx, pi) {
-    if ctx.show_switch {
-        uiswitch.switch_1(ctx.g, pi)
-        video.copy_buf()
-        video.copy_back_to_page2()
+    ;; the star that blinks, over all the frames
+    val d = [g = g, b = [g = g, countdown = -1, planet_i = 0]]
+    loop _, pi in players {
+        start(pi)
+        if show_switch {
+            uiswitch.switch_1(g, pi)
+            video.copy_buf()
+            video.copy_back_to_page2()
+        }
+        loop {
+            uidelay.start()
+            video.copy_back_from_page2()
+            val more = step()
+            draw_frame(d, pi)
+            await uidraw.Finish()
+            await uidelay.Delay(2)
+            until !more
+        }
     }
 }
-set ui.gmap_basic_start_frame = func (ctx, pi) {
-    uidelay.start()
-    video.copy_back_from_page2()
-}
-set ui.gmap_basic_draw_frame = draw_frame
-set ui.gmap_basic_finish_frame = func (ctx, pi) {
-    pin t = spawn FinishFrame()
+
+set ui.gmap_move = func (g, show_switch, players, start, step) {
+    pin t = spawn Move(g, show_switch, players, start, step)
     uiobj.run(t)
 }
 
 set uigmap ++= [
-    FinishFrame = FinishFrame,
+    Move = Move,
     draw_frame = draw_frame,
 ]
 uigmap
