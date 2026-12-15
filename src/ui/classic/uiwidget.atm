@@ -1307,12 +1307,6 @@ set uiwidget ++= [
     Slider = Slider,
     Wheel = Wheel,
     area_limited = area_limited,
-    ;; uiobj_table_clear for a pool: its objects end
-    clear = func (objs) {
-        loop t in objs {
-            abort t
-        }
-    },
     ;; uiobj_at_cursor: what the object under the cursor means
     at_cursor = \(pools) { meaning(at_cursor_t(pools)) },
     ;; uiobj_set_focus: the mouse to the middle of the object t (a task)

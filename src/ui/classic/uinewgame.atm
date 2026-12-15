@@ -309,9 +309,7 @@ task NewGameExtra (newopts, d) {
     video.copy_back_to_page3()
     ;; :cancel, :ok, and of the slot of each player i :race [i], :banner [i],
     ;; :pname [i], :hname [i], :ai [i]
-    pin objs = tasks()
-    val make_uiobjs = func () {
-        uiwidget.clear(objs)
+    val make_uiobjs = func (objs) {
         val area = \(x0, y0, x1, y1, key, v) { spawn @objs uiwidget.Area(x0, y0, x1, y1, key, v) }
         area(0, 170, 80, 199, kbd.KEY_ESCAPE, :cancel)
         area(220, 170, 300, 199, kbd.KEY_SPACE, :ok)
@@ -325,12 +323,11 @@ task NewGameExtra (newopts, d) {
             area(xn, y0 + 2 + 22, xn + 60, y0 + 2 + 22 + 10, kbd.KEY_UNKNOWN, :ai [i = i])
         }
     }
-    make_uiobjs()
     uiobj.set_callback_and_delay(draw_extra_cb, d, 2)
     uiobj.set_xyoff(1, 1)
-    ;; a frame: the input (and its screens), the frame; true or false when
-    ;; done (ok or cancel), nil to go on
-    val Frame = task () {
+    ;; the input on the objects of the last frame (and its screens), then
+    ;; the frame drawn; true or false when done (ok or cancel), nil to go on
+    val Frame = task (objs) {
         val v = (await uiwidget.Input([objs])).v
         uidelay.start()
         if (v != :esc) && (v != nil) && (v != :cancel) {
@@ -389,21 +386,27 @@ task NewGameExtra (newopts, d) {
             }
         }
         draw_extra_cb(d)
-        make_uiobjs()
-        uiwidget.finish_frame([objs])
         res
     }
-    ;; the first frame fades in (unless a choice of race did), then a frame
-    ;; every 2 ticks until done
-    var done = await Frame()
-    if d.fadein {
-        set d.fadein = false
-        await uipal.Fadein(0x4b, 0x19, 1)
+    ;; each frame has its objects, for the input of the next one; the first
+    ;; frame fades in (unless a choice of race did), then a frame every 2
+    ;; ticks until done
+    var done = do {
+        pin objs = tasks()
+        make_uiobjs(objs)
+        await Frame(objs)
     }
     loop {
+        pin objs = tasks()
+        make_uiobjs(objs)
+        uiwidget.finish_frame([objs])
+        if d.fadein {
+            set d.fadein = false
+            await uipal.Fadein(0x4b, 0x19, 1)
+        }
         await uidelay.Delay(2)
         until done != nil
-        set done = await Frame()
+        set done = await Frame(objs)
     }
     done
 }
@@ -426,10 +429,8 @@ task NewGame (newopts) {
     }
     ;; :esc_key, :gsize, :diffic, :oppon, :cancel, :ok and the keys d, g, o,
     ;; space (:d, :g, :o, :space)
-    pin objs = tasks()
-    val make_uiobjs = func () {
+    val make_uiobjs = func (objs) {
         lbxfont.select(0, 0, 0, 0)
-        uiwidget.clear(objs)
         val button = \(x, y, str, img, v) { spawn @objs uiwidget.Button(x, y, str, img, kbd.KEY_UNKNOWN, v) }
         val key = \(k, v) { spawn @objs uiwidget.Key(k, v) }
         key(kbd.KEY_ESCAPE, :esc_key)
@@ -443,11 +444,11 @@ task NewGame (newopts) {
         key(kbd.KEY_o, :o)
         key(kbd.KEY_SPACE, :space)
     }
-    make_uiobjs()
     uiobj.set_callback_and_delay(draw_cb1, d, 2)
     uiobj.set_xyoff(1, 1)
-    ;; a frame: the input, the frame; true (ok) or false (cancel) when done
-    val Frame = task () {
+    ;; the input on the objects of the last frame, then the frame drawn; true
+    ;; (ok) or false (cancel) when done
+    val Frame = task (objs) {
         val v = (await uiwidget.Input([objs])).v
         uidelay.start()
         if (v != :esc) && (v != nil) {
@@ -471,17 +472,27 @@ task NewGame (newopts) {
             else => nil
         }
         draw_cb1(d)
-        make_uiobjs()
-        uiwidget.finish_frame([objs])
         done
     }
-    ;; the first frame fades in, then a frame every 2 ticks until done
-    var ok = await Frame()
-    await uipal.Fadein(0x4b, 0x19, 1)
+    ;; each frame has its objects, for the input of the next one; the first
+    ;; frame fades in, then a frame every 2 ticks until done
+    var ok = do {
+        pin objs = tasks()
+        make_uiobjs(objs)
+        await Frame(objs)
+    }
+    set d.fadein = true
     loop {
+        pin objs = tasks()
+        make_uiobjs(objs)
+        uiwidget.finish_frame([objs])
+        if d.fadein {
+            set d.fadein = false
+            await uipal.Fadein(0x4b, 0x19, 1)
+        }
         await uidelay.Delay(2)
         until ok != nil
-        set ok = await Frame()
+        set ok = await Frame(objs)
     }
     set newopts.galaxy_size = gsize
     set newopts.difficulty = diffic
