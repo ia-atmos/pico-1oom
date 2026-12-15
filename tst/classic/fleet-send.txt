@@ -1,0 +1,38 @@
+-nolog -skipintro
+# the fleet screen: the scout and the colony ship in orbit of the home planet;
+# a click on the orbit (the cursor hotspot is 4 px up-left), a star chosen,
+# one scout less, accept, one turn
+wait 4
+key g
+key n
+wait 6
+key Space
+wait 8
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 20
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 20
+click 133 91
+wait 8
+click 114 74
+wait 8
+click 278 40
+wait 4
+click 291 186
+wait 8
+key n
+wait 40
