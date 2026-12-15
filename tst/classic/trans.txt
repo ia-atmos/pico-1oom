@@ -1,6 +1,7 @@
 -nolog -skipintro
 # colonists sent from Sol to the new colony X (after the landing): x, X
-# clicked, + + ctrl+ -, a click on the slider, Space; x again, Escape; a turn
+# clicked, + + ctrl+ -, a click on the slider, Space; x again, Escape; a
+# turn; then the transports in flight clicked: F4, Escape, again, a star
 wait 4
 key g
 key n
@@ -68,3 +69,13 @@ key Escape
 wait 8
 key n
 wait 60
+click 114 72
+wait 10
+key F4
+wait 6
+key Escape
+wait 6
+click 114 72
+wait 8
+click 170 80
+wait 10

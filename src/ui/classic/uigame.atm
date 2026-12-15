@@ -27,6 +27,7 @@ val enroute = import "uistarmap_enroute.atm"
 val starview = import "uistarview.atm"
 val reloc = import "uistarmap_reloc.atm"
 val trans = import "uistarmap_trans.atm"
+val transport = import "uistarmap_transport.atm"
 val common = import "uistarmap_common.atm"
 
 pin uigame = []
@@ -107,6 +108,15 @@ task Turn (g, load_game_i, pi) {
             :trans => {
                 uicursor.setup_area(2, uicursor.area_tbl, 1)
                 await trans.Trans(g, pi)
+            }
+            :transport_sel => {
+                if boolvec.IS1(sm.select_prio_trans, sm.fleet_selected) {
+                    boolvec.CLEAR(sm.select_prio_fleet, types.FLEET_ENROUTE_MAX)
+                    boolvec.CLEAR(sm.select_prio_trans, types.TRANSPORT_MAX)
+                }
+                boolvec.SET1(sm.select_prio_trans, sm.fleet_selected)
+                uicursor.setup_area(2, uicursor.area_tbl, 3)
+                await transport.Transport(g, pi)
             }
             :starview => {
                 await starview.Starview(g, pi)

@@ -1,0 +1,288 @@
+;; Port of c/src/ui/classic/uistarmap_transport.c: transports of population
+;; in flight, chosen on the star map: their colonists, destination and ETA;
+;; one's own can be redirected with hyperspace communications. As a task
+;; (#65), its objects as tasks (#79).
+
+import bit, to
+val boolvec = import "../../boolvec.atm"
+val kbd = import "../../kbd.atm"
+val lib = import "../../lib.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val video = import "../../hw/video.atm"
+val fleet = import "../../game/game_fleet.atm"
+val misc = import "../../game/game_misc.atm"
+val numbers = import "../../game/game_num.atm"
+val planets = import "../../game/game_planet.atm"
+val strings = import "../../game/game_str.atm"
+val types = import "../../game/game_types.atm"
+val uicursor = import "uicursor.atm"
+val uidefs = import "uidefs.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
+val uiobj = import "uiobj.atm"
+val uiwidget = import "uiwidget.atm"
+val uisearch = import "uisearch.atm"
+val uisound = import "uisound.atm"
+val common = import "uistarmap_common.atm"
+
+pin uistarmap_transport = []
+
+val o = uidefs.opt
+val ui_data = uidefs.ui_data
+val sm = ui_data.starmap
+val LX0 = common.LX0
+val LY0 = common.LY0
+val LX1 = common.LX1
+val LY1 = common.LY1
+
+func fleet_of (d) { d.g.transport@(sm.fleet_selected) }
+
+func draw_cb (d) {
+    val g = d.g
+    val r = fleet_of(d)
+    val e = g.eto@(r.owner)
+    val pto = g.planet_focus_i@(d.api)
+    val pt = g.planet@pto
+    val smg = ui_data.gfx.starmap
+    common.draw_basic(d)
+    lbxgfx.draw_frame_offs_delay(((r.x - sm.x) * 2) + 5, ((r.y - sm.y) * 2) + 5, d.anim_delay == 0, smg.shipbord, LX0, LY0, LX1, LY1)
+    uidraw.filled_rect(225, 8, 314, 180, 7)
+    lbxgfx.draw_frame(224, 4, smg.tranbord)
+    if d.controllable {
+        lbxgfx.draw_frame(224, 159, smg.tranxtra)
+    }
+    uidraw.filled_rect(227, 8, 310, 39, 0)
+    lbxgfx.set_frame(smg.scanner, 0)
+    loop _ in sm.frame_scanner + 1 {
+        lbxgfx.draw_frame(227, 8, smg.scanner)
+    }
+    lbxfont.select_set_12_4(5, uidraw.tbl_banner_fontparam@(e.banner), 0, 0)
+    lbxfont.print_str_center(267, 10, strings.tbl_race@(e.race) ++ " " ++ strings.sm_fleet)
+    set d.ts.in_frange = false
+    if d.show_planet_focus {
+        val pd = g.planet@(r.dest)
+        val dest_ok = !d.controllable || misc.transport_dest_ok(g, pt, d.api)
+        val x1 = ((pt.x - sm.x) * 2) + 8
+        val y1 = ((pt.y - sm.y) * 2) + 8
+        lbxgfx.draw_frame_offs_delay(x1, y1, d.anim_delay == 0, smg.planbord, LX0, LY0, LX1, LY1)
+        val x0 = ((r.x - sm.x) * 2) + 8
+        val y0 = ((r.y - sm.y) * 2) + 8
+        uidraw.line_limit_ctbl(x0 + 4, y0 + 1, x1 + 6, y1 + 6, if dest_ok => common.colortbl_line_green => common.colortbl_line_red, 5, sm.line_anim_phase)
+        if o.extra_enabled && sm.flag_show_own_routes && (r.owner == d.api) {
+            val x2 = ((pd.x - sm.x) * 2) + 8
+            val y2 = ((pd.y - sm.y) * 2) + 8
+            uidraw.line_limit_ctbl(x0 + 4, y0 + 1, x2 + 6, y2 + 6, common.colortbl_line_green, 5, sm.line_anim_phase)
+        }
+        val img = smg.smaltran@(e.banner)
+        if pd.x < r.x {
+            lbxgfx.set_new_frame(img, 1)
+        } else {
+            lbxgfx.set_frame(img, 0)
+        }
+        lbxgfx.draw_frame_offs(x0, y0, img, LX0, LY0, LX1, LY1)
+        val dist = misc.get_min_dist(g, r.owner, pto)
+        if d.controllable && (pt.within_frange@(d.api) == 0) {
+            ;; FIXME (C) use proper positioning for varying str length
+            val buf = to.stringf("  %s   %i %s.", strings.sm_outsr, dist - e.fuel_range, strings.sm_parsecs2)
+            lbxfont.select_set_12_4(2, 0, 0, 0)
+            lbxfont.set_gap_h(2)
+            lbxfont.print_str_split(230, 26, 80, buf, 2, video.H)
+        } else {
+            val eta = misc.calc_eta_trans(g, r.speed, pt.x, pt.y, r.x, r.y)
+            set d.ts.in_frange = true
+            lbxfont.select_set_12_4(0, 0, 0, 0)
+            lbxfont.print_str_center(268, 32, to.stringf("%s %i %s", strings.sm_eta, eta, if eta == 1 => strings.sm_turn => strings.sm_turns))
+        }
+        if !dest_ok {
+            set d.ts.in_frange = false
+        }
+    }
+    do {
+        val x = 228
+        val y = 73
+        uidraw.filled_rect(x, y, x + 81, y + 25, 0)
+        uidraw.stars(x, y, 0, 80)
+        lbxgfx.set_frame(smg.tranship, 0)
+        loop _ in sm.frame_ship + 1 {
+            lbxgfx.draw_frame(x + 7, y + 3, smg.tranship)
+        }
+    }
+    lbxfont.select_set_12_4(0, 5, 0, 0)
+    lbxfont.print_str_center(267, 48, to.stringf("%i %s", r.pop, strings.sm_colony))
+    lbxfont.print_str_center(267, 57, if r.pop == 1 => strings.sm_trans1 => strings.sm_transs)
+    if d.show_planet_focus {
+        val pd = g.planet@(r.dest)
+        lbxfont.select_set_12_1(5, 0, 0, 0)
+        lbxfont.print_str_center(267, 110, strings.sm_tdest)
+        lbxfont.print_str_center(267, 120, lib.cstr(pd.name))
+    }
+    if d.controllable && !d.ts.in_frange {
+        lbxgfx.set_new_frame(smg.reloc_bu_accept, 1)
+        lbxgfx.draw_frame(271, 163, smg.reloc_bu_accept)
+    }
+    if d.anim_delay == 0 {
+        if sm.scanner_delay == 0 {
+            set sm.frame_scanner = (sm.frame_scanner + 1) % 20
+            set sm.scanner_delay = sm.scanner_delay + 1
+        } else {
+            set sm.scanner_delay = 0
+        }
+        set sm.frame_ship = (sm.frame_ship + 1) % 5
+        uidraw.set_stars_xoffs(false)
+    }
+}
+
+;; the next transports of the same owner that the player sees (or the
+;; previous), or nil
+func transport_next (g, pi, i0, next) {
+    val owner = g.transport@i0.owner
+    var i = i0
+    loop {
+        set i = if next => ((i + 1) % g.transport_num) => (if i == 0 => (g.transport_num - 1) => (i - 1))
+        val r = g.transport@i
+        if (r.owner == owner) && boolvec.IS1(r.visible, pi) {
+            return i
+        }
+        until i == i0
+    }
+    nil
+}
+
+task Transport (g, active_player) {
+    val d = common.new_data(g, active_player)
+    val r = fleet_of(d)
+    set d.show_planet_focus = (r.owner == d.api) || g.eto@(d.api).have_ia_scanner
+    set d.set_pos_focus = \(gg, pi_) { common.set_pos(gg, r.x, r.y) }
+    set d.ts = [in_frange = false]
+    set sm.frame_ship = 0
+    set sm.frame_scanner = 0
+    set sm.scanner_delay = 0
+    set d.from = g.planet_focus_i@active_player
+    set g.planet_focus_i@active_player = r.dest
+    set d.controllable = g.eto@active_player.have_hyperspace_comm && (r.owner == active_player)
+    uiobj.set_help_id(3)
+    uiobj.set_callback_and_delay(draw_cb, d, common.delay())
+    var leave = false
+    var with_accept = false
+    val action = func (a) {
+        set ui_data.ui_main_loop_action = a
+        set leave = true
+    }
+    ;; the redirection to the planet in focus
+    val accept = func (pf) {
+        uisound.play_sfx_24()
+        ;; FIXME (C) allows redirecting to unexplored planets
+        if g.planet@(g.planet_focus_i@active_player).within_frange@active_player != 0 {
+            set r.dest = g.planet_focus_i@active_player
+            set leave = true
+        }
+        set ui_data.ui_main_loop_action = :starmap
+    }
+    var p = g.planet@(g.planet_focus_i@active_player)
+    var inp = await uiwidget.Input([])
+    loop {
+        val v = inp.v
+        uidelay.start()
+        common.handle_scrollkeys(d, v)
+        ifs {
+            common.handle_bottom(d, v) => {
+                set leave = true
+                uisound.play_sfx_24()
+            }
+            common.handle_misc(d, v) => uisound.play_sfx_24()
+            v == :search => {
+                uisound.play_sfx_24()
+                if (await uisearch.SetPos(g, active_player)) && !d.controllable {
+                    set d.from = g.planet_focus_i@active_player
+                    action(:starmap)
+                }
+            }
+            (v == :cancel) || (v == :esc) => {
+                uisound.play_sfx_06()
+                action(:starmap)
+            }
+            (v == :f4) || (v == :f5) => {
+                val i = transport_next(g, active_player, sm.fleet_selected, v == :f4)
+                if i != nil {
+                    set sm.fleet_selected = i
+                    set leave = true
+                    uisound.play_sfx_24()
+                }
+            }
+            v == :accept => accept(p)
+        }
+        if !d.controllable || o.sm_explicit_cursor_context {
+            match v {
+                :enroute => {
+                    set sm.fleet_selected = v.i
+                    uisound.play_sfx_24()
+                    action(:enroute_sel)
+                }
+                :transport => {
+                    set sm.fleet_selected = v.i
+                    uisound.play_sfx_24()
+                    action(:transport_sel)
+                }
+                :orbit => {
+                    set g.planet_focus_i@active_player = v.i
+                    set d.from = v.i
+                    set sm.orbit_player = v.j
+                    uisound.play_sfx_24()
+                    action(if v.j == active_player => :orbit_own_sel => :orbit_en_sel)
+                }
+            }
+        }
+        common.handle_ctrl(d, v)
+        if v ?? :star {
+            if o.extra_enabled && with_accept && (g.planet_focus_i@active_player == v.i) {
+                accept(p)
+            } else {
+                set g.planet_focus_i@active_player = v.i
+                if !d.controllable {
+                    set d.from = v.i
+                    action(:starmap)
+                }
+            }
+        }
+        until leave
+        common.update_mouse_hover(d, inp.at)
+        draw_cb(d)
+        ;; the objects of this frame, in the order of C
+        pin objs = tasks()
+        spawn @objs uiwidget.Key(kbd.KEY_F4, :f4)
+        spawn @objs uiwidget.Key(kbd.KEY_F5, :f5)
+        if !o.sm_explicit_cursor_context || uiobj.has_mod(inp, kbd.MOD_ALT) || !d.controllable {
+            common.add_fleets(d, objs)
+            uicursor.setup_area(2, uicursor.area_tbl, 3)
+        } else {
+            uicursor.setup_area(2, uicursor.area_tbl, 1)
+        }
+        common.add_stars(d, objs)
+        set with_accept = false
+        if d.controllable {
+            val smg = ui_data.gfx.starmap
+            spawn @objs uiwidget.Button(227, 163, "", smg.reloc_bu_cancel, kbd.KEY_ESCAPE, :cancel)
+            if misc.transport_dest_ok(g, g.planet@(g.planet_focus_i@active_player), active_player) {
+                spawn @objs uiwidget.Button(271, 163, "", smg.reloc_bu_accept, kbd.KEY_SPACE, :accept)
+                set with_accept = true
+            }
+        }
+        spawn @objs uiwidget.Key(kbd.KEY_SLASH, :search)
+        common.add_ctrl(d, objs)
+        common.add_bottom(d, objs, [])
+        common.add_misc(d, objs)
+        await uidraw.Finish([objs])
+        await uidelay.Delay(common.delay())
+        set p = g.planet@(g.planet_focus_i@active_player)
+        set inp = await uiwidget.Input([objs])
+    }
+    uiobj.unset_callback()
+    uiobj.set_help_id(-1)
+    set g.planet_focus_i@active_player = d.from
+}
+
+set uistarmap_transport ++= [
+    Transport = Transport,
+]
+uistarmap_transport
