@@ -1,0 +1,53 @@
+-nolog -skipintro
+# the research screen (t): fields by keys and clicks, + ctrl+ alt-, the
+# lock, a tech clicked, a slider, =, a bulb, Space
+wait 4
+key g
+key n
+wait 6
+key Space
+wait 8
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 20
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 20
+key t
+wait 10
+key 2
+wait 4
+key +
+wait 4
+key + ctrl
+wait 4
+key - alt
+wait 4
+key l
+wait 4
+key 6
+wait 4
+click 30 50
+wait 4
+click 250 60
+wait 4
+key =
+wait 4
+click 281 26
+wait 4
+key 1
+wait 4
+key Space
+wait 10

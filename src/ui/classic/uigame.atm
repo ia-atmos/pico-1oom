@@ -25,6 +25,7 @@ val uistarmap = import "uistarmap.atm"
 val orbit_own = import "uistarmap_orbit_own.atm"
 val enroute = import "uistarmap_enroute.atm"
 val starview = import "uistarview.atm"
+val tech = import "uitech.atm"
 val reloc = import "uistarmap_reloc.atm"
 val trans = import "uistarmap_trans.atm"
 val transport = import "uistarmap_transport.atm"
@@ -117,6 +118,10 @@ task Turn (g, load_game_i, pi) {
                 boolvec.SET1(sm.select_prio_trans, sm.fleet_selected)
                 uicursor.setup_area(2, uicursor.area_tbl, 3)
                 await transport.Transport(g, pi)
+            }
+            :tech => {
+                await tech.Tech(g, pi)
+                set ui_data.ui_main_loop_action = :starmap
             }
             :starview => {
                 await starview.Starview(g, pi)

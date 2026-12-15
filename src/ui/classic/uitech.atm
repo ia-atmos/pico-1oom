@@ -1,0 +1,301 @@
+;; Port of c/src/ui/classic/uitech.c: the research of the player: the techs
+;; of each field (the list, its description), the sliders of the fields and
+;; what the techs give. As a task (#65), its objects as tasks (#79).
+
+import bit, math, to
+val kbd = import "../../kbd.atm"
+val lbx = import "../../lbx.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val lib = import "../../lib.atm"
+val video = import "../../hw/video.atm"
+val misc = import "../../game/game_misc.atm"
+val strings = import "../../game/game_str.atm"
+val techs = import "../../game/game_tech.atm"
+val types = import "../../game/game_types.atm"
+val ui = import "../../ui.atm"
+val uidefs = import "uidefs.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
+val uiobj = import "uiobj.atm"
+val uiwidget = import "uiwidget.atm"
+val uisound = import "uisound.atm"
+
+pin uitech = []
+
+val o = uidefs.opt
+val ui_data = uidefs.ui_data
+val NUM = types.TECH_FIELD_NUM
+val ON_SCREEN = 16
+val SCROLL_NUM = 12
+
+pin field_rects = &[[5, 4, 53, 15], [55, 4, 108, 15], [109, 4, 161, 16], [5, 19, 54, 31], [55, 19, 108, 31], [109, 19, 161, 31]]
+pin field_keys = &[kbd.KEY_1, kbd.KEY_2, kbd.KEY_3, kbd.KEY_4, kbd.KEY_5, kbd.KEY_6]
+
+;; the techs of the field: the completed ones (with the two missiles of the
+;; weapons), the project last
+func build_completed (d) {
+    val g = d.g
+    val t = g.eto@(d.api).tech
+    val field = d.field
+    val q = g.srd@(d.api).researchcompleted@field
+    val c = []
+    if field == types.TECH_FIELD_WEAPON {
+        set c@+ = -2
+        set c@+ = -1
+    }
+    loop i in t.completed@field {
+        set c@+ = q@i
+    }
+    if t.project@field != 0 {
+        set c@+ = t.project@field
+    }
+    set d.completed = c
+    set d.num = #c
+}
+
+;; the field i at the top of its list, the last tech chosen
+func show_field (d, i) {
+    set d.field = i
+    build_completed(d)
+    set d.pos = math.max(d.num - ON_SCREEN, 0)
+    set d.selected = (d.num - 1) - d.pos
+}
+
+func slider_cb (d, i, value) {
+    val t = d.g.eto@(d.api).tech
+    if t.slider_lock@i == 0 {
+        techs.adjust_slider_group(t.slider, i, t.slider@i, NUM, t.slider_lock)
+    }
+}
+
+;; the ground combat bonus of the techs of a group of a field, by tier
+func ground_bonus (g, api, field, group, mul) {
+    val t = g.eto@api.tech
+    var bonus = 0
+    loop i in t.completed@field {
+        val c = g.srd@api.researchcompleted@field@i
+        if techs.get_group(g.gaux, field, c) == group {
+            set bonus = techs.get_tier(g.gaux, field, c) * mul
+        }
+    }
+    bonus
+}
+
+func draw_cb (d) {
+    val g = d.g
+    val api = d.api
+    val e = g.eto@api
+    val t = e.tech
+    val scr = ui_data.gfx.screens
+    val buf = ui.get_strbuf()
+    uidraw.color_buf(0x3a)
+    uidraw.filled_rect(3, 150, 275, 196, 0x5b)
+    loop i, r in field_rects {
+        uidraw.filled_rect(r@0, r@1, r@2, r@3, if d.field == i => 0x89 => 0xc0)
+    }
+    loop i in NUM {
+        val y = (21 * i) + 22
+        uidraw.filled_rect(168, y, 218, y + 8, if t.slider_lock@i != 0 => 0x24 => 0xbc)
+    }
+    uidraw.filled_rect(7, 36, 154, 147, 0)
+    lbxgfx.draw_frame(7, 36, scr.techback)
+    lbxgfx.draw_frame(0, 0, d.gfx)
+    lbxfont.select(2, 6, 0, 0)
+    lbxfont.print_str_right(309, 169, to.stringf("%i %s", e.total_research_bc, strings.bc))
+    loop i in ON_SCREEN {
+        if (i + d.pos) < d.num {
+            val a2 = ifs {
+                i == d.selected => 0
+                ((i + d.pos) == (d.num - 1)) && (t.project@(d.field) != 0) => 5
+                else => 1
+            }
+            lbxfont.select(2, a2, 0, 0)
+            techs.get_name(g.gaux, d.field, d.completed@(i + d.pos), buf, ui.STRBUF_SIZE)
+            lbxfont.print_str_normal(9, 37 + (i * 7), lib.cstr(buf))
+        }
+    }
+    techs.get_descr(g.gaux, d.field, d.completed@(d.selected + d.pos), buf, ui.STRBUF_SIZE)
+    lbxfont.select(5, 6, 0, 0)
+    lbxfont.set_gap_h(1)
+    lbxfont.print_str_split(10, 155, 260, lib.cstr(buf), 0, video.H)
+    lbxgfx.set_new_frame(scr.tech_but_up, 1)
+    lbxgfx.set_new_frame(scr.tech_but_down, 1)
+    lbxgfx.draw_frame(157, 35, scr.tech_but_up)
+    lbxgfx.draw_frame(157, 141, scr.tech_but_down)
+    loop i in NUM {
+        val y = (21 * i) + 24
+        uidraw.filled_rect(227, y, 277, y + 3, 0x2f)
+        if t.slider@i != 0 {
+            uidraw.slider(227, y + 1, t.slider@i, 2, -1, if t.slider_lock@i != 0 => 0x22 => 0x73)
+        }
+        lbxfont.select(0, 6, 0, 0)
+        lbxfont.set_color_c_n(if g.gaux.flag_cheat_tech_hint && techs.current_research_has_max_bonus(g, api, i) => 0x41 => 0x26, 5)
+        lbxfont.print_num_right(307, y, t.percent@i)
+    }
+    lbxfont.select(2, 6, 0, 0)
+    lbxfont.print_str_normal(168, 33, to.stringf("%s %i, %s %i/%s", strings.te_scrange, e.scanner_range, strings.te_rctrl, e.colonist_oper_factories, strings.te_col))
+    do {
+        val b = ground_bonus(g, api, types.TECH_FIELD_CONSTRUCTION, types.TECH_GROUP_ARMOR, 5)
+            + ground_bonus(g, api, types.TECH_FIELD_CONSTRUCTION, types.TECH_GROUP_PERSONAL_ARMOR, 10)
+        lbxfont.print_str_normal(168, 54, to.stringf("%s %i, %s +%i%%", strings.te_fwaste, e.ind_waste_scale, strings.te_gcombat, b))
+    }
+    lbxfont.print_str_normal(168, 75, to.stringf("%s +%i%%", strings.te_gcombat, ground_bonus(g, api, types.TECH_FIELD_FORCE_FIELD, types.TECH_GROUP_PERSONAL_SHIELD, 10)))
+    lbxfont.print_str_normal(168, 96, to.stringf("%s +%i, %s %i/%s", strings.te_tform, e.have_terraform_n, strings.te_wasteel, e.have_eco_restoration_n, strings.bc))
+    lbxfont.print_str_normal(168, 117, to.stringf("%s %i %s", strings.te_shrange, e.fuel_range, strings.sm_parsecs2))
+    lbxfont.print_str_normal(168, 138, to.stringf("%s +%i%%", strings.te_gcombat, ground_bonus(g, api, types.TECH_FIELD_WEAPON, types.TECH_GROUP_PERSONAL_WEAPONS, 5)))
+    loop i in NUM {
+        val y = (21 * i) + 21
+        ;; WASBUG MOO1 has no project check and shows MAX early
+        if (t.percent@i < 99) || (t.project@i != 0) {
+            val p2 = techs.current_research_percent2(g, api, i)
+            if p2 > 0 {
+                lbxfont.select_set_12_1(2, 0xd, 0, 0)
+                lbxfont.print_str_right(295, y + 3, to.stringf("%i%%", p2))
+            } else {
+                val p1 = techs.current_research_percent1(g, api, i)
+                lbxgfx.draw_frame(287, y, scr.litebulb_off)
+                val y0 = y + (8 - ((p1 * 4) // 50))
+                lbxgfx.draw_frame_offs(287, y, scr.litebulb_on, 0, y0, video.W - 1, y + 7)
+            }
+        } else {
+            lbxfont.select_set_12_1(2, 0xd, 0, 0)
+            lbxfont.print_str_right(295, y + 3, strings.te_max)
+        }
+    }
+}
+
+task Tech (g, active_player) {
+    val t = g.eto@active_player.tech
+    val img, offs = lbx.item_get(lbx.LBXFILE_BACKGRND, 4)
+    defer {
+        lbx.item_release(lbx.LBXFILE_BACKGRND, img, offs)
+    }
+    val d = [g = g, api = active_player, gfx = img@(offs, #), completed = [], field = 0, num = 0, pos = 0, selected = 0]
+    misc.update_production(g)
+    misc.update_total_research(g)
+    show_field(d, types.TECH_FIELD_COMPUTER)
+    uiobj.set_help_id(13)
+    uiobj.set_callback_and_delay(draw_cb, d, 1)
+    val scroll = [v = 0]
+    var inp = await uiwidget.Input([])
+    loop {
+        val v = inp.v
+        uidelay.start()
+        ifs {
+            (v == :ok) || (v == :esc) => uisound.play_sfx_24()
+            v == :up => {
+                uisound.play_sfx_24()
+                set d.pos = d.pos - SCROLL_NUM
+            }
+            v == :down => {
+                uisound.play_sfx_24()
+                set d.pos = d.pos + SCROLL_NUM
+            }
+            v == :wheel => {
+                set d.pos = d.pos + scroll.v
+                set scroll.v = 0
+            }
+        }
+        ;; a slider by its ends: 2, with ctrl 10, with alt to the end
+        val slide = func (i, sign) {
+            uisound.play_sfx_24()
+            val x = ifs {
+                uiobj.has_mod(inp, kbd.MOD_ALT) => if sign > 0 => 100 => 0
+                uiobj.has_mod(inp, kbd.MOD_CTRL) => math.min(math.max(t.slider@i + (sign * 10), 0), 100)
+                else => math.min(math.max(t.slider@i + (sign * 2), 0), 100)
+            }
+            set t.slider@i = x
+            techs.adjust_slider_group(t.slider, i, x, NUM, t.slider_lock)
+        }
+        match v {
+            :field => {
+                uisound.play_sfx_24()
+                show_field(d, v.i)
+            }
+            :lock => {
+                uisound.play_sfx_24()
+                set t.slider_lock@(v.i) = bit.xor(t.slider_lock@(v.i), 1)
+            }
+            :minus => slide(v.i, -1)
+            :plus => slide(v.i, 1)
+            :bonus => {
+                uisound.play_sfx_24()
+                techs.set_to_max_bonus(g, active_player, v.i)
+            }
+            :name => {
+                uisound.play_sfx_24()
+                set d.selected = v.i
+            }
+        }
+        if (v == :equals) || (v == :hash) {
+            uisound.play_sfx_24()
+            if o.fixbugs_enabled {
+                misc.equalize_slider_group(t.slider, NUM, t.slider_lock)
+            } else {
+                pin eq = &[16, 17, 17, 16, 17, 17]
+                loop i in NUM {
+                    set t.slider@i = eq@i
+                }
+            }
+        }
+        if (d.pos + ON_SCREEN) >= d.num {
+            set d.pos = d.num - ON_SCREEN
+        }
+        set d.pos = math.max(d.pos, 0)
+        if (d.selected + d.pos) >= d.num {
+            set d.selected = d.num - d.pos
+        }
+        until (v == :ok) || (v == :esc)
+        draw_cb(d)
+        ;; the objects of this frame, in the order of C
+        pin objs = tasks()
+        val scr = ui_data.gfx.screens
+        val area = \(x0, y0, x1, y1, k, x) { spawn @objs uiwidget.Area(x0, y0, x1, y1, k, x) }
+        if d.num >= ON_SCREEN {
+            if d.pos > 0 {
+                spawn @objs uiwidget.Button(157, 35, "", scr.tech_but_up, kbd.KEY_COMMA, :up)
+            }
+            if (d.pos + ON_SCREEN) < d.num {
+                spawn @objs uiwidget.Button(157, 141, "", scr.tech_but_down, kbd.KEY_PERIOD, :down)
+            }
+        }
+        spawn @objs uiwidget.Button(277, 181, "", scr.tech_but_ok, kbd.KEY_SPACE, :ok)
+        loop i, r in field_rects {
+            area(r@0, r@1, r@2, r@3, field_keys@i, :field [i = i])
+        }
+        spawn @objs uiwidget.Key(kbd.KEY_EQUALS, :equals)
+        spawn @objs uiwidget.Key(kbd.KEY_HASH, :hash)
+        loop i in NUM {
+            val y = (i * 21) + 22
+            val mine = d.field == i
+            area(168, y, 218, y + 8, if mine => kbd.KEY_l => kbd.KEY_UNKNOWN, :lock [i = i])
+            if g.gaux.flag_cheat_tech_hint {
+                area(298, y, 309, y + 8, kbd.KEY_UNKNOWN, :bonus [i = i])
+            }
+            if t.slider_lock@i == 0 {
+                area(223, y, 226, y + 8, if mine => kbd.KEY_MINUS => kbd.KEY_UNKNOWN, :minus [i = i])
+                area(279, y, 283, y + 8, if mine => kbd.KEY_PLUS => kbd.KEY_UNKNOWN, :plus [i = i])
+                spawn @objs uiwidget.Slider(227, y, 0, 100, 50, 9, uiobj.ref(t.slider, i), slider_cb, d, i, :slider [i = i])
+            }
+        }
+        loop i in ON_SCREEN {
+            if (i + d.pos) < d.num {
+                area(9, (i * 7) + 37, 160, (i * 7) + 43, kbd.KEY_UNKNOWN, :name [i = i])
+            }
+        }
+        if d.num >= ON_SCREEN {
+            spawn @objs uiwidget.Wheel(0, 0, 167, 199, uiobj.ref(scroll, :v), :wheel)
+        }
+        await uidraw.Finish([objs])
+        await uidelay.Delay(1)
+        set inp = await uiwidget.Input([objs])
+    }
+    uiobj.unset_callback()
+    uiobj.set_help_id(-1)
+}
+
+set uitech ++= [
+    Tech = Tech,
+]
+uitech
