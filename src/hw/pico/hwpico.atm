@@ -85,21 +85,18 @@ func mod_of (e) {
 }
 
 ;; the key of the game and the character of a key event of pico (the
-;; unknown key if none)
+;; unknown key if none): its tag first (Enter has the character 10)
 func key_of (e) {
-    if e.char {
-        val ch = e.char
-        if (ch >= 0x41) && (ch <= 0x5a) {
-            return (ch - 0x41) + 0x61, ch
-        } else {
-            return ch, ch
-        }
-    }
     val k = keys -> iter.v -> filter \{ it@0 == e.key } -> map \{ it@1 } -> iter.min -> run
-    if k == nil {
-        return kbd.KEY_UNKNOWN, 0
+    ifs {
+        k != nil => return k, if is_char_key(k) => k => 0
+        e.char == nil => return kbd.KEY_UNKNOWN, 0
+        (e.char >= 0x41) && (e.char <= 0x5a) => return (e.char - 0x41) + 0x61, e.char
+        ;; pico gives the letter as on the key: shift (or caps) types the
+        ;; capital, as the text input of SDL does for C
+        (e.char >= 0x61) && (e.char <= 0x7a) && (e.shift != e.caps) => return e.char, (e.char - 0x61) + 0x41
+        else => return e.char, e.char
     }
-    return k, if is_char_key(k) => k => 0
 }
 
 func is_char_key (k) {
