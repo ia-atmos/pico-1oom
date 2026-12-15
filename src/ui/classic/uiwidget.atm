@@ -88,6 +88,29 @@ task Button (x, y, str, img, key, v) {
     }
 }
 
+;; uiobj_add_t1: a button that flips *vptr (0, 1) when released, shown
+;; pressed while it is 1
+task Toggle (x, y, str, img, vptr, key, v) {
+    set pub = rect(x, y, (x + lbxgfx.get_w(img)) - 1, (y + lbxgfx.get_h(img)) - 1, T.TOGGLE, key, v) ++ [
+        str = str, lbxdata = img, indep = img@0x10 != 0,
+        fontnum = lbxfont.get_current_fontnum(), fonta2 = lbxfont.get_current_fonta2(),
+    ]
+    set pub.vptr = vptr
+    par {
+        loop on :obj.draw {
+            uiobj.handle_t03_cond(pub, uiobj.rget(vptr) == 0)
+        }
+    } with {
+        loop e on :obj.click {
+            uiobj.handle_t03_cond(pub, (!e.focus) || (uiobj.rget(vptr) == 1))
+        }
+    } with {
+        loop on :obj.release {
+            uiobj.rset(vptr, if uiobj.rget(vptr) == 0 => 1 => 0)
+        }
+    }
+}
+
 ;; uiobj_add_t2: a button that sets *vptr to 1 when released (shown pressed
 ;; while it is 1)
 task Set (x, y, str, img, vptr, key, v) {
@@ -1573,6 +1596,7 @@ set uiwidget ++= [
     Key = Key,
     Scroll = Scroll,
     Set = Set,
+    Toggle = Toggle,
     SetVal = SetVal,
     TextInput = TextInput,
     Slider = Slider,

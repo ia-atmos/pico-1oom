@@ -2500,8 +2500,13 @@ func with_human (bt) {
     winner == SIDE_R
 }
 
+;; the battle, kept by the module (the interface keeps it in its callbacks,
+;; as the static data of C)
+pin the_bt = battle_s()
+
 func handle_all (g) {
-    pin bt = battle_s()
+    val bt = the_bt
+    ctypes.cstruct_copy(bt, battle_s())
     pin monster_planet = ctypes.carray(types.MONSTER_NUM, planets.PLANET_NONE)   ;; uint8_t[]
     set bt.g = g
     loop i in (types.MONSTER_CRYSTAL, types.MONSTER_AMOEBA + 1) {
@@ -2653,6 +2658,7 @@ set battle ++= [
     finish = finish,
     get_absorbdiv = get_absorbdiv,
     handle_all = handle_all,
+    get_xy_notsame = get_xy_notsame,
     item_move = item_move,
 ]
 battle

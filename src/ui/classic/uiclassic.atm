@@ -30,6 +30,7 @@ import "uihelp.atm"
 import "uiload.atm"
 import "uinewgame.atm"
 import "uiaudience.atm"
+import "uibattle.atm"
 import "uicopyprotection.atm"
 import "uiexplore.atm"
 import "uilanding.atm"
@@ -407,6 +408,10 @@ set ui.use_audio = true
 set ui.early_init = \{ 0 }
 set ui.init = \{ 0 }
 set ui.late_init = late_init
+;; the pictures the logic keeps for the items of a battle
+set ui.gfx_get_ship = \(look) { uidefs.ui_data.gfx.ships@look }
+set ui.gfx_get_planet = \(look) { uidefs.ui_data.gfx.planets.planet@look }
+set ui.gfx_get_rock = \(look) { uidefs.ui_data.gfx.space.asteroid@look }
 set ui.shutdown = shutdown
 set ui.early_show_message_box = \(msg) { log.message("%s\n", msg) }
 set uimainmenu.extra_toggle_preset = extra_toggle_preset

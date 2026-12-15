@@ -1,0 +1,45 @@
+-nolog -skipintro -new 600:0x0:0:0xdaa66d13
+# a space combat: the fleet at home sent to Orion (3 parsecs in this galaxy),
+# the Guardian attacks it: the screen before, the arena, a move, done,
+# its attacks, wait, auto to the end
+wait 20
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+click 134 49
+wait 8
+click 136 98
+wait 8
+click 291 186
+wait 8
+key n
+wait 60
+key n
+wait 60
+key n
+wait 60
+key c
+wait 60
+key s
+wait 10
+key Space
+wait 10
+move 100 100
+wait 4
+click 140 60
+wait 30
+key d
+wait 150
+key w
+wait 60
+key a
+wait 600
+key Space
+wait 100
