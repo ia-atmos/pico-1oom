@@ -1,0 +1,107 @@
+;; Port of c/src/ui/classic/uigameopts.c: the options of a game: save, load,
+;; quit, and the sound (silent, effects, music). As a task (#65), its
+;; objects as tasks (#79), made once, as C.
+
+import iter, to
+val kbd = import "../../kbd.atm"
+val lbx = import "../../lbx.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val lbxpal = import "../../lbxpal.atm"
+val optionsdefs = import "../../optionsdefs.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
+val uiload = import "uiload.atm"
+val uiobj = import "uiobj.atm"
+val uipal = import "uipal.atm"
+val uisave = import "uisave.atm"
+val uisound = import "uisound.atm"
+val uiwidget = import "uiwidget.atm"
+
+pin uigameopts = []
+
+func draw_cb (d) {
+    uidraw.erase_buf()
+    lbxgfx.draw_frame(0, 0, d.gfx_game)
+}
+
+;; ui_gameopts: [:done], [:load, the save to load] or [:quit]
+task GameOpts (g) {
+    val items = [0x1c, 0x1d, 0x1e, 0x1f, 0x20, 0x21, 0x22] -> iter.v -> map \{
+        val img, offs = lbx.item_get(lbx.LBXFILE_VORTEX, it)
+        [img = img, offs = offs, gfx = img@(offs, #)]
+    } -> to.vector
+    defer {
+        loop _, it in items {
+            lbx.item_release(lbx.LBXFILE_VORTEX, it.img, it.offs)
+        }
+    }
+    val o = optionsdefs.opt
+    val d = [gfx_game = items@0.gfx, fxmusic = if o.music_enabled => 2 => (if o.sfx_enabled => 1 => 0)]
+    await uipal.Fadeout(0x19, 0x19, 1)
+    lbxpal.select(2, -1, 0)
+    set uidraw.finish_mode = 2
+    ;; before the objects: a reference to d.fxmusic pins d to them (#91)
+    uiobj.set_callback_and_delay(draw_cb, d, 2)
+    pin objs = tasks()
+    spawn @objs uiwidget.Button(115, 81, "", items@2.gfx, kbd.KEY_l, :load)
+    spawn @objs uiwidget.Button(115, 56, "", items@1.gfx, kbd.KEY_s, :save)
+    spawn @objs uiwidget.Button(115, 106, "", items@3.gfx, kbd.KEY_q, :quit)
+    val fxmusic = uiobj.ref(d, :fxmusic)
+    spawn @objs uiwidget.SetVal(210, 56, "", items@4.gfx, fxmusic, 0, kbd.KEY_i, :sound)
+    spawn @objs uiwidget.SetVal(210, 81, "", items@5.gfx, fxmusic, 1, kbd.KEY_f, :sound)
+    spawn @objs uiwidget.SetVal(210, 106, "", items@6.gfx, fxmusic, 2, kbd.KEY_m, :sound)
+    spawn @objs uiwidget.Area(173, 134, 226, 150, kbd.KEY_SPACE, :done)
+    uiobj.set_downcount(1)
+    var ret = [:done]
+    loop {
+        val v = (await uiwidget.Input([objs])).v
+        uidelay.start()
+        val done = ifs {
+            (v == :esc) || (v == :done) => {
+                uisound.play_sfx_24()
+                true
+            }
+            v == :sound => {
+                set o.music_enabled = d.fxmusic == 2
+                set o.sfx_enabled = d.fxmusic >= 1
+                uisound.play_sfx_24()
+                false
+            }
+            v == :load => {
+                uisound.play_sfx_24()
+                val loadi = await uiload.LoadGame(false)
+                if loadi >= 0 {
+                    set ret = [:load, loadi]
+                }
+                true
+            }
+            v == :save => {
+                uisound.play_sfx_24()
+                await uisave.SaveGame(g)
+                true
+            }
+            v == :quit => {
+                set ret = [:quit]
+                uisound.play_sfx_24()
+                true
+            }
+            else => false
+        }
+        until done
+        draw_cb(d)
+        await uidraw.Finish([objs])
+        await uidelay.Delay(2)
+    }
+    if ret@0 != :quit {
+        await uipal.Fadeout(0xa, 0xf, 1)
+        lbxpal.select(0, -1, 0)
+    }
+    set uidraw.finish_mode = 2
+    uiobj.unset_callback()
+    ret
+}
+
+set uigameopts ++= [
+    GameOpts = GameOpts,
+]
+uigameopts

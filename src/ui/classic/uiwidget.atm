@@ -24,6 +24,7 @@ val ctypes = import "../../ctypes.atm"
 val kbd = import "../../kbd.atm"
 val lbxfont = import "../../lbxfont.atm"
 val lbxgfx = import "../../lbxgfx.atm"
+val lib = import "../../lib.atm"
 val mouse = import "../../mouse.atm"
 val hw = import "../../hw/hw.atm"
 val video = import "../../hw/video.atm"
@@ -250,10 +251,10 @@ func area_limited (objs, x00, y00, x10, y10, key, v) {
 ;; escaped. A frame is the text with its cursor at len (a4: the phase of its
 ;; animation), then the delay
 
-task TextFrame (p, len, a4, str) {
+task TextFrame (pools, p, len, a4, str) {
     uidelay.start()
     uiobj.t4_draw(p, len, a4, str)
-    finish_frame([])
+    finish_frame(pools)
     await uidelay.Delay(st.delay)
 }
 
@@ -263,9 +264,15 @@ task TextField (x, y, w, buf, max_chars, rcolor, alignr, allow_lcase, colortbl, 
         fonta4 = lbxfont.get_current_fonta2b(), max_chars = max_chars, buf = buf,
         rectcolor = rcolor, align_right = alignr, colortbl = colortbl,
     ]
-    val p = pub
+    await TextEdit([], pub, w, buf, max_chars, allow_lcase, copy_truncated)
+}
+
+;; uiobj_textinput_do: the edit of the text of p (in buf), frames of the
+;; objects of pools with it in focus; true if escaped
+task TextEdit (pools, p, w, buf, max_chars, allow_lcase, copy_truncated) {
     hw.textinput_start()
-    var strbuf = data.copy(buf@(0, 63))
+    ;; as strcpy: up to the zero
+    var strbuf = data.copy(lib.cstr(buf)@(0, 63))
     if lbxfont.calc_str_width(strbuf) > w {
         set strbuf = data.copy("")
     }
@@ -280,7 +287,7 @@ task TextField (x, y, w, buf, max_chars, rcolor, alignr, allow_lcase, colortbl, 
         uiobj.strset(buf, strbuf@(0, max_chars))
     }
     val fonth = lbxfont.get_height()
-    await TextFrame(p, pos, animpos, strbuf)
+    await TextFrame(pools, p, pos, animpos, strbuf)
     ;; strbuf with c at position len, its width
     val width_with = \(c) { lbxfont.calc_str_width(strbuf ++ to.bytes([c])) }
     loop {
@@ -296,7 +303,7 @@ task TextField (x, y, w, buf, max_chars, rcolor, alignr, allow_lcase, colortbl, 
             if (bit.shl(fonth, 1) - 1) < animpos {
                 set animpos = 0
             }
-            await TextFrame(p, pos, animpos, strbuf)
+            await TextFrame(pools, p, pos, animpos, strbuf)
         }
         if flag_mouse_button {
             break
@@ -384,7 +391,7 @@ task TextField (x, y, w, buf, max_chars, rcolor, alignr, allow_lcase, colortbl, 
                 }
             }
         }
-        await TextFrame(p, pos, animpos, strbuf)
+        await TextFrame(pools, p, pos, animpos, strbuf)
     }
     hw.textinput_stop()
     uiobj.strset(buf, strbuf@(0, max_chars))
@@ -396,6 +403,27 @@ task TextField (x, y, w, buf, max_chars, rcolor, alignr, allow_lcase, colortbl, 
     flag_quit
 }
 
+
+;; uiobj_add_textinput: a line of text in buf (a mutable string) of a list,
+;; drawn unless in focus; a click on it edits it (click_obj, TextEdit)
+task TextInput (x, y, w, buf, max_chars, rcolor, alignr, allow_lcase, colortbl, key, v) {
+    set pub = rect(x, y, x + w, y + lbxfont.get_height(), T.TEXTINPUT, key, v) ++ [
+        fontnum = lbxfont.get_current_fontnum(), fonta2 = lbxfont.get_current_fonta2(),
+        fonta4 = lbxfont.get_current_fonta2b(), max_chars = max_chars, buf = buf,
+        rectcolor = rcolor, align_right = alignr, allow_lcase = allow_lcase, colortbl = colortbl,
+    ]
+    loop on :obj.draw {
+        if !pub.focus {
+            lbxfont.select(pub.fontnum, pub.fonta2, pub.fonta4, 0)
+            uidraw.filled_rect(pub.x0, pub.y0, pub.x1, pub.y1, pub.rectcolor)
+            if pub.align_right {
+                lbxfont.print_str_right(pub.x1, pub.y0, lib.cstr(buf))
+            } else {
+                lbxfont.print_str_normal(pub.x0, pub.y0, lib.cstr(buf))
+            }
+        }
+    }
+}
 
 ;; uiobj_read_str: the text in buf, edited; false if escaped
 task ReadStr (x, y, w, buf, max_chars, rcolor, alignr, ctbl) {
@@ -598,7 +626,7 @@ task FinishCallbackDelay (pools, delay) {
     await uidelay.Delay(delay)
 }
 
-func click_obj (pools, t, mx0, my0) {
+task ClickObj (pools, t, mx0, my0) {
     if (mx0 < 0) || (mx0 >= W) || (my0 < 0) || (my0 >= H) {
         return nil
     }
@@ -618,6 +646,15 @@ func click_obj (pools, t, mx0, my0) {
         }
         set_focused(pools, t)
         click(t, true)
+        if p.type == T.TEXTINPUT {
+            ;; uiobj_handle_t4_sub1: the edit, then no focus
+            if mouse.m.buttons != 0 {
+                await :mouse.up
+            }
+            lbxfont.select(p.fontnum, p.fonta2, p.fonta4, 0)
+            await TextEdit(pools, p, p.x1 - p.x0, p.buf, p.max_chars, p.allow_lcase, true)
+            set_focused(pools, nil)
+        }
         val mx, my = if p.type == T.TEXTINPUT => (mouse.m.x, mouse.m.y) => (mx0, my0)
         if !uidefs.opt.mouse_warp_disabled {
             hw.mouse_set_xy(mx, my)
@@ -1087,7 +1124,7 @@ task InputKbd (pools) {
                 set mx = uiobj.smidx(p)
                 set my = uiobj.smidy(p)
             }
-            click_obj(pools, t, mx, my)
+            await ClickObj(pools, t, mx, my)
             release(t)
         }
         await FinishCallbackDelay(pools, 1)
@@ -1098,7 +1135,7 @@ task InputKbd (pools) {
         val t4 = find_obj_at_cursor(pools)
         if t4 {
             if t4.pub.type != T.SLIDER {
-                click_obj(pools, t4, mx, my)
+                await ClickObj(pools, t4, mx, my)
             }
             release(t4)
             if !st.flag_skip_delay {
@@ -1160,7 +1197,7 @@ task InputSub0 (pools) {
         set st.mouseoff = uicursor.c.mouseoff
         set t = find_at(pools, mx, my)
         if t {
-            click_obj(pools, t, mx, my)
+            await ClickObj(pools, t, mx, my)
             await FinishCallbackDelay(pools, 1)
             mouse.getclear_click_sw()
         }
@@ -1216,7 +1253,7 @@ task InputSub0 (pools) {
             if type_of(focused(pools)) == T.SLIDER {
                 uiobj.do_callback()
             }
-            click_obj(pools, t, mx, my)
+            await ClickObj(pools, t, mx, my)
         }
         set clicked = t
         if st.flag_skip_delay {
@@ -1233,7 +1270,7 @@ task InputSub0 (pools) {
         mouse.getclear_click_hw()
         mouse.getclear_click_sw()
         if type_of(t) == T.TEXTINPUT {
-            click_obj(pools, t, mx, my)
+            await ClickObj(pools, t, mx, my)
         } else {
             release(t)
         }
@@ -1326,6 +1363,7 @@ set uiwidget ++= [
     Key = Key,
     Scroll = Scroll,
     SetVal = SetVal,
+    TextInput = TextInput,
     Slider = Slider,
     Wheel = Wheel,
     area_limited = area_limited,

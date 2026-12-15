@@ -1,0 +1,95 @@
+;; Port of c/src/ui/classic/uisave.c: the screen to save a game: the names
+;; of the saves, each a text edited by a click (an object of text input),
+;; the one chosen saved by OK. As a task (#65), its objects as tasks (#79).
+
+import data, iter, to
+val kbd = import "../../kbd.atm"
+val lbx = import "../../lbx.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val lib = import "../../lib.atm"
+val video = import "../../hw/video.atm"
+val save = import "../../game/game_save.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
+val uiobj = import "uiobj.atm"
+val uisound = import "uisound.atm"
+val uiwidget = import "uiwidget.atm"
+
+pin uisave = []
+
+val XOFF = 118
+val YOFF = 10
+
+func draw_cb (d) {
+    video.copy_back_from_page2()
+    lbxgfx.draw_frame(0, 0, d.gfx_savegame)
+    loop i in save.NUM_SAVES {
+        lbxgfx.draw_frame(16 + XOFF, 23 + YOFF + (18 * i), if d.selected == i => d.gfx_lg_green => d.gfx_lg_gray)
+    }
+}
+
+;; ui_save_game: the save chosen and saved, or -1
+task SaveGame (g) {
+    val items = [4, 7, 8] -> iter.v -> map \{
+        val img, offs = lbx.item_get(lbx.LBXFILE_VORTEX, it)
+        [img = img, offs = offs, gfx = img@(offs, #)]
+    } -> to.vector
+    defer {
+        loop _, it in items {
+            lbx.item_release(lbx.LBXFILE_VORTEX, it.img, it.offs)
+        }
+    }
+    ;; the names (strings of bytes), edited in place by their objects
+    val names = []
+    loop i in save.NUM_SAVES {
+        set names@+ = data.copy(lib.cstr(save.tbl_name@i))
+    }
+    val d = [selected = -1, gfx_savegame = items@0.gfx, gfx_lg_gray = items@1.gfx, gfx_lg_green = items@2.gfx]
+    uidraw.erase_buf()
+    video.copy_back_to_page2()
+    uiobj.set_callback_and_delay(draw_cb, d, 2)
+    pin ctbl = &[5, 6, 7, 8, 9, 10, 0, 0, 0, 0]
+    var v = (await uiwidget.Input([])).v
+    loop {
+        uidelay.start()
+        if v ?? :save {
+            set d.selected = v.i
+            uisound.play_sfx_24()
+        }
+        val done = ifs {
+            (v == :cancel) || (v == :esc) => {
+                uisound.play_sfx_06()
+                set d.selected = -1
+                true
+            }
+            (v == :ok) && (d.selected != -1) => {
+                uisound.play_sfx_24()
+                save.do_save_i(d.selected, lib.cstr(names@(d.selected)), g)
+                true
+            }
+            else => false
+        }
+        pin objs = tasks()
+        loop i in save.NUM_SAVES {
+            lbxfont.select(0, if i == d.selected => 2 => 1, 0, 0)
+            val t = spawn @objs uiwidget.TextInput(149, 35 + (i * 18), 106, names@i, save.SAVE_NAME_LEN - 1, 1, false, true, ctbl, kbd.KEY_UNKNOWN, :save [i = i])
+            set t.pub.y1 = t.pub.y1 - 1     ;; uiobj_dec_y1
+        }
+        spawn @objs uiwidget.Key(kbd.KEY_ESCAPE, :esc)
+        spawn @objs uiwidget.Area(20 + XOFF, 135 + YOFF, 74 + XOFF, 152 + YOFF, kbd.KEY_ESCAPE, :cancel)
+        spawn @objs uiwidget.Area(84 + XOFF, 135 + YOFF, 138 + XOFF, 152 + YOFF, kbd.KEY_SPACE, :ok)
+        until done
+        draw_cb(d)
+        await uidraw.Finish([objs])
+        await uidelay.Delay(2)
+        set v = (await uiwidget.Input([objs])).v
+    }
+    uiobj.unset_callback()
+    d.selected
+}
+
+set uisave ++= [
+    SaveGame = SaveGame,
+]
+uisave

@@ -31,6 +31,7 @@ val planets_ui = import "uiplanets.atm"
 val fleet = import "uifleet.atm"
 val specs = import "uispecs.atm"
 val gmap = import "uigmap.atm"
+val gameopts = import "uigameopts.atm"
 val empire = import "uiempire.atm"
 val audience = import "../../game/game_audience.atm"
 val reloc = import "uistarmap_reloc.atm"
@@ -172,6 +173,14 @@ task Turn (g, load_game_i, pi) {
                     await specs.MustScrap(g, pi, scrapi)
                 } else {
                     set ui_data.ui_main_loop_action = :starmap
+                }
+            }
+            :gameopts => {
+                val r = await gameopts.GameOpts(g)
+                match r@0 {
+                    :done => set ui_data.ui_main_loop_action = :starmap
+                    :load => return [ui.TURN_ACT_LOAD_GAME, r@1]
+                    :quit => return [ui.TURN_ACT_QUIT_GAME, load_game_i]
                 }
             }
             :map => {
