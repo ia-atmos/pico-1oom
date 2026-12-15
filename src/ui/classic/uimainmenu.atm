@@ -472,29 +472,8 @@ func load_page (d, page_i) {
         d.set_item_dimensions(d, i)
         set it.active = if it.data.is_active => it.data.is_active() => true
     }
-    set d.page_new = true
+    set d.page_seq = d.page_seq + 1
     true
-}
-
-;; the objects of a new page, in place of those of the last one: :plus,
-;; :minus, :equals; an item i, :item [i], with shift :item_shift [i], its
-;; wheel :item_wheel [i]
-func spawn_page (d, objs) {
-    uiwidget.clear(objs)
-    spawn @objs uiwidget.Key(kbd.KEY_PLUS, :plus)
-    spawn @objs uiwidget.Key(kbd.KEY_MINUS, :minus)
-    spawn @objs uiwidget.Key(kbd.KEY_EQUALS, :equals)
-    loop i in d.item_count {
-        val it = d.items@i
-        if it.active {
-            val x0 = it.x - (it.w // 2)
-            val x1 = it.x + (it.w // 2)
-            spawn @objs uiwidget.Area(x0, it.y, x1, (it.y + it.h) - 2, it.data.key, :item [i = i])
-            spawn @objs uiwidget.Key(bit.or(it.data.key, kbd.MOD_SHIFT), :item_shift [i = i])
-            spawn @objs uiwidget.Wheel(x0, it.y, x1, (it.y + it.h) - 2, ref(d, :scrollmisc), :item_wheel [i = i])
-        }
-    }
-    set d.page_new = false
 }
 
 func push_page (d, page_i) {
@@ -593,7 +572,7 @@ func item_do_minus (d, item_i, mod) {
 
 ;; a frame of the menu: the input since the last one (applied after the
 ;; frame is drawn, as MOO1), the frame; the action chosen, or nil
-task Frame (d, objs) {
+task Frame (d, objs, seq) {
     uidelay.start()
     val inp = await uiwidget.Input([objs])
     val v = inp.v
@@ -635,11 +614,59 @@ task Frame (d, objs) {
         }
         else => nil
     }
-    if d.page_new {
-        spawn_page(d, objs)
+    ;; a new page draws the end of this frame with its objects (Page)
+    if d.page_seq == seq {
+        uiwidget.finish_frame([objs])
     }
-    uiwidget.finish_frame([objs])
     act
+}
+
+;; a page of the menu, with its objects while it is shown: :plus, :minus,
+;; :equals; an item i, :item [i], with shift :item_shift [i], its wheel
+;; :item_wheel [i]. Frames until an action ([act = ...]) or another page
+;; ([next = true, act = ...]); after the frame that loaded it (after), the
+;; page ends that frame with its objects
+task Page (d, after) {
+    val seq = d.page_seq
+    pin objs = tasks()
+    spawn @objs uiwidget.Key(kbd.KEY_PLUS, :plus)
+    spawn @objs uiwidget.Key(kbd.KEY_MINUS, :minus)
+    spawn @objs uiwidget.Key(kbd.KEY_EQUALS, :equals)
+    loop i in d.item_count {
+        val it = d.items@i
+        if it.active {
+            val x0 = it.x - (it.w // 2)
+            val x1 = it.x + (it.w // 2)
+            spawn @objs uiwidget.Area(x0, it.y, x1, (it.y + it.h) - 2, it.data.key, :item [i = i])
+            spawn @objs uiwidget.Key(bit.or(it.data.key, kbd.MOD_SHIFT), :item_shift [i = i])
+            spawn @objs uiwidget.Wheel(x0, it.y, x1, (it.y + it.h) - 2, ref(d, :scrollmisc), :item_wheel [i = i])
+        }
+    }
+    var act = nil
+    if after {
+        uiwidget.finish_frame([objs])
+        set act = after.act
+    } else {
+        set d.highlight = get_item(uiwidget.at_cursor([objs]), :item)
+        set act = await Frame(d, objs, seq)
+        if d.page_seq != seq {
+            return [next = true, act = act]
+        }
+    }
+    loop {
+        ;; after a game, the first frame fades in
+        if d.fade_first {
+            set d.fade_first = false
+            await uipal.Fadein(0x4b, 0x19, 1)
+        }
+        await uidelay.Delay(2)
+        until act != nil
+        set act = await Frame(d, objs, seq)
+        if d.page_seq != seq {
+            return [next = true, act = act]
+        }
+    }
+    [act = act]
 }
 
 ;; the menu, a frame every 2 ticks, until an item gives an action
@@ -655,26 +682,19 @@ task MenuDo (d) {
     uiobj.table_clear()
     uidraw.erase_buf()
     video.copy_back_to_page2()
-    pin objs = tasks()
     push_page(d, PAGE_MAIN)
-    spawn_page(d, objs)
-    set d.highlight = get_item(uiwidget.at_cursor([objs]), :item)
     uiobj.set_callback_and_delay(draw_cb, d, 2)
     defer {
         uiobj.unset_callback()
     }
-    ;; after a game, the first frame fades in
-    val fadein = uidraw.finish_mode != 0
-    var act = await Frame(d, objs)
-    if fadein {
-        await uipal.Fadein(0x4b, 0x19, 1)
-    }
+    set d.fade_first = uidraw.finish_mode != 0
+    ;; the pages, one after another, until an action
+    var r = await Page(d, nil)
     loop {
-        await uidelay.Delay(2)
-        until act != nil
-        set act = await Frame(d, objs)
+        while r.next
+        set r = await Page(d, r)
     }
-    act
+    r.act
 }
 
 ;; ui_main_menu: the action chosen, and the save to load (load_game_i)
@@ -687,7 +707,7 @@ func main_menu (newopts, customopts, challengeopts, load_game_i0) {
         items = (menu.MAX_ITEMS_PER_PAGE -> iter.range -> map \{
             [data = nil, font_i = 0, x = 0, y = 0, w = 0, h = 0, active = false]
         } -> to.vector),
-        item_count = 0, page_new = false, scrollmisc = 0,
+        item_count = 0, page_seq = 0, fade_first = false, scrollmisc = 0,
         frame = 0, refresh = false, highlight = 0, gfx_vortex = nil, gfx_title = nil,
     ]
     var flag_done = false
