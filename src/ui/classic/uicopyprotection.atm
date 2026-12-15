@@ -1,0 +1,185 @@
+;; Port of c/src/ui/classic/uicopyprotection.c: the check of MOO1 (a ship
+;; drawn, the pages of the manual where it is, eight names to choose from;
+;; three attempts), and the end of the game when it fails. As tasks (#65),
+;; the objects as tasks (#79).
+
+import is, math, to
+val lbx = import "../../lbx.atm"
+val lbxfont = import "../../lbxfont.atm"
+val lbxgfx = import "../../lbxgfx.atm"
+val lbxpal = import "../../lbxpal.atm"
+val rnd = import "../../rnd.atm"
+val kbd = import "../../kbd.atm"
+val game = import "../../game/game.atm"
+val news = import "../../game/game_news.atm"
+val strings = import "../../game/game_str.atm"
+val turn = import "../../game/game_turn.atm"
+val types = import "../../game/game_types.atm"
+val ui = import "../../ui.atm"
+val uidefs = import "uidefs.atm"
+val uidelay = import "uidelay.atm"
+val uidraw = import "uidraw.atm"
+val uiobj = import "uiobj.atm"
+val uipal = import "uipal.atm"
+val uiwidget = import "uiwidget.atm"
+val uisound = import "uisound.atm"
+
+pin uicopyprotection = []
+
+val ui_data = uidefs.ui_data
+
+pin look_i = &[
+    0x12, 0x68, 0x87, 0x2A, 0x39, 0x6D, 0x5A, 0x83, 0x17, 0x42,
+    0x0D, 0x4E, 0x8B, 0x27, 0x7, 0x73, 0x54, 0x23, 0x45, 0x41,
+    0x15, 0x67, 0x89, 0x2E, 0x38, 0x6F, 0x5D, 0x80, 0x2F, 0x46,
+    0x11, 0x51, 0x8F, 0x29, 0x0B, 0x77, 0x56, 0x1F, 0x5C, 0x40,
+]
+
+func item (i) {
+    val img, offs = lbx.item_get(lbx.LBXFILE_BACKGRND, i)
+    [img = img, offs = offs, gfx = img@(offs, #)]
+}
+
+func draw_cb (d) {
+    lbxgfx.draw_frame(0, 0, d.gfx.gfx)
+    val ship = ui_data.gfx.ships@(look_i@(d.seed))
+    lbxgfx.set_frame(ship, 0)
+    lbxgfx.draw_frame(208, 23, ship)
+    lbxfont.select(5, 0, 0, 0)
+    lbxfont.print_str_normal(197, 48, "Pages")
+    lbxfont.print_str_normal(224, 48, to.stringf("%d-%d", d.page_min, d.page_max))
+}
+
+;; an attempt: the ship, its pages and the eight names; whether the name
+;; chosen is right
+task Attempt (g, d) {
+    set d.seed = rnd.rnd_0_nm1(40, g)
+    loop {
+        set d.page_min = (d.seed + 0x1a) - rnd.rnd_0_nm1(4, g)
+        set d.page_max = d.seed + rnd.rnd_1_n(4, g) + 0x19
+        until d.page_min != d.page_max
+    }
+    set d.page_min = math.max(d.page_min, 0x1a)
+    set d.page_max = math.min(d.page_max, 0x41)
+    val ids = []
+    loop {
+        while #ids < 8
+        val id = rnd.rnd_0_nm1(40, g)
+        ;; as C: the seed is refused only once there is a name before
+        val again = (#ids > 0) && ((id == d.seed) || is.in(id, ids))
+        if !again {
+            set ids@+ = id
+        }
+    }
+    set ids@(rnd.rnd_0_nm1(8, g)) = d.seed
+    uiobj.set_callback_and_delay(draw_cb, d, 1)
+    ;; the names, :name [id]
+    pin objs = tasks()
+    loop si, id in ids {
+        lbxfont.select(0, 0, 0, 0)
+        spawn @objs uiwidget.Button(((si // 4) * 0x48) + 0x75, ((si % 4) * 0x13) + 0x3e, strings.tbl_copyprotection_ship_names@id, d.gfx2.gfx, kbd.KEY_UNKNOWN, :name [id = id])
+    }
+    ;; as C, no new start of the delay in the loop
+    loop {
+        val v = (await uiwidget.Input([objs])).v
+        draw_cb(d)
+        await uidraw.Finish([objs])
+        await uidelay.Delay(1)
+        ;; Escape: C reads the name before the first (#26: wrong)
+        if v != nil {
+            return (v ?? :name) && (v.id == d.seed)
+        }
+    }
+}
+
+task Check (g) {
+    uiobj.set_xyoff(1, 1)
+    if turn.copyprot_status == 0 {
+        return nil
+    }
+    uidelay.start()
+    await uidelay.Delay(1)
+    uisound.stop_music()
+    val d = [seed = 0, page_min = 0, page_max = 0, gfx = item(0x20), gfx2 = item(0x2f)]
+    defer {
+        lbx.item_release(lbx.LBXFILE_BACKGRND, d.gfx.img, d.gfx.offs)
+        lbx.item_release(lbx.LBXFILE_BACKGRND, d.gfx2.img, d.gfx2.offs)
+    }
+    if uidraw.finish_mode == 0 {
+        await uipal.Fadeout(0xa, 0xf, 1)
+        set uidraw.finish_mode = 2
+    }
+    lbxpal.select(9, -1, 0)
+    lbxpal.set_update_range(0, 255)
+    uidraw.erase_buf()
+    await uidraw.Finish()
+    uidraw.erase_buf()
+    uipal.set_n()
+    loop _ in 3 {
+        if await Attempt(g, d) {
+            set turn.copyprot_status = -99
+            uisound.play_sfx_24()
+        } else {
+            uisound.play_sfx_06()
+        }
+        until turn.copyprot_status != 1
+    }
+    uiobj.unset_callback()
+    await uipal.Fadeout(0xa, 0xf, 1)
+    set uidraw.finish_mode = 2
+    uidraw.erase_buf()
+    uiwidget.finish_frame([])
+    uidraw.erase_buf()
+    lbxpal.select(0, -1, 0)
+    lbxpal.set_update_range(0, 255)
+}
+
+set ui.copyprotection_check = func (g) {
+    if uidefs.opt.copyprotection_disabled {
+        set turn.copyprot_status = -99
+        return nil
+    }
+    pin t = spawn Check(g)
+    uiobj.run(t)
+}
+
+;; the check failed: the news of the genocide of the player, the game lost
+set ui.copyprotection_lose = func (g, ge) {
+    val api = do {
+        var p = 0
+        loop i in g.players {
+            set p = i
+            until game.IS_HUMAN(g, i)
+        }
+        p
+    }
+    val planet_num = [0, 0, 0, 0, 0, 0]
+    loop si in g.galaxy_stars {
+        val owner = g.planet@si.owner
+        if (owner != types.PLAYER_NONE) && !game.IS_HUMAN(g, owner) {
+            ;; WASBUG MOO1 counts at si
+            set planet_num@owner = planet_num@owner + 1
+        }
+    }
+    var best_ai = 0
+    var best_planet_num = 0
+    loop si in g.players {
+        if (si != api) && (planet_num@si > best_planet_num) {
+            set best_planet_num = planet_num@si
+            set best_ai = si
+        }
+    }
+    ;; MOO1 deletes save_7 here
+    pin ns = news.news_s()
+    set ns.type = news.GENOCIDE
+    set ns.subtype = 3
+    set ns.num1 = 0
+    set ns.race = g.eto@api.race
+    set ui_data.news.flag_also = false
+    ui.news(g, ns)
+    set ge.banner_dead = g.eto@api.banner
+    set ge.race = g.eto@best_ai.banner
+    set ge.type = types.GAME_END_LOST_FUNERAL
+}
+
+uicopyprotection
