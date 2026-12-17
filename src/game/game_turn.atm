@@ -747,10 +747,8 @@ func turn_move_frame_items (g, tbl, num, frame, odd_frame, flag_more0, is_fleet)
     flag_more
 }
 
-func move_ships (g) {
+task MoveShips (g) {
     val local_multiplayer = g.gaux.local_players > 1
-    var move_back = false
-    var frame = 0
     if local_multiplayer {
         turn_copy_items(g.gaux.move_temp.enroute, g.enroute, g.enroute_num)
         turn_copy_items(g.gaux.move_temp.transport, g.transport, g.transport_num)
@@ -765,21 +763,8 @@ func move_ships (g) {
             set players@+ = pi
         }
     }
-    ;; before the frames of player pi
-    val start = func (pi) {
-        set g.active_player = pi
-        if move_back {
-            turn_copy_items(g.enroute, g.gaux.move_temp.enroute, g.enroute_num)
-            turn_copy_items(g.transport, g.gaux.move_temp.transport, g.transport_num)
-            ctypes.cstruct_copy(g.evn.crystal, g.gaux.move_temp.crystal)
-            ctypes.cstruct_copy(g.evn.amoeba, g.gaux.move_temp.amoeba)
-        }
-        set move_back = local_multiplayer
-        misc.update_visibility(g)
-        set frame = 0
-    }
-    ;; a frame of the move (at most 20); whether another follows
-    val step = func () {
+    ;; frame `frame` of the move; whether another follows
+    val step = func (frame) {
         misc.update_visibility(g)
         val odd_frame = bit.and(frame, 1) != 0
         var flag_more = false
@@ -800,11 +785,29 @@ func move_ships (g) {
                 }
             }
         }
-        set frame = frame + 1
-        flag_more && (frame < 20)
+        flag_more
     }
-    ;; the interface runs the frames, and shows them as it does
-    ui.gmap_move(g, local_multiplayer, players, start, step)
+    ;; each player sees the move, at most 20 frames, each shown by the
+    ;; interface (ui_gmap_basic_* of C, #109)
+    ui.gmap_init(g, local_multiplayer)
+    loop k, pi in players {
+        set g.active_player = pi
+        ;; the players after the first see the move again, from before it
+        if local_multiplayer && (k > 0) {
+            turn_copy_items(g.enroute, g.gaux.move_temp.enroute, g.enroute_num)
+            turn_copy_items(g.transport, g.gaux.move_temp.transport, g.transport_num)
+            ctypes.cstruct_copy(g.evn.crystal, g.gaux.move_temp.crystal)
+            ctypes.cstruct_copy(g.evn.amoeba, g.gaux.move_temp.amoeba)
+        }
+        misc.update_visibility(g)
+        await ui.gmap_player(g, pi)
+        loop frame in 20 {
+            ui.gmap_frame_start()
+            val more = step(frame)
+            await ui.gmap_frame(g, pi)
+            until !more
+        }
+    }
     set g.active_player = g.players
     var ri = 0
     loop {
@@ -1470,7 +1473,9 @@ func audiences (g) {
         set g.evn.newtech@ph.num = 0
         loop pa in types.PLAYER_NUM {
             if game.IS_AI(g, pa) && (e.diplo_type@pa != 0) {
-                audience.game_audience(g, ph, pa)
+                ;; the audience, a task of the logic (#109)
+                pin aud = spawn audience.GameAudience(g, ph, pa)
+                ui.run_task(aud)
                 set e.diplo_type@pa = 0
             }
         }
@@ -1521,7 +1526,9 @@ func process (g) {
     build_ship(g)
     reserve(g)
     game_turn_build_ind(g)
-    move_ships(g)
+    ;; the move of the ships, a task of the logic (#109)
+    pin mv = spawn MoveShips(g)
+    ui.run_task(mv)
     limit_ships(g)
     fleet.remove_empty_fleets(g)
     spies.report(g)
@@ -1682,7 +1689,7 @@ set turn ++= [
     game_turn_build_ind = game_turn_build_ind,
     init_z_finished = init_z_finished,
     limit_ships = limit_ships,
-    move_ships = move_ships,
+    MoveShips = MoveShips,
     process = process,
     reserve = reserve,
     send_transport = send_transport,

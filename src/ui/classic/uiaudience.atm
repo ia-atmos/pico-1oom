@@ -317,24 +317,31 @@ task End () {
 }
 
 ;; a call of the logic: the screen T run on what au is now
-func call (au, T, ...) {
-    take(au)
-    pin t = spawn T(...)
-    uiobj.run(t)
-}
-
-set ui.audience_start = func (au) {
+set ui.audience_start = task (au) {
     uiswitch.switch_2(au.g, au.ph, au.pa)
     set d.g = au.g
     set d.ph = au.ph
     set d.pa = au.pa
-    call(au, Start)
+    take(au)
+    await Start()
 }
-set ui.audience_show1 = \(au) { call(au, Show1) }
-set ui.audience_show2 = \(au) { call(au, Show, draw_cb2, true) }
-set ui.audience_show3 = \(au) { call(au, Show, draw_cb3, false) }
-set ui.audience_ask2a = \(au) { call(au, Ask, 145, draw_cb2) }
-set ui.audience_ask2b = func (au) {
+set ui.audience_show1 = task (au) {
+    take(au)
+    await Show1()
+}
+set ui.audience_show2 = task (au) {
+    take(au)
+    await Show(draw_cb2, true)
+}
+set ui.audience_show3 = task (au) {
+    take(au)
+    await Show(draw_cb3, false)
+}
+set ui.audience_ask2a = task (au) {
+    take(au)
+    await Ask(145, draw_cb2)
+}
+set ui.audience_ask2b = task (au) {
     take(au)
     lbxfont.select(3, 1, 0, 0)
     lbxfont.set_gap_h(1)
@@ -343,17 +350,28 @@ set ui.audience_ask2b = func (au) {
         lbxfont.set_gap_h(0)
         set strh = lbxfont.calc_split_str_h(245, d.buf)
     }
-    call(au, Ask, 133 + strh, draw_cb2)
+    take(au)
+    await Ask(133 + strh, draw_cb2)
 }
-set ui.audience_ask3 = func (au) {
+set ui.audience_ask3 = task (au) {
     take(au)
     lbxfont.select(3, 2, 1, 0)
     lbxfont.set_gap_h(1)
     val strh = lbxfont.calc_split_str_h(245, d.buf)
-    call(au, Ask, 139 + strh, draw_cb3)
+    take(au)
+    await Ask(139 + strh, draw_cb3)
 }
-set ui.audience_ask4 = \(au) { call(au, Ask, 139, draw_cb4) }
-set ui.audience_newtech = \(au, pi) { call(au, Newtech, au, pi) }
-set ui.audience_end = \(au) { call(au, End) }
+set ui.audience_ask4 = task (au) {
+    take(au)
+    await Ask(139, draw_cb4)
+}
+set ui.audience_newtech = task (au, pi) {
+    take(au)
+    await Newtech(au, pi)
+}
+set ui.audience_end = task (au) {
+    take(au)
+    await End()
+}
 
 uiaudience

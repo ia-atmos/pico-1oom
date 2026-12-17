@@ -266,67 +266,65 @@ func au_ask (what, au) {
     out("-> %d\n", v)
     v
 }
-set ui.audience_start = func (au) { out("au_start %d %d\n", au.ph, au.pa) }
-set ui.audience_show1 = func (au) { au_print("au_show1", au) }
-set ui.audience_show2 = func (au) { au_print("au_show2", au) }
-set ui.audience_show3 = func (au) { au_print("au_show3", au) }
-set ui.audience_ask2a = func (au) { au_ask("au_ask2a", au) }
-set ui.audience_ask2b = func (au) { au_ask("au_ask2b", au) }
-set ui.audience_ask3 = func (au) { au_ask("au_ask3", au) }
-set ui.audience_ask4 = func (au) { au_ask("au_ask4", au) }
-set ui.audience_newtech = func (au, pi) { out("au_newtech %d\n", pi) }
-set ui.audience_end = func (au) { au_print("au_end", au) }
+;; the hooks that wait in the interface of 1993 are tasks, awaited by the
+;; logic (#109); here each ends at once
+set ui.audience_start = task (au) { out("au_start %d %d\n", au.ph, au.pa) }
+set ui.audience_show1 = task (au) { au_print("au_show1", au) }
+set ui.audience_show2 = task (au) { au_print("au_show2", au) }
+set ui.audience_show3 = task (au) { au_print("au_show3", au) }
+set ui.audience_ask2a = task (au) { au_ask("au_ask2a", au) }
+set ui.audience_ask2b = task (au) { au_ask("au_ask2b", au) }
+set ui.audience_ask3 = task (au) { au_ask("au_ask3", au) }
+set ui.audience_ask4 = task (au) { au_ask("au_ask4", au) }
+set ui.audience_newtech = task (au, pi) { out("au_newtech %d\n", pi) }
+set ui.audience_end = task (au) { au_print("au_end", au) }
 
 ;; The battle, as tst/c/state.c has it.
 set ui.gfx_get_ship = func (look) { nil }
 set ui.gfx_get_planet = func (look) { nil }
 set ui.gfx_get_rock = func (look) { nil }
-set ui.battle_init = func (bt) {
+set ui.battle_init = task (bt) {
     out("battle_init %d %d %d %d %d\n", bt.planet_i, bt.s@0.party, bt.s@1.party, bt.items_num, bt.num_rocks)
     ui.BATTLE_AUTORESOLVE_AUTO
 }
-set ui.battle_shutdown = func (bt, colony_destroyed, winner) {
+set ui.battle_shutdown = task (bt, colony_destroyed, winner) {
     out("battle_shutdown %d %d %d %d %d %d %d\n", ctypes.cint(colony_destroyed), winner, bt.num_turn, bt.pop, bt.fact, bt.bases, bt.biodamage)
 }
-set ui.battle_draw_misshield = func (bt, target_i, target_x, target_y, missile_i) { nil }
-set ui.battle_draw_damage = func (bt, target_i, target_x, target_y, damage) { nil }
+set ui.battle_draw_misshield = task (bt, target_i, target_x, target_y, missile_i) { nil }
+set ui.battle_draw_damage = task (bt, target_i, target_x, target_y, damage) { nil }
 set ui.battle_draw_explos_small = func (bt, x, y) { nil }
 set ui.battle_draw_basic = func (bt) { nil }
 set ui.battle_draw_basic_copy = func (bt) { nil }
 set ui.battle_draw_missile = func (bt, missilei, x, y, tx, ty) { nil }
-set ui.battle_draw_cloaking = func (bt, from, dest, sx, sy) { nil }
+set ui.battle_draw_cloaking = task (bt, from, dest, sx, sy) { nil }
 set ui.battle_draw_arena = func (bt, itemi, dmode) { nil }
 set ui.battle_draw_item = func (bt, itemi, x, y) { nil }
-set ui.battle_draw_bomb_attack = func (bt, attacker_i, target_i, bombtype) { nil }
-set ui.battle_draw_beam_attack = func (bt, attacker_i, target_i, wpni) { nil }
-set ui.battle_draw_stasis = func (bt, attacker_i, target_i) { nil }
-set ui.battle_draw_pulsar = func (bt, attacker_i, ptype, dmgtbl) { nil }
-set ui.battle_draw_stream1 = func (bt, attacker_i, target_i) { nil }
-set ui.battle_draw_stream2 = func (bt, attacker_i, target_i) { nil }
-set ui.battle_draw_blackhole = func (bt, attacker_i, target_i) { nil }
-set ui.battle_draw_technull = func (bt, attacker_i, target_i) { nil }
-set ui.battle_draw_repulse = func (bt, attacker_i, target_i, sx, sy) { nil }
-set ui.battle_draw_retreat = func (bt) { nil }
+set ui.battle_draw_bomb_attack = task (bt, attacker_i, target_i, bombtype) { nil }
+set ui.battle_draw_beam_attack = task (bt, attacker_i, target_i, wpni) { nil }
+set ui.battle_draw_stasis = task (bt, attacker_i, target_i) { nil }
+set ui.battle_draw_pulsar = task (bt, attacker_i, ptype, dmgtbl) { nil }
+set ui.battle_draw_stream1 = task (bt, attacker_i, target_i) { nil }
+set ui.battle_draw_stream2 = task (bt, attacker_i, target_i) { nil }
+set ui.battle_draw_blackhole = task (bt, attacker_i, target_i) { nil }
+set ui.battle_draw_technull = task (bt, attacker_i, target_i) { nil }
+set ui.battle_draw_repulse = task (bt, attacker_i, target_i, sx, sy) { nil }
+set ui.battle_draw_retreat = task (bt) { nil }
 set ui.battle_draw_bottom = func (bt) { nil }
-set ui.battle_draw_planetinfo = func (bt, side_r) { nil }
-set ui.battle_draw_scan = func (bt, side_r) { nil }
+set ui.battle_draw_planetinfo = task (bt, side_r) { nil }
+set ui.battle_draw_scan = task (bt, side_r) { nil }
 set ui.battle_draw_finish = func (bt) { nil }
 set ui.battle_area_setup = func (bt) { nil }
 set ui.battle_turn_pre = func (bt) { nil }
-set ui.battle_turn_post = func (bt) { nil }
-set ui.battle_turn = func (bt) { ui.BATTLE_ACT_DONE }
+set ui.battle_turn_post = task (bt) { nil }
+set ui.battle_turn = task (bt) { ui.BATTLE_ACT_DONE }
 set ui.battle_ai_pre = func (bt) { nil }
-set ui.battle_ai_post = func (bt) { false }
+set ui.battle_ai_post = task (bt) { false }
 set ui.sound_play_sfx = func (sfxi) { nil }
 
-set ui.gmap_move = func (g_, show_switch, players, start, step) {
-    loop _, pi in players {
-        start(pi)
-        loop {
-            until !step()
-        }
-    }
-}
+set ui.gmap_init = func (g_, show_switch) { nil }
+set ui.gmap_player = task (g_, pi) { nil }
+set ui.gmap_frame_start = func () { nil }
+set ui.gmap_frame = task (g_, pi) { nil }
 
 func do_op (op) {
     val name = to.tag(vector.slices(op, ":")@0, :name)
@@ -504,7 +502,9 @@ func do_op (op) {
         }
         :audience => {
             set g.eto@(arg(op, 0)).diplo_type@(arg(op, 1)) = arg(op, 2)
-            audience.game_audience(g, arg(op, 0), arg(op, 1))
+            ;; the audience, a task of the logic (#109): it ends inside its spawn
+            pin aud = spawn audience.GameAudience(g, arg(op, 0), arg(op, 1))
+            ui.run_task(aud)
         }
         :set_diplo_type => { set g.eto@(arg(op, 0)).diplo_type@(arg(op, 1)) = arg(op, 2) }
         :audiences => turn.audiences(g)
@@ -602,7 +602,10 @@ func do_op (op) {
                 }
             }
         }
-        :move_ships => turn.move_ships(g)
+        :move_ships => {
+            pin mv = spawn turn.MoveShips(g)
+            ui.run_task(mv)
+        }
         :explore => turn.explore(g)
         :transport => turn.transport(g)
         :coup => turn.coup(g)

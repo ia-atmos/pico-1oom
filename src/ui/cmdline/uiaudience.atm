@@ -56,19 +56,19 @@ func ask (au) {
     uiinput.ui_input_list(nil, "> ", rl_in)
 }
 
-set ui.audience_start = func (au) {
+set ui.audience_start = task (au) {
     uiswitch.ui_switch_2(au.g, au.ph, au.pa)
 }
 
-set ui.audience_show1 = func (au) { show(au) }
-set ui.audience_show2 = func (au) { show(au) }
-set ui.audience_show3 = func (au) { show(au) }
-set ui.audience_ask2a = func (au) { ask(au) }
-set ui.audience_ask2b = func (au) { ask(au) }
-set ui.audience_ask3 = func (au) { ask(au) }
-set ui.audience_ask4 = func (au) { ask(au) }
+set ui.audience_show1 = task (au) { show(au) }
+set ui.audience_show2 = task (au) { show(au) }
+set ui.audience_show3 = task (au) { show(au) }
+set ui.audience_ask2a = task (au) { ask(au) }
+set ui.audience_ask2b = task (au) { ask(au) }
+set ui.audience_ask3 = task (au) { ask(au) }
+set ui.audience_ask4 = task (au) { ask(au) }
 
-set ui.audience_newtech = func (au, pi) {
+set ui.audience_newtech = task (au, pi) {
     if pi == types.PLAYER_NONE {
         ui.newtech(au.g, au.ph)
         ui.newtech(au.g, au.pa)
@@ -78,7 +78,7 @@ set ui.audience_newtech = func (au, pi) {
     uiswitch.ui_switch_2(au.g, au.ph, au.pa)
 }
 
-set ui.audience_end = func (au) {
+set ui.audience_end = task (au) {
     uiswitch.ui_switch_1(au.g, au.ph)
 }
 uiaudience

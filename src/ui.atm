@@ -77,7 +77,13 @@ set ui.copyprotection_lose = func (g, ge) { not_set("ui_copyprotection_lose") }
 ;; for each player of `players`, `start(pi)`, then `step()` frame by frame
 ;; until it gives false; the interface shows the frames as it runs them
 ;; (`show_switch`: a game of several players on one computer).
-set ui.gmap_move = func (g, show_switch, players, start, step) { not_set("ui_gmap_basic") }
+;; The move of the ships (ui_gmap_basic_* of C), frame by frame by the logic
+;; (game_turn MoveShips): the map for the move, the start of a player (a
+;; task), the start of a frame, its end (a task: shown, then the wait).
+set ui.gmap_init = func (g, show_switch) { not_set("ui_gmap_basic_init") }
+set ui.gmap_player = task (g, pi) { not_set("ui_gmap_basic_start_player") }
+set ui.gmap_frame_start = func () { not_set("ui_gmap_basic_start_frame") }
+set ui.gmap_frame = task (g, pi) { not_set("ui_gmap_basic_finish_frame") }
 
 set ui.newtech = func (g, pi) { not_set("ui_newtech") }
 set ui.newships = func (g, pi) { not_set("ui_newships") }
@@ -115,16 +121,16 @@ set ui.news_end = func () { not_set("ui_news_end") }
 
 ;; The audiences (`au` is a `struct audience_s`). The `ask` functions give
 ;; the index of the option chosen, or -1.
-set ui.audience_start = func (au) { not_set("ui_audience_start") }
-set ui.audience_show1 = func (au) { not_set("ui_audience_show1") }
-set ui.audience_show2 = func (au) { not_set("ui_audience_show2") }
-set ui.audience_show3 = func (au) { not_set("ui_audience_show3") }
-set ui.audience_ask2a = func (au) { not_set("ui_audience_ask2a") }
-set ui.audience_ask2b = func (au) { not_set("ui_audience_ask2b") }
-set ui.audience_ask3 = func (au) { not_set("ui_audience_ask3") }
-set ui.audience_ask4 = func (au) { not_set("ui_audience_ask4") }
-set ui.audience_newtech = func (au, pi) { not_set("ui_audience_newtech") }
-set ui.audience_end = func (au) { not_set("ui_audience_end") }
+set ui.audience_start = task (au) { not_set("ui_audience_start") }
+set ui.audience_show1 = task (au) { not_set("ui_audience_show1") }
+set ui.audience_show2 = task (au) { not_set("ui_audience_show2") }
+set ui.audience_show3 = task (au) { not_set("ui_audience_show3") }
+set ui.audience_ask2a = task (au) { not_set("ui_audience_ask2a") }
+set ui.audience_ask2b = task (au) { not_set("ui_audience_ask2b") }
+set ui.audience_ask3 = task (au) { not_set("ui_audience_ask3") }
+set ui.audience_ask4 = task (au) { not_set("ui_audience_ask4") }
+set ui.audience_newtech = task (au, pi) { not_set("ui_audience_newtech") }
+set ui.audience_end = task (au) { not_set("ui_audience_end") }
 
 ;; The pictures of ships, planets and rocks (an interface gives what it
 ;; draws them with; the logic only keeps it).

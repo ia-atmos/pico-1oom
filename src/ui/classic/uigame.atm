@@ -176,7 +176,7 @@ task Turn (g, load_game_i, pi) {
                 if game.IS_PLAYER(g, opponi) && (opponi != pi) {
                     ;; the logic of the audience, which runs its screens itself
                     ;; (ui.audience_*), from inside this one
-                    audience.game_audience(g, pi, opponi)
+                    await audience.GameAudience(g, pi, opponi)
                 }
                 set ui_data.ui_main_loop_action = :races
             }

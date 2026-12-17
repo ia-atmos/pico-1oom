@@ -142,6 +142,20 @@ the reason).
 | uicursor | `c.i0_bg_stored`, `c.gfx_i_old` | SM (C globals of the cursor) | — | H | left |
 | uidraw | `finish_mode` (0, 1, 2) | ME, SM, read by 14 screens | passed between screens | H | left |
 
+### The logic (step #109)
+
+The loops of the logic that call the interface are tasks: the battle with
+a human (`WithHuman`), the audience (`GameAudience`), the move of the
+ships (`MoveShips`). In the move, the port had given the interface two
+callbacks (`start`, `step`) and kept `move_back` and the frame between
+the calls: both are now the position in the loops of the task, as in C.
+
+| Where | Name | Class | Removal | Diff. | Status |
+|---|---|---|---|---|---|
+| game_turn | `move_back`, `frame` (move of the ships) | CF, PC (continuation passing) | the loops of the task | M | removed (#109) |
+| uigmap | `Move` with `start`/`step` | continuation passing | the hooks `ui.gmap_*`, awaited by the logic | M | removed (#109) |
+| uibattle, uiaudience | the wrappers of spawn and `uiobj.run` per hook | (nested runs) | the hooks are tasks, awaited by the logic | M | removed (#109) |
+
 ## Data of the save
 
 Control state that the C keeps in `struct game_s` (or that the logic

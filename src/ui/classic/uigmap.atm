@@ -1,7 +1,7 @@
 ;; Port of c/src/ui/classic/uigmap.c, its basic part: the small map of the
-;; galaxy on which the ships move while a turn is processed: the task Move
-;; runs the frames of the move that the logic gives (game_turn.atm), and
-;; shows each one (#65).
+;; galaxy on which the ships move while a turn is processed: the logic runs
+;; the frames of the move (game_turn MoveShips, a task), and the hooks
+;; ui.gmap_* show each one (#65, #109).
 ;;
 ;; Also the small map of the explore screen (basic_init, draw_frame,
 ;; draw_planet_border).
@@ -136,7 +136,7 @@ func draw_only (d, pi) {
 ;; ui_gmap_basic_init: the data of the small map (the star that blinks,
 ;; b). As C, one data for all (its static ctx): a switch of the screen
 ;; between the players, while the ships move, starts the blink again.
-pin basic = [g = nil, b = [countdown = -1, planet_i = 0]]
+pin basic = [g = nil, show_switch = false, b = [countdown = -1, planet_i = 0]]
 
 func basic_init (g, show_player_switch) {
     set basic.g = g
@@ -156,32 +156,27 @@ func draw_planet_border (g, planet_i) {
     draw_offs(gx(g, p.x, 5), gy(g, p.y, 5), ui_data.gfx.starmap.slanbord)
 }
 
-;; the move of the ships on the small map: for each player, a frame of the
-;; move every 2 ticks (ui_gmap_basic_* of C, whose loop was in the logic)
-task Move (g, show_switch, players, start, step) {
-    val d = basic_init(g, show_switch)
-    loop _, pi in players {
-        start(pi)
-        if show_switch {
-            uiswitch.switch_1(g, pi)
-            video.copy_buf()
-            video.copy_back_to_page2()
-        }
-        loop {
-            uidelay.start()
-            video.copy_back_from_page2()
-            val more = step()
-            draw_frame(d, pi)
-            await uidraw.Finish()
-            await uidelay.Delay(2)
-            until !more
-        }
+;; the move of the ships on the small map (ui_gmap_basic_* of C): the logic
+;; runs the frames (game_turn MoveShips, #109)
+set ui.gmap_init = func (g, show_switch) {
+    basic_init(g, show_switch)
+    set basic.show_switch = show_switch
+}
+set ui.gmap_player = task (g, pi) {
+    if basic.show_switch {
+        uiswitch.switch_1(g, pi)
+        video.copy_buf()
+        video.copy_back_to_page2()
     }
 }
-
-set ui.gmap_move = func (g, show_switch, players, start, step) {
-    pin t = spawn Move(g, show_switch, players, start, step)
-    uiobj.run(t)
+set ui.gmap_frame_start = func () {
+    uidelay.start()
+    video.copy_back_from_page2()
+}
+set ui.gmap_frame = task (g, pi) {
+    draw_frame(basic, pi)
+    await uidraw.Finish()
+    await uidelay.Delay(2)
 }
 
 ;; ---------------------------------------------------------------------------
@@ -422,7 +417,6 @@ set uiswitch.draw_gmap = \(g) { draw_frame(basic_init(g, true), -1) }
 
 set uigmap ++= [
     Gmap = Gmap,
-    Move = Move,
     basic_init = basic_init,
     draw_only = draw_only,
     draw_planet_border = draw_planet_border,

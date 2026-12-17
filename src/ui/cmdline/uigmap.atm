@@ -5,12 +5,9 @@ val ui = import "../../ui.atm"
 pin uigmap = []
 
 ;; the move of the ships, with no map: its frames run with nothing shown
-set ui.gmap_move = func (g, show_switch, players, start, step) {
-    loop _, pi in players {
-        start(pi)
-        loop {
-            until !step()
-        }
-    }
-}
+;; the move of the ships: nothing shown
+set ui.gmap_init = func (g, show_switch) { nil }
+set ui.gmap_player = task (g, pi) { nil }
+set ui.gmap_frame_start = func () { nil }
+set ui.gmap_frame = task (g, pi) { nil }
 uigmap

@@ -268,16 +268,16 @@ func get_diplo_msg (au) {
     set au.buf = au.diplo_msg
 }
 
-func ai_offers_bounty (au) {
-    ui.audience_show2(au)
+task AiOffersBounty (au) {
+    await ui.audience_show2(au)
 }
 
-func ai_pays_bounty (au) {
+task AiPaysBounty (au) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
     val eh = g.eto@ph
-    ui.audience_show2(au)
+    await ui.audience_show2(au)
     if numbers.aud_bounty_give {   ;; WASBUG MOO1 never gives the bounty
         set eh.reserve_bc = eh.reserve_bc + eh.attack_gift_bc@pa
         if eh.attack_gift_tech@pa != 0 {
@@ -286,15 +286,15 @@ func ai_pays_bounty (au) {
     }
 }
 
-func set_dtype (au, dtype, a2) {
+task SetDtype (au, dtype, a2) {
     val g = au.g
     set au.dtype = ai.game_ai.aud_get_dtype(au, dtype, a2)
     set g.evn.diplo_msg_subtype = -1
     get_diplo_msg(au)
-    ui.audience_show3(au)
+    await ui.audience_show3(au)
 }
 
-func ai_offers_tech_trade (au) {
+task AiOffersTechTrade (au) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
@@ -302,9 +302,9 @@ func ai_offers_tech_trade (au) {
     val num_techs = cmp.SETMIN(eh.au_tech_trade_num@pa, 4)
     var selected = -1
     val default_selected = num_techs + 1
-    ui.audience_show2(au)
+    await ui.audience_show2(au)
     tech_choice(au, strings.au_inxchng, eh.au_tech_trade_field@pa, eh.au_tech_trade_tech@pa, num_techs, true)
-    set selected = ui.audience_ask2a(au)
+    set selected = await ui.audience_ask2a(au)
     set selected = if selected != -1 => selected => default_selected
     techs.get_new(g, ph, eh.au_tech_trade_field@pa@selected, eh.au_tech_trade_tech@pa@selected, types.TECHSOURCE_TRADE, pa, types.PLAYER_NONE, false)
     ;; WASBUG? 1oom v1.0 did not give a tech to the AI. Not sure if this bug
@@ -312,13 +312,13 @@ func ai_offers_tech_trade (au) {
     techs.get_new(g, pa, eh.au_want_field@pa, eh.au_want_tech@pa, types.TECHSOURCE_TRADE, pa, types.PLAYER_NONE, false)
 }
 
-func ai_breaks_alliance (au) {
+task AiBreaksAlliance (au) {
     diplo.break_treaty(au.g, au.pa, au.ph)
     set au.mode = 6
-    set_dtype(au, 77, 3)
+    await SetDtype(au, 77, 3)
 }
 
-func ai_offers_treaty (au) {
+task AiOffersTreaty (au) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
@@ -332,7 +332,7 @@ func ai_offers_treaty (au) {
     } else {
         choice(au, au.diplo_msg, strings.au_opts_accept, nil, 2)
     }
-    set selected = ui.audience_ask2b(au)
+    set selected = await ui.audience_ask2b(au)
     ;; If the player refuses, the AI may offer to sweeten the deal.
     if ((selected == 1) || (selected == -1)) && ((eh.offer_tech@pa != 0) || (eh.offer_bc@pa != 0)) {
         pin strbuild = lib.strbuild_init(au.diplo_msg, AUDIENCE_DIPLO_MSG_SIZE)
@@ -345,7 +345,7 @@ func ai_offers_treaty (au) {
         lib.strbuild_catf(strbuild, "%s", strings.au_ques)
         set au.buf = au.diplo_msg
         ;; We still have accept/reject or agree/forget-it in au->strtbl.
-        set selected = ui.audience_ask2b(au)
+        set selected = await ui.audience_ask2b(au)
     }
     if selected == 0 {  ;; Player accepted.
         match au.dtype {
@@ -364,7 +364,7 @@ func ai_offers_treaty (au) {
             76 => {     ;; Player joins their ally's war.
                 diplo.start_war(g, ph, au.pwar)
                 set au.mode = 6
-                set_dtype(au, 78, 3)
+                await SetDtype(au, 78, 3)
             }
             else => log.fatal_and_die("%s: BUG unhandled dtype %u\n", "game_audience_ai_offers_treaty", au.dtype)
         }
@@ -389,7 +389,7 @@ func ai_offers_treaty (au) {
                 set ea.relation1@ph = -100
                 set eh.relation1@pa = -100
             }
-            76 => ai_breaks_alliance(au)  ;; Player did not honor their alliance.
+            76 => await AiBreaksAlliance(au)  ;; Player did not honor their alliance.
             else => nil
         }
     }
@@ -404,7 +404,7 @@ func ai_offers_treaty (au) {
 ;;   - the player is not allied with an enemy of the AI, or
 ;;   - the player chose to break the alliance
 ;; and false otherwise.
-func check_alliances (au) {
+task CheckAlliances (au) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
@@ -426,19 +426,19 @@ func check_alliances (au) {
     ;; Note: The below game_audience_ai_offers_treaty call is for asking the
     ;; player to break the alliance. The main offer will be made in
     ;; game_audience_do.
-    val retval = ai_offers_treaty(au)
+    val retval = await AiOffersTreaty(au)
     if (au.dtype_next == 76) && (!retval) {
         ;; The AI is allied with the player and was going to ask them to join
         ;; a war against an enemy. But the player also has an alliance with one
         ;; of the AI's enemies and refused to break it, so the AI now cancels
         ;; the alliance with the player. In the grimdark future of the 23rd
         ;; century, you can't be friends with everyone.
-        ai_breaks_alliance(au)
+        await AiBreaksAlliance(au)
     }
     retval
 }
 
-func sweeten (au, a0) {
+task Sweeten (au, a0) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
@@ -472,7 +472,7 @@ func sweeten (au, a0) {
         lib.strbuild_catf(strbuild, " %s", strings.au_alsoof2)
     }
     choice(au, lib.cstr(query), strings.au_opts_agree, nil, 2)
-    set selected = ui.audience_ask3(au)
+    set selected = await ui.audience_ask3(au)
     if (selected == -1) || (selected == 1) {
         return 1
     }
@@ -485,7 +485,7 @@ func sweeten (au, a0) {
     3
 }
 
-func audience_menu_race (au, rtbl, rnum, titlestr) {
+task AudienceMenuRace (au, rtbl, rnum, titlestr) {
     val g = au.g
     pin strtbl_build = lib.strbuild_init(au.strtbl_buf, AUDIENCE_STRTBL_BUFSIZE)
     var selected = 0
@@ -498,7 +498,7 @@ func audience_menu_race (au, rtbl, rnum, titlestr) {
     set au.strtbl@(rnum + 1) = false
     set au.buf = titlestr
     set au.condtbl = nil
-    set selected = ui.audience_ask4(au)
+    set selected = await ui.audience_ask4(au)
     if (selected >= 0) && (selected < rnum) {
         return rtbl@selected
     }
@@ -506,15 +506,15 @@ func audience_menu_race (au, rtbl, rnum, titlestr) {
 }
 
 ;; `si = game_ai->aud_*(au); if ((si == 1) || (si == 2)) si = game_audience_sweeten(au, si);`
-func audience_ask_ai (au, f) {
+task AudienceAskAi (au, f) {
     var si = f(au)
     if (si == 1) || (si == 2) {
-        set si = sweeten(au, si)
+        set si = await Sweeten(au, si)
     }
     si
 }
 
-func audience_menu_treaty (au) {
+task AudienceMenuTreaty (au) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
@@ -559,24 +559,24 @@ func audience_menu_treaty (au) {
         set condtbl@4 = false
     }
     choice(au, strings.au_youprte, strings.au_opts_treaty, condtbl, 6)
-    set selected = ui.audience_ask4(au)
+    set selected = await ui.audience_ask4(au)
     match selected {
         0 => {  ;; Non-Aggression Pact
-            set si = audience_ask_ai(au, ai.game_ai.aud_treaty_nap)
+            set si = await AudienceAskAi(au, ai.game_ai.aud_treaty_nap)
             if si == 3 {
                 diplo.set_treaty(g, ph, pa, types.TREATY_NONAGGRESSION)
             }
             set dtype = 62
         }
         1 => {  ;; Alliance
-            set si = audience_ask_ai(au, ai.game_ai.aud_treaty_alliance)
+            set si = await AudienceAskAi(au, ai.game_ai.aud_treaty_alliance)
             if si == 3 {
                 diplo.set_treaty(g, ph, pa, types.TREATY_ALLIANCE)
             }
             set dtype = 63
         }
         2 => {  ;; Peace Treaty
-            set si = audience_ask_ai(au, ai.game_ai.aud_treaty_peace)
+            set si = await AudienceAskAi(au, ai.game_ai.aud_treaty_peace)
             if si == 3 {
                 diplo.stop_war(g, ph, pa)
             }
@@ -585,9 +585,9 @@ func audience_menu_treaty (au) {
         }
         3 => {  ;; Declaration of War on Another Race
             set dtype = 67
-            set au.pstartwar = audience_menu_race(au, war_tbl, war_num, strings.au_whowar)
+            set au.pstartwar = await AudienceMenuRace(au, war_tbl, war_num, strings.au_whowar)
             if au.pstartwar != types.PLAYER_NONE {
-                set si = audience_ask_ai(au, ai.game_ai.aud_treaty_declare_war)
+                set si = await AudienceAskAi(au, ai.game_ai.aud_treaty_declare_war)
                 if si == 3 {
                     diplo.start_war(g, pa, au.pstartwar)
                 }
@@ -597,9 +597,9 @@ func audience_menu_treaty (au) {
         }
         4 => {  ;; Break Alliance With Another Race
             set dtype = 68
-            set au.pwar = audience_menu_race(au, all_tbl, all_num, strings.au_whobrk)
+            set au.pwar = await AudienceMenuRace(au, all_tbl, all_num, strings.au_whobrk)
             if au.pwar != types.PLAYER_NONE {
-                set si = audience_ask_ai(au, ai.game_ai.aud_treaty_break_alliance)
+                set si = await AudienceAskAi(au, ai.game_ai.aud_treaty_break_alliance)
                 if si == 3 {
                     diplo.break_treaty(g, pa, au.pwar)
                 }
@@ -614,11 +614,11 @@ func audience_menu_treaty (au) {
         }
     }
     if (selected != -1) && (si != 1) {
-        set_dtype(au, dtype, si)
+        await SetDtype(au, dtype, si)
     }
 }
 
-func audience_menu_trade (au) {
+task AudienceMenuTrade (au) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
@@ -633,7 +633,7 @@ func audience_menu_trade (au) {
     set au.strtbl@(au.num_bc) = strings.au_opts_agree@1  ;; "Forget It"
     set au.strtbl@(au.num_bc + 1) = false
     set au.condtbl = nil
-    set selected = ui.audience_ask4(au)
+    set selected = await ui.audience_ask4(au)
     diplo.annoy(g, ph, pa, 1)
     set eh.mood_trade@pa = eh.mood_trade@pa - rnd.rnd_1_n(30, g)
     if (selected != -1) && (selected != au.num_bc) {
@@ -644,11 +644,11 @@ func audience_menu_trade (au) {
         } else {
             diplo.set_trade(g, ph, pa, au.new_trade_bc)
         }
-        set_dtype(au, 64, si)
+        await SetDtype(au, 64, si)
     }
 }
 
-func audience_menu_threat (au) {
+task AudienceMenuThreat (au) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
@@ -667,7 +667,7 @@ func audience_menu_threat (au) {
     }
     choice(au, strings.au_youract, strings.au_opts_threaten, condtbl, 5)
     set au.condtbl = condtbl
-    set selected = ui.audience_ask4(au)
+    set selected = await ui.audience_ask4(au)
     match selected {
         0 => {  ;; Break Non-Aggression Pact
             diplo.break_treaty(g, ph, pa)
@@ -694,11 +694,11 @@ func audience_menu_threat (au) {
         diplo.annoy(g, ph, pa, 10)     ;; WASBUG MOO1 does this before the if, annoying by merely entering the menu
     }
     if (selected != -1) && (selected != 4) {
-        set_dtype(au, dtype, 3)
+        await SetDtype(au, dtype, 3)
     }
 }
 
-func audience_menu_tribute (au) {
+task AudienceMenuTribute (au) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
@@ -732,7 +732,7 @@ func audience_menu_tribute (au) {
     set au.strtbl@bcnum = strings.au_techn
     set au.strtbl@(bcnum + 1) = false
     set au.condtbl = nil
-    set selected = ui.audience_ask4(au)
+    set selected = await ui.audience_ask4(au)
     if selected == -1 {
         return nil
     }
@@ -740,7 +740,7 @@ func audience_menu_tribute (au) {
         set eh.reserve_bc = eh.reserve_bc - bctbl@selected
         set ea.reserve_bc = ea.reserve_bc + bctbl@selected
         ai.game_ai.aud_tribute_bc(au, selected, bctbl@selected)
-        set_dtype(au, 1, 3)
+        await SetDtype(au, 1, 3)
     } else {
         pin s = spies.spy_esp_s()
         set s.spy = pa
@@ -752,21 +752,21 @@ func audience_menu_tribute (au) {
         if spies.esp_sub1(g, s, 0, 0) > 0 {
             val num_techs = cmp.SETMIN(s.tnum, 4)
             tech_choice(au, strings.au_whattr, s.tbl_field, s.tbl_tech2, num_techs, true)
-            set selected = ui.audience_ask4(au)
+            set selected = await ui.audience_ask4(au)
             if (selected != -1) && (selected < s.tnum) && (selected < 4) {
                 techs.get_new(g, pa, s.tbl_field@selected, s.tbl_tech2@selected, types.TECHSOURCE_TRADE, ph, types.PLAYER_NONE, false)
                 ai.game_ai.aud_tribute_tech(au, selected, s.tbl_field@selected, s.tbl_tech2@selected)
                 set eh.tribute_field@pa = s.tbl_field@selected
                 set eh.tribute_tech@pa = s.tbl_tech2@selected
-                set_dtype(au, 1, 3)
+                await SetDtype(au, 1, 3)
             }
         } else {
-            set_dtype(au, 75, 3)
+            await SetDtype(au, 75, 3)
         }
     }
 }
 
-func audience_menu_tech (au) {
+task AudienceMenuTech (au) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
@@ -814,7 +814,7 @@ func audience_menu_tech (au) {
                 diplo.annoy(g, ph, pa, 1)
                 set eh.mood_tech@pa = eh.mood_tech@pa - (rnd.rnd_1_n(50, g) + 20)
                 tech_choice(au, strings.au_whatech, thaf, that, num_techs, false)
-                set selected = ui.audience_ask4(au)
+                set selected = await ui.audience_ask4(au)
                 ;; 65724
                 if selected != -1 {
                     val gotf = thaf@selected
@@ -822,7 +822,7 @@ func audience_menu_tech (au) {
                     val selected2 = selected
                     val num_techs2 = cmp.SETMIN(thnum@selected2, 4)
                     tech_choice(au, strings.au_whatrad, thf@selected2, tht@selected2, num_techs2, true)
-                    set selected = ui.audience_ask4(au)
+                    set selected = await ui.audience_ask4(au)
                     if (selected != -1) && (selected < num_techs2) {
                         set g.evn.newtech@ph.num = 0
                         set g.evn.newtech@pa.num = 0
@@ -832,31 +832,31 @@ func audience_menu_tech (au) {
                             if game.IS_HUMAN(g, pa) && (g.evn.newtech@pa.num != 0) {
                                 techs.finish_new(au.g, pa)
                                 techs.finish_new(au.g, ph)
-                                ui.audience_newtech(au, types.PLAYER_NONE)
+                                await ui.audience_newtech(au, types.PLAYER_NONE)
                             } else {
                                 techs.finish_new(au.g, ph)
-                                ui.audience_newtech(au, ph)
+                                await ui.audience_newtech(au, ph)
                             }
                         } else {
                             if game.IS_HUMAN(g, pa) && (g.evn.newtech@pa.num != 0) {
                                 techs.finish_new(au.g, pa)
-                                ui.audience_newtech(au, pa)
+                                await ui.audience_newtech(au, pa)
                             }
                         }
                     }
                 }
             } else {
-                set_dtype(au, 75, 3)
+                await SetDtype(au, 75, 3)
             }
         } else {
-            set_dtype(au, 75, 3)
+            await SetDtype(au, 75, 3)
         }
     }
     diplo.annoy(g, ph, pa, 3)
     set eh.mood_tech@pa = cmp.SETMIN(eh.mood_tech@pa, 50)
 }
 
-func audience_menu_main (au) {
+task AudienceMenuMain (au) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
@@ -906,23 +906,23 @@ func audience_menu_main (au) {
             }
         }
         if ai.game_ai.aud_later(au) {
-            set_dtype(au, 74, 3)
+            await SetDtype(au, 74, 3)
             break
         }
         choice(au, strings.au_howmay, strings.au_opts_main, condtbl, 6)
-        val selected = ui.audience_ask4(au)
+        val selected = await ui.audience_ask4(au)
         match selected {
-            0 => audience_menu_treaty(au)   ;; Propose Treaty
-            1 => audience_menu_trade(au)    ;; Form Trade Agreement
-            2 => audience_menu_threat(au)   ;; Threaten/Break Treaty and Trade
-            3 => audience_menu_tribute(au)  ;; Offer Tribute
-            4 => audience_menu_tech(au)     ;; Exchange Technology
+            0 => await AudienceMenuTreaty(au)   ;; Propose Treaty
+            1 => await AudienceMenuTrade(au)    ;; Form Trade Agreement
+            2 => await AudienceMenuThreat(au)   ;; Threaten/Break Treaty and Trade
+            3 => await AudienceMenuTribute(au)  ;; Offer Tribute
+            4 => await AudienceMenuTech(au)     ;; Exchange Technology
             else => { set flag_done = true }    ;; -1, 5: Good Bye
         }
     }
 }
 
-func game_audience_do (au) {
+task GameAudienceDo (au) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
@@ -931,19 +931,20 @@ func game_audience_do (au) {
         ;; Greeting
         set g.evn.diplo_msg_subtype = -1
         get_diplo_msg(au)
-        ui.audience_show1(au)
+        await ui.audience_show1(au)
     }
     match au.mode {
         2 => {  ;; AI initiated audience.
-            if check_alliances(au) {
+            val broken = await CheckAlliances(au)
+            if broken {
                 set au.dtype = au.dtype_next
                 set g.evn.diplo_msg_subtype = -1
                 get_diplo_msg(au)
                 match au.dtype {
-                    28 => ai_offers_bounty(au)
-                    58 => ai_pays_bounty(au)
-                    29 => ai_offers_tech_trade(au)
-                    else => ai_offers_treaty(au)
+                    28 => await AiOffersBounty(au)
+                    58 => await AiPaysBounty(au)
+                    29 => await AiOffersTechTrade(au)
+                    else => await AiOffersTreaty(au)
                 }
             }
             ;; 607a9
@@ -967,26 +968,26 @@ func game_audience_do (au) {
                 set eh.mood_tech@pa = eh.mood_tech@pa - (rnd.rnd_1_n(30, g) + 20)
             }
         }
-        6 => set_dtype(au, au.dtype, 3)   ;; Single message from the AI, no player response.
-        0 => audience_menu_main(au)     ;; Player initiated audience.
+        6 => await SetDtype(au, au.dtype, 3)   ;; Single message from the AI, no player response.
+        0 => await AudienceMenuMain(au)     ;; Player initiated audience.
         else => nil
     }
 }
 
 ;; ---------------------------------------------------------------------------
 
-func game_audience (g, ph, pa) {
+task GameAudience (g, ph, pa) {
     pin au = audience_s()
     val eh = g.eto@ph
     set au.g = g
     diplo.limit_mood_treaty(g)
     prepare(au, ph, pa)
-    ui.audience_start(au)
+    await ui.audience_start(au)
     set au.mode = 6
     set au.dtype = eh.diplo_type@pa
     if (au.dtype == 66) || (au.dtype == 1) {
         ;; FIXME BUG? no ui_audience_end call after _start
-        ui.audience_end(au)
+        await ui.audience_end(au)
         return nil
     }
     if au.dtype == 0 {
@@ -999,8 +1000,8 @@ func game_audience (g, ph, pa) {
         set au.mode = 2
         set au.pwar = eh.au_ally_attacker@pa
     }
-    game_audience_do(au)
-    ui.audience_end(au)
+    await GameAudienceDo(au)
+    await ui.audience_end(au)
     if au.dtype == 32 {
         diplo.break_treaty(g, pa, ph)
     }
@@ -1013,6 +1014,6 @@ func game_audience (g, ph, pa) {
 
 set audience ++= [
     AUDIENCE_STR_MAX = AUDIENCE_STR_MAX,
-    game_audience = game_audience,
+    GameAudience = GameAudience,
 ]
 audience

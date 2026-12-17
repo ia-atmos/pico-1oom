@@ -10,6 +10,7 @@ val game = import "../../game/game.atm"
 val lib = import "../../lib.atm"
 val strings = import "../../game/game_str.atm"
 val types = import "../../game/game_types.atm"
+val ui = import "../../ui.atm"
 val uidefs = import "uidefs.atm"
 val uiinput = import "uiinput.atm"
 
@@ -86,7 +87,9 @@ func ui_cmd_audience (g, api, param, num_param, var_) {
         set rl_in@num.display = nil
         val v = uiinput.ui_input_list("Choose race to have an audience with", "> ", rl_in)
         if v >= 0 {
-            audience.game_audience(g, api, v)
+            ;; the audience, a task of the logic (#109)
+            pin aud = spawn audience.GameAudience(g, api, v)
+            ui.run_task(aud)
         }
     } else {
         io.write("No one to have an audience with\n")
