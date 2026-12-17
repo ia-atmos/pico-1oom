@@ -120,7 +120,7 @@ the reason).
 | uinews | `first`, `fade` | P4 | the first frame out of the loop | E | removed `21f2ad5` |
 | uinews | `pixelcount` | PC | from the indices of the loops | E | removed `21f2ad5` |
 | uispy | `report`, `done` | CF | `break` | E | removed `21f2ad5` |
-| uifleet | `scrap` | ME | two phases | M | left |
+| uifleet | `scrap` | ME | two phases (a `Frame` task and a `handle` function shared) | M | removed |
 | uifleet, uispecs | `done`, `ret`, `scrapi` | CF (P1), P2 | `break(value)` | E | removed `5f87254` |
 | uiplanets | `done`, `chosen` (list), `done` (transfer) | CF (P1), P2 | `break(value)`; the cursor of the frame set before it | M | removed |
 | uiplanets | `trans` | ME | two phases | M | left |

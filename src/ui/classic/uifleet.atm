@@ -186,6 +186,109 @@ func sort (d) {
 val SORT_X0 = &[0, 10, 47, 91, 134, 178, 222, 267]
 val SORT_X1 = &[9, 41, 87, 131, 174, 218, 262, 307]
 
+;; one input: the next screen, or nil to stay (redrawn)
+func handle (d, v, scroll) {
+    uidelay.start()
+    ifs {
+        (v == :ok) || (v == :esc) => {
+            uisound.play_sfx_24()
+            return :starmap
+        }
+        v == :view => {
+            uisound.play_sfx_24()
+            return :specs
+        }
+        v == :scrap => {
+            uisound.play_sfx_24()
+        }
+        v == :up => {
+            uisound.play_sfx_24()
+            set d.pos = math.max(d.pos - FLEET_LINES, 0)
+        }
+        v == :down => {
+            uisound.play_sfx_24()
+            set d.pos = math.max(math.min(d.pos + FLEET_LINES, d.num - FLEET_LINES), 0)
+        }
+        v == :wheel => {
+            set d.pos = math.max(math.min(d.pos + scroll.v, d.num - FLEET_LINES), 0)
+            set scroll.v = 0
+        }
+    }
+    match v {
+        :ship => {
+            uisound.play_sfx_24()
+            ;; the design to scrap, asked by the next screen, then back here
+            return :mustscrap [i = v.i, back = :fleet]
+        }
+        :line => {
+            uisound.play_sfx_24()
+            val f = fleet_at(d, d.pos + v.i)
+            if f.enroute {
+                set ui_data.starmap.fleet_selected = f.ei
+            } else {
+                set d.g.planet_focus_i@(d.api) = f.pli
+            }
+            return if f.enroute => :enroute_sel => :orbit_own_sel
+        }
+        :sort => {
+            val o2 = v.i * 2
+            set d.order_i = if o2 == d.order_i => (o2 + 1) => o2
+            sort(d)
+        }
+    }
+    set d.pos = math.max(math.min(d.pos, d.num - FLEET_LINES), 0)
+    set d.lines = math.min(d.num - d.pos, FLEET_LINES)
+    draw_cb(d)
+    nil
+}
+
+;; the objects of one frame, in the order of C, and its input;
+;; scrap: after the scrap button, the designs are the choices
+task Frame (d, scroll, scrap) {
+    val g = d.g
+    val e = g.eto@(d.api)
+    pin objs = tasks()
+    val smg = ui_data.gfx.starmap
+    val fix = o.illogical_hotkey_fix
+    spawn @objs uiwidget.Button(268, 181, "", smg.fleetbut_ok, kbd.KEY_SPACE, :ok)
+    spawn @objs uiwidget.Button(180, 181, "", smg.fleetbut_view, if fix => kbd.KEY_s => kbd.KEY_v, :view)
+    if d.pos > 0 {
+        spawn @objs uiwidget.Button(307, 24, "", smg.fleetbut_up, kbd.KEY_COMMA, :up)
+    }
+    if (d.num - 5) > d.pos {
+        spawn @objs uiwidget.Button(307, 156, "", smg.fleetbut_down, kbd.KEY_PERIOD, :down)
+    }
+    if (e.shipdesigns_num > 1) && !scrap {
+        spawn @objs uiwidget.Button(224, 181, "", smg.fleetbut_scrap, if fix => kbd.KEY_c => kbd.KEY_s, :scrap)
+    } else {
+        lbxgfx.set_new_frame(smg.fleetbut_scrap, 1)
+        lbxgfx.draw_frame(224, 181, smg.fleetbut_scrap)
+    }
+    ifs {
+        scrap => {
+            loop i in e.shipdesigns_num {
+                val x = (44 * i) + 48
+                spawn @objs uiwidget.Area(x, 0, x + 38, 180, kbd.KEY_UNKNOWN, :ship [i = i])
+            }
+        }
+        o.extra_enabled => {
+            loop i in 2 + e.shipdesigns_num {
+                spawn @objs uiwidget.Area(SORT_X0@i, 5, SORT_X1@i, 12, kbd.KEY_UNKNOWN, :sort [i = i])
+            }
+        }
+    }
+    loop i in d.lines {
+        spawn @objs uiwidget.Area(5, 15 + (i * 33), 288, 44 + (i * 33), kbd.KEY_UNKNOWN, :line [i = i])
+    }
+    if d.num >= FLEET_LINES {
+        spawn @objs uiwidget.Wheel(0, 0, 319, 199, uiobj.ref(scroll, :v), :wheel)
+    }
+    await uidraw.Finish([objs])
+    await uidelay.Delay(3)
+    uicursor.setup_area(1, uicursor.area_tbl, if scrap => 0xa => 0)
+    await uiwidget.Input([objs])
+}
+
 ;; the next screen of the turn (:mustscrap with the design to scrap)
 task Fleet (g, api) {
     val img, offs = lbx.item_get(lbx.LBXFILE_BACKGRND, 0)
@@ -206,107 +309,26 @@ task Fleet (g, api) {
         sort(d)
     }
     val scroll = [v = 0]
-    var scrap = false
     uiobj.set_help_id(8)
     uiobj.set_callback_and_delay(draw_cb, d, 3)
     uicursor.setup_area(1, uicursor.area_tbl, 0)
     var inp = await uiwidget.Input([])
-    ;; until a choice that leaves: the next screen
-    val next = loop {
-        val v = inp.v
-        uidelay.start()
-        ifs {
-            (v == :ok) || (v == :esc) => {
-                uisound.play_sfx_24()
-                break(:starmap)
-            }
-            v == :view => {
-                uisound.play_sfx_24()
-                break(:specs)
-            }
-            v == :scrap => {
-                uisound.play_sfx_24()
-                set scrap = true
-            }
-            v == :up => {
-                uisound.play_sfx_24()
-                set d.pos = math.max(d.pos - FLEET_LINES, 0)
-            }
-            v == :down => {
-                uisound.play_sfx_24()
-                set d.pos = math.max(math.min(d.pos + FLEET_LINES, d.num - FLEET_LINES), 0)
-            }
-            v == :wheel => {
-                set d.pos = math.max(math.min(d.pos + scroll.v, d.num - FLEET_LINES), 0)
-                set scroll.v = 0
-            }
+    ;; until a choice that leaves, or the scrap button
+    val first = loop {
+        val r = handle(d, inp.v, scroll)
+        until r, r
+        until inp.v == :scrap, nil
+        set inp = await Frame(d, scroll, false)
+    }
+    ;; after the scrap button: until a choice that leaves
+    val next = if first {
+        first
+    } else {
+        loop {
+            val i2 = await Frame(d, scroll, true)
+            val r = handle(d, i2.v, scroll)
+            until r, r
         }
-        match v {
-            :ship => {
-                uisound.play_sfx_24()
-                ;; the design to scrap, asked by the next screen, then back here
-                break(:mustscrap [i = v.i, back = :fleet])
-            }
-            :line => {
-                uisound.play_sfx_24()
-                val f = fleet_at(d, d.pos + v.i)
-                if f.enroute {
-                    set ui_data.starmap.fleet_selected = f.ei
-                } else {
-                    set g.planet_focus_i@api = f.pli
-                }
-                break(if f.enroute => :enroute_sel => :orbit_own_sel)
-            }
-            :sort => {
-                val o2 = v.i * 2
-                set d.order_i = if o2 == d.order_i => (o2 + 1) => o2
-                sort(d)
-            }
-        }
-        set d.pos = math.max(math.min(d.pos, d.num - FLEET_LINES), 0)
-        set d.lines = math.min(d.num - d.pos, FLEET_LINES)
-        draw_cb(d)
-        ;; the objects of this frame, in the order of C
-        pin objs = tasks()
-        val smg = ui_data.gfx.starmap
-        val fix = o.illogical_hotkey_fix
-        spawn @objs uiwidget.Button(268, 181, "", smg.fleetbut_ok, kbd.KEY_SPACE, :ok)
-        spawn @objs uiwidget.Button(180, 181, "", smg.fleetbut_view, if fix => kbd.KEY_s => kbd.KEY_v, :view)
-        if d.pos > 0 {
-            spawn @objs uiwidget.Button(307, 24, "", smg.fleetbut_up, kbd.KEY_COMMA, :up)
-        }
-        if (d.num - 5) > d.pos {
-            spawn @objs uiwidget.Button(307, 156, "", smg.fleetbut_down, kbd.KEY_PERIOD, :down)
-        }
-        if (e.shipdesigns_num > 1) && !scrap {
-            spawn @objs uiwidget.Button(224, 181, "", smg.fleetbut_scrap, if fix => kbd.KEY_c => kbd.KEY_s, :scrap)
-        } else {
-            lbxgfx.set_new_frame(smg.fleetbut_scrap, 1)
-            lbxgfx.draw_frame(224, 181, smg.fleetbut_scrap)
-        }
-        ifs {
-            scrap => {
-                loop i in e.shipdesigns_num {
-                    val x = (44 * i) + 48
-                    spawn @objs uiwidget.Area(x, 0, x + 38, 180, kbd.KEY_UNKNOWN, :ship [i = i])
-                }
-            }
-            o.extra_enabled => {
-                loop i in 2 + e.shipdesigns_num {
-                    spawn @objs uiwidget.Area(SORT_X0@i, 5, SORT_X1@i, 12, kbd.KEY_UNKNOWN, :sort [i = i])
-                }
-            }
-        }
-        loop i in d.lines {
-            spawn @objs uiwidget.Area(5, 15 + (i * 33), 288, 44 + (i * 33), kbd.KEY_UNKNOWN, :line [i = i])
-        }
-        if d.num >= FLEET_LINES {
-            spawn @objs uiwidget.Wheel(0, 0, 319, 199, uiobj.ref(scroll, :v), :wheel)
-        }
-        await uidraw.Finish([objs])
-        await uidelay.Delay(3)
-        uicursor.setup_area(1, uicursor.area_tbl, if scrap => 0xa => 0)
-        set inp = await uiwidget.Input([objs])
     }
     uiobj.unset_callback()
     uiobj.set_help_id(-1)
