@@ -122,7 +122,7 @@ the reason).
 | uispy | `report`, `done` | CF | `break` | E | removed `21f2ad5` |
 | uifleet | `scrap` | ME | two phases | M | left |
 | uifleet, uispecs | `done`, `ret`, `scrapi` | CF (P1), P2 | `break(value)` | E | removed `5f87254` |
-| uiplanets | `done` | CF (P1), set early, the frame goes on | `break` once the rest of the frame is moved | M | left |
+| uiplanets | `done`, `chosen` (list), `done` (transfer) | CF (P1), P2 | `break(value)`; the cursor of the frame set before it | M | removed |
 | uiplanets | `trans` | ME | two phases | M | left |
 | uiraces | `leave`, `opp` | CF (P1), P2 | `break(value)` | E | removed `5f87254` |
 | uiraces | `d.cursor_mode` | ME, drawn, goes back on Esc | — | M, H | left |

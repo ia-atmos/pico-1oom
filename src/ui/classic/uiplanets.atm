@@ -245,11 +245,10 @@ task Transfer (d) {
     loop {
         val v = await uiwidget.Choice([objs])
         uidelay.start()
-        var done = false
         ifs {
             (v == :cancel) || (v == :esc) => {
                 uisound.play_sfx_06()
-                set done = true
+                break
             }
             v == :accept => {
                 uisound.play_sfx_24()
@@ -257,7 +256,7 @@ task Transfer (d) {
                 set p.reserve = p.reserve + bc
                 set allreserve = math.max(allreserve - bc, 0)
                 set e.reserve_bc = allreserve
-                set done = true
+                break
             }
             v == :minus => {
                 uisound.play_sfx_24()
@@ -272,7 +271,6 @@ task Transfer (d) {
                 set d.amount_trans = math.min(math.max(all, 0), 100)
             }
         }
-        until done
         transfer_draw_cb(d)
         await uidraw.Finish([objs])
         await uidelay.Delay(1)
@@ -389,7 +387,6 @@ task Planets (g, api) {
     }
     val e = g.eto@api
     val scroll = [v = 0]
-    var done = false
     loop {
         var trans = false
         misc.update_production(g)    ;; for the production shown after transfers
@@ -398,15 +395,17 @@ task Planets (g, api) {
         val pli_trans = do {
             pin keep = tasks()
             spawn @keep uiwidget.AltStr("moola", :alt_moola)
-            var chosen = nil
             var inp = await uiwidget.Input([keep])
+            ;; the cursor of the screen (that of a transfer)
+            val cursor = \{ uicursor.setup_area(1, uicursor.area_tbl, if trans => 9 => 0) }
             loop {
                 val v = inp.v
                 uidelay.start()
                 ifs {
                     (v == :ok) || (v == :esc) => {
                         uisound.play_sfx_06()
-                        set done = true
+                        cursor()
+                        break(nil)
                     }
                     v == :up => {
                         uisound.play_sfx_24()
@@ -425,14 +424,14 @@ task Planets (g, api) {
                     :planet => {
                         uisound.play_sfx_24()
                         if trans {
-                            set chosen = v.pli
+                            break(v.pli)
                         } else {
                             set g.planet_focus_i@api = v.pli
-                            set done = true
+                            cursor()
+                            break(nil)
                         }
                     }
                 }
-                until chosen != nil
                 if (v == :alt_moola) && cheat.moola(g, api) {
                     uisound.play_sfx_24()
                 }
@@ -458,8 +457,7 @@ task Planets (g, api) {
                         sort(d)
                     }
                 }
-                uicursor.setup_area(1, uicursor.area_tbl, if trans => 9 => 0)
-                until done
+                cursor()
                 ;; the objects of this frame, in the order of C
                 pin objs = tasks()
                 val smg = ui_data.gfx.starmap
@@ -492,7 +490,6 @@ task Planets (g, api) {
                 await uidelay.Delay(1)
                 set inp = await uiwidget.Input([keep, objs])
             }
-            chosen
         }
         until pli_trans == nil
         set d.planet_i = pli_trans
