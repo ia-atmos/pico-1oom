@@ -51,7 +51,7 @@ the reason).
 |---|---|---|---|---|---|
 | uidefs, uigame | `ui_data.ui_main_loop_action` | CA, SM | each screen returns the next one; the draws that read it get the screen in `d` | M | left |
 | uidefs, uispecs | `ui_main_loop_action_prev/_next` | CA (continuation) | `await MustScrap` from the screen before | M | left |
-| uidefs, uigame, uispecs | `flag_scrap_for_new_design` | ME | a parameter of `Specs` and `MustScrap` | E | left |
+| uidefs, uigame, uispecs | `flag_scrap_for_new_design` | ME | a parameter of `Specs` and `MustScrap` | E | removed `21f2ad5` |
 | uigame | `opponi`, `scrapi` | CA | with the result of the screen | M | left |
 | uidefs, uinews, uigame | `ui_data.news.flag_also` | CF, SM | one task for all the news of a turn (the logic calls `ui.news` once per item) | H | left |
 
@@ -62,11 +62,11 @@ the reason).
 | uistarmap | `leave` | CF (P1) | `break` per branch | M | left |
 | uistarmap | `with_finished`, `view_star` | CF (P3) | the meaning of the object | M | left |
 | enroute, orbit_own, reloc, trans, transport, orbit_en, ships | `leave`, `with_accept` | CF (P1, P3) | as above, one shared fix | M | left |
-| uistarmap_transport | `d.ts.in_frange` | CF, written by the draw | a pure function, as in uistarmap_enroute | E | left |
+| uistarmap_transport | `d.ts.in_frange` | CF, written by the draw | a pure function, as in uistarmap_enroute | E | removed `21f2ad5` |
 | uistarmap_trans | `d.tr.other` | ME | a phase before and after the first choice | M | left |
 | uistarmap_trans | `d.tr.blink` | PC (P6) | a task of the blink | H | left |
 | uistarmap_common | `d.anim_delay`, `sm.line_anim_phase` | PC (P6) | a task per animation | H | left |
-| uistarmap_common | `done` (names), `changed` (scroll) | CF | an `ifs` that gives the value | E | left |
+| uistarmap_common | `done` (names), `changed` (scroll) | CF | an `ifs` that gives the value | E | removed `21f2ad5` |
 | uidefs | `sm.frame_ship`, `frame_scanner`, `scanner_delay`, `stars_xoff*` | PC (P6) | tasks | H | left |
 | uidefs | `sm.flag_show_grid`, `flag_show_own_routes`, `star_text_type` | a view option of the player | — | — | kept: data |
 
@@ -81,22 +81,22 @@ the reason).
 | uiwidget TextEdit | `flag_got_first` | ME | two loops | M | left |
 | uiwidget TextEdit | `animpos` | PC | a task of the blink of the cursor | M | left |
 | uiwidget SelectFromList4 | `first_page`, `tail`, `copied` | P4, P5 | as in uidesign | M | left |
-| uiwidget | `flag_reset_alt_str` | CF | a `val` | E | left |
+| uiwidget | `flag_reset_alt_str` | CF | a `val` | E | removed `5f87254` |
 | uiobj, uiwidget, uiintro | `st.flag_skip_delay` | CF, SM | a parameter of the input | M | left |
 | uiobj, uiwidget | `st.flag_select_list_active/_multipage`, `st.kbd_movey` | ME, CA, SM | a parameter of the input, and a result of it | M | left |
 | uiobj | `st.handle_downcount` | PC, SM (C global) | the screens pass it | H | left |
 | uiobj | `st.flag_have_cb` | CF, SM | the help nests explicitly | M | left |
-| uidelay | `pressed` (us_or_click) | CF in code with no caller | delete the blocking waits | E | left |
+| uidelay | `pressed` (us_or_click) | CF in code with no caller | delete the blocking waits | E | removed `21f2ad5` |
 
 ### Battle
 
 | Where | Name | Class | Removal | Diff. | Status |
 |---|---|---|---|---|---|
 | uibattle | `ctx.objs_live`, `pin objs` | CF, SM | the loop of the battle as tasks (it is in the logic) | H | left |
-| uibattle | `ctx.flag_scanning`, `ctx.scan_side` | ME | parameters of the draws | E | left |
+| uibattle | `ctx.flag_scanning`, `ctx.scan_side` | ME | parameters of the draws | E | removed `21f2ad5` |
 | uibattle | `ctx.show_switch` | a cached value | computed | E | left |
 | uibattle | `ctx.frame_ship`, `frame_missile` | PC (P6) | tasks | H | left |
-| uibattle | `done` (Turn), `ret` (Pre) | CF, P2 | a `val`, `break(value)` | E | left |
+| uibattle | `done` (Turn), `ret` (Pre) | CF, P2 | a `val`, `break(value)` | E | removed `21f2ad5` |
 | game_battle | `the_bt` | SM | pinned in `handle_all` and passed down | M | left |
 | uibattle | `ctx.show_grid` | a view option | — | — | kept: data |
 
@@ -106,32 +106,33 @@ the reason).
 |---|---|---|---|---|---|
 | uimainmenu | `d.refresh`, `d.fade_first` | P4 | the first frame out of the loop | M | left |
 | uimainmenu | `d.page_seq` | CA | the page in the result of `Frame` | M | left |
-| uimainmenu | `flag_done` | CF | an `ifs` that gives it | E | left |
+| uimainmenu | `flag_done` | CF | an `ifs` that gives it | E | removed `21f2ad5` |
 | uimainmenu | `force_restart` | a C static, shown | — | — | kept: data shown |
 | uinewgame | `d.fadein` | P4 | the first frame out of the loop | E, M | left |
-| uinewgame | `flag_generate` | P4 | the first pass out of the loop | E | left |
+| uinewgame | `flag_generate` | P4 | the first pass out of the loop | E | removed `5f87254` |
 | uinewgame | `d.frame` | PC (P6) | a task | H | left |
-| uinewtech | `d.flag_choose_next`, `d.flag_is_current` | ME, CF | `Do(d, choose)` in sequence | E | left |
-| uinewtech | `d.flag_music` | CF | `d.cur_source != -1` | E | left |
+| uinewtech | `d.flag_choose_next`, `d.flag_is_current` | ME, CF | `Do(d, choose)` in sequence | E | removed `21f2ad5` |
+| uinewtech | `d.flag_music` | CF | `d.cur_source != -1` | E | removed `21f2ad5` |
 | uinewtech | `d.flag_fadeout`, `flag_copybuf` | P4 | a parameter of the first `Do`, a phase | M | left |
 | uinewtech | `d.dialog_type` | ME | a parameter of `Adjust` | E | left |
-| uiintro, uiending | `skipped` (Anim) | CF | `return false` at the skip | E | left |
-| uiending | `ok` | CF chain | a task with early returns | E | left |
-| uinews | `first`, `fade` | P4 | the first frame out of the loop | E | left |
-| uinews | `pixelcount` | PC | from the indices of the loops | E | left |
-| uispy | `report`, `done` | CF | `break` | E | left |
+| uiintro, uiending | `skipped` (Anim) | CF | `return false` at the skip | E | removed `c6b6fa2` |
+| uiending | `ok` | CF chain | a task with early returns | E | removed `c6b6fa2` |
+| uinews | `first`, `fade` | P4 | the first frame out of the loop | E | removed `21f2ad5` |
+| uinews | `pixelcount` | PC | from the indices of the loops | E | removed `21f2ad5` |
+| uispy | `report`, `done` | CF | `break` | E | removed `21f2ad5` |
 | uifleet | `scrap` | ME | two phases | M | left |
-| uifleet, uiplanets, uispecs | `done` | CF (P1) | `break` | E | left |
+| uifleet, uispecs | `done`, `ret`, `scrapi` | CF (P1), P2 | `break(value)` | E | removed `5f87254` |
+| uiplanets | `done` | CF (P1), set early, the frame goes on | `break` once the rest of the frame is moved | M | left |
 | uiplanets | `trans` | ME | two phases | M | left |
-| uiraces | `leave` | CF (P1) | `break` | E, M | left |
+| uiraces | `leave`, `opp` | CF (P1), P2 | `break(value)` | E | removed `5f87254` |
 | uiraces | `d.cursor_mode` | ME, drawn, goes back on Esc | — | M, H | left |
-| uigmap | `focus` | P2 | `break(value)` | E | left |
+| uigmap | `focus` | P2 | `break(value)` | E | removed `c6b6fa2` |
 | uigmap | `pin basic`, `b.countdown` | SM, PC with a random draw | a Blink task per screen, stepping at the same frame | M | left (see TODO #105) |
-| uiswitch | `opts` | P2 | `break(value)` | E | left |
-| uibomb | `bomb` | P2 | `break(value)` | E | left |
-| uielection | `accept` | P2 | `break(value)` | E | left |
+| uiswitch | `opts` | P2 | `break(value)` | E | removed `c6b6fa2` |
+| uibomb | `bomb` | P2 | `break(value)` | E | removed `c6b6fa2` |
+| uielection | `accept` | P2 | `break(value)` | E | removed `c6b6fa2` |
 | uielection | `d.flag_countdown`, `d.count` | PC, SM | `loop _ in n` if the draw runs once a frame | M | left |
-| uigameopts | `ret` | P2 | an `ifs` | E | left |
+| uigameopts | `ret` | P2 | an `ifs` | E | removed `c6b6fa2` |
 | uiaudience | `d.delay`, `d.last_gfxi` | PC, CA (P6) | a task per pose | H | left |
 | uilanding | `d.landed`, `d.walk` | phases read by the draw | tasks of the ship and the walk | M | left |
 | uiground | `downcount` | PC with a random draw | a task stepped per frame | M | left |
