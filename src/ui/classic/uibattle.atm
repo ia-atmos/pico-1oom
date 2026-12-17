@@ -51,7 +51,7 @@ val MAX_VISIBLE_MISSILE = 10
 ;; the scan, the areas of the cursor; objs_live: the objects of the bottom
 ;; mean something (design_clear_ois of C only forgets them)
 pin ctx = [
-    bt = nil, gfx_bg = nil, show_switch = false, frame_ship = 0, frame_missile = 0,
+    bt = nil, gfx_bg = nil, frame_ship = 0, frame_missile = 0,
     objs_live = false, show_grid = false,
     cursor = [],
 ]
@@ -62,6 +62,12 @@ pin objs = tasks()
 
 ;; bt->s[side], also for SIDE_NONE (C reads past s[] there): no flags
 pin NONE_SIDE = [flag_auto = 0, flag_human = false, flag_have_scan = false, flag_base_missile = false, items = 0, party = -1]
+
+;; a game of several players on one computer: the screen switches between
+;; them
+func show_switch (bt) {
+    bt.g.gaux.local_players > 1
+}
 
 func side_of (bt, side) {
     if side < 2 => bt.s@side => NONE_SIDE
@@ -550,16 +556,15 @@ task Init (bt) {
     set ctx.bt = bt
     set ctx.frame_ship = 0
     set ctx.frame_missile = 0
-    set ctx.show_switch = bt.g.gaux.local_players > 1
     set ctx.cursor = [uicursor.area(1, 0, uicursor.SCALE_MODE_NORMAL, 0, 0, W - 1, H - 1)]
     loop _ in AW * AH {
         set ctx.cursor@+ = uicursor.area(0, 0, uicursor.SCALE_MODE_NORMAL, 0, 0, 0, 0)
     }
-    if ctx.show_switch {
+    if show_switch(bt) {
         uiswitch.switch_2(bt.g, bt.s@SIDE_L.party, bt.s@SIDE_R.party)
     }
     uisound.play_music(8)
-    val ar = await Pre(bt.g, bt, ctx.show_switch, SIDE_NONE)
+    val ar = await Pre(bt.g, bt, show_switch(bt), SIDE_NONE)
     if ar == ui.BATTLE_AUTORESOLVE_OFF {
         await Start(bt)
     }
@@ -604,7 +609,7 @@ task Shutdown (bt, colony_destroyed, winner) {
     uiobj.unset_callback()
     table_clear()
     if bt.autoresolve {
-        await Pre(bt.g, bt, ctx.show_switch, winner)
+        await Pre(bt.g, bt, show_switch(bt), winner)
     }
     uisound.stop_music()
     if !bt.autoresolve {

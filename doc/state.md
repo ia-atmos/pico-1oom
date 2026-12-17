@@ -94,7 +94,7 @@ the reason).
 |---|---|---|---|---|---|
 | uibattle | `ctx.objs_live`, `pin objs` | CF, SM | the loop of the battle as tasks (it is in the logic) | H | left |
 | uibattle | `ctx.flag_scanning`, `ctx.scan_side` | ME | parameters of the draws | E | removed `21f2ad5` |
-| uibattle | `ctx.show_switch` | a cached value | computed | E | left |
+| uibattle | `ctx.show_switch` | a cached value | computed | E | removed |
 | uibattle | `ctx.frame_ship`, `frame_missile` | PC (P6) | tasks | H | left |
 | uibattle | `done` (Turn), `ret` (Pre) | CF, P2 | a `val`, `break(value)` | E | removed `21f2ad5` |
 | game_battle | `the_bt` | SM | pinned in `handle_all` and passed down | M | left |
