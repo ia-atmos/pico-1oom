@@ -315,140 +315,149 @@ task TextField (x, y, w, buf, max_chars, rcolor, alignr, allow_lcase, colortbl, 
     await TextEdit([], task.obj, w, buf, max_chars, allow_lcase, copy_truncated)
 }
 
+;; one key of TextEdit on the text t (buf, len, pos, anim; w, max_chars,
+;; allow_lcase); is_first: no key taken yet (a backspace clears it all);
+;; true if the key is taken as the first
+func edit_key (t, keyp, is_first) {
+    val key = kbd.GET_KEY(keyp)
+    val c0 = kbd.GET_CHAR(keyp)
+    ;; buf with c at position len, its width
+    val width_with = \(ch) { lbxfont.calc_str_width(t.buf ++ to.bytes([ch])) }
+    ifs {
+        key == kbd.KEY_BACKSPACE => {
+            ifs {
+                is_first => {
+                    set t.buf = data.copy("")
+                    set t.len = 0
+                    set t.pos = 0
+                    set t.anim = 0
+                    return true
+                }
+                t.len > 0 => {
+                    ifs {
+                        t.pos >= t.len => {
+                            set t.len = t.len - 1
+                            set t.pos = t.pos - 1
+                            set t.anim = 0
+                        }
+                        t.pos > 0 => {
+                            set t.buf = t.buf@(0, t.pos - 1) ++ t.buf@(t.pos, #)
+                            set t.len = t.len - 1
+                            set t.pos = t.pos - 1
+                        }
+                    }
+                    set t.buf = data.copy(t.buf@(0, t.len))
+                }
+            }
+            false
+        }
+        key == kbd.KEY_DELETE => {
+            if (t.len > 0) && (t.pos < t.len) {
+                set t.buf = t.buf@(0, t.pos) ++ t.buf@(t.pos + 1, #)
+                set t.len = t.len - 1
+                set t.anim = 0
+            }
+            false
+        }
+        key == kbd.KEY_LEFT => {
+            if t.pos > 0 {
+                set t.pos = t.pos - 1
+                set t.anim = 0
+            }
+            true
+        }
+        key == kbd.KEY_RIGHT => {
+            if (t.pos < t.max_chars) && (t.pos < t.len) {
+                set t.pos = t.pos + 1
+                set t.anim = 0
+                if t.pos >= t.len {
+                    if (t.pos >= t.max_chars) || (width_with(0x20) > t.w) {
+                        set t.pos = t.pos - 1
+                    }
+                }
+            }
+            false
+        }
+        key == kbd.KEY_ESCAPE => false
+        else => {
+            val c = if !t.allow_lcase && (c0 >= 0x61) && (c0 <= 0x7a) => (c0 - 0x20) => c0
+            val flag_ok = ((c >= 0x41) && (c < 0x5d)) || (t.allow_lcase && (c >= 0x61) && (c < 0x7b)) || ((c >= 0x2d) && (c < 0x3b)) || (c == 0x20) || (c == 0x2d)
+            if flag_ok {
+                if (t.len < t.max_chars) && (width_with(c) <= t.w) {
+                    if t.pos < t.len {
+                        set t.buf = t.buf@(0, t.pos) ++ to.bytes([c]) ++ t.buf@(t.pos, #)
+                        set t.len = t.len + 1
+                        set t.pos = t.pos + 1
+                    } else {
+                        set t.buf = t.buf ++ to.bytes([c])
+                        set t.len = t.len + 1
+                        if (t.len < t.max_chars) && (width_with(0x20) <= t.w) {
+                            set t.pos = t.pos + 1
+                        }
+                    }
+                    set t.anim = 0
+                }
+            }
+            flag_ok
+        }
+    }
+}
+
+;; the keys of TextEdit until Return (:return), Escape (:esc) or a mouse
+;; button (:mouse); is_first: until a key is taken as the first (:first)
+task EditKeys (pools, p, t, is_first) {
+    val fonth = lbxfont.get_height()
+    loop {
+        ;; the cursor blinks until a key or a mouse button
+        val got = loop {
+            while !kbd.have_keypress()
+            await :round
+            if (mouse.m.buttons != 0) || mouse.getclear_click_hw() {
+                break(:mouse)
+            }
+            set t.anim = t.anim + 1
+            if (bit.shl(fonth, 1) - 1) < t.anim {
+                set t.anim = 0
+            }
+            await TextFrame(pools, p, t.pos, t.anim, t.buf)
+        }
+        until got == :mouse, :mouse
+        val keyp = kbd.get_keypress()
+        val key = kbd.GET_KEY(keyp)
+        val took = edit_key(t, keyp, is_first)
+        await TextFrame(pools, p, t.pos, t.anim, t.buf)
+        until key == kbd.KEY_RETURN, :return
+        until key == kbd.KEY_ESCAPE, :esc
+        until is_first && took, :first
+    }
+}
+
 ;; uiobj_textinput_do: the edit of the text of p (in buf), frames of the
 ;; objects of pools with it in focus; true if escaped
 task TextEdit (pools, p, w, buf, max_chars, allow_lcase, copy_truncated) {
     hw.textinput_start()
     ;; as strcpy: up to the zero
-    var strbuf = data.copy(lib.cstr(buf)@(0, 63))
-    if lbxfont.calc_str_width(strbuf) > w {
-        set strbuf = data.copy("")
-    }
-    var len = #strbuf
-    var pos = math.min(len, max_chars)
-    var animpos = 0
-    var flag_mouse_button = false
-    var flag_quit = false
-    var flag_got_first = false
-    var key = kbd.KEY_UNKNOWN
+    val s0 = data.copy(lib.cstr(buf)@(0, 63))
+    val s1 = if lbxfont.calc_str_width(s0) > w => data.copy("") => s0
+    val t = [buf = s1, len = #s1, pos = math.min(#s1, max_chars), anim = 0, w = w, max_chars = max_chars, allow_lcase = allow_lcase]
     if copy_truncated {
-        uiobj.strset(buf, strbuf@(0, max_chars))
+        uiobj.strset(buf, t.buf@(0, max_chars))
     }
-    val fonth = lbxfont.get_height()
-    await TextFrame(pools, p, pos, animpos, strbuf)
-    ;; strbuf with c at position len, its width
-    val width_with = \(c) { lbxfont.calc_str_width(strbuf ++ to.bytes([c])) }
-    loop {
-        while (key != kbd.KEY_RETURN) && !flag_mouse_button
-        loop {
-            while !(kbd.have_keypress() || flag_mouse_button)
-            await :round
-            if (mouse.m.buttons != 0) || mouse.getclear_click_hw() {
-                set flag_mouse_button = true
-                break
-            }
-            set animpos = animpos + 1
-            if (bit.shl(fonth, 1) - 1) < animpos {
-                set animpos = 0
-            }
-            await TextFrame(pools, p, pos, animpos, strbuf)
-        }
-        if flag_mouse_button {
-            break
-        }
-        val keyp = kbd.get_keypress()
-        set key = kbd.GET_KEY(keyp)
-        var c = kbd.GET_CHAR(keyp)
-        ifs {
-            key == kbd.KEY_BACKSPACE => {
-                ifs {
-                    !flag_got_first => {
-                        set strbuf = data.copy("")
-                        set len = 0
-                        set pos = 0
-                        set animpos = 0
-                        set flag_got_first = true
-                    }
-                    len > 0 => {
-                        ifs {
-                            pos >= len => {
-                                set len = len - 1
-                                set pos = pos - 1
-                                set animpos = 0
-                            }
-                            pos > 0 => {
-                                set strbuf = strbuf@(0, pos - 1) ++ strbuf@(pos, #)
-                                set len = len - 1
-                                set pos = pos - 1
-                            }
-                        }
-                        set strbuf = data.copy(strbuf@(0, len))
-                    }
-                }
-            }
-            key == kbd.KEY_DELETE => {
-                if (len > 0) && (pos < len) {
-                    set strbuf = strbuf@(0, pos) ++ strbuf@(pos + 1, #)
-                    set len = len - 1
-                    set animpos = 0
-                }
-            }
-            key == kbd.KEY_LEFT => {
-                set flag_got_first = true
-                if pos > 0 {
-                    set pos = pos - 1
-                    set animpos = 0
-                }
-            }
-            key == kbd.KEY_RIGHT => {
-                if (pos < max_chars) && (pos < len) {
-                    set pos = pos + 1
-                    set animpos = 0
-                    if pos >= len {
-                        if (pos >= max_chars) || (width_with(0x20) > w) {
-                            set pos = pos - 1
-                        }
-                    }
-                }
-            }
-            key == kbd.KEY_ESCAPE => {
-                set flag_mouse_button = true
-                set flag_quit = true
-            }
-            else => {
-                if !allow_lcase && (c >= 0x61) && (c <= 0x7a) {
-                    set c = c - 0x20
-                }
-                val flag_ok = ((c >= 0x41) && (c < 0x5d)) || (allow_lcase && (c >= 0x61) && (c < 0x7b)) || ((c >= 0x2d) && (c < 0x3b)) || (c == 0x20) || (c == 0x2d)
-                if flag_ok {
-                    set flag_got_first = true
-                    if (len < max_chars) && (width_with(c) <= w) {
-                        if pos < len {
-                            set strbuf = strbuf@(0, pos) ++ to.bytes([c]) ++ strbuf@(pos, #)
-                            set len = len + 1
-                            set pos = pos + 1
-                        } else {
-                            set strbuf = strbuf ++ to.bytes([c])
-                            set len = len + 1
-                            if (len < max_chars) && (width_with(0x20) <= w) {
-                                set pos = pos + 1
-                            }
-                        }
-                        set animpos = 0
-                    }
-                }
-            }
-        }
-        await TextFrame(pools, p, pos, animpos, strbuf)
+    await TextFrame(pools, p, t.pos, t.anim, t.buf)
+    val r1 = await EditKeys(pools, p, t, true)
+    val r = if r1 == :first {
+        await EditKeys(pools, p, t, false)
+    } else {
+        r1
     }
     hw.textinput_stop()
-    uiobj.strset(buf, strbuf@(0, max_chars))
-    if flag_mouse_button && (mouse.m.buttons != 0) {
+    uiobj.strset(buf, t.buf@(0, max_chars))
+    if (r != :return) && (mouse.m.buttons != 0) {
         await :mouse.up
     }
     mouse.getclear_click_hw()
     mouse.getclear_click_sw()
-    flag_quit
+    r == :esc
 }
 
 
@@ -567,6 +576,154 @@ task SelectFromList3 (x, y, w, title, strtbl, selptr, condtbl, subtype, sp0v, up
 ;; lines, moved by the buttons up and down (uplbx, dnlbx), the wheel and the
 ;; keys of direction past its ends; a page is a pool of its objects, made
 ;; again in the middle of a frame, as C
+;; the page of a list of SelectFromList4 from p.offs: its objects in objs
+;; (is_first: the first page)
+func sel4_page (p, objs, is_first) {
+    val condtbl = p.condtbl
+    val selptr = p.selptr
+    val itemnum = p.itemnum
+    val linenum = p.linenum
+    val itemoffs = p.offs
+    if !is_first {
+        lbxfont.select(lbxfont.get_current_fontnum(), lbxfont.get_current_fonta2(), p.fonta2b, 0)
+        uiobj.rset(selptr, -1)
+        val last = (itemoffs + linenum) - 1
+        if st.kbd_movey == 1 {
+            if cond_ok(condtbl, last) {
+                uiobj.rset(selptr, last)
+            } else {
+                var i = last
+                loop {
+                    while i > 0
+                    if cond_ok(condtbl, i) {
+                        uiobj.rset(selptr, i)
+                        break
+                    }
+                    set i = i - 1
+                }
+            }
+        } else {
+            val i = first(itemoffs, itemoffs + linenum, \(k) { cond_ok(condtbl, k) })
+            if i != nil {
+                uiobj.rset(selptr, i)
+            }
+        }
+    }
+    val end_ = math.min(itemnum, itemoffs + linenum)
+    loop k in end_ - itemoffs {
+        val itemi = itemoffs + k
+        spawn @objs TextLine(p.x, p.y + ((k + 1) * p.dy), p.w, p.strtbl@itemi, cond_ok(condtbl, itemi), selptr, itemi, p.subtype, p.sp0v, kbd.KEY_UNKNOWN, :item [i = itemi])
+    }
+    if is_first {
+        val sel = uiobj.rget(selptr)
+        if (sel < 0) || (sel >= itemnum) {
+            uiobj.rset(selptr, if (p.foundi >= 0) && (p.foundi < itemnum) => itemoffs => -1)
+        }
+    }
+    val vt = p.vt
+    lbxfont.select(lbxfont.get_current_fontnum(), lbxfont.get_current_fonta2(), p.fonta4, 0)
+    spawn @objs TextLine(p.x, p.y, p.w, p.title, false, uiobj.ref(vt, :v18), 1, 0, 0, kbd.KEY_UNKNOWN, :title)
+    set vt.upvar = if itemoffs == 0 => 1 => 0
+    set vt.dnvar = if end_ >= itemnum => 1 => 0
+    spawn @objs Set(p.upx, p.upy, "", p.uplbx, uiobj.ref(vt, :upvar), kbd.KEY_PAGEUP, :up)
+    spawn @objs Set(p.dnx, p.dny, "", p.dnlbx, uiobj.ref(vt, :dnvar), kbd.KEY_PAGEDOWN, :dn)
+    if p.add_switch {
+        spawn @objs Area(120, p.sy + 3, 200, p.sy + 11, kbd.KEY_UNKNOWN, :switch)
+    }
+    spawn @objs Wheel(0, 0, 319, 199, uiobj.ref(vt, :scroll), :wheel)
+}
+
+;; one choice of SelectFromList4: the choice that leaves the list, or nil
+;; (its page made again when it moved)
+task Sel4Step (p, objs) {
+    val condtbl = p.condtbl
+    val itemnum = p.itemnum
+    val linenum = p.linenum
+    val itemoffs = p.offs
+    uidelay.start()
+    val c = await Choice([objs])
+    if (c == :esc) || ((c ?? :item) && cond_ok(condtbl, c.i)) || (c == :switch) {
+        return c
+    }
+    val rebuild = ifs {
+        c == :up => {
+            set p.offs = math.max(itemoffs - linenum, 0)
+            true
+        }
+        c == :dn => {
+            var i = itemoffs + linenum
+            if (i + linenum) > itemnum {
+                set i = math.max(itemnum - linenum, 0)
+            }
+            set p.offs = if i >= itemnum => itemoffs => i
+            true
+        }
+        c == :wheel => {
+            var i = itemoffs + p.vt.scroll
+            set p.vt.scroll = 0
+            if (i + linenum) > itemnum {
+                set i = itemnum - linenum
+            }
+            set i = math.max(i, 0)
+            set p.offs = if i >= itemnum => itemoffs => i
+            true
+        }
+        else => false
+    }
+    val moved = ifs {
+        st.kbd_movey == 1 => {
+            var i = p.offs + 1
+            var j = p.offs + linenum
+            loop {
+                while (j < itemnum) && (condtbl != nil) && !condtbl@j
+                set j = j + 1
+                set i = i + 1
+            }
+            if j >= itemnum {
+                set i = p.offs
+            }
+            if (i + linenum) > itemnum {
+                set i = math.max(itemnum - linenum, 0)
+            }
+            set p.offs = i
+            true
+        }
+        st.kbd_movey == -1 => {
+            var i = math.max(p.offs - 1, 0)
+            loop {
+                while (i >= 0) && (condtbl != nil) && !condtbl@i
+                set i = i - 1
+            }
+            set p.offs = math.max(i, 0)
+            true
+        }
+        else => false
+    }
+    if rebuild || moved {
+        abort objs
+        sel4_page(p, objs, false)
+    }
+    nil
+}
+
+;; the end of a frame of SelectFromList4 (copy: the first one)
+task Sel4End (p, objs, copy) {
+    set st.kbd_movey = 0
+    if p.update_at_cursor {
+        val at = meaning(at_cursor_t([objs]))
+        if at ?? :item {
+            uiobj.rset(p.selptr, at.i)
+        }
+    }
+    uiobj.do_callback()
+    uipal.set_n()
+    finish_frame([objs])
+    if copy {
+        video.copy_buf()
+    }
+    await uidelay.Delay(st.delay)
+}
+
 task SelectFromList4 (x, y, w, title, strtbl, selptr, condtbl, linenum, upx, upy, uplbx, dnx, dny, dnlbx, subtype, sp0v, update_at_cursor, add_switch, sx, sy) {
     set st.flag_select_list_active = true
     set st.flag_select_list_multipage = true
@@ -577,154 +734,39 @@ task SelectFromList4 (x, y, w, title, strtbl, selptr, condtbl, linenum, upx, upy
     val dy = lbxfont.get_gap_h() + lbxfont.get_height()
     val itemnum = strtbl_len(strtbl)
     val foundi = first(0, itemnum, \(i) { cond_ok(condtbl, i) }) || 0
-    var itemoffs = do {
+    val offs = do {
         val i = uiobj.rget(selptr)
         val i0 = if (i < 0) || (i >= itemnum) => 0 => i
         if (i0 + linenum) > itemnum => math.max(itemnum - linenum, 0) => i0
     }
-    ;; not pinned: the objects keep it
-    val vt = [v18 = 0, upvar = 0, dnvar = 0, scroll = 0]
-    var curval = 0
-    var first_page = true
-    ;; the end of a frame is due (after a page made again)
-    var tail = false
-    var copied = false
-    var res = nil
-    loop {
+    ;; not pinned: the objects keep it (vt)
+    val p = [
+        x = x, y = y, w = w, title = title, strtbl = strtbl, selptr = selptr, condtbl = condtbl,
+        linenum = linenum, upx = upx, upy = upy, uplbx = uplbx, dnx = dnx, dny = dny, dnlbx = dnlbx,
+        subtype = subtype, sp0v = sp0v, update_at_cursor = update_at_cursor, add_switch = add_switch, sy = sy,
+        fonta4 = fonta4, fonta2b = fonta2b, dy = dy, itemnum = itemnum, foundi = foundi, offs = offs,
+        vt = [v18 = 0, upvar = 0, dnvar = 0, scroll = 0],
+    ]
+    val rc = do {
         pin objs = tasks()
-        if !first_page {
-            lbxfont.select(lbxfont.get_current_fontnum(), lbxfont.get_current_fonta2(), fonta2b, 0)
-            uiobj.rset(selptr, -1)
-            val last = (itemoffs + linenum) - 1
-            if st.kbd_movey == 1 {
-                if cond_ok(condtbl, last) {
-                    uiobj.rset(selptr, last)
-                } else {
-                    var i = last
-                    loop {
-                        while i > 0
-                        if cond_ok(condtbl, i) {
-                            uiobj.rset(selptr, i)
-                            break
-                        }
-                        set i = i - 1
-                    }
-                }
-            } else {
-                val i = first(itemoffs, itemoffs + linenum, \(k) { cond_ok(condtbl, k) })
-                if i != nil {
-                    uiobj.rset(selptr, i)
-                }
+        sel4_page(p, objs, true)
+        val cur = uiobj.rget(selptr)
+        ;; the first choice has no end of a frame before it
+        val r0 = await Sel4Step(p, objs)
+        val r = if r0 {
+            r0
+        } else {
+            await Sel4End(p, objs, true)
+            loop {
+                val r1 = await Sel4Step(p, objs)
+                until r1, r1
+                await Sel4End(p, objs, false)
             }
         }
-        val end_ = math.min(itemnum, itemoffs + linenum)
-        loop k in end_ - itemoffs {
-            val itemi = itemoffs + k
-            spawn @objs TextLine(x, y + ((k + 1) * dy), w, strtbl@itemi, cond_ok(condtbl, itemi), selptr, itemi, subtype, sp0v, kbd.KEY_UNKNOWN, :item [i = itemi])
-        }
-        if first_page {
-            val sel = uiobj.rget(selptr)
-            if (sel < 0) || (sel >= itemnum) {
-                uiobj.rset(selptr, if (foundi >= 0) && (foundi < itemnum) => itemoffs => -1)
-            }
-        }
-        lbxfont.select(lbxfont.get_current_fontnum(), lbxfont.get_current_fonta2(), fonta4, 0)
-        spawn @objs TextLine(x, y, w, title, false, uiobj.ref(vt, :v18), 1, 0, 0, kbd.KEY_UNKNOWN, :title)
-        set vt.upvar = if itemoffs == 0 => 1 => 0
-        set vt.dnvar = if end_ >= itemnum => 1 => 0
-        spawn @objs Set(upx, upy, "", uplbx, uiobj.ref(vt, :upvar), kbd.KEY_PAGEUP, :up)
-        spawn @objs Set(dnx, dny, "", dnlbx, uiobj.ref(vt, :dnvar), kbd.KEY_PAGEDOWN, :dn)
-        if add_switch {
-            spawn @objs Area(120, sy + 3, 200, sy + 11, kbd.KEY_UNKNOWN, :switch)
-        }
-        spawn @objs Wheel(0, 0, 319, 199, uiobj.ref(vt, :scroll), :wheel)
-        if first_page {
-            set curval = uiobj.rget(selptr)
-            set first_page = false
-        }
-        loop {
-            if tail {
-                set st.kbd_movey = 0
-                if update_at_cursor {
-                    val at = meaning(at_cursor_t([objs]))
-                    if at ?? :item {
-                        uiobj.rset(selptr, at.i)
-                    }
-                }
-                uiobj.do_callback()
-                uipal.set_n()
-                finish_frame([objs])
-                if !copied {
-                    video.copy_buf()
-                    set copied = true
-                }
-                await uidelay.Delay(st.delay)
-            }
-            set tail = true
-            uidelay.start()
-            val c = await Choice([objs])
-            if (c == :esc) || ((c ?? :item) && cond_ok(condtbl, c.i)) || (c == :switch) {
-                set res = c
-                break
-            }
-            val rebuild = ifs {
-                c == :up => {
-                    set itemoffs = math.max(itemoffs - linenum, 0)
-                    true
-                }
-                c == :dn => {
-                    var i = itemoffs + linenum
-                    if (i + linenum) > itemnum {
-                        set i = math.max(itemnum - linenum, 0)
-                    }
-                    set itemoffs = if i >= itemnum => itemoffs => i
-                    true
-                }
-                c == :wheel => {
-                    var i = itemoffs + vt.scroll
-                    set vt.scroll = 0
-                    if (i + linenum) > itemnum {
-                        set i = itemnum - linenum
-                    }
-                    set i = math.max(i, 0)
-                    set itemoffs = if i >= itemnum => itemoffs => i
-                    true
-                }
-                else => false
-            }
-            val moved = ifs {
-                st.kbd_movey == 1 => {
-                    var i = itemoffs + 1
-                    var j = itemoffs + linenum
-                    loop {
-                        while (j < itemnum) && (condtbl != nil) && !condtbl@j
-                        set j = j + 1
-                        set i = i + 1
-                    }
-                    if j >= itemnum {
-                        set i = itemoffs
-                    }
-                    if (i + linenum) > itemnum {
-                        set i = math.max(itemnum - linenum, 0)
-                    }
-                    set itemoffs = i
-                    true
-                }
-                st.kbd_movey == -1 => {
-                    var i = math.max(itemoffs - 1, 0)
-                    loop {
-                        while (i >= 0) && (condtbl != nil) && !condtbl@i
-                        set i = i - 1
-                    }
-                    set itemoffs = math.max(i, 0)
-                    true
-                }
-                else => false
-            }
-            until rebuild || moved
-        }
-        until res != nil
+        [r = r, cur = cur]
     }
+    val res = rc.r
+    val curval = rc.cur
     set st.flag_select_list_active = false
     set st.flag_select_list_multipage = false
     mouse.getclear_click_hw()
