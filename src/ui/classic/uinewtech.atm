@@ -357,15 +357,15 @@ task Show (d) {
 }
 
 ;; ui_newtech_do: a new tech (its dialog, then the next project if it was
-;; the current one), or a field to choose the next project of
-task Do (d) {
+;; the current one, is_current), or a field to choose the next project of
+;; (choose)
+task Do (d, choose, is_current) {
     val g = d.g
     if d.cur_source != d.nt.source {
         if (d.nt.source <= types.TECHSOURCE_FOUND) || (d.cur_source != 0) {
             val m = if (d.nt.source == types.TECHSOURCE_RESEARCH) || (d.nt.source > types.TECHSOURCE_CHOOSE) => d.music_i => music_tbl@(d.nt.source)
             uisound.play_music(m)
         }
-        set d.flag_music = true
         set d.cur_source = d.nt.source
     }
     val dialog = dialog_of(d)
@@ -374,32 +374,30 @@ task Do (d) {
         set uidraw.finish_mode = 2
     }
     set d.flag_fadeout = false
-    loop {
-        if d.flag_choose_next {
-            val xt = g.evn.newtech@(d.api).next@(d.nt.field)
-            set d.num_next = xt.num
-            if d.num_next == 0 {
-                return nil
-            }
-            loop k in d.num_next {
-                set d.tech_next@k = xt.tech@k
-            }
-            set d.nt.frame = false
-            set d.nt.source = types.TECHSOURCE_CHOOSE
-            await ChooseNext(d)
-            break
-        }
+    if !choose {
         await Show(d)
         if dialog != nil {
             set d.dialog_type = dialog
             await Adjust(d)
         }
+        if !is_current {
+            uiobj.unset_callback()
+            return nil
+        }
         ;; the current project found: then its next one is chosen
-        until !d.flag_is_current
-        set d.flag_is_current = false
-        set d.flag_choose_next = true
         set d.nt.frame = false
     }
+    val xt = g.evn.newtech@(d.api).next@(d.nt.field)
+    set d.num_next = xt.num
+    if d.num_next == 0 {
+        return nil
+    }
+    loop k in d.num_next {
+        set d.tech_next@k = xt.tech@k
+    }
+    set d.nt.frame = false
+    set d.nt.source = types.TECHSOURCE_CHOOSE
+    await ChooseNext(d)
     uiobj.unset_callback()
 }
 
@@ -411,8 +409,7 @@ task Newtech (g, pi) {
     val items = [bg(9), bg(0x1a), bg(0x1b), bg(0x1f), bg(0x30), bg(0x31)]
     val d = [
         g = g, api = pi, nt = game.newtech_t(), music_i = 0, cur_source = -1, anim = 0,
-        dialog_type = 0, flag_fadeout = true, flag_music = false, flag_is_current = false,
-        flag_choose_next = false, tech_next = ctypes.carray(types.TECH_NEXT_MAX), num_next = 0,
+        dialog_type = 0, flag_fadeout = true, tech_next = ctypes.carray(types.TECH_NEXT_MAX), num_next = 0,
         selected = 0, tbl_tech = ctypes.carray(types.TECH_NEXT_MAX + 1),
         gfx_framing = items@0.gfx, gfx_pulldown_u = items@1.gfx, gfx_pulldown_d = items@2.gfx,
         gfx_eco_chng2 = items@3.gfx, gfx_eco_chng4 = items@4.gfx, gfx_robo_but = items@5.gfx,
@@ -440,8 +437,7 @@ task Newtech (g, pi) {
     loop i in g.evn.newtech@pi.num {
         ctypes.cstruct_copy(d.nt, g.evn.newtech@pi.d@i)
         copybuf()
-        set d.flag_is_current = g.eto@pi.tech.project@(d.nt.field) == d.nt.tech
-        set d.flag_choose_next = false
+        val is_current = g.eto@pi.tech.project@(d.nt.field) == d.nt.tech
         uidraw.erase_buf()
         val lab = item_get(lbx.LBXFILE_TECHNO, if d.nt.source != types.TECHSOURCE_TRADE => d.nt.source => 0)
         lbxgfx.draw_frame(0, 0, lab.gfx)
@@ -451,7 +447,7 @@ task Newtech (g, pi) {
         video.copy_back_to_page2()
         spies(if d.nt.source == types.TECHSOURCE_TRADE => g.eto@(d.nt.v06).race => ((d.nt.source * 10) + e.race))
         set d.music_i = music_tbl@(d.nt.source)
-        await Do(d)
+        await Do(d, false, is_current)
         item_release(lab)
         item_release(tech)
     }
@@ -470,12 +466,12 @@ task Newtech (g, pi) {
             set d.nt.field = field
             set d.nt.tech = 0
             set d.nt.source = types.TECHSOURCE_CHOOSE
-            set d.flag_choose_next = true
             set d.nt.frame = false
-            await Do(d)
+            await Do(d, true, false)
         }
     }
-    if d.flag_music {
+    ;; music played if any source was shown
+    if d.cur_source != -1 {
         uisound.stop_music()
     }
     if flag_copybuf {

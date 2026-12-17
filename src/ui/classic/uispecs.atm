@@ -154,8 +154,9 @@ task Before (g, api) {
 }
 
 ;; ui_specs_mustscrap: the dialog to scrap design scrapi, over the screen
-;; dimmed; the next action of the main loop by the answer
-task MustScrap (g, api, scrapi) {
+;; dimmed (for_new: to make room for a new design); the next action of the
+;; main loop by the answer
+task MustScrap (g, api, scrapi, for_new) {
     val d = [g = g, api = api, renamei = -1, scrapi = scrapi]
     set ui_data.starmap.frame_ship = 0
     uiobj.set_callback_and_delay(mustscrap_draw_cb, d, 2)
@@ -172,7 +173,7 @@ task MustScrap (g, api, scrapi) {
             }
             v == :yes => {
                 uisound.play_sfx_24()
-                design.scrap(g, api, scrapi, ui_data.flag_scrap_for_new_design)
+                design.scrap(g, api, scrapi, for_new)
                 set ui_data.ui_main_loop_action = ui_data.ui_main_loop_action_prev
             }
         }
@@ -189,8 +190,9 @@ task MustScrap (g, api, scrapi) {
 }
 
 ;; ui_specs: the design chosen to scrap, or -1; the action of the main loop
-;; is set (cheat: a view only, no buttons)
-task Specs (g, api, cheat) {
+;; is set (cheat: a view only, no buttons; for_new: a design to scrap to
+;; make room for a new one, asked here)
+task Specs (g, api, cheat, for_new) {
     misc.update_maint_costs(g)
     val d = [g = g, api = api, renamei = -1, scrapi = -1]
     set ui_data.starmap.frame_ship = 0
@@ -207,7 +209,6 @@ task Specs (g, api, cheat) {
         if (v == :ma) || (v == :esc) {
             if !cheat {
                 set ui_data.ui_main_loop_action = :fleet
-                set ui_data.flag_scrap_for_new_design = false
             }
             set done = true
         }
@@ -216,8 +217,8 @@ task Specs (g, api, cheat) {
                 uisound.play_sfx_24()
                 set scrapi = v.i
                 set ui_data.ui_main_loop_action = :mustscrap
-                if ui_data.flag_scrap_for_new_design {
-                    await MustScrap(g, api, scrapi)
+                if for_new {
+                    await MustScrap(g, api, scrapi, true)
                 } else {
                     set ui_data.ui_main_loop_action_prev = :specs
                     set ui_data.ui_main_loop_action_next = :specs

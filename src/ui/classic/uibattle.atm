@@ -52,7 +52,7 @@ val MAX_VISIBLE_MISSILE = 10
 ;; mean something (design_clear_ois of C only forgets them)
 pin ctx = [
     bt = nil, gfx_bg = nil, show_switch = false, frame_ship = 0, frame_missile = 0,
-    flag_scanning = false, scan_side = SIDE_L, objs_live = false, show_grid = false,
+    objs_live = false, show_grid = false,
     cursor = [],
 ]
 
@@ -103,9 +103,10 @@ func firing (bt, look) {
 ;; ---------------------------------------------------------------------------
 ;; the scan of a side: the ships of a side with their specs
 
-func draw_scan_cb (bt) {
-    val itembase = if ctx.scan_side == SIDE_L => 1 => (bt.s@SIDE_L.items + 1)
-    val itemnum = bt.s@(ctx.scan_side).items
+func draw_scan_cb (sc) {
+    val bt = sc.bt
+    val itembase = if sc.side == SIDE_L => 1 => (bt.s@SIDE_L.items + 1)
+    val itemnum = bt.s@(sc.side).items
     uidraw.color_buf(0x3a)
     lbxgfx.draw_frame(0, 0, ui_data.gfx.starmap.viewship)
     loop i in itemnum {
@@ -114,7 +115,7 @@ func draw_scan_cb (bt) {
         lbxgfx.draw_frame(46, y - 1, space().vs2)
         uidraw.filled_rect(6, y, 38, y + 29, 0)
         uidraw.stars(6, y + 1, 0, 32)
-        draw_item(bt, itembase + i, 6, y + 1)
+        draw_item(bt, itembase + i, 6, y + 1, true)
         lbxfont.select(2, 0xd, 0, 0)
         lbxfont.print_str_normal(52, y + 3, b.name)
         lbxfont.select(2, 0xb, 0, 0)
@@ -163,7 +164,7 @@ func draw_scan_cb (bt) {
     }
     finish()
     uidraw.copy_buf()
-    uidraw.set_stars_xoffs(ctx.scan_side == SIDE_R)
+    uidraw.set_stars_xoffs(sc.side == SIDE_R)
     set ctx.frame_ship = (ctx.frame_ship + 1) % 5
 }
 
@@ -520,24 +521,24 @@ task Pre (g, bt, hide_other, winner) {
     }
     uiwidget.set_focus(cont)
     uiobj.set_callback_and_delay(pre_draw_cb, d, 4)
-    var ret = nil
-    loop {
+    ;; until a choice (autoresolve off, auto or retreat), after its wait
+    val ret = loop {
         uidelay.start()
         val v = await uiwidget.Choice([pobjs])
-        set ret = ifs {
+        val choice = ifs {
             v == :cont => ui.BATTLE_AUTORESOLVE_OFF
             (v == :auto) || (ar && (v == :esc)) => ui.BATTLE_AUTORESOLVE_AUTO
             v == :retreat => ui.BATTLE_AUTORESOLVE_RETREAT
             else => nil
         }
-        if ret != nil {
+        if choice != nil {
             uisound.play_sfx_24()
         } else {
             pre_draw_cb(d)
             await uidraw.Finish([pobjs])
         }
         await uidelay.Delay(4)
-        until ret != nil
+        until choice != nil, choice
     }
     uiobj.unset_callback()
     ret
@@ -549,8 +550,6 @@ task Init (bt) {
     set ctx.bt = bt
     set ctx.frame_ship = 0
     set ctx.frame_missile = 0
-    set ctx.flag_scanning = false
-    set ctx.scan_side = SIDE_L
     set ctx.show_switch = bt.g.gaux.local_players > 1
     set ctx.cursor = [uicursor.area(1, 0, uicursor.SCALE_MODE_NORMAL, 0, 0, W - 1, H - 1)]
     loop _ in AW * AH {
@@ -617,13 +616,14 @@ task Shutdown (bt, colony_destroyed, winner) {
 ;; ---------------------------------------------------------------------------
 ;; the arena
 
-func draw_item (bt, itemi, x, y) {
+;; scanning: drawn in the scan of a side
+func draw_item (bt, itemi, x, y, scanning) {
     val b = bt.item@itemi
     val aux = ui_data.aux
     val sp = space()
     if (b.selected != 0) && !is_auto(side_of(bt, b.side)) {
         if b.selected != 2 {     ;; moving
-            val img = if (b.sx != (AW - 1)) && !ctx.flag_scanning {
+            val img = if (b.sx != (AW - 1)) && !scanning {
                 if b.sy == (AH - 1) => sp.box_y => sp.box
             } else {
                 if b.sy == (AH - 1) => sp.box_xy => sp.box_x
@@ -711,7 +711,7 @@ func draw_arena (bt, itemi, dmode) {
         if (i != itemi) || (dmode == 0) {
             val b = bt.item@i
             if b.side != SIDE_NONE {
-                draw_item(bt, i, b.sx * 32, b.sy * 24)
+                draw_item(bt, i, b.sx * 32, b.sy * 24, false)
             }
         }
     }
@@ -850,7 +850,7 @@ task MisShield (bt, target_i, target_x, target_y, missile_i) {
             }
             draw_arena(bt, target_i, 1)
             draw_bottom(bt)
-            draw_item(bt, target_i, target_x, target_y)
+            draw_item(bt, target_i, target_x, target_y, false)
             uidraw.line_ctbl(hx, hy, mx, my, &[0x1d, 0x42, 0x41, 0, 0, 0, 0x46, 0], 8, 0)
             if f > 1 {
                 gfxaux.draw_frame_to(space().explos@(f - 2), aux.btemp)
@@ -914,7 +914,7 @@ task Damage (bt, target_i, target_x, target_y, damage) {
         uidelay.start()
         draw_arena(bt, target_i, 1)
         draw_bottom_no_ois(bt)
-        draw_item(bt, target_i, target_x, target_y)
+        draw_item(bt, target_i, target_x, target_y, false)
         val f = if fast => ((i * 2) + 4) => i
         gfxaux.draw_frame_to(space().explos@f, aux.btemp)
         gfxaux.scale(aux.btemp, sc, sc)
@@ -966,7 +966,7 @@ task BeamDo1 (bt, fx, fy, tx, ty, wpnt, attacker_i, v16, btype) {
         draw_arena(bt, attacker_i, 1)
         draw_bottom(bt)
         beams(v16, \(i) { draw_beam_line(fx@i, fy@i, tx, ty, 0, (100 // frames) + ((100 // frames) * f), w.v24, w.dtbl) })
-        draw_item(bt, attacker_i, b.sx * 32, b.sy * 24)
+        draw_item(bt, attacker_i, b.sx * 32, b.sy * 24, false)
         finish()
         await uidelay.Delay(1)
     }
@@ -990,7 +990,7 @@ task BeamDo1 (bt, fx, fy, tx, ty, wpnt, attacker_i, v16, btype) {
             if btype == 0 {
                 beams(v16, \(i) { uidraw.line_ctbl(fx@i, fy@i, tx + xo, ty + yo, w.dtbl, 7, 0) })
             }
-            draw_item(bt, attacker_i, b.sx * 32, b.sy * 24)
+            draw_item(bt, attacker_i, b.sx * 32, b.sy * 24, false)
             finish()
             await uidelay.Delay(1)
         }
@@ -1001,7 +1001,7 @@ task BeamDo1 (bt, fx, fy, tx, ty, wpnt, attacker_i, v16, btype) {
             draw_arena(bt, attacker_i, 0)
             draw_bottom(bt)
             beams(v16, \(i) { draw_beam_line(fx@i, fy@i, tx + xo, ty + yo, (f * 25) + 25, 100, w.v24, w.dtbl) })
-            draw_item(bt, attacker_i, b.sx * 32, b.sy * 24)
+            draw_item(bt, attacker_i, b.sx * 32, b.sy * 24, false)
             finish()
             await uidelay.Delay(1)
         }
@@ -1043,7 +1043,7 @@ task BeamDo2 (bt, fx, fy, tx, ty, wpnt, attacker_i, target_i, v16) {
         draw_arena(bt, attacker_i, 1)
         draw_bottom(bt)
         beams2(v16, y_ns, x_ns, \(i, dx, dy) { draw_beam_line(fx@i, fy@i, tx + dx, ty + dy, 0, (f * 25) + 25, w.v24, w.dtbl) })
-        draw_item(bt, attacker_i, b.sx * 32, b.sy * 24)
+        draw_item(bt, attacker_i, b.sx * 32, b.sy * 24, false)
         finish()
         await uidelay.Delay(1)
     }
@@ -1054,7 +1054,7 @@ task BeamDo2 (bt, fx, fy, tx, ty, wpnt, attacker_i, target_i, v16) {
         } else {
             beams2(v16, y_ns, x_ns, \(i, dx, dy) { uidraw.line1(fx@i, fy@i, tx + dx, ty + dy, w.dtbl@0) })
         }
-        draw_item(bt, attacker_i, b.sx * 32, b.sy * 24)
+        draw_item(bt, attacker_i, b.sx * 32, b.sy * 24, false)
         finish()
         await uidelay.Delay(1)
     }
@@ -1122,7 +1122,7 @@ task BombAttack (bt, attacker_i, target_i, bombtype) {
         draw_bottom(bt)
         gfxaux.draw_frame_to(img, ui_data.aux.btemp)
         gfxaux.draw_frame_from_rotate_limit(x0, y0, x1, y1, ui_data.aux.btemp, 0, 0, W - 1, H - 1)
-        draw_item(bt, attacker_i, b.sx * 32, b.sy * 24)
+        draw_item(bt, attacker_i, b.sx * 32, b.sy * 24, false)
         finish()
         await uidelay.Delay(2)
     }
@@ -1183,7 +1183,7 @@ task Stasis (bt, attacker_i, target_i) {
         if f > 4 {
             draw_stasis_sub1(bt, target_i, f)
         } else {
-            draw_item(bt, target_i, bd.sx * 32, bd.sy * 24)
+            draw_item(bt, target_i, bd.sx * 32, bd.sy * 24, false)
         }
         finish()
         await uidelay.Delay(2)
@@ -1241,7 +1241,7 @@ task Stream1 (bt, attacker_i, target_i) {
         gfxaux.draw_frame_to(img, ui_data.aux.btemp)
         gfxaux.recolor_ctbl(ui_data.aux.btemp, &[0x25, 0x40, 0x42, 0x44, 0x46], 5)
         gfxaux.draw_frame_from_rotate_limit(x0, y0, x1, y1, ui_data.aux.btemp, 0, 0, W - 1, H - 1)
-        draw_item(bt, attacker_i, b.sx * 32, b.sy * 24)
+        draw_item(bt, attacker_i, b.sx * 32, b.sy * 24, false)
         finish()
         await uidelay.Delay(2)
     }
@@ -1263,7 +1263,7 @@ task Stream2 (bt, attacker_i, target_i) {
             draw_bottom(bt)
             gfxaux.draw_frame_to(img, btemp)
             gfxaux.draw_frame_from_rotate_limit(x0, y0, x1, y1, btemp, 0, 0, W - 1, H - 1)
-            draw_item(bt, attacker_i, b.sx * 32, b.sy * 24)
+            draw_item(bt, attacker_i, b.sx * 32, b.sy * 24, false)
         } else {
             draw_arena(bt, attacker_i, 0)
             draw_bottom(bt)
@@ -1460,7 +1460,7 @@ task Repulse (bt, attacker_i, target_i, sx, sy) {
         set ty = ty + ystep
         draw_arena(bt, target_i, 1)
         draw_bottom(bt)
-        draw_item(bt, target_i, tx, ty)
+        draw_item(bt, target_i, tx, ty, false)
         lines(i)
         finish()
         await uidelay.Delay(2)
@@ -1470,7 +1470,7 @@ task Repulse (bt, attacker_i, target_i, sx, sy) {
         uidelay.start()
         draw_arena(bt, target_i, 1)
         draw_bottom(bt)
-        draw_item(bt, target_i, sx * 32, sy * 24)
+        draw_item(bt, target_i, sx * 32, sy * 24, false)
         lines(i)
         finish()
         await uidelay.Delay(2)
@@ -1568,19 +1568,16 @@ task PlanetInfo (bt, side_r) {
 }
 
 task Scan (bt, side_r) {
-    set ctx.flag_scanning = true
-    set ctx.scan_side = if side_r => SIDE_R => SIDE_L
     uiobj.unset_callback()
     table_clear()
     uicursor.setup_area(1, ctx.cursor, 0)
     uiobj.set_help_id(0x23)
-    uiobj.set_callback_and_delay(draw_scan_cb, bt, 2)
+    uiobj.set_callback_and_delay(draw_scan_cb, [bt = bt, side = if side_r => SIDE_R => SIDE_L], 2)
     await uiwidget.InputWait()
     uiobj.unset_callback()
     uiobj.set_help_id(7)
     uiobj.set_callback_and_delay(draw_cb, bt, 2)
     uicursor.setup_area(1 + (AW * AH), ctx.cursor, 0)
-    set ctx.flag_scanning = false
 }
 
 ;; ---------------------------------------------------------------------------
@@ -1616,19 +1613,17 @@ func area_setup (bt) {
 task Turn (bt) {
     val itemi = bt.cur_item
     val b = bt.item@itemi
-    var v = await uiwidget.Choice([objs])
-    if !ctx.objs_live && (v != :esc) {
-        set v = nil
+    val chosen = await uiwidget.Choice([objs])
+    ;; a ship in stasis, or a planet with no bases, is done; with no
+    ;; objects, only Escape counts
+    val v = ifs {
+        (b.stasisby > 0) || ((itemi == 0) && (b.num <= 0)) => :done
+        !ctx.objs_live && (chosen != :esc) => nil
+        else => chosen
     }
-    if (b.stasisby > 0) || ((itemi == 0) && (b.num <= 0)) {
-        set v = :done
-    }
-    var done = false
-    if (v == :done) || bt.turn_done || (v == :esc) || ((b.missile != 0) && (b.maxrange == 0) && bt.has_attacked) {
-        if v == :done {
-            uisound.play_sfx_24()
-        }
-        set done = true
+    val done = (v == :done) || bt.turn_done || (v == :esc) || ((b.missile != 0) && (b.maxrange == 0) && bt.has_attacked)
+    if v == :done {
+        uisound.play_sfx_24()
     }
     if v == :grid {
         set ctx.show_grid = !ctx.show_grid

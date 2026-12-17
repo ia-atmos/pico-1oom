@@ -708,8 +708,6 @@ func main_menu (newopts, customopts, challengeopts, load_game_i0) {
         item_count = 0, page_seq = 0, fade_first = false, scrollmisc = 0,
         frame = 0, refresh = false, highlight = 0, gfx_vortex = nil, gfx_title = nil,
     ]
-    var flag_done = false
-    var ret = ui.MAIN_MENU_ACT_QUIT_GAME
     uiobj.set_help_id(-1)
     val vp, voffs = lbx.item_get(lbx.LBXFILE_VORTEX, 0)
     val tp, toffs = lbx.item_get(lbx.LBXFILE_V11, 0)
@@ -718,44 +716,35 @@ func main_menu (newopts, customopts, challengeopts, load_game_i0) {
     uisound.play_music(1)
     set uidraw.finish_mode = 1
     uicursor.setup_area(1, uicursor.area_all_i0, 0)
-    loop {
-        until flag_done
-        set ret = do {
+    ;; the menu, until a game is started, loaded, or the quit: what was
+    ;; chosen
+    val ret = loop {
+        val act = do {
             pin t = spawn MenuDo(d)
             uiobj.run(t)
         }
         set uidraw.finish_mode = 0
-        ifs {
-            ret == ui.MAIN_MENU_ACT_NEW_GAME => {
-                set flag_done = ui.new_game(newopts)
-                set uidraw.finish_mode = 1
+        ;; the screen of the choice: whether it ends the menu
+        val load = func (i) {
+            if i >= 0 {
+                set load_game_i = i
             }
-            ret == ui.MAIN_MENU_ACT_CUSTOM_GAME => {
-                set flag_done = ui.custom_game(customopts)
-                set uidraw.finish_mode = 1
-            }
-            ret == ui.MAIN_MENU_ACT_CHALLENGE_GAME => {
-                set flag_done = ui.challenge_game(challengeopts)
-                set uidraw.finish_mode = 1
-            }
-            ret == ui.MAIN_MENU_ACT_LOAD_GAME => {
-                val i = ui.load_game()
-                if i >= 0 {
-                    set load_game_i = i
-                    set flag_done = true
-                }
-                set uidraw.finish_mode = 1
-            }
-            ret == ui.MAIN_MENU_ACT_LOAD_GAME_MOO13 => {
-                val i = ui.load_game_moo13()
-                if i >= 0 {
-                    set load_game_i = i
-                    set flag_done = true
-                }
-                set uidraw.finish_mode = 1
-            }
-            else => set flag_done = true
+            set uidraw.finish_mode = 1
+            i >= 0
         }
+        val game = func (ok) {
+            set uidraw.finish_mode = 1
+            ok
+        }
+        val done = ifs {
+            act == ui.MAIN_MENU_ACT_NEW_GAME => game(ui.new_game(newopts))
+            act == ui.MAIN_MENU_ACT_CUSTOM_GAME => game(ui.custom_game(customopts))
+            act == ui.MAIN_MENU_ACT_CHALLENGE_GAME => game(ui.challenge_game(challengeopts))
+            act == ui.MAIN_MENU_ACT_LOAD_GAME => load(ui.load_game())
+            act == ui.MAIN_MENU_ACT_LOAD_GAME_MOO13 => load(ui.load_game_moo13())
+            else => true
+        }
+        until done, act
     }
     uisound.stop_music()
     if ret != ui.MAIN_MENU_ACT_QUIT_GAME {

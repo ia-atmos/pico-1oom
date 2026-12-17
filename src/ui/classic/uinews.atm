@@ -160,7 +160,6 @@ val FADE_PIXELS_PER_FRAME = 12000
 
 ;; the frame drawn shown by pixels in a random order, 12000 a frame
 task Fade () {
-    var pixelcount = FADE_PIXELS_PER_FRAME
     val pb = video.get_buf()
     val pf = video.get_buf_front()
     val plot = \(si, ah) {
@@ -191,9 +190,9 @@ task Fade () {
                     plot(si + 4000, ah)
                     plot(si + 12000, ah)
                 }
-                set pixelcount = pixelcount - 8
-                if pixelcount <= 0 {
-                    set pixelcount = FADE_PIXELS_PER_FRAME
+                ;; 8 pixels a step: a frame shown each 12000
+                val steps = (((((l * 40) + k) * 50) + j) + 1)
+                if (steps % (FADE_PIXELS_PER_FRAME // 8)) == 0 {
                     video.redraw_front()
                     await Delay1()
                 }
@@ -207,21 +206,32 @@ task Fade () {
     await Delay1()
 }
 
+;; a frame, shown by the fade or not: whether a key or a click ended the
+;; frames instead
+task Frame (d, objs, by_fade) {
+    uidelay.start()
+    val chosen = await uiwidget.Choice([objs])
+    if chosen != nil {
+        return true
+    }
+    draw_cb(d)
+    await uidelay.Delay(3)
+    if by_fade {
+        await Fade()
+    } else {
+        await uidraw.Finish([objs])
+    }
+    false
+}
+
 ;; frames until a key or a click: the first one by the fade
 task Frames (d, objs, fade) {
-    var first = fade
-    loop {
-        uidelay.start()
-        val chosen = await uiwidget.Choice([objs])
-        until chosen != nil
-        draw_cb(d)
-        await uidelay.Delay(3)
-        if first {
-            await Fade()
-        } else {
-            await uidraw.Finish([objs])
+    val ended = await Frame(d, objs, fade)
+    if !ended {
+        loop {
+            val e = await Frame(d, objs, false)
+            until e
         }
-        set first = false
     }
 }
 
@@ -297,19 +307,13 @@ task Won (flag_good) {
     spawn @objs uiwidget.Area(0, 0, W - 1, H - 1, kbd.KEY_SPACE, :next)
     uiobj.set_downcount(1)
     uiobj.set_callback_and_delay(draw_cb, d, 3)
-    var fade = true
-    loop _ in 0x46 {
-        uidelay.start()
-        val chosen = await uiwidget.Choice([objs])
-        until chosen != nil
-        draw_cb(d)
-        await uidelay.Delay(3)
-        if fade {
-            await Fade()
-        } else {
-            await uidraw.Finish([objs])
+    ;; at most 0x46 frames, the first by the fade
+    val ended = await Frame(d, objs, true)
+    if !ended {
+        loop _ in 0x45 {
+            val e = await Frame(d, objs, false)
+            until e
         }
-        set fade = false
     }
     hw.audio_music_fadeout()
     uiobj.unset_callback()

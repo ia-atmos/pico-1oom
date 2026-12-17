@@ -92,12 +92,9 @@ task Steal (g, spy, target, flags_field) {
     defer {
         release(d.gfx)
     }
-    var selected = -1
-    var report = true
-    loop {
-        ;; the objects, made again after the report (restart of C)
-        until !report
-        set report = false
+    ;; the field chosen, or -1; the objects made again after the report
+    ;; (restart of C)
+    val selected = loop {
         pin objs = tasks()
         loop i in types.TECH_FIELD_NUM {
             if bit_set(flags_field, i) {
@@ -109,31 +106,28 @@ task Steal (g, spy, target, flags_field) {
             spawn @objs uiwidget.Area(18, 43, 210, 76, kbd.KEY_UNKNOWN, :report)
         }
         uiobj.set_callback_and_delay(steal_draw_cb, d, 4)
-        loop {
+        val sel = loop {
             uidelay.start()
             val v = await uiwidget.Choice([objs])
-            var done = false
             ifs {
                 v == :esc => {
                     uisound.play_sfx_24()
-                    set selected = -1
-                    set done = true
+                    break(-1)
                 }
                 v == :report => {
                     await uiempire.Report(g, spy, target)
-                    set report = true
+                    break(:report)
                 }
                 v ?? :field => {
                     uisound.play_sfx_24()
-                    set selected = v.i
-                    set done = true
+                    break(v.i)
                 }
             }
-            until done || report
             steal_draw_cb(d)
             await uidraw.Finish([objs])
             await uidelay.Delay(4)
         }
+        until sel != :report, sel
     }
     uisound.stop_music()
     uiobj.unset_callback()

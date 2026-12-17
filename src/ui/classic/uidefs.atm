@@ -83,7 +83,6 @@ pin ui_data = [
     ui_main_loop_action_prev = :starmap,
     ui_main_loop_action_next = :starmap,
     start_planet_focus_i = 0,
-    flag_scrap_for_new_design = false,
     players_viewing = boolvec.DECLARE(types.PLAYER_NUM),
 ]
 

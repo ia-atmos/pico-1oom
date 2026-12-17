@@ -456,7 +456,6 @@ func draw_starmap (d) {
         var anim_frame = ui_data.star_frame@pi
         val explored = boolvec.IS1(p.explored, d.api)
         val visible = boolvec.IS1(p.within_srange, d.api)
-        var done = false
         lbxgfx.set_new_frame(img, if anim_frame < 4 => anim_frame => 0)
         gfxaux.draw_frame_to(img, sm.star_aux)
         val tx0, ty0 = if p.look > 0 => (((p.x - x) * 2) + 8, ((p.y - y) * 2) + 9) => (((p.x - x) * 2) + 11, ((p.y - y) * 2) + 11)
@@ -482,35 +481,27 @@ func draw_starmap (d) {
         }
         val print_s = \(s) { lbxfont.print_str_center_limit(tx, ty, s, LX0, LY0, LX1, LY1) }
         val stt = sm.star_text_type
-        if o.extra_enabled && explored && (stt != uidefs.SM_STAR_TEXT_NAME) {
+        ;; the text of an extra (none for the names), the distance, or else
+        ;; the name
+        val extra = if o.extra_enabled && explored && (stt != uidefs.SM_STAR_TEXT_NAME) {
             ifs {
-                p.type == planets.PLANET_TYPE_NOT_HABITABLE => {
-                    print_s("0/0")
-                    set done = true
-                }
+                p.type == planets.PLANET_TYPE_NOT_HABITABLE => "0/0"
                 visible && (stt == uidefs.SM_STAR_TEXT_POPULATION) => {
-                    var max_pop = p.max_pop3
-                    if e.race != types.RACE_SILICOID {
-                        set max_pop = max_pop - p.waste
-                    }
-                    print_s(to.stringf(if planet_c.can_terraform(g, p, d.api, true) => "%i/%i+" => "%i/%i", p.pop, max_pop))
-                    set done = true
+                    val max_pop = if e.race != types.RACE_SILICOID => (p.max_pop3 - p.waste) => p.max_pop3
+                    to.stringf(if planet_c.can_terraform(g, p, d.api, true) => "%i/%i+" => "%i/%i", p.pop, max_pop)
                 }
-                stt == uidefs.SM_STAR_TEXT_ENVIRONMENT => {
-                    print_s(strings.tbl_sm_pltype@(p.type))
-                    set done = true
-                }
-                stt == uidefs.SM_STAR_TEXT_SPECIAL => {
-                    print_s(if p.special == planets.PLANET_SPECIAL_NORMAL => "Normal" => strings.tbl_sm_pspecial@(p.special))
-                    set done = true
-                }
+                stt == uidefs.SM_STAR_TEXT_ENVIRONMENT => strings.tbl_sm_pltype@(p.type)
+                stt == uidefs.SM_STAR_TEXT_SPECIAL => if p.special == planets.PLANET_SPECIAL_NORMAL => "Normal" => strings.tbl_sm_pspecial@(p.special)
             }
         }
-        if (stt == uidefs.SM_STAR_TEXT_DISTANCE) && (p.owner != d.api) {
-            print_s(to.stringf("%d parsecs", misc.get_min_dist(g, d.api, pi)))
-            set done = true
+        if extra != nil {
+            print_s(extra)
         }
-        if !done {
+        val dist = (stt == uidefs.SM_STAR_TEXT_DISTANCE) && (p.owner != d.api)
+        if dist {
+            print_s(to.stringf("%d parsecs", misc.get_min_dist(g, d.api, pi)))
+        }
+        if (extra == nil) && !dist {
             val do_print = visible || (pi == g.evn.planet_orion_i) || boolvec.IS1(e.contact, p.owner) || (p.within_frange@(d.api) == 1)
             if (p.owner != types.PLAYER_NONE) && do_print {
                 print_s(p.name)
@@ -632,33 +623,27 @@ func handle_ctrl (d, v) {
     if g.evn.build_finished_num@(d.api) != 0 {
         return nil
     }
-    var x = sm.x
-    var y = sm.y
-    var changed = true
-    match v {
+    ;; where the map goes, or nil (focus, zoom: it goes there itself)
+    val xy = match v {
         :scroll => {
             if d.scrollx >= 0 {
-                set x = (x + d.scrollx) - 54
-                set y = (y + d.scrolly) - 43
+                [(sm.x + d.scrollx) - 54, (sm.y + d.scrolly) - 43]
             } else {
                 d.set_pos_focus(g, g.active_player)
-                set changed = false
+                nil
             }
         }
-        :pan => {
-            set x = x + (v.dx * XSTEP)
-            set y = y + (v.dy * YSTEP)
-        }
+        :pan => [sm.x + (v.dx * XSTEP), sm.y + (v.dy * YSTEP)]
         :zoom => {
             ;; the zoom stays 1 (#50)
             set d.scrollz = 1
             set_pos_focus(g, g.active_player)
-            set changed = false
+            nil
         }
-        else => set changed = false
+        else => nil
     }
-    if changed {
-        val cx, cy = clamp_xy(g, x, y)
+    if xy != nil {
+        val cx, cy = clamp_xy(g, xy@0, xy@1)
         set sm.x2 = cx
         set sm.y2 = cy
     }

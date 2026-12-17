@@ -109,7 +109,7 @@ task Search (g, pi) {
                 uicursor.setup_area(1, uicursor.area_tbl, 0)
                 ;; the specs of any of the six players (a cheat), also of one
                 ;; not in the game (no designs, as C)
-                await uispecs.Specs(g, s@7 - 0x30, true)
+                await uispecs.Specs(g, s@7 - 0x30, true, false)
             }
             #s != 0 => set pli = search_planet(g, pi, s)
         }
