@@ -147,7 +147,7 @@ task Ask (g, pi, planet_i, pop_inbound) {
     var bomb = false
     loop {
         uidelay.start()
-        val v = (await uiwidget.Input([objs])).v
+        val v = await uiwidget.Choice([objs])
         val done = ifs {
             (v == :esc) || (v == :no) => {
                 uisound.play_sfx_06()
@@ -187,7 +187,7 @@ task Show (g, pi, attacker_i, owner_i, planet_i, popdmg, factdmg, play_music, hi
     }
     loop {
         uidelay.start()
-        val v = (await uiwidget.Input([objs])).v
+        val v = await uiwidget.Choice([objs])
         show_draw_cb(d)
         await uidraw.Finish([objs])
         await uidelay.Delay(4)

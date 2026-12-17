@@ -81,7 +81,7 @@ task Attempt (g, d) {
     }
     ;; as C, no new start of the delay in the loop
     loop {
-        val v = (await uiwidget.Input([objs])).v
+        val v = await uiwidget.Choice([objs])
         draw_cb(d)
         await uidraw.Finish([objs])
         await uidelay.Delay(1)
@@ -116,7 +116,8 @@ task Check (g) {
     uidraw.erase_buf()
     uipal.set_n()
     loop _ in 3 {
-        if await Attempt(g, d) {
+        val right = await Attempt(g, d)
+        if right {
             set turn.copyprot_status = -99
             uisound.play_sfx_24()
         } else {

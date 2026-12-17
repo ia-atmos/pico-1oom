@@ -203,7 +203,7 @@ task Starview (g, pi) {
     uiobj.set_downcount(1)
     loop {
         uidelay.start()
-        val v = (await uiwidget.Input([objs])).v
+        val v = await uiwidget.Choice([objs])
         if v == :mode {
             set d.mode = (d.mode + 1) % 2
         }

@@ -523,7 +523,7 @@ task Pre (g, bt, hide_other, winner) {
     var ret = nil
     loop {
         uidelay.start()
-        val v = (await uiwidget.Input([pobjs])).v
+        val v = await uiwidget.Choice([pobjs])
         set ret = ifs {
             v == :cont => ui.BATTLE_AUTORESOLVE_OFF
             (v == :auto) || (ar && (v == :esc)) => ui.BATTLE_AUTORESOLVE_AUTO
@@ -595,7 +595,7 @@ task Shutdown (bt, colony_destroyed, winner) {
         spawn @objs uiwidget.Area(0, 0, W - 1, H - 1, kbd.KEY_UNKNOWN, :all)
         loop {
             uidelay.start()
-            val v = (await uiwidget.Input([objs])).v
+            val v = await uiwidget.Choice([objs])
             draw_colony_destroyed_cb(nil)
             await uidraw.Finish([objs])
             await uidelay.Delay(3)
@@ -1616,7 +1616,7 @@ func area_setup (bt) {
 task Turn (bt) {
     val itemi = bt.cur_item
     val b = bt.item@itemi
-    var v = (await uiwidget.Input([objs])).v
+    var v = await uiwidget.Choice([objs])
     if !ctx.objs_live && (v != :esc) {
         set v = nil
     }
@@ -1664,7 +1664,7 @@ task Turn (bt) {
 }
 
 task AiPost (bt) {
-    val v = (await uiwidget.Input([objs])).v
+    val v = await uiwidget.Choice([objs])
     table_clear()
     (v == :ai) || (v == :esc)
 }

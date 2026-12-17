@@ -71,7 +71,7 @@ task NewShips (g, pi) {
     spawn @objs uiwidget.Area(0, 0, video.W - 1, video.H - 1, kbd.KEY_SPACE, :any)
     loop {
         uidelay.start()
-        val v = (await uiwidget.Input([objs])).v
+        val v = await uiwidget.Choice([objs])
         until v != nil
         draw_cb(d)
         await uidraw.Finish([objs])

@@ -61,7 +61,7 @@ task BaseScrap (g, api) {
     spawn @objs uiwidget.Area(X + 10, Y + 33, X + 12, Y + 41, kbd.KEY_UNKNOWN, :minus)
     spawn @objs uiwidget.Area(X + 66, Y + 33, X + 70, Y + 41, kbd.KEY_UNKNOWN, :plus)
     loop {
-        val v = (await uiwidget.Input([objs])).v
+        val v = await uiwidget.Choice([objs])
         uidelay.start()
         val done = ifs {
             (v == :cancel) || (v == :esc) => {
@@ -127,7 +127,7 @@ task Caught (g, api) {
     spawn @objs uiwidget.Area(0, 0, video.W - 1, video.H - 1, kbd.KEY_SPACE, :any)
     uiobj.set_callback_and_delay(caught_draw_cb, d, 1)
     loop {
-        val v = (await uiwidget.Input([objs])).v
+        val v = await uiwidget.Choice([objs])
         uidelay.start()
         if v != nil {
             uisound.play_sfx_06()

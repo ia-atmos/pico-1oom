@@ -240,7 +240,8 @@ task Turn (g, load_game_i, pi) {
                 }
             }
             :map => {
-                if await gmap.Gmap(g, pi) {
+                val chosen = await gmap.Gmap(g, pi)
+                if chosen {
                     common.set_pos_focus(g, pi)
                 }
                 set ui_data.ui_main_loop_action = :starmap

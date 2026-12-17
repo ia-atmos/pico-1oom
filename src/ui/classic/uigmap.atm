@@ -392,7 +392,7 @@ task Gmap (g, api) {
     uiobj.set_downcount(1)
     var focus = false
     loop {
-        val v = (await uiwidget.Input([objs])).v
+        val v = await uiwidget.Choice([objs])
         uidelay.start()
         var done = (v == :ok) || (v == :esc)
         if v != nil {

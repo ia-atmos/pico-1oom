@@ -153,7 +153,7 @@ task Anim (objs, p, cb, last, delay, fadein) {
     loop {
         while p.frame < last
         uidelay.start()
-        val v = (await uiwidget.Input([objs])).v
+        val v = await uiwidget.Choice([objs])
         if (v == :skip) || (v == :esc) {
             set skipped = true
         } else {
@@ -329,7 +329,7 @@ task Funeral (banner_live, banner_dead) {
         loop {
             while p.frame < 0xba
             uidelay.start()
-            val v = (await uiwidget.Input([objs])).v
+            val v = await uiwidget.Choice([objs])
             funeral_cb(p)
             if (v == :skip) || (v == :esc) {
                 set p.frame = 0x2710

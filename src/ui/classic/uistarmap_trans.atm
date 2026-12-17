@@ -196,7 +196,8 @@ task Trans (g, active_player) {
             common.handle_misc(d, v) => uisound.play_sfx_24()
             v == :search => {
                 uisound.play_sfx_24()
-                if await uisearch.SetPos(g, active_player) {
+                val found = await uisearch.SetPos(g, active_player)
+                if found {
                     set d.tr.other = true
                 }
             }

@@ -54,7 +54,7 @@ task GameOpts (g) {
     uiobj.set_downcount(1)
     var ret = [:done]
     loop {
-        val v = (await uiwidget.Input([objs])).v
+        val v = await uiwidget.Choice([objs])
         uidelay.start()
         val done = ifs {
             (v == :esc) || (v == :done) => {

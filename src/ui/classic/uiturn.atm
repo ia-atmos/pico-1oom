@@ -32,7 +32,7 @@ task TurnMsg (g, pi, str) {
     ;; frames until a key or a click; the frame of that input is still drawn
     loop {
         uidelay.start()
-        val v = (await uiwidget.Input([objs])).v
+        val v = await uiwidget.Choice([objs])
         turn_msg_draw_cb(d)
         await uidraw.Finish([objs])
         await uidelay.Delay(3)

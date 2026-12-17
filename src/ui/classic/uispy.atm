@@ -111,7 +111,7 @@ task Steal (g, spy, target, flags_field) {
         uiobj.set_callback_and_delay(steal_draw_cb, d, 4)
         loop {
             uidelay.start()
-            val v = (await uiwidget.Input([objs])).v
+            val v = await uiwidget.Choice([objs])
             var done = false
             ifs {
                 v == :esc => {
@@ -173,7 +173,7 @@ task Stolen (g, pi, spy, field, tech) {
     spawn @objs uiwidget.Area(0, 0, video.W - 1, video.H - 1, kbd.KEY_SPACE, :any)
     loop {
         uidelay.start()
-        val v = (await uiwidget.Input([objs])).v
+        val v = await uiwidget.Choice([objs])
         stolen_draw_cb(d)
         await uidraw.Finish([objs])
         await uidelay.Delay(3)
@@ -388,7 +388,7 @@ task SabotageAsk (g, spy, target) {
         uisound.play_music(0x10)
         uiobj.set_callback_and_delay(sabotage_draw_cb, d, 4)
         var action = ui.SABOTAGE_NONE
-        var v = (await uiwidget.Input([])).v
+        var v = await uiwidget.Choice([])
         loop {
             uidelay.start()
             if v != nil {
@@ -423,7 +423,7 @@ task SabotageAsk (g, spy, target) {
             await uidraw.Finish([objs])
             await uidelay.Delay(4)
             until (v == :esc) || (v == :bases) || (v == :ind) || (v == :revolt)
-            set v = (await uiwidget.Input([objs])).v
+            set v = await uiwidget.Choice([objs])
         }
         uiobj.unset_callback()
         uisound.stop_music()
@@ -460,7 +460,7 @@ task SabotageDone (g, pi, spy, target, act, other1, other2, planet, snum) {
     var other = types.PLAYER_NONE
     loop {
         uidelay.start()
-        val v = (await uiwidget.Input([objs])).v
+        val v = await uiwidget.Choice([objs])
         val done = ifs {
             (v == :esc) || (v == :cont) => true
             v == :other1 => {

@@ -212,7 +212,8 @@ task Frames (d, objs, fade) {
     var first = fade
     loop {
         uidelay.start()
-        until (await uiwidget.Input([objs])).v != nil
+        val chosen = await uiwidget.Choice([objs])
+        until chosen != nil
         draw_cb(d)
         await uidelay.Delay(3)
         if first {
@@ -241,7 +242,8 @@ task News (g, ns) {
         set d.str = strings.gnn_also
         val _ = loop _ in 5 {
             uidelay.start()
-            until (await uiwidget.Input([])).v != nil
+            val chosen = await uiwidget.Choice([])
+            until chosen != nil
             draw_cb(d)
             await uidelay.Delay(3)
             await uidraw.Finish()
@@ -298,7 +300,8 @@ task Won (flag_good) {
     var fade = true
     loop _ in 0x46 {
         uidelay.start()
-        until (await uiwidget.Input([objs])).v != nil
+        val chosen = await uiwidget.Choice([objs])
+        until chosen != nil
         draw_cb(d)
         await uidelay.Delay(3)
         if fade {

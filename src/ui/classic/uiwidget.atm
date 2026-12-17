@@ -481,7 +481,8 @@ task ReadStr (x, y, w, buf, max_chars, rcolor, alignr, ctbl) {
     mouse.getclear_click_hw()
     mouse.getclear_click_sw()
     uiobj.set_downcount(1)
-    !(await TextField(x, y, w, buf, max_chars, rcolor, alignr, true, ctbl, false))
+    val cancelled = await TextField(x, y, w, buf, max_chars, rcolor, alignr, true, ctbl, false)
+    !cancelled
 }
 
 ;; --------------------------------------------------------------------------
@@ -661,7 +662,7 @@ task SelectFromList4 (x, y, w, title, strtbl, selptr, condtbl, linenum, upx, upy
             }
             set tail = true
             uidelay.start()
-            val c = (await Input([objs])).v
+            val c = await Choice([objs])
             if (c == :esc) || ((c ?? :item) && cond_ok(condtbl, c.i)) || (c == :switch) {
                 set res = c
                 break
@@ -1583,11 +1584,19 @@ task Input (pools) {
     [v = meaning(r), mod = st.input_key_mod || kbd.get_mod(), at = meaning(at_cursor_t(pools))]
 }
 
+;; the meaning of the object chosen by the input of the frame (or nil): what
+;; most screens take of Input, as a statement of its own
+task Choice (pools) {
+    val inp = await Input(pools)
+    inp.v
+}
+
 set uiwidget ++= [
     Area = Area,
     AltStr = AltStr,
     Button = Button,
     Input = Input,
+    Choice = Choice,
     InputWait = InputWait,
     ReadStr = ReadStr,
     SelectFromList1 = SelectFromList1,

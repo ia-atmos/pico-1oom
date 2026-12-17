@@ -239,7 +239,7 @@ task Adjust (d) {
     }
     loop {
         uidelay.start()
-        val v = (await uiwidget.Input([objs])).v
+        val v = await uiwidget.Choice([objs])
         val done = match v {
             \{ (it == :esc) || (it == :no) } => {
                 uisound.play_sfx_06()
@@ -338,7 +338,7 @@ task Show (d) {
     }
     loop {
         uidelay.start()
-        val v = (await uiwidget.Input([objs])).v
+        val v = await uiwidget.Choice([objs])
         val done = match v {
             \{ (it == :esc) || (it == :ok) } => true
             :other => {

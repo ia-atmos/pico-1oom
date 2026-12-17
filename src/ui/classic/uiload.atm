@@ -85,7 +85,7 @@ task LoadGame (flag_moo13) {
     uiobj.set_callback_and_delay(draw_cb, d, 2)
     ;; a frame: the input, the frame; true when done (a save or cancel)
     val Frame = task () {
-        val v = (await uiwidget.Input([objs])).v
+        val v = await uiwidget.Choice([objs])
         uidelay.start()
         if v ?? :save {
             set d.selected = v.i

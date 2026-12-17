@@ -362,7 +362,8 @@ task Do (g, active_player) {
                     uiobj.has_mod(inp, kbd.MOD_CTRL) => {
                         ;; the lock of the slider for all the colonies
                         val q = strings.adj_set ++ strings.adj_slider@i ++ strings.adj_lock
-                        if (await uidialog.YesNo(g, active_player, q, 50, 30, 0)) != 0 {
+                        val yes = await uidialog.YesNo(g, active_player, q, 50, 30, 0)
+                        if yes != 0 {
                             val x = if p.slider_lock@i != 0 => 0 => 1
                             loop pi in g.galaxy_stars {
                                 if g.planet@pi.owner == active_player {
@@ -375,7 +376,8 @@ task Do (g, active_player) {
                     uiobj.has_mod(inp, kbd.MOD_ALT) => {
                         ;; the lock of the slider for the colonies of the same special
                         val q = strings.adj_set ++ strings.adj_slider@i ++ strings.adj_lock2 ++ strings.adj_special@(p.special) ++ strings.adj_colonies
-                        if (await uidialog.YesNo(g, active_player, q, 50, 30, 0)) != 0 {
+                        val yes = await uidialog.YesNo(g, active_player, q, 50, 30, 0)
+                        if yes != 0 {
                             val x = if p.slider_lock@i != 0 => 0 => 1
                             loop pi in g.galaxy_stars {
                                 val q2 = g.planet@pi
@@ -511,7 +513,8 @@ task Do (g, active_player) {
                 val buf = data.copy(lib.cstr(p.name))
                 lbxfont.select_set_12_4(4, 0xf, 0, 0)
                 set d.planet_draw_name = false
-                if await uiwidget.ReadStr(239, 10, 65, buf, planets.PLANET_NAME_LEN - 1, 0, false, ctbl) {
+                val typed = await uiwidget.ReadStr(239, 10, 65, buf, planets.PLANET_NAME_LEN - 1, 0, false, ctbl)
+                if typed {
                     val s = util.trim(buf)
                     if #s != 0 {
                         lib.strcpy(p.name, s, planets.PLANET_NAME_LEN)
@@ -536,7 +539,8 @@ task Do (g, active_player) {
                 }
             } else {
                 val q = strings.adj_set ++ strings.adj_slider@i ++ strings.adj_max
-                if (await uidialog.YesNo(g, active_player, q, 50, 30, 0)) != 0 {
+                val yes = await uidialog.YesNo(g, active_player, q, 50, 30, 0)
+                if yes != 0 {
                     loop pi in g.galaxy_stars {
                         if g.planet@pi.owner == active_player {
                             planet_c.adjust_percent2(g, pi, i, 100, true)

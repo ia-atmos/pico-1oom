@@ -179,7 +179,8 @@ task ReadName (newopts, d, flag_generate0, field, title, w, max_chars, len, gen)
         if flag_generate {
             set buf = data.copy(gen(d.newopts.pdata@(d.pi).race)@(0, 31))
         }
-        if !(await uiwidget.ReadStr(0xf, 0x16, w, buf, max_chars, 0, false, tbl_cursor_color)) {
+        val typed = await uiwidget.ReadStr(0xf, 0x16, w, buf, max_chars, 0, false, tbl_cursor_color)
+        if !typed {
             return false
         }
         set buf = util.trim(buf)
@@ -215,7 +216,20 @@ task RaceBannerNames (newopts, d) {
     lbxgfx.draw_frame(0, 0, d.gfx_custom)
     uidraw.box1(0x5a, 0xa, 0x83, 0x2d, 0x9b, 0x9b)
     video.copy_back_to_page2()
-    ((await ChooseRace(newopts, d)) >= 0) && ((await ChooseBanner(newopts, d)) >= 0) && (await PName(newopts, d, true)) && (await HName(newopts, d, true))
+    ;; each step, unless the one before was cancelled
+    val race = await ChooseRace(newopts, d)
+    if race < 0 {
+        return false
+    }
+    val banner = await ChooseBanner(newopts, d)
+    if banner < 0 {
+        return false
+    }
+    val pname = await PName(newopts, d, true)
+    if !pname {
+        return false
+    }
+    await HName(newopts, d, true)
 }
 
 ;; --------------------------------------------------------------------------
@@ -315,7 +329,7 @@ task NewGameExtra (newopts, d) {
     ;; the input on the objects of the last frame (and its screens), then
     ;; the frame drawn; true or false when done (ok or cancel), nil to go on
     val Frame = task (objs) {
-        val v = (await uiwidget.Input([objs])).v
+        val v = await uiwidget.Choice([objs])
         uidelay.start()
         if (v != :esc) && (v != nil) && (v != :cancel) {
             uisound.play_sfx_24()
@@ -436,7 +450,7 @@ task NewGame (newopts) {
     ;; the input on the objects of the last frame, then the frame drawn; true
     ;; (ok) or false (cancel) when done
     val Frame = task (objs) {
-        val v = (await uiwidget.Input([objs])).v
+        val v = await uiwidget.Choice([objs])
         uidelay.start()
         if (v != :esc) && (v != nil) {
             uisound.play_sfx_24()
@@ -485,7 +499,10 @@ task NewGame (newopts) {
     set newopts.difficulty = diffic
     set newopts.players = oppon + 2
     uiobj.unset_callback()
-    ok && (await RaceBannerNames(newopts, d))
+    if !ok {
+        return false
+    }
+    await RaceBannerNames(newopts, d)
 }
 
 task CustomGame (newopts) {

@@ -129,7 +129,8 @@ task Landing (g, pi, planet_i) {
     loop {
         until descent ?? :xtask.done
         uidelay.start()
-        until (await uiwidget.Input([objs])).v != nil
+        val chosen = await uiwidget.Choice([objs])
+        until chosen != nil
         draw_cb(d)
         await uidraw.Finish([objs])
         await uidelay.Delay(2)
@@ -139,7 +140,8 @@ task Landing (g, pi, planet_i) {
         ;; not pinned: the text input keeps it
         val buf = data.copy(lib.cstr(g.planet@planet_i.name))
         lbxfont.select(5, 0xf, 0xf, 0)
-        if await uiwidget.ReadStr(125, 97, 65, buf, planets.PLANET_NAME_LEN - 1, 0, false, ctbl) {
+        val typed = await uiwidget.ReadStr(125, 97, 65, buf, planets.PLANET_NAME_LEN - 1, 0, false, ctbl)
+        if typed {
             val s = util.trim(buf)
             if #s != 0 {
                 lib.strcpy(g.planet@planet_i.name, s, planets.PLANET_NAME_LEN)

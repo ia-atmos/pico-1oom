@@ -140,7 +140,7 @@ task Explore (g, pi, planet_i, by_scanner, colony_ship) {
     }
     loop {
         uidelay.start()
-        val v = (await uiwidget.Input([objs])).v
+        val v = await uiwidget.Choice([objs])
         match v {
             \{ (it == :esc) || (it == :cont) || (it == :no) } => {
                 uisound.play_sfx_24()

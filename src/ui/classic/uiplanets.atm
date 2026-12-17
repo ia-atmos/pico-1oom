@@ -243,7 +243,7 @@ task Transfer (d) {
     spawn @objs uiwidget.Key(kbd.KEY_HASH, :all)
     uiobj.set_callback_and_delay(transfer_draw_cb, d, 1)
     loop {
-        val v = (await uiwidget.Input([objs])).v
+        val v = await uiwidget.Choice([objs])
         uidelay.start()
         var done = false
         ifs {

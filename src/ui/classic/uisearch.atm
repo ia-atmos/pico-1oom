@@ -94,7 +94,8 @@ task Search (g, pi) {
     uiobj.set_callback_and_delay(draw_cb, nil, 1)
     lbxfont.select(0, 0, 0, 0)
     var pli = -1
-    if await uiwidget.ReadStr(POS_X + 2, POS_Y + 2, 90, buf, planets.PLANET_NAME_LEN - 1, 0, false, ctbl) {
+    val typed = await uiwidget.ReadStr(POS_X + 2, POS_Y + 2, 90, buf, planets.PLANET_NAME_LEN - 1, 0, false, ctbl)
+    if typed {
         val s = util.trim(buf)
         val cheats = [
             ["/galaxy", cheat.galaxy], ["/elections", cheat.elections], ["/events", cheat.events],

@@ -146,7 +146,7 @@ task Frames (objs, delay, stop) {
     loop {
         uidelay.start()
         if objs != nil {
-            set v = (await uiwidget.Input([objs])).v
+            set v = await uiwidget.Choice([objs])
         }
         until (v != nil) || stop()
         draw_cb(d)
@@ -210,7 +210,7 @@ task Accept (el, player_i) {
     var accept = false
     loop {
         uidelay.start()
-        val v = (await uiwidget.Input([objs])).v
+        val v = await uiwidget.Choice([objs])
         if (v == :yes) || (v == :esc) {
             set accept = true
         }

@@ -204,7 +204,7 @@ task Ground (g, gr) {
     loop {
         while l.frame < 50
         uidelay.start()
-        val v = (await uiwidget.Input([objs])).v
+        val v = await uiwidget.Choice([objs])
         if v != nil {
             set l.frame = 50
         } else {
@@ -226,7 +226,7 @@ task Ground (g, gr) {
             ground.kill(gr)
         }
         uidelay.start()
-        val v = (await uiwidget.Input([objs])).v
+        val v = await uiwidget.Choice([objs])
         if v != nil {
             set l.frame = 50
         } else {
@@ -249,7 +249,7 @@ task Ground (g, gr) {
     set d.flag_over = true
     loop {
         uidelay.start()
-        val v = (await uiwidget.Input([objs])).v
+        val v = await uiwidget.Choice([objs])
         if v == nil {
             draw_cb(d)
             await uidraw.Finish([objs])

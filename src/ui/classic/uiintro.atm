@@ -75,7 +75,7 @@ task Anim (objs, a) {
     loop {
         while frame < a.n
         uidelay.start()
-        val v = (await uiwidget.Input([objs])).v
+        val v = await uiwidget.Choice([objs])
         set skipped = (v == :skip) || (v == :esc)
         until skipped
         if frame == 0 {
@@ -141,7 +141,8 @@ task Intro () {
     spawn @objs uiwidget.Area(0, 0, video.W - 1, video.H - 1, kbd.KEY_UNKNOWN, :skip)
     uiobj.set_downcount(2)
     loop _, a in ANIMS {
-        until !(await Anim(objs, a))
+        val whole = await Anim(objs, a)
+        until !whole
     }
 
     await uipal.Fadeout(0x14, 0x14, 2)

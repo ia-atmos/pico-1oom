@@ -224,7 +224,7 @@ task Show1 () {
     ;; the area of the click of a frame, for the input of the next one (none
     ;; before the first)
     uidelay.start()
-    var v = (await uiwidget.Input([])).v
+    var v = await uiwidget.Choice([])
     loop {
         until v == :esc
         pin objs = tasks()
@@ -235,7 +235,7 @@ task Show1 () {
         await uidelay.Delay(1)
         await uidraw.Finish([objs])
         uidelay.start()
-        set v = (await uiwidget.Input([objs])).v
+        set v = await uiwidget.Choice([objs])
         until v == :next
     }
 }
@@ -249,7 +249,8 @@ task Show (draw_cb, finish_first) {
     spawn @objs uiwidget.Area(0, 0, video.W - 1, H - 1, kbd.KEY_UNKNOWN, :next)
     loop {
         uidelay.start()
-        until (await uiwidget.Input([objs])).v != nil
+        val chosen = await uiwidget.Choice([objs])
+        until chosen != nil
         draw_cb(d)
         if finish_first {
             await uidraw.Finish([objs])
