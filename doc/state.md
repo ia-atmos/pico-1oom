@@ -63,7 +63,7 @@ the reason).
 | uistarmap | `with_finished`, `view_star` | CF (P3) | computed at the input (nothing changes them since the frame) | M | removed |
 | enroute, orbit_own, reloc, trans, transport, orbit_en, ships | `leave`, `with_accept` | CF (P1, P3) | `break` per branch; `acceptable()` computed when it is needed | M | removed |
 | uistarmap_transport | `d.ts.in_frange` | CF, written by the draw | a pure function, as in uistarmap_enroute | E | removed `21f2ad5` |
-| uistarmap_trans | `d.tr.other` | ME | a phase before and after the first choice | M | left |
+| uistarmap_trans | `d.tr.other` | ME, drawn | a phase before and after the first choice | M | left: the draw of each frame reads it (as `d.cursor_mode`) |
 | uistarmap_trans | `d.tr.blink` | PC (P6) | a task of the blink | H | left |
 | uistarmap_common | `d.anim_delay`, `sm.line_anim_phase` | PC (P6) | a task per animation | H | left |
 | uistarmap_common | `done` (names), `changed` (scroll) | CF | an `ifs` that gives the value | E | removed `21f2ad5` |
@@ -97,7 +97,7 @@ the reason).
 | uibattle | `ctx.show_switch` | a cached value | computed | E | removed |
 | uibattle | `ctx.frame_ship`, `frame_missile` | PC (P6) | tasks | H | left |
 | uibattle | `done` (Turn), `ret` (Pre) | CF, P2 | a `val`, `break(value)` | E | removed `21f2ad5` |
-| game_battle | `the_bt` | SM | pinned in `handle_all` and passed down | M | left |
+| game_battle | `the_bt` | SM | pinned in `handle_all` and passed down | M | left: the callback of uiobj (module state) keeps it as its data, an escape |
 | uibattle | `ctx.show_grid` | a view option | — | — | kept: data |
 
 ### Other screens
