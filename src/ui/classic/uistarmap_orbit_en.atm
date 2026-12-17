@@ -89,7 +89,7 @@ func orbit_next (g, d, forward) {
 }
 
 task OrbitEn (g, active_player) {
-    val d = common.new_data(g, active_player)
+    val d = common.new_data(g, active_player, :orbit_en_sel)
     set sm.frame_scanner = 0
     set sm.scanner_delay = 0
     set d.from = g.planet_focus_i@active_player
@@ -127,13 +127,13 @@ task OrbitEn (g, active_player) {
         match v {
             :enroute => {
                 set sm.fleet_selected = v.i
-                set ui_data.ui_main_loop_action = :enroute_sel
+                set d.next = :enroute_sel
                 uisound.play_sfx_24()
                 break
             }
             :transport => {
                 set sm.fleet_selected = v.i
-                set ui_data.ui_main_loop_action = :transport_sel
+                set d.next = :transport_sel
                 uisound.play_sfx_24()
                 break
             }
@@ -141,7 +141,7 @@ task OrbitEn (g, active_player) {
                 set g.planet_focus_i@active_player = v.i
                 set d.from = v.i
                 set sm.orbit_player = v.j
-                set ui_data.ui_main_loop_action = if v.j == active_player => :orbit_own_sel => :orbit_en_sel
+                set d.next = if v.j == active_player => :orbit_own_sel => :orbit_en_sel
                 uisound.play_sfx_24()
                 break
             }
@@ -149,7 +149,7 @@ task OrbitEn (g, active_player) {
         ifs {
             v == :esc => {
                 uisound.play_sfx_24()
-                set ui_data.ui_main_loop_action = :starmap
+                set d.next = :starmap
                 break
             }
             (v == :f4) || (v == :f5) => {
@@ -167,7 +167,7 @@ task OrbitEn (g, active_player) {
         if (v ?? :star) && (g.evn.build_finished_num@active_player == 0) {
             set g.planet_focus_i@active_player = v.i
             uisound.play_sfx_24()
-            set ui_data.ui_main_loop_action = :starmap
+            set d.next = :starmap
             break
         }
         common.update_mouse_hover(d, inp.at)
@@ -187,6 +187,8 @@ task OrbitEn (g, active_player) {
         set inp = await uiwidget.Input([objs])
     }
     uiobj.unset_callback()
+    ;; the next screen of the turn
+    d.next
 }
 
 set uistarmap_orbit_en ++= [

@@ -68,7 +68,7 @@ func draw_cb (d) {
 }
 
 task Ships (g, active_player) {
-    val d = common.new_data(g, active_player)
+    val d = common.new_data(g, active_player, :planet_ships)
     val p = g.planet@(g.planet_focus_i@active_player)
     uiobj.set_callback_and_delay(draw_cb, d, common.delay())
     var inp = await uiwidget.Input([])
@@ -111,7 +111,7 @@ task Ships (g, active_player) {
         }
         if (v1 == :cancel) || (v1 == :accept) || (v1 == :esc) {
             uisound.play_sfx_24()
-            set ui_data.ui_main_loop_action = :starmap
+            set d.next = :starmap
             break
         }
         common.handle_ctrl(d, v1)
@@ -145,6 +145,8 @@ task Ships (g, active_player) {
         set inp = await uiwidget.Input([objs])
     }
     uiobj.unset_callback()
+    ;; the next screen of the turn
+    d.next
 }
 
 set uistarmap_ships ++= [

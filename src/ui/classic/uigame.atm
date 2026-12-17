@@ -1,6 +1,6 @@
 ;; Port of c/src/ui/classic/uigame.c: the start and the end of a game (the
 ;; images of its galaxy) and the main loop of a turn, which goes from
-;; screen to screen by `ui_data.ui_main_loop_action`.
+;; screen to screen by `act`.
 ;;
 ;; Of the screens only the star map is ported so far; the others throw.
 ;; `Turn` gives the action and the save to load (the `load_game_i_ptr` of
@@ -66,6 +66,9 @@ func item (f, i) {
 }
 
 task Turn (g, load_game_i, pi) {
+    ;; the screen of the turn (ui_main_loop_action of C): each screen gives
+    ;; the next one
+    var act = :starmap
     if g.gaux.local_players > 1 {
         loop {
             while uiswitch.switch_1_opts(g, pi)
@@ -75,13 +78,10 @@ task Turn (g, load_game_i, pi) {
                 :quit => return [ui.TURN_ACT_QUIT_GAME, load_game_i]
             }
         }
-        set ui_data.ui_main_loop_action = :starmap
+        set act = :starmap
         common.set_pos_focus(g, pi)
     }
     set ui_data.start_planet_focus_i = g.planet_focus_i@pi
-    ;; the opponent chosen in the races screen, for a report or an audience
-    var opponi = -1
-    var scrapi = -1
     turn_start.messages(g, pi)
     boolvec.CLEAR(sm.select_prio_fleet, types.FLEET_ENROUTE_MAX)
     boolvec.CLEAR(sm.select_prio_trans, types.TRANSPORT_MAX)
@@ -103,31 +103,31 @@ task Turn (g, load_game_i, pi) {
                     set g.planet_focus_i@pi = ui_data.start_planet_focus_i
                 }
             }
-            if ui_data.ui_main_loop_action != :planet_ships {
-                set ui_data.ui_main_loop_action = :starmap
+            if act != :planet_ships {
+                set act = :starmap
             }
             common.set_pos_focus(g, pi)
         }
-        match ui_data.ui_main_loop_action {
+        match act {
             :starmap => {
                 uicursor.setup_area(2, uicursor.area_tbl, 3)
-                await uistarmap.Do(g, pi)
+                set act = await uistarmap.Do(g, pi)
             }
             :orbit_en_sel => {
                 boolvec.CLEAR(sm.select_prio_fleet, types.FLEET_ENROUTE_MAX)
                 boolvec.CLEAR(sm.select_prio_trans, types.TRANSPORT_MAX)
                 uicursor.setup_area(2, uicursor.area_tbl, 3)
-                await orbit_en.OrbitEn(g, pi)
+                set act = await orbit_en.OrbitEn(g, pi)
             }
             :planet_ships => {
                 uicursor.setup_area(2, uicursor.area_tbl, 3)
-                await ships.Ships(g, pi)
+                set act = await ships.Ships(g, pi)
             }
             :orbit_own_sel => {
                 boolvec.CLEAR(sm.select_prio_fleet, types.FLEET_ENROUTE_MAX)
                 boolvec.CLEAR(sm.select_prio_trans, types.TRANSPORT_MAX)
                 uicursor.setup_area(2, uicursor.area_tbl, 3)
-                await orbit_own.OrbitOwn(g, pi)
+                set act = await orbit_own.OrbitOwn(g, pi)
             }
             :enroute_sel => {
                 if boolvec.IS1(sm.select_prio_fleet, sm.fleet_selected) {
@@ -136,15 +136,15 @@ task Turn (g, load_game_i, pi) {
                 }
                 boolvec.SET1(sm.select_prio_fleet, sm.fleet_selected)
                 uicursor.setup_area(2, uicursor.area_tbl, 3)
-                await enroute.Enroute(g, pi)
+                set act = await enroute.Enroute(g, pi)
             }
             :reloc => {
                 uicursor.setup_area(2, uicursor.area_tbl, 1)
-                await reloc.Reloc(g, pi)
+                set act = await reloc.Reloc(g, pi)
             }
             :trans => {
                 uicursor.setup_area(2, uicursor.area_tbl, 1)
-                await trans.Trans(g, pi)
+                set act = await trans.Trans(g, pi)
             }
             :transport_sel => {
                 if boolvec.IS1(sm.select_prio_trans, sm.fleet_selected) {
@@ -153,36 +153,38 @@ task Turn (g, load_game_i, pi) {
                 }
                 boolvec.SET1(sm.select_prio_trans, sm.fleet_selected)
                 uicursor.setup_area(2, uicursor.area_tbl, 3)
-                await transport.Transport(g, pi)
+                set act = await transport.Transport(g, pi)
             }
             :tech => {
                 await tech.Tech(g, pi)
-                set ui_data.ui_main_loop_action = :starmap
+                set act = :starmap
             }
             :races => {
-                set opponi = await races.Races(g, pi)
+                set act = await races.Races(g, pi)
             }
             :empirestatus => {
                 await empire.Status(g, pi)
-                set ui_data.ui_main_loop_action = :races
+                set act = :races
             }
             :empirereport => {
+                val opponi = act.opp
                 if game.IS_PLAYER(g, opponi) && (opponi != pi) {
                     await empire.Report(g, pi, opponi)
                 }
-                set ui_data.ui_main_loop_action = :races
+                set act = :races
             }
             :audience => {
+                val opponi = act.opp
                 if game.IS_PLAYER(g, opponi) && (opponi != pi) {
                     ;; the logic of the audience, which runs its screens itself
                     ;; (ui.audience_*), from inside this one
                     await audience.GameAudience(g, pi, opponi)
                 }
-                set ui_data.ui_main_loop_action = :races
+                set act = :races
             }
             :fleet => {
-                set scrapi = await fleet.Fleet(g, pi)
-                match ui_data.ui_main_loop_action {
+                set act = await fleet.Fleet(g, pi)
+                match act {
                     :orbit_own_sel => common.set_pos_focus(g, pi)
                     :enroute_sel => {
                         val r = g.enroute@(sm.fleet_selected)
@@ -191,14 +193,13 @@ task Turn (g, load_game_i, pi) {
                 }
             }
             :specs => {
-                set scrapi = await specs.Specs(g, pi, false, false)
+                set act = await specs.Specs(g, pi, false, false)
             }
             :mustscrap => {
-                if scrapi >= 0 {
-                    await specs.MustScrap(g, pi, scrapi, false)
-                } else {
-                    set ui_data.ui_main_loop_action = :starmap
-                }
+                ;; then back to the screen that asked
+                val back = act.back
+                await specs.MustScrap(g, pi, act.i, false)
+                set act = back
             }
             :design => {
                 val gd = design.game_design_s()
@@ -207,10 +208,7 @@ task Turn (g, load_game_i, pi) {
                 var ok = await uidesign.Design(g, gd, pi)
                 if ok && (sd_num == types.NUM_SHIPDESIGNS) {
                     await specs.Before(g, pi)
-                    set ui_data.ui_main_loop_action = :specs
-                    set ui_data.ui_main_loop_action_next = :specs
-                    set ui_data.ui_main_loop_action_prev = :design
-                    set scrapi = await specs.Specs(g, pi, false, true)
+                    await specs.Specs(g, pi, false, true)
                     set ok = g.eto@pi.shipdesigns_num < types.NUM_SHIPDESIGNS
                     if ok {
                         design.look_fix(g, pi, gd.sd)
@@ -220,20 +218,20 @@ task Turn (g, load_game_i, pi) {
                     design.add(g, pi, gd.sd, true)
                 }
                 set g.current_design@pi = data.copy(gd.sd)
-                set ui_data.ui_main_loop_action = :starmap
+                set act = :starmap
             }
             :scrap_bases => {
                 await basescrap.BaseScrap(g, pi)
-                set ui_data.ui_main_loop_action = :starmap
+                set act = :starmap
             }
             :spies_caught => {
                 await basescrap.Caught(g, pi)
-                set ui_data.ui_main_loop_action = :starmap
+                set act = :starmap
             }
             :gameopts => {
                 val r = await gameopts.GameOpts(g)
                 match r@0 {
-                    :done => set ui_data.ui_main_loop_action = :starmap
+                    :done => set act = :starmap
                     :load => return [ui.TURN_ACT_LOAD_GAME, r@1]
                     :quit => return [ui.TURN_ACT_QUIT_GAME, load_game_i]
                 }
@@ -243,23 +241,23 @@ task Turn (g, load_game_i, pi) {
                 if chosen {
                     common.set_pos_focus(g, pi)
                 }
-                set ui_data.ui_main_loop_action = :starmap
+                set act = :starmap
             }
             :planets => {
                 await planets_ui.Planets(g, pi)
                 common.set_pos_focus(g, pi)
-                set ui_data.ui_main_loop_action = :starmap
+                set act = :starmap
             }
             :starview => {
                 await starview.Starview(g, pi)
-                set ui_data.ui_main_loop_action = :starmap
+                set act = :starmap
             }
             :next_turn => {
-                set ui_data.ui_main_loop_action = :starmap
+                set act = :starmap
                 uinews.reset()
                 return [ui.TURN_ACT_NEXT_TURN, load_game_i]
             }
-            else => not_ported("ui_main_loop_action " ++ to.string(ui_data.ui_main_loop_action))
+            else => not_ported("ui_main_loop_action " ++ to.string(act))
         }
     }
 }
@@ -284,7 +282,6 @@ func start (g) {
     lbxpal.set_update_range(248, 255)
     uipal.set_n()
     set uidraw.finish_mode = 1
-    set ui_data.ui_main_loop_action = :starmap
     loop i in g.players {
         if game.IS_HUMAN(g, i) {
             common.set_pos_focus(g, i)

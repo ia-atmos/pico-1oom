@@ -247,7 +247,7 @@ func orbit_next (g, api, next) {
 
 task Do (g, active_player) {
     val scrollmisc = [v = 0]
-    val d = common.new_data(g, active_player)
+    val d = common.new_data(g, active_player, :starmap)
     uidelay.start()
     await uidelay.Delay(1)
     uisound.stop_music()    ;; or fade?
@@ -267,7 +267,7 @@ task Do (g, active_player) {
         common.set_pos_focus(g, active_player)
     }
     val action = func (a) {
-        set ui_data.ui_main_loop_action = a
+        set d.next = a
         uisound.play_sfx_24()
     }
     ;; the box of what was built is shown (Escape closes it too)
@@ -289,7 +289,7 @@ task Do (g, active_player) {
             common.handle_misc(d, v) => uisound.play_sfx_24()
             (v == :ship) && o.sm_ships_enabled => {
                 uisound.play_sfx_24()
-                set ui_data.ui_main_loop_action = :planet_ships
+                set d.next = :planet_ships
                 break
             }
             v == :reloc => {
@@ -497,7 +497,7 @@ task Do (g, active_player) {
                 uisound.play_sfx_24()
                 if boolvec.IS1(g.eto@active_player.orbit@i.visible, active_player) {
                     set sm.orbit_player = active_player
-                    set ui_data.ui_main_loop_action = :orbit_own_sel
+                    set d.next = :orbit_own_sel
                     break
                 }
             }
@@ -515,7 +515,7 @@ task Do (g, active_player) {
                     focus(i)
                     uisound.play_sfx_24()
                     set sm.orbit_player = active_player
-                    set ui_data.ui_main_loop_action = :orbit_own_sel
+                    set d.next = :orbit_own_sel
                     break
                 }
             }
@@ -655,6 +655,8 @@ task Do (g, active_player) {
     uiobj.set_help_id(-1)
     uidelay.start()
     await uidelay.Delay(1)
+    ;; the next screen of the turn
+    d.next
 }
 
 

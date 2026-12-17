@@ -78,7 +78,7 @@ func draw_cb (d) {
 }
 
 task Reloc (g, active_player) {
-    val d = common.new_data(g, active_player)
+    val d = common.new_data(g, active_player, :reloc)
     set d.controllable = true
     do {
         val pi = g.planet_focus_i@active_player
@@ -93,7 +93,7 @@ task Reloc (g, active_player) {
     val accept = func () {
         uisound.play_sfx_24()
         set g.planet@(d.from).reloc = g.planet_focus_i@active_player
-        set ui_data.ui_main_loop_action = :starmap
+        set d.next = :starmap
     }
     var inp = await uiwidget.Input([])
     loop {
@@ -115,7 +115,7 @@ task Reloc (g, active_player) {
                         common.set_pos_focus(g, active_player)
                     } else {
                         uisound.play_sfx_06()
-                        set ui_data.ui_main_loop_action = :starmap
+                        set d.next = :starmap
                         break
                     }
                 }
@@ -124,7 +124,7 @@ task Reloc (g, active_player) {
         ifs {
             (v == :cancel) || (v == :esc) => {
                 uisound.play_sfx_06()
-                set ui_data.ui_main_loop_action = :starmap
+                set d.next = :starmap
                 break
             }
             v == :accept => {
@@ -167,6 +167,8 @@ task Reloc (g, active_player) {
     uiobj.unset_callback()
     uiobj.set_help_id(-1)
     set g.planet_focus_i@active_player = d.from
+    ;; the next screen of the turn
+    d.next
 }
 
 set uistarmap_reloc ++= [

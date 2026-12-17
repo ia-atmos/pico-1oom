@@ -24,7 +24,7 @@ task TurnMsg (g, pi, str) {
     uiswitch.switch_1(g, pi)
     val tempnum = g.evn.build_finished_num@pi
     set g.evn.build_finished_num@pi = 0
-    val d = [g = g, api = pi, str = str, sm = common.new_data(g, pi)]
+    val d = [g = g, api = pi, str = str, sm = common.new_data(g, pi, :starmap)]
     set d.sm.bottom_highlight = -1
     uiobj.set_callback_and_delay(turn_msg_draw_cb, d, 3)
     pin objs = tasks()

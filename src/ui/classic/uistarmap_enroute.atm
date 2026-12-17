@@ -154,7 +154,7 @@ func enroute_next (g, pi, i0, next) {
 }
 
 task Enroute (g, active_player) {
-    val d = common.new_data(g, active_player)
+    val d = common.new_data(g, active_player, :enroute_sel)
     val r = fleet_of(d)
     set d.set_pos_focus = \(gg, pi_) { common.set_pos(gg, r.x, r.y) }
     set d.show_planet_focus = (r.owner == d.api) || g.eto@(d.api).have_ia_scanner
@@ -187,7 +187,7 @@ task Enroute (g, active_player) {
         if within {
             fleet.redirect(g, r, d.en.pon, g.planet_focus_i@active_player)
         }
-        set ui_data.ui_main_loop_action = :starmap
+        set d.next = :starmap
         within
     }
     var p = g.planet@(g.planet_focus_i@active_player)
@@ -207,13 +207,13 @@ task Enroute (g, active_player) {
                 val found = await uisearch.SetPos(g, active_player)
                 if found && !d.controllable {
                     set d.from = g.planet_focus_i@active_player
-                    set ui_data.ui_main_loop_action = :starmap
+                    set d.next = :starmap
                     break
                 }
             }
             (v == :cancel) || (v == :esc) => {
                 uisound.play_sfx_06()
-                set ui_data.ui_main_loop_action = :starmap
+                set d.next = :starmap
                 break
             }
             (v == :f4) || (v == :f5) => {
@@ -243,7 +243,7 @@ task Enroute (g, active_player) {
                 :transport => {
                     set sm.fleet_selected = v.i
                     uisound.play_sfx_24()
-                    set ui_data.ui_main_loop_action = :transport_sel
+                    set d.next = :transport_sel
                     break
                 }
                 :orbit => {
@@ -251,7 +251,7 @@ task Enroute (g, active_player) {
                     set d.from = v.i
                     set sm.orbit_player = v.j
                     uisound.play_sfx_24()
-                    set ui_data.ui_main_loop_action = if v.j == active_player => :orbit_own_sel => :orbit_en_sel
+                    set d.next = if v.j == active_player => :orbit_own_sel => :orbit_en_sel
                     break
                 }
             }
@@ -267,7 +267,7 @@ task Enroute (g, active_player) {
                 set g.planet_focus_i@active_player = v.i
                 if !d.controllable {
                     set d.from = v.i
-                    set ui_data.ui_main_loop_action = :starmap
+                    set d.next = :starmap
                     break
                 }
             }
@@ -304,6 +304,8 @@ task Enroute (g, active_player) {
     uiobj.unset_callback()
     uiobj.set_help_id(-1)
     set g.planet_focus_i@active_player = d.from
+    ;; the next screen of the turn
+    d.next
 }
 
 set uistarmap_enroute ++= [

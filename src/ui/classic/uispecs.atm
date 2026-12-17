@@ -154,8 +154,8 @@ task Before (g, api) {
 }
 
 ;; ui_specs_mustscrap: the dialog to scrap design scrapi, over the screen
-;; dimmed (for_new: to make room for a new design); the next action of the
-;; main loop by the answer
+;; dimmed (for_new: to make room for a new design); the screen before comes
+;; back after it, whatever the answer
 task MustScrap (g, api, scrapi, for_new) {
     val d = [g = g, api = api, renamei = -1, scrapi = scrapi]
     set ui_data.starmap.frame_ship = 0
@@ -167,14 +167,10 @@ task MustScrap (g, api, scrapi, for_new) {
     loop {
         uidelay.start()
         ifs {
-            (v == :no) || (v == :esc) => {
-                uisound.play_sfx_06()
-                set ui_data.ui_main_loop_action = ui_data.ui_main_loop_action_next
-            }
+            (v == :no) || (v == :esc) => uisound.play_sfx_06()
             v == :yes => {
                 uisound.play_sfx_24()
                 design.scrap(g, api, scrapi, for_new)
-                set ui_data.ui_main_loop_action = ui_data.ui_main_loop_action_prev
             }
         }
         until (v == :no) || (v == :esc) || (v == :yes)
@@ -189,9 +185,9 @@ task MustScrap (g, api, scrapi, for_new) {
     uiobj.unset_callback()
 }
 
-;; ui_specs: the design chosen to scrap, or -1; the action of the main loop
-;; is set (cheat: a view only, no buttons; for_new: a design to scrap to
-;; make room for a new one, asked here)
+;; ui_specs: the next screen of the turn (:mustscrap with the design to
+;; scrap) (cheat: a view only, no buttons; for_new: a design to scrap to make
+;; room for a new one, asked here)
 task Specs (g, api, cheat, for_new) {
     misc.update_maint_costs(g)
     val d = [g = g, api = api, renamei = -1, scrapi = -1]
@@ -202,26 +198,22 @@ task Specs (g, api, cheat, for_new) {
     uiobj.set_help_id(35)
     uiobj.set_callback_and_delay(draw_cb1, d, 2)
     var v = await uiwidget.Choice([])
-    ;; until a choice that leaves (a rename too): the design to scrap, or -1
-    val scrapi = loop {
+    ;; until a choice that leaves (a rename too, to draw it again): the next
+    ;; screen
+    val next = loop {
         uidelay.start()
         if (v == :ma) || (v == :esc) {
-            if !cheat {
-                set ui_data.ui_main_loop_action = :fleet
-            }
-            break(-1)
+            break(:fleet)
         }
         match v {
             :scrap => {
                 uisound.play_sfx_24()
-                set ui_data.ui_main_loop_action = :mustscrap
                 if for_new {
                     await MustScrap(g, api, v.i, true)
-                } else {
-                    set ui_data.ui_main_loop_action_prev = :specs
-                    set ui_data.ui_main_loop_action_next = :specs
                 }
-                break(v.i)
+                ;; the design to scrap, asked by the next screen (or here, for
+                ;; a new design), then back here
+                break(:mustscrap [i = v.i, back = :specs])
             }
             :rename => {
                 pin ctbl = &[0x34, 0x34, 0x34, 0x34, 0x34, 0x34, 0x34, 0x34]
@@ -238,7 +230,7 @@ task Specs (g, api, cheat, for_new) {
                     }
                 }
                 set d.renamei = -1
-                break(-1)
+                break(:specs)
             }
         }
         val sd_num = g.eto@api.shipdesigns_num
@@ -261,7 +253,7 @@ task Specs (g, api, cheat, for_new) {
     }
     uiobj.unset_callback()
     uiobj.set_help_id(-1)
-    scrapi
+    next
 }
 
 set uispecs ++= [

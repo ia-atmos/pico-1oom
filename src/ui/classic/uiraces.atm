@@ -163,7 +163,7 @@ func draw_cb (d) {
     }
 }
 
-;; the opponent chosen for a report or an audience, or -1
+;; the next screen of the turn (a report or an audience with its opponent)
 task Races (g, api) {
     val e = g.eto@api
     val img, offs = lbx.item_get(lbx.LBXFILE_BACKGRND, 0x34)
@@ -191,9 +191,9 @@ task Races (g, api) {
     ;; the input of the first frame: no objects yet
     uicursor.setup_area(1, uicursor.area_tbl, if d.cursor_mode != 0 => 8 => 0)
     var inp = await uiwidget.Input([])
-    ;; until a choice that leaves: the opponent of the report or the
-    ;; audience, or -1
-    val opp = loop {
+    ;; until a choice that leaves: the next screen (a report or an audience
+    ;; with its opponent)
+    val next = loop {
         val v = inp.v
         uidelay.start()
         val alt = uiobj.has_mod(inp, kbd.MOD_ALT)
@@ -209,8 +209,7 @@ task Races (g, api) {
         ifs {
             (v == :ok) || ((v == :esc) && (d.cursor_mode == 0)) => {
                 uisound.play_sfx_24()
-                set ui_data.ui_main_loop_action = :starmap
-                break(-1)
+                break(:starmap)
             }
             (v == :esc) && (d.cursor_mode != 0) => {
                 uisound.play_sfx_06()
@@ -218,8 +217,7 @@ task Races (g, api) {
             }
             v == :status => {
                 uisound.play_sfx_24()
-                set ui_data.ui_main_loop_action = :empirestatus
-                break(-1)
+                break(:empirestatus)
             }
             v == :report => {
                 uisound.play_sfx_24()
@@ -240,15 +238,13 @@ task Races (g, api) {
                 val i = v.i
                 ifs {
                     (d.cursor_mode == 4) || (o.extra_enabled && (d.cursor_mode == 0)) => {
-                        set ui_data.ui_main_loop_action = :empirereport
                         set d.cursor_mode = 0
-                        break(d.tbl_ei@i)
+                        break(:empirereport [opp = d.tbl_ei@i])
                     }
                     d.cursor_mode == 5 => {
                         if !d.tbl_gone@i {
-                            set ui_data.ui_main_loop_action = :audience
                             set d.cursor_mode = 0
-                            break(d.tbl_ei@i)
+                            break(:audience [opp = d.tbl_ei@i])
                         }
                     }
                     else => set d.cursor_mode = 0
@@ -317,7 +313,7 @@ task Races (g, api) {
     uiobj.unset_callback()
     uiobj.set_help_id(-1)
     lbxpal.select(0, 104, 113)
-    opp
+    next
 }
 
 set uiraces ++= [

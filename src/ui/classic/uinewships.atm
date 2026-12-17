@@ -64,7 +64,7 @@ task NewShips (g, pi) {
     defer {
         lbx.item_release(lbx.LBXFILE_BACKGRND, img, offs)
     }
-    val d = [g = g, api = pi, sm = common.new_data(g, pi), gfx = img@(offs, #)]
+    val d = [g = g, api = pi, sm = common.new_data(g, pi, :starmap), gfx = img@(offs, #)]
     set d.sm.bottom_highlight = -1
     uiobj.set_callback_and_delay(draw_cb, d, 4)
     pin objs = tasks()

@@ -49,10 +49,10 @@ the reason).
 
 | Where | Name | Class | Removal | Diff. | Status |
 |---|---|---|---|---|---|
-| uidefs, uigame | `ui_data.ui_main_loop_action` | CA, SM | each screen returns the next one; the draws that read it get the screen in `d` | M | left |
-| uidefs, uispecs | `ui_main_loop_action_prev/_next` | CA (continuation) | `await MustScrap` from the screen before | M | left |
+| uidefs, uigame | `ui_data.ui_main_loop_action` | CA, SM | each screen returns the next one (the star map screens keep it in `d.next`, which their draws read); the turn keeps the current screen in a local | M | removed |
+| uidefs, uispecs | `ui_main_loop_action_prev/_next` | CA (continuation) | `:mustscrap [i, back]`, the screen to come back to in the action | M | removed |
 | uidefs, uigame, uispecs | `flag_scrap_for_new_design` | ME | a parameter of `Specs` and `MustScrap` | E | removed `21f2ad5` |
-| uigame | `opponi`, `scrapi` | CA | with the result of the screen | M | left |
+| uigame | `opponi`, `scrapi` | CA | in the action (`:audience [opp]`, `:mustscrap [i]`) | M | removed |
 | uidefs, uinews, uigame | `ui_data.news.flag_also` | CF, SM | the news of a turn as a session task, living across the calls of the logic (#109) | H | removed (the news session) |
 
 ### The star map and its screens

@@ -180,13 +180,13 @@ func own_next (g, api, from, next) {
 }
 
 task OrbitOwn (g, active_player) {
-    val d = common.new_data(g, active_player)
+    val d = common.new_data(g, active_player, :orbit_own_sel)
     set d.from = g.planet_focus_i@active_player
     set d.controllable = true
     val r = g.eto@active_player.orbit@(d.from)
     if boolvec.IS_CLEAR(r.visible, types.PLAYER_NUM) {
-        set ui_data.ui_main_loop_action = :starmap
-        return nil
+        set d.next = :starmap
+        return d.next
     }
     pin shiptypes = &[0, 1, 2, 3, 4, 5]
     val os = r.ships
@@ -207,7 +207,7 @@ task OrbitOwn (g, active_player) {
             misc.update_visibility(g)
         }
         if !uiobj.has_mod(taken, kbd.MOD_SHIFT) || boolvec.IS_CLEAR(r.visible, types.PLAYER_NUM) {
-            set ui_data.ui_main_loop_action = :starmap
+            set d.next = :starmap
             return true
         }
         ;; with shift, the rest of the ships stay chosen
@@ -247,7 +247,7 @@ task OrbitOwn (g, active_player) {
             (v == :f2) || (v == :f3) => {
                 refocus(own_next(g, active_player, d.from, v == :f3))
                 uisound.play_sfx_24()
-                set ui_data.ui_main_loop_action = :starmap
+                set d.next = :starmap
                 break
             }
             ((v == :f8) || (v == :f9)) && g.eto@active_player.have_ia_scanner => {
@@ -256,7 +256,7 @@ task OrbitOwn (g, active_player) {
                 val i = common.enemy_incoming(g, active_player, pi, v == :f8)
                 if i != pi {
                     refocus(i)
-                    set ui_data.ui_main_loop_action = :starmap
+                    set d.next = :starmap
                     break
                 }
             }
@@ -277,7 +277,7 @@ task OrbitOwn (g, active_player) {
                 if boolvec.IS1(g.eto@active_player.orbit@i.visible, active_player) {
                     set sm.orbit_player = active_player
                 } else {
-                    set ui_data.ui_main_loop_action = :starmap
+                    set d.next = :starmap
                 }
                 break
             }
@@ -285,13 +285,13 @@ task OrbitOwn (g, active_player) {
         match v {
             :enroute => {
                 set sm.fleet_selected = v.i
-                set ui_data.ui_main_loop_action = :enroute_sel
+                set d.next = :enroute_sel
                 uisound.play_sfx_24()
                 break
             }
             :transport => {
                 set sm.fleet_selected = v.i
-                set ui_data.ui_main_loop_action = :transport_sel
+                set d.next = :transport_sel
                 uisound.play_sfx_24()
                 break
             }
@@ -299,7 +299,7 @@ task OrbitOwn (g, active_player) {
                 set g.planet_focus_i@active_player = v.i     ;; not done on MOO1!
                 set d.from = v.i
                 set sm.orbit_player = v.j
-                set ui_data.ui_main_loop_action = if v.j == active_player => :orbit_own_sel => :orbit_en_sel
+                set d.next = if v.j == active_player => :orbit_own_sel => :orbit_en_sel
                 uisound.play_sfx_24()
                 break
             }
@@ -307,7 +307,7 @@ task OrbitOwn (g, active_player) {
         ifs {
             (v == :cancel) || (v == :esc) => {
                 uisound.play_sfx_06()
-                set ui_data.ui_main_loop_action = :starmap
+                set d.next = :starmap
                 break
             }
             v == :accept => {
@@ -416,6 +416,8 @@ task OrbitOwn (g, active_player) {
     uiobj.unset_callback()
     uiobj.set_help_id(-1)
     set g.planet_focus_i@active_player = d.from
+    ;; the next screen of the turn
+    d.next
 }
 
 set uistarmap_orbit_own ++= [

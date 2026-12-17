@@ -159,7 +159,7 @@ func draw_cb (d) {
 }
 
 task Trans (g, active_player) {
-    val d = common.new_data(g, active_player)
+    val d = common.new_data(g, active_player, :trans)
     set d.controllable = true
     val pi = g.planet_focus_i@active_player
     set d.from = pi
@@ -183,7 +183,7 @@ task Trans (g, active_player) {
         if d.from == g.planet_focus_i@active_player {
             set p.trans_num = 0
         }
-        set ui_data.ui_main_loop_action = :starmap
+        set d.next = :starmap
     }
     var inp = await uiwidget.Input([])
     loop {
@@ -209,7 +209,7 @@ task Trans (g, active_player) {
         ifs {
             (v == :cancel) || (v == :esc) => {
                 uisound.play_sfx_06()
-                set ui_data.ui_main_loop_action = :starmap
+                set d.next = :starmap
                 break
             }
             v == :accept => {
@@ -283,6 +283,8 @@ task Trans (g, active_player) {
     uiobj.unset_callback()
     uiobj.set_help_id(-1)
     set g.planet_focus_i@active_player = d.from
+    ;; the next screen of the turn
+    d.next
 }
 
 set uistarmap_trans ++= [

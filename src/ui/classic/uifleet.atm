@@ -186,7 +186,7 @@ func sort (d) {
 val SORT_X0 = &[0, 10, 47, 91, 134, 178, 222, 267]
 val SORT_X1 = &[9, 41, 87, 131, 174, 218, 262, 307]
 
-;; the design to scrap, or -1; the action of the main loop is set
+;; the next screen of the turn (:mustscrap with the design to scrap)
 task Fleet (g, api) {
     val img, offs = lbx.item_get(lbx.LBXFILE_BACKGRND, 0)
     defer {
@@ -211,20 +211,18 @@ task Fleet (g, api) {
     uiobj.set_callback_and_delay(draw_cb, d, 3)
     uicursor.setup_area(1, uicursor.area_tbl, 0)
     var inp = await uiwidget.Input([])
-    ;; until a choice that leaves: the design to scrap, or -1
-    val ret = loop {
+    ;; until a choice that leaves: the next screen
+    val next = loop {
         val v = inp.v
         uidelay.start()
         ifs {
             (v == :ok) || (v == :esc) => {
                 uisound.play_sfx_24()
-                set ui_data.ui_main_loop_action = :starmap
-                break(-1)
+                break(:starmap)
             }
             v == :view => {
                 uisound.play_sfx_24()
-                set ui_data.ui_main_loop_action = :specs
-                break(-1)
+                break(:specs)
             }
             v == :scrap => {
                 uisound.play_sfx_24()
@@ -246,22 +244,18 @@ task Fleet (g, api) {
         match v {
             :ship => {
                 uisound.play_sfx_24()
-                set ui_data.ui_main_loop_action = :mustscrap
-                set ui_data.ui_main_loop_action_prev = :fleet
-                set ui_data.ui_main_loop_action_next = :fleet
-                break(v.i)
+                ;; the design to scrap, asked by the next screen, then back here
+                break(:mustscrap [i = v.i, back = :fleet])
             }
             :line => {
                 uisound.play_sfx_24()
                 val f = fleet_at(d, d.pos + v.i)
                 if f.enroute {
-                    set ui_data.ui_main_loop_action = :enroute_sel
                     set ui_data.starmap.fleet_selected = f.ei
                 } else {
-                    set ui_data.ui_main_loop_action = :orbit_own_sel
                     set g.planet_focus_i@api = f.pli
                 }
-                break(-1)
+                break(if f.enroute => :enroute_sel => :orbit_own_sel)
             }
             :sort => {
                 val o2 = v.i * 2
@@ -316,7 +310,7 @@ task Fleet (g, api) {
     }
     uiobj.unset_callback()
     uiobj.set_help_id(-1)
-    ret
+    next
 }
 
 set uifleet ++= [

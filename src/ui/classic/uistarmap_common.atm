@@ -508,7 +508,7 @@ func draw_starmap (d) {
             }
         }
     }
-    if !is.in(ui_data.ui_main_loop_action, [:reloc, :trans, :orbit_own_sel, :transport_sel, :enroute_sel, :orbit_en_sel]) {
+    if !is.in(d.next, [:reloc, :trans, :orbit_own_sel, :transport_sel, :enroute_sel, :orbit_en_sel]) {
         val p = g.planet@(g.planet_focus_i@(d.api))
         lbxgfx.draw_frame_offs_delay(((p.x - x) * 2) + 8, ((p.y - y) * 2) + 8, d.anim_delay == 0, smg.planbord, LX0, LY0, LX1, LY1)
     }
@@ -611,7 +611,7 @@ func select_target (d, planet_i) {
         return nil
     }
     set d.g.planet_focus_i@(d.api) = planet_i
-    if ui_data.ui_main_loop_action == :trans {
+    if d.next == :trans {
         set d.tr.other = true
     }
 }
@@ -709,7 +709,7 @@ func add_bottom (d, objs, inert) {
 
 func handle_bottom (d, v) {
     if is.in(v, bottom) {
-        set ui_data.ui_main_loop_action = v
+        set d.next = v
         true
     } else {
         false
@@ -906,8 +906,11 @@ func enemy_incoming (g, pi, i, next) {
 }
 
 ;; struct starmap_data_s, with ui_starmap_common_init
-func new_data (g, active_player) {
+func new_data (g, active_player, kind) {
     val d = [
+        ;; the next screen of the turn (ui_main_loop_action of C): this one,
+        ;; until a choice changes it; the draws ask which it is
+        next = kind,
         set_pos_focus = set_pos_focus,
         g = g,
         api = active_player,

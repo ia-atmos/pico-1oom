@@ -76,11 +76,6 @@ pin ui_data = [
         select_prio_trans = boolvec.DECLARE(types.TRANSPORT_MAX),
     ],
     star_frame = ctypes.carray(types.PLANETS_MAX),  ;; uint8_t[]
-    ;; ui_main_loop_action_t: a tag (:starmap, :gameopts, ... of
-    ;; UI_MAIN_LOOP_*), nil for UI_MAIN_LOOP_NUM
-    ui_main_loop_action = :starmap,
-    ui_main_loop_action_prev = :starmap,
-    ui_main_loop_action_next = :starmap,
     start_planet_focus_i = 0,
     players_viewing = boolvec.DECLARE(types.PLAYER_NUM),
 ]
