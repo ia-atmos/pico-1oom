@@ -74,9 +74,9 @@ the reason).
 
 | Where | Name | Class | Removal | Diff. | Status |
 |---|---|---|---|---|---|
-| uidesign | `flag_ret` | P2 | `break(value)` | E | left |
-| uidesign | `flag_name` | ME | a phase | M | left |
-| uidesign | `copied`, `tail`, `done`, `sel` | P4, P5, P1, CA | P5 with `await` of the list at the choice | M | left |
+| uidesign | `flag_ret` | P2 | the value of the frames (`:cancel`, `:build`) | E | removed |
+| uidesign | `flag_name` | ME | two phases (`Frames` with `named`) | M | removed |
+| uidesign | `copied`, `tail`, `done`, `sel` | P4, P5, P1, CA | the first frame peeled (`copy`); the list awaited at the choice (`abort objs`, then made again); the value of a step | M | removed |
 | uiwidget TextEdit | `flag_mouse_button`, `flag_quit` | CF | `par :any`, a branch per end | M | left |
 | uiwidget TextEdit | `flag_got_first` | ME | two loops | M | left |
 | uiwidget TextEdit | `animpos` | PC | a task of the blink of the cursor | M | left |

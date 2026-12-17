@@ -673,6 +673,152 @@ func try_inc_weap_count (d, i, inc0) {
     }
 }
 
+;; a part chosen by its list (a weapon too, by its own)
+func is_list (v) {
+    (v == :armor) || (v == :shield) || (v == :man) || (v == :engine) || (v == :comp) || (v == :jammer) || (v ?? :spec)
+}
+
+;; the start of a frame, to its input handled: :cancel or :build to
+;; leave, :name when the name is typed while unnamed (named: the name of
+;; the hull is not kept), or nil
+task Step (u, objs, named) {
+    val d = u.d
+    val gd = d.gd
+    val sd = gd.sd
+    uidelay.start()
+    set u.scroll = 0
+    val inp = await uiwidget.Input([objs])
+    val v = inp.v
+    val alt = uiobj.has_mod(inp, kbd.MOD_ALT)
+    val ctrl = uiobj.has_mod(inp, kbd.MOD_CTRL)
+    if v == :name {
+        uisound.play_sfx_24()
+        lib.strcpy(sd.name, util.trim(u.name), shipdesign.SHIP_NAME_LEN)
+        if #lib.cstr(sd.name) == 0 {
+            lib.strcpy(sd.name, gd.names@(sd.hull), shipdesign.SHIP_NAME_LEN)
+        }
+    }
+    ;; the name of the hull, until one is typed (from this input on)
+    if !named && (v != :name) {
+        lib.strcpy(sd.name, gd.names@(sd.hull), shipdesign.SHIP_NAME_LEN)
+    }
+    uiobj.strset(u.name, lib.cstr(sd.name))
+    ifs {
+        (v == :cancel) || (v == :esc) => {
+            uisound.play_sfx_06()
+        }
+        v == :build => {
+            uisound.play_sfx_24()
+        }
+        v == :clear => {
+            uisound.play_sfx_24()
+            design.clear(gd)
+            design.update_haveflags(d)
+        }
+    }
+    if (v ?? :hull) && !d.flag_tbl_hull@(v.i) {
+        uisound.play_sfx_24()
+        set sd.hull = v.i
+        set sd.look = gd.tbl_shiplook_hull@(v.i)
+        design.update_haveflags(d)
+    }
+    if (v ?? :weap_up) || (v ?? :weap_dn) || (v ?? :weap_scroll) || (v ?? :weap) {
+        val i = v.i
+        val mwi = o.mwi_counter
+        ifs {
+            (sd.wpnn@i < 99) && ((v ?? :weap_up) || ((v ?? :weap_scroll) && ((u.scroll > 0) != mwi))) => {
+                uisound.play_sfx_24()
+                ifs {
+                    alt => {
+                        if !try_inc_weap_count(d, i, 99) {
+                            loop {
+                                while try_inc_weap_count(d, i, 10)
+                            }
+                            loop {
+                                while try_inc_weap_count(d, i, 1)
+                            }
+                        }
+                    }
+                    ctrl => {
+                        if !try_inc_weap_count(d, i, 10) {
+                            loop {
+                                while try_inc_weap_count(d, i, 1)
+                            }
+                        }
+                    }
+                    else => try_inc_weap_count(d, i, 1)
+                }
+            }
+            (sd.wpnn@i > 0) && ((v ?? :weap_dn) || ((v ?? :weap_scroll) && ((u.scroll < 0) != mwi))) => {
+                uisound.play_sfx_24()
+                set sd.wpnn@i = ifs {
+                    ctrl => if sd.wpnn@i < 10 => 0 => (sd.wpnn@i - 10)
+                    alt => 0
+                    else => sd.wpnn@i - 1
+                }
+                design.update_haveflags(d)
+                set d.flag_tbl_weap_dn@i = if sd.wpnn@i == 0 => 1 => 0
+            }
+            v ?? :weap => {
+                uisound.play_sfx_24()
+            }
+        }
+    }
+    ;; (a weapon chosen matches none of these)
+    ifs {
+        (v == :iup) || (v == :icon) || ((v == :iscroll) && (u.scroll < 0)) => {
+            uisound.play_sfx_24()
+            design.look_next(gd)
+        }
+        (v == :idn) || ((v == :iscroll) && (u.scroll > 0)) => {
+            uisound.play_sfx_24()
+            design.look_prev(gd)
+        }
+        is_list(v) => {
+            uisound.play_sfx_24()
+        }
+    }
+    ;; a list: its objects, then the objects made again, for the end of
+    ;; this frame
+    if (v ?? :weap) || is_list(v) {
+        abort objs
+        await Sub(u, objs, v)
+    }
+    ifs {
+        (v == :cancel) || (v == :esc) => :cancel
+        v == :build => :build
+        (v == :name) && !named => :name
+        else => nil
+    }
+}
+
+;; the end of a frame (copy: the first one)
+task End (u, objs, copy) {
+    draw_cb(u)
+    uipal.set_n()
+    uiwidget.finish_frame([objs])
+    if copy {
+        video.copy_buf()
+    }
+    await uidelay.Delay(1)
+}
+
+;; the frames until the screen is left, or until the name is typed while
+;; unnamed (copy: the first frame of the screen)
+task Frames (u, objs, named, copy) {
+    val r0 = await Step(u, objs, named)
+    await End(u, objs, copy)
+    if r0 {
+        r0
+    } else {
+        loop {
+            val r = await Step(u, objs, named)
+            await End(u, objs, false)
+            until r, r
+        }
+    }
+}
+
 ;; ui_design: whether the design is to be built
 task Design (g, gd, api) {
     val sd = gd.sd
@@ -683,155 +829,28 @@ task Design (g, gd, api) {
     ;; the name as a string of bytes for its object of text input, kept as
     ;; sd.name (not pinned: the object keeps it)
     val u = [d = d, scroll = 0, name = data.copy(lib.cstr(sd.name))]
-    val set_name = \(s) {
-        lib.strcpy(sd.name, s, shipdesign.SHIP_NAME_LEN)
-        uiobj.strset(u.name, lib.cstr(sd.name))
-    }
     set sd.look = gd.tbl_shiplook_hull@(sd.hull)
     uiobj.set_xyoff(0, 0)
     ;; before the objects: references into d pin it to them (#91)
     uiobj.set_callback_and_delay(draw_cb, u, 1)
-    var flag_ret = false
-    var flag_name = false
-    var copied = false
-    var done = false
-    var sel = nil
-    ;; the end of a frame is due, after a list
-    var tail = false
-    loop {
+    ;; :cancel or :build
+    val r = do {
         pin objs = tasks()
-        if sel == nil {
-            init_objs(u, objs)
-            design.init_maxtech_haveflags(d)
-            uiobj.set_help_id(5)
+        init_objs(u, objs)
+        design.init_maxtech_haveflags(d)
+        uiobj.set_help_id(5)
+        ;; the name of the hull until one is typed
+        val r1 = await Frames(u, objs, false, true)
+        if r1 == :name {
+            await Frames(u, objs, true, false)
         } else {
-            ;; the list, then the rest of the frame with the new objects
-            await Sub(u, objs, sel)
-            set sel = nil
-            set tail = true
+            r1
         }
-        loop {
-            if !tail {
-                ;; a frame from its start
-                uidelay.start()
-                set u.scroll = 0
-                val inp = await uiwidget.Input([objs])
-                val v = inp.v
-                val alt = uiobj.has_mod(inp, kbd.MOD_ALT)
-                val ctrl = uiobj.has_mod(inp, kbd.MOD_CTRL)
-                if v == :name {
-                    uisound.play_sfx_24()
-                    lib.strcpy(sd.name, util.trim(u.name), shipdesign.SHIP_NAME_LEN)
-                    if #lib.cstr(sd.name) == 0 {
-                        lib.strcpy(sd.name, gd.names@(sd.hull), shipdesign.SHIP_NAME_LEN)
-                    }
-                    set flag_name = true
-                }
-                if !flag_name {
-                    lib.strcpy(sd.name, gd.names@(sd.hull), shipdesign.SHIP_NAME_LEN)
-                }
-                uiobj.strset(u.name, lib.cstr(sd.name))
-                ifs {
-                    (v == :cancel) || (v == :esc) => {
-                        uisound.play_sfx_06()
-                        set done = true
-                    }
-                    v == :build => {
-                        uisound.play_sfx_24()
-                        set done = true
-                        set flag_ret = true
-                    }
-                    v == :clear => {
-                        uisound.play_sfx_24()
-                        design.clear(gd)
-                        design.update_haveflags(d)
-                    }
-                }
-                if (v ?? :hull) && !d.flag_tbl_hull@(v.i) {
-                    uisound.play_sfx_24()
-                    set sd.hull = v.i
-                    set sd.look = gd.tbl_shiplook_hull@(v.i)
-                    design.update_haveflags(d)
-                }
-                if (v ?? :weap_up) || (v ?? :weap_dn) || (v ?? :weap_scroll) || (v ?? :weap) {
-                    val i = v.i
-                    val mwi = o.mwi_counter
-                    ifs {
-                        (sd.wpnn@i < 99) && ((v ?? :weap_up) || ((v ?? :weap_scroll) && ((u.scroll > 0) != mwi))) => {
-                            uisound.play_sfx_24()
-                            ifs {
-                                alt => {
-                                    if !try_inc_weap_count(d, i, 99) {
-                                        loop {
-                                            while try_inc_weap_count(d, i, 10)
-                                        }
-                                        loop {
-                                            while try_inc_weap_count(d, i, 1)
-                                        }
-                                    }
-                                }
-                                ctrl => {
-                                    if !try_inc_weap_count(d, i, 10) {
-                                        loop {
-                                            while try_inc_weap_count(d, i, 1)
-                                        }
-                                    }
-                                }
-                                else => try_inc_weap_count(d, i, 1)
-                            }
-                        }
-                        (sd.wpnn@i > 0) && ((v ?? :weap_dn) || ((v ?? :weap_scroll) && ((u.scroll < 0) != mwi))) => {
-                            uisound.play_sfx_24()
-                            set sd.wpnn@i = ifs {
-                                ctrl => if sd.wpnn@i < 10 => 0 => (sd.wpnn@i - 10)
-                                alt => 0
-                                else => sd.wpnn@i - 1
-                            }
-                            design.update_haveflags(d)
-                            set d.flag_tbl_weap_dn@i = if sd.wpnn@i == 0 => 1 => 0
-                        }
-                        v ?? :weap => {
-                            uisound.play_sfx_24()
-                            set sel = v
-                        }
-                    }
-                }
-                if sel == nil {
-                    ifs {
-                        (v == :iup) || (v == :icon) || ((v == :iscroll) && (u.scroll < 0)) => {
-                            uisound.play_sfx_24()
-                            design.look_next(gd)
-                        }
-                        (v == :idn) || ((v == :iscroll) && (u.scroll > 0)) => {
-                            uisound.play_sfx_24()
-                            design.look_prev(gd)
-                        }
-                        (v == :armor) || (v == :shield) || (v == :man) || (v == :engine) || (v == :comp) || (v == :jammer) || (v ?? :spec) => {
-                            uisound.play_sfx_24()
-                            set sel = v
-                        }
-                    }
-                }
-            }
-            ;; a list: the objects made again first
-            until sel != nil
-            set tail = false
-            draw_cb(u)
-            uipal.set_n()
-            uiwidget.finish_frame([objs])
-            if !copied {
-                video.copy_buf()
-                set copied = true
-            }
-            await uidelay.Delay(1)
-            until done
-        }
-        until done
     }
     design.compact_slots(sd)
     uiobj.unset_callback()
     uiobj.set_help_id(-1)
-    flag_ret
+    r == :build
 }
 
 set uidesign ++= [
