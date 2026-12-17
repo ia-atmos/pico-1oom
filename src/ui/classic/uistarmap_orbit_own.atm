@@ -226,9 +226,8 @@ task OrbitOwn (g, active_player) {
         common.set_pos_focus(g, active_player)
         set d.from = i
     }
-    var leave = false
-    ;; whether the last frame showed the button to accept
-    var with_accept = false
+    ;; the destination may be accepted (the button shown)
+    val acceptable = \{ in_frange(d) && (d.oo.shiptypenon0numsel != 0) }
     common.update_reserve_fuel(g, d.oo.sn0, d.oo.ships, active_player)
     var inp = await uiwidget.Input([])
     loop {
@@ -237,8 +236,8 @@ task OrbitOwn (g, active_player) {
         common.handle_scrollkeys(d, v)
         ifs {
             common.handle_bottom(d, v) => {
-                set leave = true
                 uisound.play_sfx_24()
+                break
             }
             common.handle_misc(d, v) => uisound.play_sfx_24()
             v == :search => {
@@ -248,8 +247,8 @@ task OrbitOwn (g, active_player) {
             (v == :f2) || (v == :f3) => {
                 refocus(own_next(g, active_player, d.from, v == :f3))
                 uisound.play_sfx_24()
-                set leave = true
                 set ui_data.ui_main_loop_action = :starmap
+                break
             }
             ((v == :f8) || (v == :f9)) && g.eto@active_player.have_ia_scanner => {
                 uisound.play_sfx_24()
@@ -257,8 +256,8 @@ task OrbitOwn (g, active_player) {
                 val i = common.enemy_incoming(g, active_player, pi, v == :f8)
                 if i != pi {
                     refocus(i)
-                    set leave = true
                     set ui_data.ui_main_loop_action = :starmap
+                    break
                 }
             }
             v == :f10 => save.do_save_i(save.I_CONTINUE, "Continue", g)
@@ -268,7 +267,7 @@ task OrbitOwn (g, active_player) {
                     refocus(i)
                     uisound.play_sfx_24()
                     set sm.orbit_player = active_player
-                    set leave = true
+                    break
                 }
             }
             (v == :f6) || (v == :f7) => {
@@ -280,7 +279,7 @@ task OrbitOwn (g, active_player) {
                 } else {
                     set ui_data.ui_main_loop_action = :starmap
                 }
-                set leave = true
+                break
             }
         }
         match v {
@@ -288,13 +287,13 @@ task OrbitOwn (g, active_player) {
                 set sm.fleet_selected = v.i
                 set ui_data.ui_main_loop_action = :enroute_sel
                 uisound.play_sfx_24()
-                set leave = true
+                break
             }
             :transport => {
                 set sm.fleet_selected = v.i
                 set ui_data.ui_main_loop_action = :transport_sel
                 uisound.play_sfx_24()
-                set leave = true
+                break
             }
             :orbit => {
                 set g.planet_focus_i@active_player = v.i     ;; not done on MOO1!
@@ -302,27 +301,27 @@ task OrbitOwn (g, active_player) {
                 set sm.orbit_player = v.j
                 set ui_data.ui_main_loop_action = if v.j == active_player => :orbit_own_sel => :orbit_en_sel
                 uisound.play_sfx_24()
-                set leave = true
+                break
             }
         }
         ifs {
             (v == :cancel) || (v == :esc) => {
                 uisound.play_sfx_06()
-                set leave = true
                 set ui_data.ui_main_loop_action = :starmap
+                break
             }
             v == :accept => {
                 if accept(inp) {
-                    set leave = true
+                    break
                 }
             }
         }
         common.handle_ctrl(d, v)
         if v ?? :star {
-            if o.extra_enabled && with_accept && (g.planet_focus_i@active_player == v.i) {
+            if o.extra_enabled && acceptable() && (g.planet_focus_i@active_player == v.i) {
                 ;; a click on the destination again: accept (an extra)
                 if accept(inp) {
-                    set leave = true
+                    break
                 }
             } else {
                 set g.planet_focus_i@active_player = v.i
@@ -377,7 +376,6 @@ task OrbitOwn (g, active_player) {
                 set d.oo.shiptypenon0numsel = d.oo.shiptypenon0numsel + 1
             }
         }
-        until leave
         common.update_mouse_hover(d, inp.at)
         draw_cb(d)
         ;; the objects of this frame, in the order of C
@@ -394,8 +392,7 @@ task OrbitOwn (g, active_player) {
         common.add_stars(d, objs)
         val smg = ui_data.gfx.starmap
         spawn @objs uiwidget.Button(227, 180, "", smg.reloc_bu_cancel, kbd.KEY_ESCAPE, :cancel)
-        set with_accept = in_frange(d) && (d.oo.shiptypenon0numsel != 0)
-        if with_accept {
+        if acceptable() {
             spawn @objs uiwidget.Button(271, 180, "", smg.reloc_bu_accept, kbd.KEY_SPACE, :accept)
         }
         spawn @objs uiwidget.Key(kbd.KEY_SLASH, :search)

@@ -176,21 +176,19 @@ task Enroute (g, active_player) {
     common.update_reserve_fuel(g, d.en.sn0, r.ships, active_player)
     uiobj.set_help_id(3)
     uiobj.set_callback_and_delay(draw_cb, d, common.delay())
-    var leave = false
-    var with_accept = false
-    val action = func (a) {
-        set ui_data.ui_main_loop_action = a
-        set leave = true
-    }
-    ;; the redirection to the planet in focus (p: that of the frame)
+    ;; the planet in focus may be accepted (the button shown)
+    val acceptable = \{ d.controllable && in_frange(d) && !locked_by_retreat(d, g.planet_focus_i@active_player) }
+    ;; the redirection to the planet in focus (p: that of the frame): whether
+    ;; it leaves
     val accept = func (pf) {
         uisound.play_sfx_24()
         ;; BUG of C: always true, but otherwise leads to undefined behavior
-        if pf.within_frange@active_player != 0 {
+        val within = pf.within_frange@active_player != 0
+        if within {
             fleet.redirect(g, r, d.en.pon, g.planet_focus_i@active_player)
-            set leave = true
         }
         set ui_data.ui_main_loop_action = :starmap
+        within
     }
     var p = g.planet@(g.planet_focus_i@active_player)
     var inp = await uiwidget.Input([])
@@ -200,8 +198,8 @@ task Enroute (g, active_player) {
         common.handle_scrollkeys(d, v)
         ifs {
             common.handle_bottom(d, v) => {
-                set leave = true
                 uisound.play_sfx_24()
+                break
             }
             common.handle_misc(d, v) => uisound.play_sfx_24()
             v == :search => {
@@ -209,28 +207,35 @@ task Enroute (g, active_player) {
                 val found = await uisearch.SetPos(g, active_player)
                 if found && !d.controllable {
                     set d.from = g.planet_focus_i@active_player
-                    action(:starmap)
+                    set ui_data.ui_main_loop_action = :starmap
+                    break
                 }
             }
             (v == :cancel) || (v == :esc) => {
                 uisound.play_sfx_06()
-                action(:starmap)
+                set ui_data.ui_main_loop_action = :starmap
+                break
             }
             (v == :f4) || (v == :f5) => {
                 val i = enroute_next(g, active_player, sm.fleet_selected, v == :f4)
                 if i != nil {
                     set sm.fleet_selected = i
-                    set leave = true
                     uisound.play_sfx_24()
+                    break
                 }
             }
-            v == :accept => accept(p)
+            v == :accept => {
+                val left = accept(p)
+                if left {
+                    break
+                }
+            }
         }
         match v {
             :enroute => {
                 set sm.fleet_selected = v.i
                 uisound.play_sfx_24()
-                set leave = true
+                break
             }
         }
         if !d.controllable || o.sm_explicit_cursor_context {
@@ -238,30 +243,35 @@ task Enroute (g, active_player) {
                 :transport => {
                     set sm.fleet_selected = v.i
                     uisound.play_sfx_24()
-                    action(:transport_sel)
+                    set ui_data.ui_main_loop_action = :transport_sel
+                    break
                 }
                 :orbit => {
                     set g.planet_focus_i@active_player = v.i
                     set d.from = v.i
                     set sm.orbit_player = v.j
                     uisound.play_sfx_24()
-                    action(if v.j == active_player => :orbit_own_sel => :orbit_en_sel)
+                    set ui_data.ui_main_loop_action = if v.j == active_player => :orbit_own_sel => :orbit_en_sel
+                    break
                 }
             }
         }
         common.handle_ctrl(d, v)
         if v ?? :star {
-            if o.extra_enabled && with_accept && (g.planet_focus_i@active_player == v.i) {
-                accept(p)
+            if o.extra_enabled && acceptable() && (g.planet_focus_i@active_player == v.i) {
+                val left = accept(p)
+                if left {
+                    break
+                }
             } else {
                 set g.planet_focus_i@active_player = v.i
                 if !d.controllable {
                     set d.from = v.i
-                    action(:starmap)
+                    set ui_data.ui_main_loop_action = :starmap
+                    break
                 }
             }
         }
-        until leave
         common.update_mouse_hover(d, inp.at)
         draw_cb(d)
         ;; the objects of this frame, in the order of C
@@ -275,13 +285,11 @@ task Enroute (g, active_player) {
             uicursor.setup_area(2, uicursor.area_tbl, 1)
         }
         common.add_stars(d, objs)
-        set with_accept = false
         if d.controllable {
             val smg = ui_data.gfx.starmap
             spawn @objs uiwidget.Button(227, 163, "", smg.reloc_bu_cancel, kbd.KEY_ESCAPE, :cancel)
-            if in_frange(d) && !locked_by_retreat(d, g.planet_focus_i@active_player) {
+            if acceptable() {
                 spawn @objs uiwidget.Button(271, 163, "", smg.reloc_bu_accept, kbd.KEY_SPACE, :accept)
-                set with_accept = true
             }
         }
         spawn @objs uiwidget.Key(kbd.KEY_SLASH, :search)

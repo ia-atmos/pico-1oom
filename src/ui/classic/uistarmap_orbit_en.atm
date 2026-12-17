@@ -108,7 +108,6 @@ task OrbitEn (g, active_player) {
     }
     set d.oe.yoff = n * 6
     uiobj.set_callback_and_delay(draw_cb, d, common.delay())
-    var leave = false
     var inp = await uiwidget.Input([])
     loop {
         val v = inp.v
@@ -116,8 +115,8 @@ task OrbitEn (g, active_player) {
         common.handle_scrollkeys(d, v)
         ifs {
             common.handle_bottom(d, v) => {
-                set leave = true
                 uisound.play_sfx_24()
+                break
             }
             common.handle_misc(d, v) => uisound.play_sfx_24()
             v == :search => {
@@ -130,13 +129,13 @@ task OrbitEn (g, active_player) {
                 set sm.fleet_selected = v.i
                 set ui_data.ui_main_loop_action = :enroute_sel
                 uisound.play_sfx_24()
-                set leave = true
+                break
             }
             :transport => {
                 set sm.fleet_selected = v.i
                 set ui_data.ui_main_loop_action = :transport_sel
                 uisound.play_sfx_24()
-                set leave = true
+                break
             }
             :orbit => {
                 set g.planet_focus_i@active_player = v.i
@@ -144,14 +143,14 @@ task OrbitEn (g, active_player) {
                 set sm.orbit_player = v.j
                 set ui_data.ui_main_loop_action = if v.j == active_player => :orbit_own_sel => :orbit_en_sel
                 uisound.play_sfx_24()
-                set leave = true
+                break
             }
         }
         ifs {
             v == :esc => {
                 uisound.play_sfx_24()
-                set leave = true
                 set ui_data.ui_main_loop_action = :starmap
+                break
             }
             (v == :f4) || (v == :f5) => {
                 val i = orbit_next(g, d, v == :f4)
@@ -160,7 +159,7 @@ task OrbitEn (g, active_player) {
                     common.set_pos_focus(g, active_player)
                     set d.from = i
                     uisound.play_sfx_24()
-                    set leave = true
+                    break
                 }
             }
         }
@@ -169,9 +168,8 @@ task OrbitEn (g, active_player) {
             set g.planet_focus_i@active_player = v.i
             uisound.play_sfx_24()
             set ui_data.ui_main_loop_action = :starmap
-            set leave = true
+            break
         }
-        until leave
         common.update_mouse_hover(d, inp.at)
         draw_cb(d)
         ;; the objects of this frame, in the order of C

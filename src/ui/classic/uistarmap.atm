@@ -262,56 +262,73 @@ task Do (g, active_player) {
     spawn @keep uiwidget.AltStr("events", :alt_events)
     uiobj.set_callback_and_delay(draw_cb1, d, common.delay())
 
-    var leave = false
     val focus = \(i) {
         set g.planet_focus_i@active_player = i
         common.set_pos_focus(g, active_player)
     }
     val action = func (a) {
         set ui_data.ui_main_loop_action = a
-        set leave = true
         uisound.play_sfx_24()
     }
-    ;; what the objects of the last frame were: the finished box shown, the
-    ;; star that means its view (the option of no question mark)
-    var with_finished = false
-    var view_star = nil
+    ;; the box of what was built is shown (Escape closes it too)
+    val finished_shown = \{ g.evn.build_finished_num@active_player != 0 }
     ;; the planet in focus, the help and the wheel, then the input of a frame
     var p = g.planet@(g.planet_focus_i@active_player)
     uiobj.set_help_id(if p.owner == active_player => 0 => 3)
     set scrollmisc.v = 0
     var inp = await uiwidget.Input([keep])
     loop {
-        var v = inp.v
+        val v = inp.v
         uidelay.start()
         common.handle_scrollkeys(d, v)
         ifs {
             common.handle_bottom(d, v) => {
-                set leave = true
                 uisound.play_sfx_24()
+                break
             }
             common.handle_misc(d, v) => uisound.play_sfx_24()
             (v == :ship) && o.sm_ships_enabled => {
                 uisound.play_sfx_24()
                 set ui_data.ui_main_loop_action = :planet_ships
-                set leave = true
-                set v = nil
+                break
             }
-            v == :reloc => action(:reloc)
-            v == :trans => action(:trans)
-            (((v == :starview1) || ((v ?? :star) && (v.i == view_star))) && boolvec.IS1(p.explored, active_player)) || (v == :starview2) => action(:starview)
-            v == :b => action(:scrap_bases)
-            v == :c => action(:spies_caught)
-            (v == :finished) || ((v == :esc) && with_finished) => {
+            v == :reloc => {
+                action(:reloc)
+                break
+                break
+            }
+            v == :trans => {
+                action(:trans)
+                break
+                break
+            }
+            ;; the view of the star: its question mark, or a click on the star
+            ;; in focus (the option of no question mark)
+            (((v == :starview1) || ((v ?? :star) && o.sm_no_question_mark_cursor && (v.i == g.planet_focus_i@active_player))) && boolvec.IS1(p.explored, active_player)) || (v == :starview2) => {
+                action(:starview)
+                break
+                break
+            }
+            v == :b => {
+                action(:scrap_bases)
+                break
+                break
+            }
+            v == :c => {
+                action(:spies_caught)
+                break
+                break
+            }
+            (v == :finished) || ((v == :esc) && finished_shown()) => {
                 if remove_build_finished(g, active_player, p) {
                     if o.extra_enabled {
                         focus(ui_data.start_planet_focus_i)
                     }
                 }
                 uisound.play_sfx_24()
-                set leave = true
                 uidelay.start()
                 await uidelay.Delay(1)
+                break
             }
             v == :alt_galaxy => {
                 if cheat.galaxy(g, active_player) {
@@ -328,22 +345,25 @@ task Do (g, active_player) {
             v == :search => {
                 uisound.play_sfx_24()
                 await uisearch.SetPos(g, active_player)
-                set leave = true
+                break
             }
         }
         match v {
             :enroute => {
                 set sm.fleet_selected = v.i
                 action(:enroute_sel)
+                break
             }
             :transport => {
                 set sm.fleet_selected = v.i
                 action(:transport_sel)
+                break
             }
             :orbit => {
                 set g.planet_focus_i@active_player = v.i
                 set sm.orbit_player = v.j
                 action(if v.j == active_player => :orbit_own_sel => :orbit_en_sel)
+                break
             }
         }
         if false
@@ -371,7 +391,7 @@ task Do (g, active_player) {
                                 }
                             }
                         }
-                        set leave = true
+                        break
                     }
                     uiobj.has_mod(inp, kbd.MOD_ALT) => {
                         ;; the lock of the slider for the colonies of the same special
@@ -386,7 +406,7 @@ task Do (g, active_player) {
                                 }
                             }
                         }
-                        set leave = true
+                        break
                     }
                     else => {
                         set p.slider_lock@i = if p.slider_lock@i != 0 => 0 => 1
@@ -478,7 +498,7 @@ task Do (g, active_player) {
                 if boolvec.IS1(g.eto@active_player.orbit@i.visible, active_player) {
                     set sm.orbit_player = active_player
                     set ui_data.ui_main_loop_action = :orbit_own_sel
-                    set leave = true
+                    break
                 }
             }
             ((v == :f8) || (v == :f9)) && g.eto@active_player.have_ia_scanner => {
@@ -496,7 +516,7 @@ task Do (g, active_player) {
                     uisound.play_sfx_24()
                     set sm.orbit_player = active_player
                     set ui_data.ui_main_loop_action = :orbit_own_sel
-                    set leave = true
+                    break
                 }
             }
             v == :wheelname => {
@@ -521,7 +541,7 @@ task Do (g, active_player) {
                     }
                 }
                 set d.planet_draw_name = true
-                set leave = true
+                break
             }
         }
         if (v ?? :adj) && (uiobj.has_mod(inp, kbd.MOD_CTRL) || uiobj.has_mod(inp, kbd.MOD_ALT)) {
@@ -548,7 +568,7 @@ task Do (g, active_player) {
                     }
                 }
             }
-            set leave = true
+            break
         }
         if (v ?? :star) && (g.evn.build_finished_num@active_player == 0) {
             set g.planet_focus_i@active_player = v.i
@@ -556,7 +576,6 @@ task Do (g, active_player) {
         }
         set p = g.planet@(g.planet_focus_i@active_player)
         common.update_mouse_hover(d, inp.at)
-        until leave
         draw_cb1(d)
         ;; the objects of this frame, in the order of C: the first under the
         ;; cursor or with the key wins
@@ -576,8 +595,7 @@ task Do (g, active_player) {
         key(kbd.KEY_c, :c)
         common.add_bottom(d, objs, [])
         common.add_misc(d, objs)
-        set with_finished = g.evn.build_finished_num@active_player != 0
-        if with_finished {
+        if finished_shown() {
             area(6, 6, 225, 180, kbd.KEY_SPACE, :finished)
         }
         if (p.owner == active_player) || (o.extra_enabled && boolvec.IS1(p.explored, active_player)) {
@@ -603,7 +621,6 @@ task Do (g, active_player) {
             uiwidget.area_limited(objs, x0, y0, x0 + 16, y0 + 16, kbd.KEY_UNKNOWN, :starview1)
         }
         common.add_stars(d, objs)
-        set view_star = if o.sm_no_question_mark_cursor && explored => g.planet_focus_i@active_player => nil
         add_sliders(d, objs, p)
         key(kbd.KEY_SLASH, :search)
         common.add_ctrl(d, objs)

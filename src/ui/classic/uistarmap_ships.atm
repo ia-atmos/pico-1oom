@@ -71,7 +71,6 @@ task Ships (g, active_player) {
     val d = common.new_data(g, active_player)
     val p = g.planet@(g.planet_focus_i@active_player)
     uiobj.set_callback_and_delay(draw_cb, d, common.delay())
-    var leave = false
     var inp = await uiwidget.Input([])
     loop {
         val v = inp.v
@@ -79,8 +78,8 @@ task Ships (g, active_player) {
         common.handle_scrollkeys(d, v)
         ifs {
             common.handle_bottom(d, v) => {
-                set leave = true
                 uisound.play_sfx_24()
+                break
             }
             common.handle_misc(d, v) => uisound.play_sfx_24()
             v == :search => {
@@ -96,9 +95,9 @@ task Ships (g, active_player) {
                     }
                 }
                 uisound.play_sfx_24()
-                set leave = true
                 uidelay.start()
                 await uidelay.Delay(1)
+                break
             }
         }
         val v1 = if v == :finished => nil => v
@@ -112,16 +111,15 @@ task Ships (g, active_player) {
         }
         if (v1 == :cancel) || (v1 == :accept) || (v1 == :esc) {
             uisound.play_sfx_24()
-            set leave = true
             set ui_data.ui_main_loop_action = :starmap
+            break
         }
         common.handle_ctrl(d, v1)
         if (v1 ?? :star) && (g.evn.build_finished_num@active_player == 0) {
             set g.planet_focus_i@active_player = v1.i
-            set leave = true
             uisound.play_sfx_24()
+            break
         }
-        until leave
         common.update_mouse_hover(d, inp.at)
         draw_cb(d)
         ;; the objects of this frame, in the order of C

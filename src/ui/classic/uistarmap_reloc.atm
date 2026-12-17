@@ -88,11 +88,10 @@ task Reloc (g, active_player) {
     }
     uiobj.set_help_id(2)
     uiobj.set_callback_and_delay(draw_cb, d, common.delay())
-    var leave = false
-    var with_accept = false
+    ;; the star in focus may be accepted (the button shown)
+    val acceptable = \{ (g.planet@(d.from).buildship != types.BUILDSHIP_STARGATE) && misc.reloc_dest_ok(g, g.planet_focus_i@active_player, active_player) }
     val accept = func () {
         uisound.play_sfx_24()
-        set leave = true
         set g.planet@(d.from).reloc = g.planet_focus_i@active_player
         set ui_data.ui_main_loop_action = :starmap
     }
@@ -103,8 +102,8 @@ task Reloc (g, active_player) {
         common.handle_scrollkeys(d, v)
         ifs {
             common.handle_bottom(d, v) => {
-                set leave = true
                 uisound.play_sfx_24()
+                break
             }
             common.handle_misc(d, v) => uisound.play_sfx_24()
             v == :search => {
@@ -116,8 +115,8 @@ task Reloc (g, active_player) {
                         common.set_pos_focus(g, active_player)
                     } else {
                         uisound.play_sfx_06()
-                        set leave = true
                         set ui_data.ui_main_loop_action = :starmap
+                        break
                     }
                 }
             }
@@ -125,21 +124,24 @@ task Reloc (g, active_player) {
         ifs {
             (v == :cancel) || (v == :esc) => {
                 uisound.play_sfx_06()
-                set leave = true
                 set ui_data.ui_main_loop_action = :starmap
+                break
             }
-            v == :accept => accept()
+            v == :accept => {
+                accept()
+                break
+            }
         }
         common.handle_ctrl(d, v)
         if v ?? :star {
-            if o.extra_enabled && with_accept && (g.planet_focus_i@active_player == v.i) {
+            if o.extra_enabled && acceptable() && (g.planet_focus_i@active_player == v.i) {
                 accept()
+                break
             } else {
                 set g.planet_focus_i@active_player = v.i
                 uisound.play_sfx_24()
             }
         }
-        until leave
         common.update_mouse_hover(d, inp.at)
         draw_cb(d)
         ;; the objects of this frame, in the order of C
@@ -151,8 +153,7 @@ task Reloc (g, active_player) {
         }
         val smg = ui_data.gfx.starmap
         spawn @objs uiwidget.Button(227, 163, "", smg.reloc_bu_cancel, kbd.KEY_ESCAPE, :cancel)
-        set with_accept = (g.planet@(d.from).buildship != types.BUILDSHIP_STARGATE) && misc.reloc_dest_ok(g, g.planet_focus_i@active_player, active_player)
-        if with_accept {
+        if acceptable() {
             spawn @objs uiwidget.Button(271, 163, "", smg.reloc_bu_accept, kbd.KEY_SPACE, :accept)
         }
         spawn @objs uiwidget.Key(kbd.KEY_SLASH, :search)

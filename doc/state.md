@@ -59,9 +59,9 @@ the reason).
 
 | Where | Name | Class | Removal | Diff. | Status |
 |---|---|---|---|---|---|
-| uistarmap | `leave` | CF (P1) | `break` per branch | M | left |
-| uistarmap | `with_finished`, `view_star` | CF (P3) | the meaning of the object | M | left |
-| enroute, orbit_own, reloc, trans, transport, orbit_en, ships | `leave`, `with_accept` | CF (P1, P3) | as above, one shared fix | M | left |
+| uistarmap | `leave` | CF (P1) | `break` per branch | M | removed |
+| uistarmap | `with_finished`, `view_star` | CF (P3) | computed at the input (nothing changes them since the frame) | M | removed |
+| enroute, orbit_own, reloc, trans, transport, orbit_en, ships | `leave`, `with_accept` | CF (P1, P3) | `break` per branch; `acceptable()` computed when it is needed | M | removed |
 | uistarmap_transport | `d.ts.in_frange` | CF, written by the draw | a pure function, as in uistarmap_enroute | E | removed `21f2ad5` |
 | uistarmap_trans | `d.tr.other` | ME | a phase before and after the first choice | M | left |
 | uistarmap_trans | `d.tr.blink` | PC (P6) | a task of the blink | H | left |

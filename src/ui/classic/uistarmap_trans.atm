@@ -168,11 +168,14 @@ task Trans (g, active_player) {
     set g.planet_focus_i@active_player = if d.tr.other => p.trans_dest => pi
     val trans_max = p.pop // 2
     uiobj.set_callback_and_delay(draw_cb, d, common.delay())
-    var leave = false
-    var with_accept = false
+    ;; the star in focus may be accepted (the button shown)
+    val acceptable = func () {
+        val pt2 = g.planet@(g.planet_focus_i@active_player)
+        d.tr.other && (pt2.owner != types.PLAYER_NONE) && (pt2.within_frange@active_player == 1)
+            && boolvec.IS1(pt2.explored, active_player) && (pt2.type >= g.eto@active_player.have_colony_for)
+    }
     val accept = func (pt) {
         uisound.play_sfx_24()
-        set leave = true
         if boolvec.IS1(pt.explored, active_player) && (pt.within_frange@active_player == 1) {
             set p.trans_dest = g.planet_focus_i@active_player
             set p.trans_num = d.tr.num
@@ -190,8 +193,8 @@ task Trans (g, active_player) {
         common.handle_scrollkeys(d, v)
         ifs {
             common.handle_bottom(d, v) => {
-                set leave = true
                 uisound.play_sfx_24()
+                break
             }
             common.handle_misc(d, v) => uisound.play_sfx_24()
             v == :search => {
@@ -206,10 +209,13 @@ task Trans (g, active_player) {
         ifs {
             (v == :cancel) || (v == :esc) => {
                 uisound.play_sfx_06()
-                set leave = true
                 set ui_data.ui_main_loop_action = :starmap
+                break
             }
-            v == :accept => accept(pt)
+            v == :accept => {
+                accept(pt)
+                break
+            }
             v == :minus => {
                 uisound.play_sfx_24()
                 set d.tr.num = ifs {
@@ -236,16 +242,15 @@ task Trans (g, active_player) {
         }
         common.handle_ctrl(d, v)
         if v ?? :star {
-            if o.extra_enabled && with_accept && (g.planet_focus_i@active_player == v.i) {
+            if o.extra_enabled && acceptable() && (g.planet_focus_i@active_player == v.i) {
                 accept(pt)
+                break
             } else {
                 set d.tr.other = true
                 set g.planet_focus_i@active_player = v.i
                 uisound.play_sfx_24()
             }
         }
-        until leave
-        val pt2 = g.planet@(g.planet_focus_i@active_player)
         common.update_mouse_hover(d, inp.at)
         draw_cb(d)
         ;; the objects of this frame, in the order of C
@@ -253,10 +258,8 @@ task Trans (g, active_player) {
         common.add_stars(d, objs)
         val smg = ui_data.gfx.starmap
         spawn @objs uiwidget.Button(227, 163, "", smg.reloc_bu_cancel, kbd.KEY_ESCAPE, :cancel)
-        set with_accept = d.tr.other && (pt2.owner != types.PLAYER_NONE) && (pt2.within_frange@active_player == 1)
-            && boolvec.IS1(pt2.explored, active_player) && (pt2.type >= g.eto@active_player.have_colony_for)
         ifs {
-            with_accept => {
+            acceptable() => {
                 spawn @objs uiwidget.Button(271, 163, "", smg.reloc_bu_accept, kbd.KEY_SPACE, :accept)
                 spawn @objs uiwidget.Slider(258, 124, 0, trans_max, 41, 8, uiobj.ref(d.tr, :num), nil, nil, 0, :slider)
                 spawn @objs uiwidget.Area(252, 124, 256, 131, kbd.KEY_MINUS, :minus)
