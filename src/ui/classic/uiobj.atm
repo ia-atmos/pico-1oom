@@ -331,11 +331,22 @@ func run (t) {
         }
         emit @:global :round
     }
-    t.ret
+    value_of(t)
+}
+
+;; the value of task t, which has ended (from a function, which cannot
+;; await it)
+func value_of (t) {
+    pin box = [v = nil]
+    pin w = spawn (task () {
+        set box.v = await t
+    }) ()
+    box.v
 }
 
 set uiobj ++= [
     has_mod = has_mod,
+    value_of = value_of,
     ;; for the objects as tasks (uiwidget)
     T = [
         BUTTON = TYPE_BUTTON, TOGGLE = TYPE_TOGGLE, SET = TYPE_SET, SETVAL = TYPE_SETVAL,

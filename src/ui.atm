@@ -145,7 +145,12 @@ set ui.run_task = func (t) {
     if !(t ?? :xtask.done) {
         throw "ui.run_task: the task awaits, and this interface has no rounds"
     }
-    t.ret
+    ;; its value: an await of a task that ended gives it at once
+    pin box = [v = nil]
+    pin w = spawn (task () {
+        set box.v = await t
+    }) ()
+    box.v
 }
 
 ;; The battle (`bt` is a `struct battle_s`).

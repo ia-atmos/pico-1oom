@@ -223,7 +223,7 @@ func init_objs (u, objs) {
     spawn @objs uiwidget.Button(282, 166, strings.sd_clear, dg.blank, kbd.KEY_c, :clear)
     lbxfont.select(0, 0, 5, 3)
     val t = spawn @objs uiwidget.TextInput(214, 151, 56, u.name, shipdesign.SHIP_NAME_LEN - 1, 1, true, false, CT_TEXTINPUT, kbd.KEY_UNKNOWN, :name)
-    set t.pub.y1 = t.pub.y1 - 1     ;; uiobj_dec_y1
+    set t.obj.y1 = t.obj.y1 - 1     ;; uiobj_dec_y1
     set sd.man = math.min(sd.man, sd.engine)
     spawn @objs uiwidget.Area(167, 45, 305, 52, kbd.KEY_UNKNOWN, :man)
     spawn @objs uiwidget.Area(17, 21, 155, 28, kbd.KEY_UNKNOWN, :comp)
