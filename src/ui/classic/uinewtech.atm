@@ -187,18 +187,18 @@ task ChooseNext (d) {
 ;; the dialog that a tech asks: to reduce the ecology (yes, no), or by how
 ;; much to adjust a slider of all the colonies (no, and three amounts)
 
-func adjust_draw_cb (d) {
+func adjust_draw_cb (d, dialog) {
     val x = 150
     val y = 30
     draw_cb1(d)
     uidraw.filled_rect(x, y, x + 135, y + 80, 0xf9)
-    lbxgfx.draw_frame(x, y, if d.dialog_type == 0 => d.gfx_eco_chng2 => d.gfx_eco_chng4)
+    lbxgfx.draw_frame(x, y, if dialog == 0 => d.gfx_eco_chng2 => d.gfx_eco_chng4)
     lbxfont.select_set_12_1(0, 0, 0, 0)
     val typestr = \(s1, s2, tx, ty, we) {
         val s = strings.nt_doyou ++ strings.nt_inc ++ s1 ++ (s2 || "")
         lbxfont.print_str_split(tx + 15, ty + 16, 110 + we, s, 3, H)
     }
-    match d.dialog_type {
+    match dialog {
         0 => {
             val smg = ui_data.gfx.starmap
             lbxfont.print_str_split(x + 15, y + 11, 110, strings.nt_doyou ++ strings.nt_redueco, 3, H)
@@ -218,13 +218,13 @@ func adjust_draw_cb (d) {
 pin tbl_si = &[planets.PLANET_SLIDER_IND, planets.PLANET_SLIDER_ECO, planets.PLANET_SLIDER_DEF, planets.PLANET_SLIDER_ECO, planets.PLANET_SLIDER_ECO]
 pin tbl_gr = &[0, 0, 0, 1, 2]
 
-task Adjust (d) {
+task Adjust (d, dialog) {
     val x = 150
     val y = 30
-    uiobj.set_callback_and_delay(adjust_draw_cb, d, 1)
+    uiobj.set_callback_and_delay(\(dd) { adjust_draw_cb(dd, dialog) }, d, 1)
     ;; :yes, :no, the amounts :amount [i]
     pin objs = tasks()
-    if d.dialog_type == 0 {
+    if dialog == 0 {
         val smg = ui_data.gfx.starmap
         spawn @objs uiwidget.Button(x + 83, y + 60, "", smg.scrapbut_yes, kbd.KEY_y, :yes)
         spawn @objs uiwidget.Button(x + 18, y + 60, "", smg.scrapbut_no, kbd.KEY_n, :no)
@@ -257,13 +257,13 @@ task Adjust (d) {
                 if !numbers.newtech_adjust_fix {
                     misc.update_eco_on_waste(d.g, d.api, true)
                 }
-                planet_c.adjust_percent(d.g, d.api, tbl_si@(d.dialog_type - 1), numbers.tbl_tech_autoadj@(v.i + 1), tbl_gr@(d.dialog_type - 1))
+                planet_c.adjust_percent(d.g, d.api, tbl_si@(dialog - 1), numbers.tbl_tech_autoadj@(v.i + 1), tbl_gr@(dialog - 1))
                 true
             }
             else => false
         }
         if !done {
-            adjust_draw_cb(d)
+            adjust_draw_cb(d, dialog)
             await uidraw.Finish([objs])
         }
         await uidelay.Delay(1)
@@ -361,6 +361,8 @@ task Show (d) {
 ;; (choose)
 task Do (d, choose, is_current) {
     val g = d.g
+    ;; the first one shown (each sets cur_source)
+    val first = d.cur_source == -1
     if d.cur_source != d.nt.source {
         if (d.nt.source <= types.TECHSOURCE_FOUND) || (d.cur_source != 0) {
             val m = if (d.nt.source == types.TECHSOURCE_RESEARCH) || (d.nt.source > types.TECHSOURCE_CHOOSE) => d.music_i => music_tbl@(d.nt.source)
@@ -369,16 +371,14 @@ task Do (d, choose, is_current) {
         set d.cur_source = d.nt.source
     }
     val dialog = dialog_of(d)
-    if (uidraw.finish_mode == 0) && d.flag_fadeout {
+    if (uidraw.finish_mode == 0) && first {
         await uipal.Fadeout(0xa, 0xf, 1)
         set uidraw.finish_mode = 2
     }
-    set d.flag_fadeout = false
     if !choose {
         await Show(d)
         if dialog != nil {
-            set d.dialog_type = dialog
-            await Adjust(d)
+            await Adjust(d, dialog)
         }
         if !is_current {
             uiobj.unset_callback()
@@ -409,7 +409,7 @@ task Newtech (g, pi) {
     val items = [bg(9), bg(0x1a), bg(0x1b), bg(0x1f), bg(0x30), bg(0x31)]
     val d = [
         g = g, api = pi, nt = game.newtech_t(), music_i = 0, cur_source = -1, anim = 0,
-        dialog_type = 0, flag_fadeout = true, tech_next = ctypes.carray(types.TECH_NEXT_MAX), num_next = 0,
+        tech_next = ctypes.carray(types.TECH_NEXT_MAX), num_next = 0,
         selected = 0, tbl_tech = ctypes.carray(types.TECH_NEXT_MAX + 1),
         gfx_framing = items@0.gfx, gfx_pulldown_u = items@1.gfx, gfx_pulldown_d = items@2.gfx,
         gfx_eco_chng2 = items@3.gfx, gfx_eco_chng4 = items@4.gfx, gfx_robo_but = items@5.gfx,
@@ -425,10 +425,9 @@ task Newtech (g, pi) {
         item_release(d.gfx_spies)
         set d.gfx_spies = item_get(lbx.LBXFILE_SPIES, v)
     }
-    var flag_copybuf = false
+    ;; before each Do: the first one copies the screen (none shown yet)
     val copybuf = func () {
-        if !flag_copybuf {
-            set flag_copybuf = true
+        if d.cur_source == -1 {
             uiswitch.switch_1(g, pi)
             video.copy_back_from_page2()
             video.copy_back_to_page3()
@@ -474,7 +473,7 @@ task Newtech (g, pi) {
     if d.cur_source != -1 {
         uisound.stop_music()
     }
-    if flag_copybuf {
+    if d.cur_source != -1 {
         video.copy_back_from_page3()
         video.copy_back_to_page2()
         await uipal.Fadeout(0xa, 0xf, 1)

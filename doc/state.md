@@ -77,10 +77,10 @@ the reason).
 | uidesign | `flag_ret` | P2 | the value of the frames (`:cancel`, `:build`) | E | removed |
 | uidesign | `flag_name` | ME | two phases (`Frames` with `named`) | M | removed |
 | uidesign | `copied`, `tail`, `done`, `sel` | P4, P5, P1, CA | the first frame peeled (`copy`); the list awaited at the choice (`abort objs`, then made again); the value of a step | M | removed |
-| uiwidget TextEdit | `flag_mouse_button`, `flag_quit` | CF | `par :any`, a branch per end | M | left |
-| uiwidget TextEdit | `flag_got_first` | ME | two loops | M | left |
+| uiwidget TextEdit | `flag_mouse_button`, `flag_quit` | CF | the end as the value of the keys (`:return`, `:esc`, `:mouse`) | M | removed |
+| uiwidget TextEdit | `flag_got_first` | ME | two phases (`EditKeys` with `is_first`; `edit_key` says if a key is taken) | M | removed |
 | uiwidget TextEdit | `animpos` | PC | a task of the blink of the cursor | M | left |
-| uiwidget SelectFromList4 | `first_page`, `tail`, `copied` | P4, P5 | as in uidesign | M | left |
+| uiwidget SelectFromList4 | `first_page`, `tail`, `copied` | P4, P5 | as in uidesign (`Sel4Step`, `Sel4End`, the page made again in the pool) | M | removed |
 | uiwidget | `flag_reset_alt_str` | CF | a `val` | E | removed `5f87254` |
 | uiobj, uiwidget, uiintro | `st.flag_skip_delay` | CF, SM | a parameter of the input | M | left |
 | uiobj, uiwidget | `st.flag_select_list_active/_multipage`, `st.kbd_movey` | ME, CA, SM | a parameter of the input, and a result of it | M | left |
@@ -104,17 +104,17 @@ the reason).
 
 | Where | Name | Class | Removal | Diff. | Status |
 |---|---|---|---|---|---|
-| uimainmenu | `d.refresh`, `d.fade_first` | P4 | the first frame out of the loop | M | left |
+| uimainmenu | `d.refresh`, `d.fade_first` | P4 | the vortex from its start in `MenuDo` (the first draw copies an erased page 2, as the erase); `fade` a parameter of `Page`, passed on in its result | M | removed |
 | uimainmenu | `d.page_seq` | CA | the page in the result of `Frame` | M | left |
 | uimainmenu | `flag_done` | CF | an `ifs` that gives it | E | removed `21f2ad5` |
 | uimainmenu | `force_restart` | a C static, shown | — | — | kept: data shown |
-| uinewgame | `d.fadein` | P4 | the first frame out of the loop | E, M | left |
+| uinewgame | `d.fadein` | P4, SM (the palette is dark) | the first frame out of the loop | E, M | left: the first input of the extras can open `ChooseRace`, which then fades in instead of the frame |
 | uinewgame | `flag_generate` | P4 | the first pass out of the loop | E | removed `5f87254` |
 | uinewgame | `d.frame` | PC (P6) | a task | H | left |
 | uinewtech | `d.flag_choose_next`, `d.flag_is_current` | ME, CF | `Do(d, choose)` in sequence | E | removed `21f2ad5` |
 | uinewtech | `d.flag_music` | CF | `d.cur_source != -1` | E | removed `21f2ad5` |
-| uinewtech | `d.flag_fadeout`, `flag_copybuf` | P4 | a parameter of the first `Do`, a phase | M | left |
-| uinewtech | `d.dialog_type` | ME | a parameter of `Adjust` | E | left |
+| uinewtech | `d.flag_fadeout`, `flag_copybuf` | P4 | `d.cur_source == -1`: no `Do` yet (each sets it) | M | removed |
+| uinewtech | `d.dialog_type` | ME | a parameter of `Adjust` and its draw | E | removed |
 | uiintro, uiending | `skipped` (Anim) | CF | `return false` at the skip | E | removed `c6b6fa2` |
 | uiending | `ok` | CF chain | a task with early returns | E | removed `c6b6fa2` |
 | uinews | `first`, `fade` | P4 | the first frame out of the loop | E | removed `21f2ad5` |

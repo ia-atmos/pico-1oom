@@ -429,12 +429,7 @@ pin pages = [
 
 func draw_cb (d) {
     uidraw.erase_buf()
-    if d.refresh {
-        lbxgfx.set_frame(d.gfx_vortex, 0)
-        set d.refresh = false
-    } else {
-        video.copy_back_from_page2()
-    }
+    video.copy_back_from_page2()
     lbxgfx.draw_frame(0, 0, d.gfx_vortex)
     lbxgfx.draw_frame_offs(0, 0, d.gfx_title, 0, 0, video.W - 1, 191)
     video.copy_back_to_page2()
@@ -624,8 +619,9 @@ task Frame (d, objs, seq) {
 ;; :equals; an item i, :item [i], with shift :item_shift [i], its wheel
 ;; :item_wheel [i]. Frames until an action ([act = ...]) or another page
 ;; ([next = true, act = ...]); after the frame that loaded it (after), the
-;; page ends that frame with its objects
-task Page (d, after) {
+;; page ends that frame with its objects; fade: after a game, the first
+;; frame fades in (passed on to the next page if not yet)
+task Page (d, after, fade) {
     val seq = d.page_seq
     pin objs = tasks()
     spawn @objs uiwidget.Key(kbd.KEY_PLUS, :plus)
@@ -649,20 +645,18 @@ task Page (d, after) {
         set d.highlight = get_item(uiwidget.at_cursor([objs]), :item)
         set act = await Frame(d, objs, seq)
         if d.page_seq != seq {
-            return [next = true, act = act]
+            return [next = true, act = act, fade = fade]
         }
     }
+    if fade {
+        await uipal.Fadein(0x4b, 0x19, 1)
+    }
     loop {
-        ;; after a game, the first frame fades in
-        if d.fade_first {
-            set d.fade_first = false
-            await uipal.Fadein(0x4b, 0x19, 1)
-        }
         await uidelay.Delay(2)
         until act != nil
         set act = await Frame(d, objs, seq)
         if d.page_seq != seq {
-            return [next = true, act = act]
+            return [next = true, act = act, fade = false]
         }
     }
     [act = act]
@@ -672,7 +666,9 @@ task Page (d, after) {
 task MenuDo (d) {
     set d.page_stack_i = -1
     set d.frame = 0
-    set d.refresh = true
+    ;; the vortex from its start (page 2 is erased below, as the buffer by
+    ;; the first draw)
+    lbxgfx.set_frame(d.gfx_vortex, 0)
     if uidraw.finish_mode != 0 {
         await uipal.Fadeout(0x19, 0x19, 1)
     }
@@ -685,12 +681,11 @@ task MenuDo (d) {
     defer {
         uiobj.unset_callback()
     }
-    set d.fade_first = uidraw.finish_mode != 0
     ;; the pages, one after another, until an action
-    var r = await Page(d, nil)
+    var r = await Page(d, nil, uidraw.finish_mode != 0)
     loop {
         while r.next
-        set r = await Page(d, r)
+        set r = await Page(d, r, r.fade)
     }
     r.act
 }
@@ -705,8 +700,8 @@ func main_menu (newopts, customopts, challengeopts, load_game_i0) {
         items = (menu.MAX_ITEMS_PER_PAGE -> iter.range -> map \{
             [data = nil, font_i = 0, x = 0, y = 0, w = 0, h = 0, active = false]
         } -> to.vector),
-        item_count = 0, page_seq = 0, fade_first = false, scrollmisc = 0,
-        frame = 0, refresh = false, highlight = 0, gfx_vortex = nil, gfx_title = nil,
+        item_count = 0, page_seq = 0, scrollmisc = 0,
+        frame = 0, highlight = 0, gfx_vortex = nil, gfx_title = nil,
     ]
     uiobj.set_help_id(-1)
     val vp, voffs = lbx.item_get(lbx.LBXFILE_VORTEX, 0)
