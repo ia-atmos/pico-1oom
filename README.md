@@ -66,6 +66,15 @@ environment of Atmos):
 
     atmos src/main -data PATH_TO_LBX -new 300:0:0:12345
 
+The interface of 1993 over pico (step g3) needs, besides, `ia-atmos/env-pico`
+at `c1c0faf` or later cloned beside this repository (`../env-pico`), and
+the SDL2 development files it names (SDL2, ttf, image, mixer, gfx):
+
+    atmos --emit=exe:1oom src/1oom_pico.atm
+    ./1oom -data PATH_TO_LBX
+
+`tst/pico.sh PATH_TO_LBX` tries it with no screen (Xvfb, xdotool).
+
 The interface of 1993 (step g, in course) is checked on a test hardware
 of the C, linked with a build of the classic interface (needs the SDL2
 development files, for the build only):
