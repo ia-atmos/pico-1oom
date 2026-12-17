@@ -1,6 +1,6 @@
 ;; The objects of a screen as tasks (#65): a button, a mouse area, a key, a
 ;; wheel, the scroll of the star map, a slider, a typed string are tasks that
-;; a screen spawns in a pool; each keeps its rectangle and its key in `task.obj`,
+;; a screen spawns in a pool; each keeps its rectangle and its key in `pub.obj`,
 ;; with `v`, what it means to the screen (a tag, as `:accept`, or a tagged
 ;; table, as `:star [i=3]`), and draws and acts itself on the events that the
 ;; input gives it (`:obj.draw`, `:obj.click`, `:obj.wheel`, `:obj.adj`).
@@ -14,7 +14,7 @@
 ;;
 ;; The rules of the input are those of uiobj.c (focus, hold, keys, the
 ;; direction keys, the wheel) on the tasks themselves: the object in focus
-;; has `task.obj.focus`, the one pressed is a local of the input. Two rules of C
+;; has `pub.obj.focus`, the one pressed is a local of the input. Two rules of C
 ;; stay by position: the up and down of a list (the next line), and the
 ;; object with a key after the last one that had it (st.kbd_alt_oi, kept from
 ;; frame to frame).
@@ -61,29 +61,29 @@ func offscreen (otype, key, v) {
 
 ;; uiobj_add_mousearea: a rectangle that is clicked or has a key
 task Area (x0, y0, x1, y1, key, v) {
-    set task.obj = rect(x0, y0, x1, y1, T.MOUSEAREA, key, v)
+    set pub.obj = rect(x0, y0, x1, y1, T.MOUSEAREA, key, v)
     await(false)
 }
 
 ;; uiobj_add_inputkey: a key, off the screen
 task Key (key, v) {
-    set task.obj = offscreen(T.MOUSEAREA, key, v)
+    set pub.obj = offscreen(T.MOUSEAREA, key, v)
     await(false)
 }
 
 ;; uiobj_add_t0: a button of an image (and a text), pressed while held
 task Button (x, y, str, img, key, v) {
-    set task.obj = rect(x, y, (x + lbxgfx.get_w(img)) - 1, (y + lbxgfx.get_h(img)) - 1, T.BUTTON, key, v) ++ [
+    set pub.obj = rect(x, y, (x + lbxgfx.get_w(img)) - 1, (y + lbxgfx.get_h(img)) - 1, T.BUTTON, key, v) ++ [
         str = str, lbxdata = img, indep = img@0x10 != 0,
         fontnum = lbxfont.get_current_fontnum(), fonta2 = lbxfont.get_current_fonta2(),
     ]
     par {
         loop on :obj.draw {
-            uiobj.handle_t03_cond(task.obj, true)
+            uiobj.handle_t03_cond(pub.obj, true)
         }
     } with {
         loop e on :obj.click {
-            uiobj.handle_t03_cond(task.obj, !e.focus)
+            uiobj.handle_t03_cond(pub.obj, !e.focus)
         }
     }
 }
@@ -91,18 +91,18 @@ task Button (x, y, str, img, key, v) {
 ;; uiobj_add_t1: a button that flips *vptr (0, 1) when released, shown
 ;; pressed while it is 1
 task Toggle (x, y, str, img, vptr, key, v) {
-    set task.obj = rect(x, y, (x + lbxgfx.get_w(img)) - 1, (y + lbxgfx.get_h(img)) - 1, T.TOGGLE, key, v) ++ [
+    set pub.obj = rect(x, y, (x + lbxgfx.get_w(img)) - 1, (y + lbxgfx.get_h(img)) - 1, T.TOGGLE, key, v) ++ [
         str = str, lbxdata = img, indep = img@0x10 != 0,
         fontnum = lbxfont.get_current_fontnum(), fonta2 = lbxfont.get_current_fonta2(),
     ]
-    set task.obj.vptr = vptr
+    set pub.obj.vptr = vptr
     par {
         loop on :obj.draw {
-            uiobj.handle_t03_cond(task.obj, uiobj.rget(vptr) == 0)
+            uiobj.handle_t03_cond(pub.obj, uiobj.rget(vptr) == 0)
         }
     } with {
         loop e on :obj.click {
-            uiobj.handle_t03_cond(task.obj, (!e.focus) || (uiobj.rget(vptr) == 1))
+            uiobj.handle_t03_cond(pub.obj, (!e.focus) || (uiobj.rget(vptr) == 1))
         }
     } with {
         loop on :obj.release {
@@ -114,18 +114,18 @@ task Toggle (x, y, str, img, vptr, key, v) {
 ;; uiobj_add_t2: a button that sets *vptr to 1 when released (shown pressed
 ;; while it is 1)
 task Set (x, y, str, img, vptr, key, v) {
-    set task.obj = rect(x, y, (x + lbxgfx.get_w(img)) - 1, (y + lbxgfx.get_h(img)) - 1, T.SET, key, v) ++ [
+    set pub.obj = rect(x, y, (x + lbxgfx.get_w(img)) - 1, (y + lbxgfx.get_h(img)) - 1, T.SET, key, v) ++ [
         str = str, lbxdata = img, indep = img@0x10 != 0,
         fontnum = lbxfont.get_current_fontnum(), fonta2 = lbxfont.get_current_fonta2(),
     ]
-    set task.obj.vptr = vptr
+    set pub.obj.vptr = vptr
     par {
         loop on :obj.draw {
-            uiobj.handle_t03_cond(task.obj, uiobj.rget(vptr) == 0)
+            uiobj.handle_t03_cond(pub.obj, uiobj.rget(vptr) == 0)
         }
     } with {
         loop e on :obj.click {
-            uiobj.handle_t03_cond(task.obj, (!e.focus) && (uiobj.rget(vptr) == 0))
+            uiobj.handle_t03_cond(pub.obj, (!e.focus) && (uiobj.rget(vptr) == 0))
         }
     } with {
         loop on :obj.release {
@@ -139,26 +139,26 @@ task Set (x, y, str, img, vptr, key, v) {
 ;; uiobj_add_t3: a button of a group that sets *vptr to z18, shown pressed
 ;; while *vptr is z18; a press that moves away from it sets *vptr to none
 task SetVal (x, y, str, img, vptr, z18, key, v) {
-    set task.obj = rect(x, y, (x + lbxgfx.get_w(img)) - 1, (y + lbxgfx.get_h(img)) - 1, T.SETVAL, key, v) ++ [
+    set pub.obj = rect(x, y, (x + lbxgfx.get_w(img)) - 1, (y + lbxgfx.get_h(img)) - 1, T.SETVAL, key, v) ++ [
         str = str, lbxdata = img, indep = img@0x10 != 0, z18 = ctypes.i16(z18),
         fontnum = lbxfont.get_current_fontnum(), fonta2 = lbxfont.get_current_fonta2(),
     ]
-    set task.obj.vptr = vptr
+    set pub.obj.vptr = vptr
     par {
         loop on :obj.draw {
-            uiobj.handle_t03_cond(task.obj, uiobj.rget(vptr) != task.obj.z18)
+            uiobj.handle_t03_cond(pub.obj, uiobj.rget(vptr) != pub.obj.z18)
         }
     } with {
         loop e on :obj.click {
-            uiobj.rset(vptr, if !e.focus => UIOBJI_INVALID => task.obj.z18)
-            uiobj.handle_t03_cond(task.obj, uiobj.rget(vptr) != task.obj.z18)
+            uiobj.rset(vptr, if !e.focus => UIOBJI_INVALID => pub.obj.z18)
+            uiobj.handle_t03_cond(pub.obj, uiobj.rget(vptr) != pub.obj.z18)
         }
     }
 }
 
 ;; uiobj_add_mousewheel: the wheel over a rectangle adds to *vptr
 task Wheel (x0, y0, x1, y1, vptr, v) {
-    set task.obj = rect(x0, y0, x1, y1, T.WHEELAREA, kbd.KEY_UNKNOWN, v)
+    set pub.obj = rect(x0, y0, x1, y1, T.WHEELAREA, kbd.KEY_UNKNOWN, v)
     loop e on :obj.wheel {
         uiobj.rset(vptr, uiobj.rget(vptr) + e.scroll)
         set e.ok = true
@@ -167,12 +167,12 @@ task Wheel (x0, y0, x1, y1, vptr, v) {
 
 ;; uiobj_add_tb: the area of the star map, a click centers it, the wheel zooms
 task Scroll (x, y, w, h, xscale, yscale, xptr, yptr, zptr, zmax, v) {
-    set task.obj = rect(x, y, x + (w * xscale), y + (h * yscale), T.SCROLLAREA, kbd.KEY_UNKNOWN, v)
+    set pub.obj = rect(x, y, x + (w * xscale), y + (h * yscale), T.SCROLLAREA, kbd.KEY_UNKNOWN, v)
     par {
         loop e on :obj.click {
             if e.focus {
-                uiobj.rset(xptr, (mouse.m.x - task.obj.x0) // w)
-                uiobj.rset(yptr, (mouse.m.y - task.obj.y0) // h)
+                uiobj.rset(xptr, (mouse.m.x - pub.obj.x0) // w)
+                uiobj.rset(yptr, (mouse.m.y - pub.obj.y0) // h)
             }
         }
     } with {
@@ -193,26 +193,26 @@ task Scroll (x, y, w, h, xscale, yscale, xptr, yptr, zptr, zmax, v) {
 ;; uiobj_add_slider_func: a value from vmin to vmax, set by the mouse along
 ;; it, by the wheel and by + and -; cb(ctx, slideri, value) on each change
 task Slider (x0, y0, vmin, vmax, w, h, vptr, cb, ctx, slideri, v) {
-    set task.obj = rect(x0, y0, x0 + w, y0 + h, T.SLIDER, kbd.KEY_UNKNOWN, v) ++ [
+    set pub.obj = rect(x0, y0, x0 + w, y0 + h, T.SLIDER, kbd.KEY_UNKNOWN, v) ++ [
         vmin = u16(vmin), vmax = u16(vmax), vptr = vptr, cb = cb, ctx = ctx, slideri = slideri,
     ]
     val adj = func (n) {
         if n > 0 {
-            uiobj.slider_plus(task.obj, n)
+            uiobj.slider_plus(pub.obj, n)
         } else {
-            uiobj.slider_minus(task.obj, - n)
+            uiobj.slider_minus(pub.obj, - n)
         }
     }
     par {
         loop on :obj.draw {
             val x = ctypes.u16(uiobj.rget(vptr))
-            uiobj.rset(vptr, math.min(math.max(x, task.obj.vmin), task.obj.vmax))
+            uiobj.rset(vptr, math.min(math.max(x, pub.obj.vmin), pub.obj.vmax))
         }
     } with {
         ;; MOO1 does not look at the focus here, which makes dragging to the
         ;; ends hard
         loop on :obj.click {
-            uiobj.slider_input(task.obj)
+            uiobj.slider_input(pub.obj)
         }
     } with {
         loop e on :obj.wheel {
@@ -230,7 +230,7 @@ task Slider (x0, y0, vmin, vmax, w, h, vptr, cb, ctx, slideri, v) {
 ;; moves pos along it
 task AltStr (str, v) {
     val b = str@0
-    set task.obj = offscreen(T.ALTSTR, if (b >= 0x61) && (b <= 0x7a) => (b - 0x20) => b, v) ++ [
+    set pub.obj = offscreen(T.ALTSTR, if (b >= 0x61) && (b <= 0x7a) => (b - 0x20) => b, v) ++ [
         str = str, pos = 0, len = math.min(#str, 0x1e),
     ]
     await(false)
@@ -239,13 +239,13 @@ task AltStr (str, v) {
 ;; uiobj_add_ta: a line of text of a list, marked when *vptr is z18; z12:
 ;; whether it can be chosen
 task TextLine (x, y, w, str, z12, vptr, z18, subtype, sp0v, key, v) {
-    set task.obj = rect(x, y - 1, x + w, y + lbxfont.get_height() + 1, T.TEXTLINE, key, v) ++ [
+    set pub.obj = rect(x, y - 1, x + w, y + lbxfont.get_height() + 1, T.TEXTLINE, key, v) ++ [
         fontnum = lbxfont.get_current_fontnum(), fonta2 = lbxfont.get_current_fonta2(),
         fonta2b = lbxfont.get_current_fonta2b(), z18 = ctypes.i16(z18), z12 = z12, str = str,
         subtype = subtype, sp0v = sp0v,
     ]
-    set task.obj.vptr = vptr
-    val p = task.obj
+    set pub.obj.vptr = vptr
+    val p = pub.obj
     par {
         loop on :obj.draw {
             lbxfont.select(p.fontnum, p.fonta2, 0, 0)
@@ -307,12 +307,12 @@ task TextFrame (pools, p, len, a4, str) {
 }
 
 task TextField (x, y, w, buf, max_chars, rcolor, alignr, allow_lcase, colortbl, copy_truncated) {
-    set task.obj = rect(x, y, x + w, y + lbxfont.get_height(), T.TEXTINPUT, kbd.KEY_UNKNOWN, :text) ++ [
+    set pub.obj = rect(x, y, x + w, y + lbxfont.get_height(), T.TEXTINPUT, kbd.KEY_UNKNOWN, :text) ++ [
         fontnum = lbxfont.get_current_fontnum(), fonta2 = lbxfont.get_current_fonta2(),
         fonta4 = lbxfont.get_current_fonta2b(), max_chars = max_chars, buf = buf,
         rectcolor = rcolor, align_right = alignr, colortbl = colortbl,
     ]
-    await TextEdit([], task.obj, w, buf, max_chars, allow_lcase, copy_truncated)
+    await TextEdit([], pub.obj, w, buf, max_chars, allow_lcase, copy_truncated)
 }
 
 ;; one key of TextEdit on the text t (buf, len, pos, anim; w, max_chars,
@@ -464,19 +464,19 @@ task TextEdit (pools, p, w, buf, max_chars, allow_lcase, copy_truncated) {
 ;; uiobj_add_textinput: a line of text in buf (a mutable string) of a list,
 ;; drawn unless in focus; a click on it edits it (click_obj, TextEdit)
 task TextInput (x, y, w, buf, max_chars, rcolor, alignr, allow_lcase, colortbl, key, v) {
-    set task.obj = rect(x, y, x + w, y + lbxfont.get_height(), T.TEXTINPUT, key, v) ++ [
+    set pub.obj = rect(x, y, x + w, y + lbxfont.get_height(), T.TEXTINPUT, key, v) ++ [
         fontnum = lbxfont.get_current_fontnum(), fonta2 = lbxfont.get_current_fonta2(),
         fonta4 = lbxfont.get_current_fonta2b(), max_chars = max_chars, buf = buf,
         rectcolor = rcolor, align_right = alignr, allow_lcase = allow_lcase, colortbl = colortbl,
     ]
     loop on :obj.draw {
-        if !task.obj.focus {
-            lbxfont.select(task.obj.fontnum, task.obj.fonta2, task.obj.fonta4, 0)
-            uidraw.filled_rect(task.obj.x0, task.obj.y0, task.obj.x1, task.obj.y1, task.obj.rectcolor)
-            if task.obj.align_right {
-                lbxfont.print_str_right(task.obj.x1, task.obj.y0, lib.cstr(buf))
+        if !pub.obj.focus {
+            lbxfont.select(pub.obj.fontnum, pub.obj.fonta2, pub.obj.fonta4, 0)
+            uidraw.filled_rect(pub.obj.x0, pub.obj.y0, pub.obj.x1, pub.obj.y1, pub.obj.rectcolor)
+            if pub.obj.align_right {
+                lbxfont.print_str_right(pub.obj.x1, pub.obj.y0, lib.cstr(buf))
             } else {
-                lbxfont.print_str_normal(task.obj.x0, task.obj.y0, lib.cstr(buf))
+                lbxfont.print_str_normal(pub.obj.x0, pub.obj.y0, lib.cstr(buf))
             }
         }
     }
@@ -791,7 +791,7 @@ task SelectFromList1 (x, y, w, title, strtbl, selptr, condtbl, subtype, sp0v, ua
 ;; --------------------------------------------------------------------------
 ;; the input: the objects are the tasks of the pools, in the order they were
 ;; spawned (the order of the table of C); an object is a task, none is nil.
-;; The object in focus (pressed, or chosen by a key) has `task.obj.focus`
+;; The object in focus (pressed, or chosen by a key) has `pub.obj.focus`
 
 ;; f on each object, in order
 func each (pools, f) {
@@ -1608,7 +1608,7 @@ task InputOi (pools) {
     await InputSub0(pools)
 }
 
-;; what an object means (a copy: the value in task.obj is the task's), :esc, nil
+;; what an object means (a copy: the value in pub.obj is the task's), :esc, nil
 func meaning (r) {
     ifs {
         r == :esc => :esc
