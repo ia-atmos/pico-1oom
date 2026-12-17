@@ -390,26 +390,25 @@ task Gmap (g, api) {
         spawn @objs uiwidget.Area(7, 7, 230, 191, kbd.KEY_UNKNOWN, :map)
     }
     uiobj.set_downcount(1)
-    var focus = false
-    loop {
+    ;; until Ok, a star (the focus) or a place of the map: whether a star
+    ;; was chosen
+    val focus = loop {
         val v = await uiwidget.Choice([objs])
         uidelay.start()
-        var done = (v == :ok) || (v == :esc)
         if v != nil {
             uisound.play_sfx_24()
         }
         match v {
             :planet => {
                 set g.planet_focus_i@api = v.i
-                set focus = true
-                set done = true
+                break(true)
             }
             :map => {
                 common.set_pos(g, ((mouse.m.x - 7) * g.galaxy_maxx) // 224, ((mouse.m.y - 7) * g.galaxy_maxy) // 185)
-                set done = true
+                break(false)
             }
         }
-        until done
+        until (v == :ok) || (v == :esc), false
         gmap_draw_cb(d)
         await uidraw.Finish([objs])
         await uidelay.Delay(4)

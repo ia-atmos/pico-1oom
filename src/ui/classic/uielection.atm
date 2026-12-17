@@ -207,25 +207,18 @@ task Accept (el, player_i) {
     spawn @objs uiwidget.TextLine(160, y, 40, strings.el_bull ++ " " ++ strings.el_yes, false, ref, 1, 0, 0, kbd.KEY_UNKNOWN, :t1)
     spawn @objs uiwidget.TextLine(160, y + 10, 40, strings.el_bull ++ " " ++ strings.el_no2, false, ref, 0, 0, 0, kbd.KEY_UNKNOWN, :t0)
     ;; as C: the frame after the choice is drawn too
-    var accept = false
+    ;; until an answer, after the frame that shows it: whether it is yes
     loop {
         uidelay.start()
         val v = await uiwidget.Choice([objs])
-        if (v == :yes) || (v == :esc) {
-            set accept = true
-        }
-        if v == :no {
-            set accept = false
-        }
         if v != nil {
             uisound.play_sfx_24()
         }
         draw_cb(d)
         await uidelay.Delay(3)
         await uidraw.Finish([objs])
-        until v != nil
+        until v != nil, (v == :yes) || (v == :esc)
     }
-    accept
 }
 
 task End (el) {

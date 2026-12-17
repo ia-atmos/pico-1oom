@@ -56,25 +56,16 @@ task Switch (g, tbl_pi, allow_opts) {
     uiobj.set_downcount(1)
     uicursor.setup_area(1, uicursor.area_tbl, 0)
     uiobj.set_callback_and_delay(draw_cb, d, 1)
-    var opts = false
     var inp = await uiwidget.Input([])
-    loop {
+    ;; until a key or a click: whether it was Game
+    val opts = loop {
         val v = inp.v
         uidelay.start()
-        val done = ifs {
-            (v == :any) || (v == :esc) => {
-                uisound.play_sfx_24()
-                true
-            }
-            v == :gameopts => {
-                uisound.play_sfx_24()
-                set opts = true
-                true
-            }
-            else => false
+        if (v == :any) || (v == :esc) || (v == :gameopts) {
+            uisound.play_sfx_24()
+            break(v == :gameopts)
         }
         set d.bottom_highlight = if inp.at == :gameopts => 0 => -1
-        until done
         draw_cb(d)
         pin objs = tasks()
         if allow_opts {

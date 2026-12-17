@@ -52,42 +52,35 @@ task GameOpts (g) {
     spawn @objs uiwidget.SetVal(210, 106, "", items@6.gfx, fxmusic, 2, kbd.KEY_m, :sound)
     spawn @objs uiwidget.Area(173, 134, 226, 150, kbd.KEY_SPACE, :done)
     uiobj.set_downcount(1)
-    var ret = [:done]
-    loop {
+    ;; until done, a game loaded or saved, or the quit: what comes next
+    val ret = loop {
         val v = await uiwidget.Choice([objs])
         uidelay.start()
-        val done = ifs {
+        ifs {
             (v == :esc) || (v == :done) => {
                 uisound.play_sfx_24()
-                true
+                break([:done])
             }
             v == :sound => {
                 set o.music_enabled = d.fxmusic == 2
                 set o.sfx_enabled = d.fxmusic >= 1
                 uisound.play_sfx_24()
-                false
             }
             v == :load => {
                 uisound.play_sfx_24()
                 val loadi = await uiload.LoadGame(false)
-                if loadi >= 0 {
-                    set ret = [:load, loadi]
-                }
-                true
+                break(if loadi >= 0 => [:load, loadi] => [:done])
             }
             v == :save => {
                 uisound.play_sfx_24()
                 await uisave.SaveGame(g)
-                true
+                break([:done])
             }
             v == :quit => {
-                set ret = [:quit]
                 uisound.play_sfx_24()
-                true
+                break([:quit])
             }
-            else => false
         }
-        until done
         draw_cb(d)
         await uidraw.Finish([objs])
         await uidelay.Delay(2)

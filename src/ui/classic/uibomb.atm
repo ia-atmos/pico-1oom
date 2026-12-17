@@ -144,26 +144,24 @@ task Ask (g, pi, planet_i, pop_inbound) {
     spawn @objs uiwidget.Button(227, 164, "", d.bombbutc.gfx, kbd.KEY_ESCAPE, :no)
     spawn @objs uiwidget.Button(271, 164, "", d.bombbutt.gfx, kbd.KEY_b, :yes)
     uisound.play_music(0xd)
-    var bomb = false
-    loop {
+    ;; until an answer, after the frame that shows it: whether to bomb
+    val bomb = loop {
         uidelay.start()
         val v = await uiwidget.Choice([objs])
-        val done = ifs {
+        val answer = ifs {
             (v == :esc) || (v == :no) => {
                 uisound.play_sfx_06()
-                true
+                :no
             }
             v == :yes => {
                 uisound.play_sfx_24()
-                set bomb = true
-                true
+                :yes
             }
-            else => false
         }
         ask_draw_cb(d)
         await uidraw.Finish([objs])
         await uidelay.Delay(4)
-        until done
+        until answer != nil, answer == :yes
     }
     uiobj.unset_callback()
     uisound.stop_music()

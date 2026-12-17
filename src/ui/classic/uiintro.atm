@@ -70,36 +70,39 @@ task Anim (objs, a) {
     }
     val gfx = ptr@(offs, #)
     await uipal.Fadeout(0x14, 0x14, 2)
-    var frame = 0
-    var skipped = false
-    loop {
-        while frame < a.n
+    ;; a click or Escape skips it
+    val skips = \(v) { (v == :skip) || (v == :esc) }
+    ;; the first frame: the screen erased, the first image, the fade in
+    uidelay.start()
+    val v0 = await uiwidget.Choice([objs])
+    if skips(v0) {
+        return false
+    }
+    uidraw.erase_buf()
+    lbxgfx.draw_frame_pal(0, 0, gfx)
+    uiwidget.finish_frame([objs])
+    await uipal.Fadein(a.fadein@0, a.fadein@1, a.fadein@2)
+    await uidelay.Delay(a.delay(1))
+    ;; the others, each over the one before (the second erases, but in the
+    ;; first animation)
+    loop frame in (1, a.n) {
         uidelay.start()
         val v = await uiwidget.Choice([objs])
-        set skipped = (v == :skip) || (v == :esc)
-        until skipped
-        if frame == 0 {
+        if skips(v) {
+            return false
+        }
+        if (frame == 1) && a.erase1 {
             uidraw.erase_buf()
-        } else {
-            if (frame == 1) && a.erase1 {
-                uidraw.erase_buf()
-            }
-            a.sound(frame)
-            lbxgfx.set_frame(gfx, frame - 1)
-            lbxgfx.draw_frame_pal(0, 0, gfx)
         }
+        a.sound(frame)
+        lbxgfx.set_frame(gfx, frame - 1)
         lbxgfx.draw_frame_pal(0, 0, gfx)
-        if frame == 0 {
-            uiwidget.finish_frame([objs])
-            await uipal.Fadein(a.fadein@0, a.fadein@1, a.fadein@2)
-        } else {
-            uipal.set_n()
-            uiwidget.finish_frame([objs])
-        }
-        set frame = frame + 1
-        await uidelay.Delay(a.delay(frame))
+        lbxgfx.draw_frame_pal(0, 0, gfx)
+        uipal.set_n()
+        uiwidget.finish_frame([objs])
+        await uidelay.Delay(a.delay(frame + 1))
     }
-    !skipped
+    true
 }
 
 task Intro () {
