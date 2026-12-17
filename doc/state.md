@@ -123,7 +123,7 @@ the reason).
 | uifleet | `scrap` | ME | two phases (a `Frame` task and a `handle` function shared) | M | removed |
 | uifleet, uispecs | `done`, `ret`, `scrapi` | CF (P1), P2 | `break(value)` | E | removed `5f87254` |
 | uiplanets | `done`, `chosen` (list), `done` (transfer) | CF (P1), P2 | `break(value)`; the cursor of the frame set before it | M | removed |
-| uiplanets | `trans` | ME | two phases | M | left |
+| uiplanets | `trans` | ME | two phases (a `Frame` task and a `handle` function shared) | M | removed |
 | uiraces | `leave`, `opp` | CF (P1), P2 | `break(value)` | E | removed `5f87254` |
 | uiraces | `d.cursor_mode` | ME, drawn, goes back on Esc | — | M, H | left |
 | uigmap | `focus` | P2 | `break(value)` | E | removed `c6b6fa2` |

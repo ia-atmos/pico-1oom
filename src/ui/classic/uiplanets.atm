@@ -355,6 +355,112 @@ func clamp (d) {
 val SORT_X0 = &[8, 23, 71, 87, 101, 117, 138, 155, 176, 194, 220, 267]
 val SORT_X1 = &[20, 60, 86, 99, 113, 134, 151, 172, 192, 216, 262, 310]
 
+;; the cursor of the list (that of a transfer)
+func cursor (trans) {
+    uicursor.setup_area(1, uicursor.area_tbl, if trans => 9 => 0)
+}
+
+;; one input of the list: nil to stay, :done to leave, or the planet of a
+;; transfer (trans: after the transfer button)
+func handle (d, v, scroll, trans) {
+    val g = d.g
+    val api = d.api
+    val e = g.eto@api
+    uidelay.start()
+    ifs {
+        (v == :ok) || (v == :esc) => {
+            uisound.play_sfx_06()
+            cursor(trans)
+            return :done
+        }
+        v == :up => {
+            uisound.play_sfx_24()
+            set d.pos = d.pos - PLANETS_ON_SCREEN
+        }
+        v == :down => {
+            uisound.play_sfx_24()
+            set d.pos = d.pos + PLANETS_ON_SCREEN
+        }
+        v == :wheel => {
+            set d.pos = d.pos + scroll.v
+            set scroll.v = 0
+        }
+    }
+    match v {
+        :planet => {
+            uisound.play_sfx_24()
+            if trans {
+                return v.pli
+            } else {
+                set g.planet_focus_i@api = v.pli
+                cursor(trans)
+                return :done
+            }
+        }
+    }
+    if (v == :alt_moola) && cheat.moola(g, api) {
+        uisound.play_sfx_24()
+    }
+    clamp(d)
+    ifs {
+        v == :minus => {
+            uisound.play_sfx_24()
+            set e.tax = math.max(e.tax - 5, 0)
+        }
+        v == :plus => {
+            uisound.play_sfx_24()
+            set e.tax = math.min(e.tax + 5, 200)
+        }
+        v == :trans => {
+            uisound.play_sfx_24()
+        }
+    }
+    match v {
+        :sort => {
+            val o2 = v.i * 2
+            set d.order_i = if o2 == d.order_i => (o2 + 1) => o2
+            sort(d)
+        }
+    }
+    nil
+}
+
+;; the objects of one frame of the list, in the order of C, and its input
+task Frame (d, keep, scroll, trans) {
+    val e = d.g.eto@(d.api)
+    cursor(trans)
+    pin objs = tasks()
+    val smg = ui_data.gfx.starmap
+    spawn @objs uiwidget.Button(292, 159, "", smg.reprtbut_up, kbd.KEY_COMMA, :up)
+    spawn @objs uiwidget.Button(292, 176, "", smg.reprtbut_down, kbd.KEY_PERIOD, :down)
+    spawn @objs uiwidget.Button(256, 181, "", d.gfx_but_ok.gfx, kbd.KEY_o, :ok)
+    loop i in PLANETS_ON_SCREEN {
+        val k = i + d.pos
+        if k < d.num {
+            val y = 21 + (i * 11)
+            spawn @objs uiwidget.Area(7, y, 248, y + 8, kbd.KEY_UNKNOWN, :planet [pli = planet_at(d, k)])
+        }
+    }
+    if o.extra_enabled {
+        loop i in 12 {
+            spawn @objs uiwidget.Area(SORT_X0@i, 8, SORT_X1@i, 16, kbd.KEY_UNKNOWN, :sort [i = i])
+        }
+    }
+    spawn @objs uiwidget.Wheel(0, 0, 319, 159, uiobj.ref(scroll, :v), :wheel)
+    if !trans {
+        if e.reserve_bc != 0 {
+            spawn @objs uiwidget.Button(209, 181, "", d.gfx_but_trans.gfx, kbd.KEY_t, :trans)
+        }
+        spawn @objs uiwidget.Slider(213, 160, 0, 200, 32, 9, uiobj.ref(e, :tax), nil, nil, 0, :tax)
+        spawn @objs uiwidget.Area(208, 157, 211, 165, kbd.KEY_UNKNOWN, :minus)
+        spawn @objs uiwidget.Area(247, 157, 251, 165, kbd.KEY_UNKNOWN, :plus)
+    }
+    draw_cb(d)  ;; FIXME (C) not needed in original
+    await uidraw.Finish([keep, objs])
+    await uidelay.Delay(1)
+    await uiwidget.Input([keep, objs])
+}
+
 ;; the list until a planet is chosen (the focus) or the screen is left; a
 ;; planet chosen for a transfer opens its dialog, then the list again
 task Planets (g, api) {
@@ -388,109 +494,32 @@ task Planets (g, api) {
     val e = g.eto@api
     val scroll = [v = 0]
     loop {
-        var trans = false
         misc.update_production(g)    ;; for the production shown after transfers
         uiobj.set_callback_and_delay(draw_cb, d, 1)
-        ;; the planet of a transfer, or nil when done
-        val pli_trans = do {
+        ;; the planet of a transfer, or :done
+        val r = do {
             pin keep = tasks()
             spawn @keep uiwidget.AltStr("moola", :alt_moola)
             var inp = await uiwidget.Input([keep])
-            ;; the cursor of the screen (that of a transfer)
-            val cursor = \{ uicursor.setup_area(1, uicursor.area_tbl, if trans => 9 => 0) }
-            loop {
-                val v = inp.v
-                uidelay.start()
-                ifs {
-                    (v == :ok) || (v == :esc) => {
-                        uisound.play_sfx_06()
-                        cursor()
-                        break(nil)
-                    }
-                    v == :up => {
-                        uisound.play_sfx_24()
-                        set d.pos = d.pos - PLANETS_ON_SCREEN
-                    }
-                    v == :down => {
-                        uisound.play_sfx_24()
-                        set d.pos = d.pos + PLANETS_ON_SCREEN
-                    }
-                    v == :wheel => {
-                        set d.pos = d.pos + scroll.v
-                        set scroll.v = 0
-                    }
+            ;; until the list is left, or the transfer button
+            val first = loop {
+                val r1 = handle(d, inp.v, scroll, false)
+                until r1, r1
+                until inp.v == :trans, nil
+                set inp = await Frame(d, keep, scroll, false)
+            }
+            ;; after the transfer button: until the list is left
+            if first {
+                first
+            } else {
+                loop {
+                    val i2 = await Frame(d, keep, scroll, true)
+                    val r2 = handle(d, i2.v, scroll, true)
+                    until r2, r2
                 }
-                match v {
-                    :planet => {
-                        uisound.play_sfx_24()
-                        if trans {
-                            break(v.pli)
-                        } else {
-                            set g.planet_focus_i@api = v.pli
-                            cursor()
-                            break(nil)
-                        }
-                    }
-                }
-                if (v == :alt_moola) && cheat.moola(g, api) {
-                    uisound.play_sfx_24()
-                }
-                clamp(d)
-                ifs {
-                    v == :minus => {
-                        uisound.play_sfx_24()
-                        set e.tax = math.max(e.tax - 5, 0)
-                    }
-                    v == :plus => {
-                        uisound.play_sfx_24()
-                        set e.tax = math.min(e.tax + 5, 200)
-                    }
-                    v == :trans => {
-                        uisound.play_sfx_24()
-                        set trans = true
-                    }
-                }
-                match v {
-                    :sort => {
-                        val o2 = v.i * 2
-                        set d.order_i = if o2 == d.order_i => (o2 + 1) => o2
-                        sort(d)
-                    }
-                }
-                cursor()
-                ;; the objects of this frame, in the order of C
-                pin objs = tasks()
-                val smg = ui_data.gfx.starmap
-                spawn @objs uiwidget.Button(292, 159, "", smg.reprtbut_up, kbd.KEY_COMMA, :up)
-                spawn @objs uiwidget.Button(292, 176, "", smg.reprtbut_down, kbd.KEY_PERIOD, :down)
-                spawn @objs uiwidget.Button(256, 181, "", d.gfx_but_ok.gfx, kbd.KEY_o, :ok)
-                loop i in PLANETS_ON_SCREEN {
-                    val k = i + d.pos
-                    if k < d.num {
-                        val y = 21 + (i * 11)
-                        spawn @objs uiwidget.Area(7, y, 248, y + 8, kbd.KEY_UNKNOWN, :planet [pli = planet_at(d, k)])
-                    }
-                }
-                if o.extra_enabled {
-                    loop i in 12 {
-                        spawn @objs uiwidget.Area(SORT_X0@i, 8, SORT_X1@i, 16, kbd.KEY_UNKNOWN, :sort [i = i])
-                    }
-                }
-                spawn @objs uiwidget.Wheel(0, 0, 319, 159, uiobj.ref(scroll, :v), :wheel)
-                if !trans {
-                    if e.reserve_bc != 0 {
-                        spawn @objs uiwidget.Button(209, 181, "", d.gfx_but_trans.gfx, kbd.KEY_t, :trans)
-                    }
-                    spawn @objs uiwidget.Slider(213, 160, 0, 200, 32, 9, uiobj.ref(e, :tax), nil, nil, 0, :tax)
-                    spawn @objs uiwidget.Area(208, 157, 211, 165, kbd.KEY_UNKNOWN, :minus)
-                    spawn @objs uiwidget.Area(247, 157, 251, 165, kbd.KEY_UNKNOWN, :plus)
-                }
-                draw_cb(d)  ;; FIXME (C) not needed in original
-                await uidraw.Finish([keep, objs])
-                await uidelay.Delay(1)
-                set inp = await uiwidget.Input([keep, objs])
             }
         }
+        val pli_trans = if r == :done => nil => r
         until pli_trans == nil
         set d.planet_i = pli_trans
         await Transfer(d)
