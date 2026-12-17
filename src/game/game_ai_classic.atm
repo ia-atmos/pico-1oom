@@ -2617,7 +2617,7 @@ func battle_ai_target1_sub3 (bt, sx, sy, target_i, bestrange) {
     si
 }
 
-func battle_ai_target1_sub4 (bt) {
+task BattleAiTarget1Sub4 (bt) {
     val itemi = bt.cur_item
     val b = bt.item@itemi
     var dist = 0
@@ -2654,7 +2654,7 @@ func battle_ai_target1_sub4 (bt) {
             }
         }
         ;; 59d70
-        battle.item_move(bt, itemi, battle.BATTLE_XY_GET_X(tblxy@0), battle.BATTLE_XY_GET_Y(tblxy@0))
+        await battle.ItemMove(bt, itemi, battle.BATTLE_XY_GET_X(tblxy@0), battle.BATTLE_XY_GET_Y(tblxy@0))
     } else {
         ;; 59d85
         set oppdist = 10
@@ -2692,7 +2692,7 @@ func battle_ai_target1_sub4 (bt) {
                 }
             }
             if n > 0 {
-                battle.item_move(bt, itemi, battle.BATTLE_XY_GET_X(tblxy@0), battle.BATTLE_XY_GET_Y(tblxy@0))
+                await battle.ItemMove(bt, itemi, battle.BATTLE_XY_GET_X(tblxy@0), battle.BATTLE_XY_GET_Y(tblxy@0))
             } else {
                 set b.actman = 0
             }
@@ -2700,7 +2700,7 @@ func battle_ai_target1_sub4 (bt) {
     }
 }
 
-func battle_ai_target1_sub5 (bt) {
+task BattleAiTarget1Sub5 (bt) {
     val itemi = bt.cur_item
     val b = bt.item@itemi
     var dist = 0
@@ -2733,7 +2733,7 @@ func battle_ai_target1_sub5 (bt) {
             log.warning("BUG: subspace destination not found\n")
             set xy = battle.BATTLE_XY_SET(b.sx, b.sy)
         }
-        battle.item_move(bt, itemi, battle.BATTLE_XY_GET_X(xy), battle.BATTLE_XY_GET_Y(xy))
+        await battle.ItemMove(bt, itemi, battle.BATTLE_XY_GET_X(xy), battle.BATTLE_XY_GET_Y(xy))
     } else {
         ;; 5a0d8
         loop {
@@ -2770,7 +2770,7 @@ func battle_ai_target1_sub5 (bt) {
                 }
             }
             if xy != battle.BATTLE_XY_INVALID {
-                battle.item_move(bt, itemi, battle.BATTLE_XY_GET_X(xy), battle.BATTLE_XY_GET_Y(xy))
+                await battle.ItemMove(bt, itemi, battle.BATTLE_XY_GET_X(xy), battle.BATTLE_XY_GET_Y(xy))
             } else {
                 set b.actman = 0
             }
@@ -2778,7 +2778,7 @@ func battle_ai_target1_sub5 (bt) {
     }
 }
 
-func battle_ai_target1 (bt, target_i) {
+task BattleAiTarget1 (bt, target_i) {
     val itemi = bt.cur_item
     val b = bt.item@itemi
     val bestrange = battle_ai_best_range(bt, target_i)
@@ -2811,23 +2811,23 @@ func battle_ai_target1 (bt, target_i) {
                 ;; 5a449
                 val i = if n < 2 => 0 => rnd.rnd_0_nm1(n, bt.g)
                 if itemi != 0 {     ;; planet
-                    battle.item_move(bt, itemi, battle.BATTLE_XY_GET_X(tblxy@i), battle.BATTLE_XY_GET_Y(tblxy@i))
+                    await battle.ItemMove(bt, itemi, battle.BATTLE_XY_GET_X(tblxy@i), battle.BATTLE_XY_GET_Y(tblxy@i))
                 }
             }
             target_i == -1 => {
                 ;; 5a494
-                battle_ai_target1_sub4(bt)
+                await BattleAiTarget1Sub4(bt)
             }
             else => {
                 ;; 5a4a0
-                battle_ai_target1_sub5(bt)
+                await BattleAiTarget1Sub5(bt)
             }
         }
     }
     bestrange
 }
 
-func battle_ai_turn (bt) {
+task BattleAiTurn (bt) {
     val itemi = bt.cur_item
     val b = bt.item@itemi
     ;; 5a581
@@ -2848,13 +2848,13 @@ func battle_ai_turn (bt) {
     if b.stasis > 0 {
         set target_i = battle_stasis_target(bt)
         if target_i != -1 {
-            battle_ai_target1(bt, target_i)
+            await BattleAiTarget1(bt, target_i)
             battle.area_setup(bt)
             if !bt.flag_cur_item_destroyed {
                 val bd = bt.item@target_i
                 if util_math.dist_maxabs(b.sx, b.sy, bd.sx, bd.sy) <= 1 {
                     get_possible_distance_increase(bt, target_i)
-                    battle.attack(bt, itemi, target_i, false)
+                    await battle.Attack(bt, itemi, target_i, false)
                 }
             }
         }
@@ -2871,7 +2871,7 @@ func battle_ai_turn (bt) {
             }
             ;; 5a72a
             get_possible_distance_increase(bt, target_i)
-            battle.attack(bt, itemi, target_i, false)
+            await battle.Attack(bt, itemi, target_i, false)
         }
     }
     ;; 5a740
@@ -2885,7 +2885,7 @@ func battle_ai_turn (bt) {
         set target_i = battle_rival(bt, itemi, 2)
     }
     if !bt.flag_cur_item_destroyed {
-        set v4 = battle_ai_target1(bt, target_i)
+        set v4 = await BattleAiTarget1(bt, target_i)
     }
     if !bt.flag_cur_item_destroyed {
         if (b.pulsar == 1) || (b.pulsar == 2) {
@@ -2897,7 +2897,7 @@ func battle_ai_turn (bt) {
         if (target_i == -1) && (itemi == 0) && (b.num > 0) {    ;; planet
             val ii = if b.side == battle.SIDE_R => 1 => (bt.s@(battle.SIDE_L).items + 1)
             if bt.item@ii.side != b.side {
-                battle.attack(bt, itemi, ii, false)
+                await battle.Attack(bt, itemi, ii, false)
             }
         }
         ;; 5a866
@@ -2918,7 +2918,7 @@ func battle_ai_turn (bt) {
             ;; 5a8e1
             if target_i > -1 {
                 get_possible_distance_increase(bt, target_i)
-                battle.attack(bt, itemi, target_i, false)
+                await battle.Attack(bt, itemi, target_i, false)
             }
             if loops > 10 {     ;; MOO1 does not need this but it does have the loop counter
                 ;; (C: LOG_DEBUG "BUG: break from loop")
@@ -4120,7 +4120,7 @@ pin classic = [
     turn_p2 = turn_p2,
     turn_p3 = turn_p3,
     battle_ai_ai_resolve = battle_ai_ai_resolve,
-    battle_ai_turn = battle_ai_turn,
+    BattleAiTurn = BattleAiTurn,
     battle_ai_retreat = battle_ai_retreat,
     tech_next = tech_next,
     bomb = bomb,
@@ -4157,7 +4157,7 @@ pin classicplus = [
     turn_p2 = turn_p2,
     turn_p3 = turn_p3,
     battle_ai_ai_resolve = battle_ai_ai_resolve,
-    battle_ai_turn = battle_ai_turn,
+    BattleAiTurn = BattleAiTurn,
     battle_ai_retreat = battle_ai_retreat,
     tech_next = tech_next,
     bomb = bomb,

@@ -1664,33 +1664,19 @@ task AiPost (bt) {
     (v == :ai) || (v == :esc)
 }
 
-task TurnPost () {
+task TurnPost (bt) {
     await uidelay.Delay(2)
 }
 
 ;; ---------------------------------------------------------------------------
 
-func run (t) {
-    uiobj.run(t)
-}
-
+;; the battle of the logic, a task (#109), given the rounds of the hardware
+set ui.run_task = \(t) { uiobj.run(t) }
 set ui.sound_play_sfx = uisound.play_sfx
-set ui.battle_init = func (bt) {
-    pin t = spawn Init(bt)
-    run(t)
-}
-set ui.battle_shutdown = func (bt, colony_destroyed, winner) {
-    pin t = spawn Shutdown(bt, colony_destroyed, winner)
-    run(t)
-}
-set ui.battle_draw_misshield = func (bt, target_i, target_x, target_y, missile_i) {
-    pin t = spawn MisShield(bt, target_i, target_x, target_y, missile_i)
-    run(t)
-}
-set ui.battle_draw_damage = func (bt, target_i, target_x, target_y, damage) {
-    pin t = spawn Damage(bt, target_i, target_x, target_y, damage)
-    run(t)
-}
+set ui.battle_init = Init
+set ui.battle_shutdown = Shutdown
+set ui.battle_draw_misshield = MisShield
+set ui.battle_draw_damage = Damage
 set ui.battle_draw_explos_small = func (bt, x, y) {
     gfxaux.draw_frame_to(space().explos@5, ui_data.aux.btemp)
     gfxaux.scale(ui_data.aux.btemp, 30, 30)
@@ -1706,80 +1692,32 @@ set ui.battle_draw_basic_copy = func (bt) {
     uidraw.copy_buf()
 }
 set ui.battle_draw_missile = draw_missile
-set ui.battle_draw_cloaking = func (bt, from, to_, sx, sy) {
-    pin t = spawn Cloaking(bt, from, to_, sx, sy)
-    run(t)
-}
+set ui.battle_draw_cloaking = Cloaking
 set ui.battle_draw_arena = draw_arena
 set ui.battle_draw_item = draw_item
-set ui.battle_draw_bomb_attack = func (bt, attacker_i, target_i, bombtype) {
-    pin t = spawn BombAttack(bt, attacker_i, target_i, bombtype)
-    run(t)
-}
-set ui.battle_draw_beam_attack = func (bt, attacker_i, target_i, wpni) {
-    pin t = spawn BeamAttack(bt, attacker_i, target_i, wpni)
-    run(t)
-}
-set ui.battle_draw_stasis = func (bt, attacker_i, target_i) {
-    pin t = spawn Stasis(bt, attacker_i, target_i)
-    run(t)
-}
-set ui.battle_draw_pulsar = func (bt, attacker_i, ptype, dmgtbl) {
-    pin t = spawn Pulsar(bt, attacker_i, ptype, dmgtbl)
-    run(t)
-}
-set ui.battle_draw_stream1 = func (bt, attacker_i, target_i) {
-    pin t = spawn Stream1(bt, attacker_i, target_i)
-    run(t)
-}
-set ui.battle_draw_stream2 = func (bt, attacker_i, target_i) {
-    pin t = spawn Stream2(bt, attacker_i, target_i)
-    run(t)
-}
-set ui.battle_draw_blackhole = func (bt, attacker_i, target_i) {
-    pin t = spawn Blackhole(bt, attacker_i, target_i)
-    run(t)
-}
-set ui.battle_draw_technull = func (bt, attacker_i, target_i) {
-    pin t = spawn Technull(bt, attacker_i, target_i)
-    run(t)
-}
-set ui.battle_draw_repulse = func (bt, attacker_i, target_i, sx, sy) {
-    pin t = spawn Repulse(bt, attacker_i, target_i, sx, sy)
-    run(t)
-}
-set ui.battle_draw_retreat = func (bt) {
-    pin t = spawn Retreat(bt)
-    run(t)
-}
+set ui.battle_draw_bomb_attack = BombAttack
+set ui.battle_draw_beam_attack = BeamAttack
+set ui.battle_draw_stasis = Stasis
+set ui.battle_draw_pulsar = Pulsar
+set ui.battle_draw_stream1 = Stream1
+set ui.battle_draw_stream2 = Stream2
+set ui.battle_draw_blackhole = Blackhole
+set ui.battle_draw_technull = Technull
+set ui.battle_draw_repulse = Repulse
+set ui.battle_draw_retreat = Retreat
 set ui.battle_draw_bottom = draw_bottom
-set ui.battle_draw_planetinfo = func (bt, side_r) {
-    pin t = spawn PlanetInfo(bt, side_r)
-    run(t)
-}
-set ui.battle_draw_scan = func (bt, side_r) {
-    pin t = spawn Scan(bt, side_r)
-    run(t)
-}
+set ui.battle_draw_planetinfo = PlanetInfo
+set ui.battle_draw_scan = Scan
 set ui.battle_draw_finish = \(bt) { finish() }
 set ui.battle_area_setup = area_setup
 set ui.battle_turn_pre = \(bt) { uidelay.start() }
-set ui.battle_turn_post = func (bt) {
-    pin t = spawn TurnPost()
-    run(t)
-}
-set ui.battle_turn = func (bt) {
-    pin t = spawn Turn(bt)
-    run(t)
-}
+set ui.battle_turn_post = TurnPost
+set ui.battle_turn = Turn
 set ui.battle_ai_pre = func (bt) {
     table_clear()
     spawn @objs uiwidget.Area(0, 0, W - 1, H - 1, kbd.KEY_UNKNOWN, :ai)
 }
-set ui.battle_ai_post = func (bt) {
-    pin t = spawn AiPost(bt)
-    run(t)
-}
+set ui.battle_ai_post = AiPost
 
 set uibattle ++= [
     Pre = Pre,

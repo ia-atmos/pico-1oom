@@ -132,6 +132,16 @@ set ui.gfx_get_ship = func (look) { not_set("ui_gfx_get_ship") }
 set ui.gfx_get_planet = func (look) { not_set("ui_gfx_get_planet") }
 set ui.gfx_get_rock = func (look) { not_set("ui_gfx_get_rock") }
 
+;; A task of the logic (the battle with a human, #109), run to its end: its
+;; result. The interface of 1993 gives it the rounds of the hardware; the
+;; text interface answers at once, so the task ends inside its spawn.
+set ui.run_task = func (t) {
+    if !(t ?? :xtask.done) {
+        throw "ui.run_task: the task awaits, and this interface has no rounds"
+    }
+    t.ret
+}
+
 ;; The battle (`bt` is a `struct battle_s`).
 val BATTLE_ACT_NONE = 0x80
 val BATTLE_ACT_WAIT = 0x81
@@ -148,37 +158,37 @@ val BATTLE_AUTORESOLVE_RETREAT = 2
 val BATTLE_BOMB_BOMB = 0
 val BATTLE_BOMB_BIO = 1
 val BATTLE_BOMB_WARPDIS = 2
-set ui.battle_init = func (bt) { not_set("ui_battle_init") }
-set ui.battle_shutdown = func (bt, colony_destroyed, winner) { not_set("ui_battle_shutdown") }
-set ui.battle_draw_misshield = func (bt, target_i, target_x, target_y, missile_i) { not_set("ui_battle_draw_misshield") }
-set ui.battle_draw_damage = func (bt, target_i, target_x, target_y, damage) { not_set("ui_battle_draw_damage") }
+set ui.battle_init = task (bt) { not_set("ui_battle_init") }
+set ui.battle_shutdown = task (bt, colony_destroyed, winner) { not_set("ui_battle_shutdown") }
+set ui.battle_draw_misshield = task (bt, target_i, target_x, target_y, missile_i) { not_set("ui_battle_draw_misshield") }
+set ui.battle_draw_damage = task (bt, target_i, target_x, target_y, damage) { not_set("ui_battle_draw_damage") }
 set ui.battle_draw_explos_small = func (bt, x, y) { not_set("ui_battle_draw_explos_small") }
 set ui.battle_draw_basic = func (bt) { not_set("ui_battle_draw_basic") }
 set ui.battle_draw_basic_copy = func (bt) { not_set("ui_battle_draw_basic_copy") }
 set ui.battle_draw_missile = func (bt, missilei, x, y, tx, ty) { not_set("ui_battle_draw_missile") }
-set ui.battle_draw_cloaking = func (bt, from, to, sx, sy) { not_set("ui_battle_draw_cloaking") }
+set ui.battle_draw_cloaking = task (bt, from, to, sx, sy) { not_set("ui_battle_draw_cloaking") }
 set ui.battle_draw_arena = func (bt, itemi, dmode) { not_set("ui_battle_draw_arena") }
 set ui.battle_draw_item = func (bt, itemi, x, y) { not_set("ui_battle_draw_item") }
-set ui.battle_draw_bomb_attack = func (bt, attacker_i, target_i, bombtype) { not_set("ui_battle_draw_bomb_attack") }
-set ui.battle_draw_beam_attack = func (bt, attacker_i, target_i, wpni) { not_set("ui_battle_draw_beam_attack") }
-set ui.battle_draw_stasis = func (bt, attacker_i, target_i) { not_set("ui_battle_draw_stasis") }
-set ui.battle_draw_pulsar = func (bt, attacker_i, ptype, dmgtbl) { not_set("ui_battle_draw_pulsar") }
-set ui.battle_draw_stream1 = func (bt, attacker_i, target_i) { not_set("ui_battle_draw_stream1") }
-set ui.battle_draw_stream2 = func (bt, attacker_i, target_i) { not_set("ui_battle_draw_stream2") }
-set ui.battle_draw_blackhole = func (bt, attacker_i, target_i) { not_set("ui_battle_draw_blackhole") }
-set ui.battle_draw_technull = func (bt, attacker_i, target_i) { not_set("ui_battle_draw_technull") }
-set ui.battle_draw_repulse = func (bt, attacker_i, target_i, sx, sy) { not_set("ui_battle_draw_repulse") }
-set ui.battle_draw_retreat = func (bt) { not_set("ui_battle_draw_retreat") }
+set ui.battle_draw_bomb_attack = task (bt, attacker_i, target_i, bombtype) { not_set("ui_battle_draw_bomb_attack") }
+set ui.battle_draw_beam_attack = task (bt, attacker_i, target_i, wpni) { not_set("ui_battle_draw_beam_attack") }
+set ui.battle_draw_stasis = task (bt, attacker_i, target_i) { not_set("ui_battle_draw_stasis") }
+set ui.battle_draw_pulsar = task (bt, attacker_i, ptype, dmgtbl) { not_set("ui_battle_draw_pulsar") }
+set ui.battle_draw_stream1 = task (bt, attacker_i, target_i) { not_set("ui_battle_draw_stream1") }
+set ui.battle_draw_stream2 = task (bt, attacker_i, target_i) { not_set("ui_battle_draw_stream2") }
+set ui.battle_draw_blackhole = task (bt, attacker_i, target_i) { not_set("ui_battle_draw_blackhole") }
+set ui.battle_draw_technull = task (bt, attacker_i, target_i) { not_set("ui_battle_draw_technull") }
+set ui.battle_draw_repulse = task (bt, attacker_i, target_i, sx, sy) { not_set("ui_battle_draw_repulse") }
+set ui.battle_draw_retreat = task (bt) { not_set("ui_battle_draw_retreat") }
 set ui.battle_draw_bottom = func (bt) { not_set("ui_battle_draw_bottom") }
-set ui.battle_draw_planetinfo = func (bt, side_r) { not_set("ui_battle_draw_planetinfo") }
-set ui.battle_draw_scan = func (bt, side_r) { not_set("ui_battle_draw_scan") }
+set ui.battle_draw_planetinfo = task (bt, side_r) { not_set("ui_battle_draw_planetinfo") }
+set ui.battle_draw_scan = task (bt, side_r) { not_set("ui_battle_draw_scan") }
 set ui.battle_draw_finish = func (bt) { not_set("ui_battle_draw_finish") }
 set ui.battle_area_setup = func (bt) { not_set("ui_battle_area_setup") }
 set ui.battle_turn_pre = func (bt) { not_set("ui_battle_turn_pre") }
-set ui.battle_turn_post = func (bt) { not_set("ui_battle_turn_post") }
-set ui.battle_turn = func (bt) { not_set("ui_battle_turn") }
+set ui.battle_turn_post = task (bt) { not_set("ui_battle_turn_post") }
+set ui.battle_turn = task (bt) { not_set("ui_battle_turn") }
 set ui.battle_ai_pre = func (bt) { not_set("ui_battle_ai_pre") }
-set ui.battle_ai_post = func (bt) { not_set("ui_battle_ai_post") }
+set ui.battle_ai_post = task (bt) { not_set("ui_battle_ai_post") }
 set ui.sound_play_sfx = func (sfxi) { not_set("ui_sound_play_sfx") }
 
 set ui ++= [

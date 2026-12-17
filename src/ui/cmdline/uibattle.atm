@@ -128,7 +128,9 @@ func draw_scan_weap (b, wi) {
 
 ;; ---------------------------------------------------------------------------
 
-set ui.battle_init = func (bt) {
+;; the hooks that wait in the interface of 1993 are tasks, awaited by the
+;; battle of the logic (#109); here each ends at once
+set ui.battle_init = task (bt) {
     val g = bt.g
     val p = g.planet@(bt.planet_i)
     val party_u = bt.s@(battle.SIDE_L).party
@@ -148,12 +150,12 @@ set ui.battle_init = func (bt) {
     uiinput.ui_input_list("Fight?", "> ", cl_cont_auto)
 }
 
-set ui.battle_shutdown = func (bt, colony_destroyed, winner) {
+set ui.battle_shutdown = task (bt, colony_destroyed, winner) {
     prepost(bt, winner)
     uiswitch.wait(bt.g)
 }
 
-set ui.battle_draw_planetinfo = func (bt, side_r) {
+set ui.battle_draw_planetinfo = task (bt, side_r) {
     val b = bt.item@0     ;; planet
     if b.side == battle.SIDE_NONE {
         return nil
@@ -173,7 +175,7 @@ set ui.battle_draw_planetinfo = func (bt, side_r) {
     }
 }
 
-set ui.battle_draw_scan = func (bt, side_r) {
+set ui.battle_draw_scan = task (bt, side_r) {
     val scan_side = if side_r => battle.SIDE_R => battle.SIDE_L
     val itembase = if scan_side == battle.SIDE_L => 1 => (bt.s@(battle.SIDE_L).items + 1)
     val itemnum = bt.s@scan_side.items
@@ -211,9 +213,9 @@ set ui.battle_draw_scan = func (bt, side_r) {
     }
 }
 
-set ui.battle_draw_misshield = func (bt, target_i, target_x, target_y, missile_i) { nil }
+set ui.battle_draw_misshield = task (bt, target_i, target_x, target_y, missile_i) { nil }
 
-set ui.battle_draw_damage = func (bt, target_i, target_x, target_y, damage) {
+set ui.battle_draw_damage = task (bt, target_i, target_x, target_y, damage) {
     val loc = to.bytes([bt.item@target_i.sx + 97, bt.item@target_i.sy + 49])
     io.write(to.stringf("%s: Hit, %d damage\n", loc, damage))
 }
@@ -235,7 +237,7 @@ set ui.battle_draw_missile = func (bt, missilei, x, y, tx0, ty0) {
     set uidefs.data.battle.screen@ty@tx = 88   ;; 'X'
 }
 
-set ui.battle_draw_cloaking = func (bt, from, dest, sx, sy) { nil }
+set ui.battle_draw_cloaking = task (bt, from, dest, sx, sy) { nil }
 
 set ui.battle_draw_arena = func (bt, itemi, dmode) {
     loop l in uidefs.BATTLE_SCREEN_HEIGHT {
@@ -326,17 +328,17 @@ set ui.battle_draw_item = func (bt, itemi, x, y) {
     }
 }
 
-set ui.battle_draw_bomb_attack = func (bt, attacker_i, target_i, bombtype) { nil }
-set ui.battle_draw_beam_attack = func (bt, attacker_i, target_i, wpni) { nil }
-set ui.battle_draw_stasis = func (bt, attacker_i, target_i) { nil }
-set ui.battle_draw_pulsar = func (bt, attacker_i, ptype, dmgtbl) { nil }
-set ui.battle_draw_stream1 = func (bt, attacker_i, target_i) { nil }
-set ui.battle_draw_stream2 = func (bt, attacker_i, target_i) { nil }
-set ui.battle_draw_blackhole = func (bt, attacker_i, target_i) { nil }
-set ui.battle_draw_technull = func (bt, attacker_i, target_i) { nil }
-set ui.battle_draw_repulse = func (bt, attacker_i, target_i, sx, sy) { nil }
+set ui.battle_draw_bomb_attack = task (bt, attacker_i, target_i, bombtype) { nil }
+set ui.battle_draw_beam_attack = task (bt, attacker_i, target_i, wpni) { nil }
+set ui.battle_draw_stasis = task (bt, attacker_i, target_i) { nil }
+set ui.battle_draw_pulsar = task (bt, attacker_i, ptype, dmgtbl) { nil }
+set ui.battle_draw_stream1 = task (bt, attacker_i, target_i) { nil }
+set ui.battle_draw_stream2 = task (bt, attacker_i, target_i) { nil }
+set ui.battle_draw_blackhole = task (bt, attacker_i, target_i) { nil }
+set ui.battle_draw_technull = task (bt, attacker_i, target_i) { nil }
+set ui.battle_draw_repulse = task (bt, attacker_i, target_i, sx, sy) { nil }
 
-set ui.battle_draw_retreat = func (bt) {
+set ui.battle_draw_retreat = task (bt) {
     val itemi = bt.cur_item
     val b = bt.item@itemi
     val tx = (b.sx * 4) + 3
@@ -363,9 +365,9 @@ set ui.battle_draw_finish = func (bt) {
 
 set ui.battle_area_setup = func (bt) { nil }
 set ui.battle_turn_pre = func (bt) { nil }
-set ui.battle_turn_post = func (bt) { nil }
+set ui.battle_turn_post = task (bt) { nil }
 
-set ui.battle_turn = func (bt) {
+set ui.battle_turn = task (bt) {
     val itemi = bt.cur_item
     val b = bt.item@itemi
     ui.battle_draw_arena(bt, 0, 0)
@@ -438,7 +440,7 @@ set ui.battle_turn = func (bt) {
 }
 
 set ui.battle_ai_pre = func (bt) { nil }
-set ui.battle_ai_post = func (bt) { false }
+set ui.battle_ai_post = task (bt) { false }
 
 set ui.gfx_get_ship = func (look0) {
     var look = look0
