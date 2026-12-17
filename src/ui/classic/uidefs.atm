@@ -75,7 +75,6 @@ pin ui_data = [
         select_prio_fleet = boolvec.DECLARE(types.FLEET_ENROUTE_MAX),
         select_prio_trans = boolvec.DECLARE(types.TRANSPORT_MAX),
     ],
-    news = [flag_also = false],
     star_frame = ctypes.carray(types.PLANETS_MAX),  ;; uint8_t[]
     ;; ui_main_loop_action_t: a tag (:starmap, :gameopts, ... of
     ;; UI_MAIN_LOOP_*), nil for UI_MAIN_LOOP_NUM

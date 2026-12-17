@@ -347,7 +347,7 @@ func new_monster (g, m) {
 func run (g, ge) {
     ;; `struct news_s ns` of C: one for all the news of the turn, its fields
     ;; kept from one to the next.
-    pin ns = news.news_s()
+    val ns = news.news_s()
     var any_news = false
     val v = g.evn
     ui.news_start()

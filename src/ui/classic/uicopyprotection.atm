@@ -12,6 +12,7 @@ val rnd = import "../../rnd.atm"
 val kbd = import "../../kbd.atm"
 val game = import "../../game/game.atm"
 val news = import "../../game/game_news.atm"
+val uinews = import "uinews.atm"
 val strings = import "../../game/game_str.atm"
 val turn = import "../../game/game_turn.atm"
 val types = import "../../game/game_types.atm"
@@ -171,12 +172,12 @@ set ui.copyprotection_lose = func (g, ge) {
         }
     }
     ;; MOO1 deletes save_7 here
-    pin ns = news.news_s()
+    val ns = news.news_s()
     set ns.type = news.GENOCIDE
     set ns.subtype = 3
     set ns.num1 = 0
     set ns.race = g.eto@api.race
-    set ui_data.news.flag_also = false
+    uinews.reset()
     ui.news(g, ns)
     set ge.banner_dead = g.eto@api.banner
     set ge.race = g.eto@best_ai.banner

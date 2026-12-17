@@ -22,6 +22,7 @@ val uidefs = import "uidefs.atm"
 val uidraw = import "uidraw.atm"
 val uipal = import "uipal.atm"
 val uiobj = import "uiobj.atm"
+val uinews = import "uinews.atm"
 val uistarmap = import "uistarmap.atm"
 val orbit_own = import "uistarmap_orbit_own.atm"
 val enroute = import "uistarmap_enroute.atm"
@@ -255,7 +256,7 @@ task Turn (g, load_game_i, pi) {
             }
             :next_turn => {
                 set ui_data.ui_main_loop_action = :starmap
-                set ui_data.news.flag_also = false
+                uinews.reset()
                 return [ui.TURN_ACT_NEXT_TURN, load_game_i]
             }
             else => not_ported("ui_main_loop_action " ++ to.string(ui_data.ui_main_loop_action))

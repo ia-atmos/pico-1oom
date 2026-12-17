@@ -40,9 +40,9 @@ func free_data () {
     }
 }
 
-func load_data (ntype) {
+func load_data (ntype, also) {
     val n = ui_data.gfx.news
-    if !ui_data.news.flag_also {
+    if !also {
         free_data()
         lbxgfx.set_frame(n.nc, 0)
         lbxgfx.set_frame(n.world, 0)
@@ -235,13 +235,13 @@ task Frames (d, objs, fade) {
     }
 }
 
-task News (g, ns) {
+;; an item of the news: also, after the first item of the turn
+task News (g, ns, also) {
     uiswitch.switch_all(g)
 ;; what is drawn of the item (ns is the turn's: a copy, as the callback
     ;; keeps d)
     val d = [ns = [type = ns.type, statsnum = 0, stats = []], str = ""]
-    val fade = !ui_data.news.flag_also
-    if fade {
+    if !also {
         if uidraw.finish_mode == 0 {
             await uipal.Fadeout(0xa, 0xf, 1)
         }
@@ -265,32 +265,62 @@ task News (g, ns) {
     ;; the stats, which get_msg fills
     set d.ns.statsnum = ns.statsnum
     set d.ns.stats = data.copy(ns.stats)
-    load_data(ns.type)
+    load_data(ns.type, also)
     pin objs = tasks()
     spawn @objs uiwidget.Area(0, 0, W - 1, H - 1, kbd.KEY_SPACE, :next)
     uiobj.set_downcount(1)
     uiobj.set_callback_and_delay(draw_cb, d, 3)
-    await Frames(d, objs, fade)
-    set ui_data.news.flag_also = true
+    await Frames(d, objs, !also)
     uisound.stop_music()
     uiobj.unset_callback()
 }
 
-set ui.news_start = func () {
-    set ui_data.news.flag_also = false
+;; The news of a turn as one task (#109). The logic calls ui.news for each
+;; item and ui.news_end after the last; the session lives between the
+;; calls: the first item with the fade, the others "also", and the fade out
+;; at the end (the flag_also of C is the position in the session).
+pin sessions = tasks()
+
+task Session () {
+    val first = await :news.item
+    await News(first.g, first.ns, false)
+    emit @:global :news.done
+    loop {
+        val e = await <:news.item || :news.end>
+        until e ?? :news.end
+        await News(e.g, e.ns, true)
+        emit @:global :news.done
+    }
+    await uipal.Fadeout(0xa, 0xf, 1)
+    set uidraw.finish_mode = 2
 }
 
+task Shown () {
+    await :news.done
+}
+
+;; the news start again, with no fade out (a new turn, a news shown alone)
+func reset () {
+    loop t in sessions {
+        abort t
+    }
+}
+
+set ui.news_start = reset
+
 set ui.news = func (g, ns) {
-    pin t = spawn News(g, ns)
-    uiobj.run(t)
+    if #sessions == 0 {
+        spawn @sessions Session()
+    }
+    pin w = spawn Shown()
+    emit @:global :news.item [g = g, ns = ns]
+    uiobj.run(w)
 }
 
 set ui.news_end = func () {
-    if ui_data.news.flag_also {
-        set ui_data.news.flag_also = false
-        pin t = spawn uipal.Fadeout(0xa, 0xf, 1)
+    loop t in sessions {
+        emit @:global :news.end
         uiobj.run(t)
-        set uidraw.finish_mode = 2
     }
 }
 
@@ -317,11 +347,12 @@ task Won (flag_good) {
     }
     hw.audio_music_fadeout()
     uiobj.unset_callback()
-    set ui_data.news.flag_also = false
+    reset()
 }
 
 set uinews ++= [
     News = News,
+    reset = reset,
     Won = Won,
 ]
 uinews

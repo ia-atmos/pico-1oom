@@ -53,7 +53,7 @@ the reason).
 | uidefs, uispecs | `ui_main_loop_action_prev/_next` | CA (continuation) | `await MustScrap` from the screen before | M | left |
 | uidefs, uigame, uispecs | `flag_scrap_for_new_design` | ME | a parameter of `Specs` and `MustScrap` | E | removed `21f2ad5` |
 | uigame | `opponi`, `scrapi` | CA | with the result of the screen | M | left |
-| uidefs, uinews, uigame | `ui_data.news.flag_also` | CF, SM | one task for all the news of a turn (the logic calls `ui.news` once per item) | H | left |
+| uidefs, uinews, uigame | `ui_data.news.flag_also` | CF, SM | the news of a turn as a session task, living across the calls of the logic (#109) | H | removed (the news session) |
 
 ### The star map and its screens
 

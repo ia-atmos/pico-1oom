@@ -1441,7 +1441,7 @@ func check_end (g, ge) {
             return true
         }
         if !human_alive {
-            pin ns = news.news_s()
+            val ns = news.news_s()
             var killer = g.gaux.human_killer
             if killer >= g.players {
                 set killer = if pi1 != types.PLAYER_NONE => pi1 => 1
