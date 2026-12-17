@@ -164,28 +164,24 @@ task ChooseBanner (newopts, d) {
 ;; a name typed: field `field` of the player, at most max_chars typed, kept
 ;; to len - 1 (a char[len] of C); gen the name to propose
 task ReadName (newopts, d, flag_generate0, field, title, w, max_chars, len, gen) {
-    var flag_generate = flag_generate0
-    ;; not pinned: the text input keeps it
-    var buf = data.copy("")
-    if !flag_generate {
-        set buf = data.copy(newopts.pdata@(d.pi)@field@(0, 31))
-        set flag_generate = #buf == 0
-    }
+    ;; the name given, if any
+    val given = if flag_generate0 => data.copy("") => data.copy(newopts.pdata@(d.pi)@field@(0, 31))
     uiobj.set_callback_and_delay(draw_banner_cb, d, 2)
     set d.str_title = title
+    val generated = \{ data.copy(gen(d.newopts.pdata@(d.pi).race)@(0, 31)) }
+    ;; the name proposed: the one given, else a generated one, as after a
+    ;; blank name (not pinned: the text input keeps it)
+    var buf = if #given == 0 => generated() => given
     ;; until a name that is not blank
     loop {
         lbxfont.select(5, 0xf, 0xf, 0xf)
-        if flag_generate {
-            set buf = data.copy(gen(d.newopts.pdata@(d.pi).race)@(0, 31))
-        }
         val typed = await uiwidget.ReadStr(0xf, 0x16, w, buf, max_chars, 0, false, tbl_cursor_color)
         if !typed {
             return false
         }
         set buf = util.trim(buf)
         until #buf != 0
-        set flag_generate = true
+        set buf = generated()
     }
     set newopts.pdata@(d.pi)@field = data.copy(buf@(0, len - 1))
     uisound.play_sfx_24()

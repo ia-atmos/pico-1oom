@@ -188,12 +188,12 @@ task Races (g, api) {
     }
     uiobj.set_help_id(if d.num != 0 => 10 => 11)
     uiobj.set_callback_and_delay(draw_cb, d, 1)
-    var opp = -1
-    var leave = false
     ;; the input of the first frame: no objects yet
     uicursor.setup_area(1, uicursor.area_tbl, if d.cursor_mode != 0 => 8 => 0)
     var inp = await uiwidget.Input([])
-    loop {
+    ;; until a choice that leaves: the opponent of the report or the
+    ;; audience, or -1
+    val opp = loop {
         val v = inp.v
         uidelay.start()
         val alt = uiobj.has_mod(inp, kbd.MOD_ALT)
@@ -209,8 +209,8 @@ task Races (g, api) {
         ifs {
             (v == :ok) || ((v == :esc) && (d.cursor_mode == 0)) => {
                 uisound.play_sfx_24()
-                set leave = true
                 set ui_data.ui_main_loop_action = :starmap
+                break(-1)
             }
             (v == :esc) && (d.cursor_mode != 0) => {
                 uisound.play_sfx_06()
@@ -218,8 +218,8 @@ task Races (g, api) {
             }
             v == :status => {
                 uisound.play_sfx_24()
-                set leave = true
                 set ui_data.ui_main_loop_action = :empirestatus
+                break(-1)
             }
             v == :report => {
                 uisound.play_sfx_24()
@@ -240,17 +240,15 @@ task Races (g, api) {
                 val i = v.i
                 ifs {
                     (d.cursor_mode == 4) || (o.extra_enabled && (d.cursor_mode == 0)) => {
-                        set leave = true
                         set ui_data.ui_main_loop_action = :empirereport
-                        set opp = d.tbl_ei@i
                         set d.cursor_mode = 0
+                        break(d.tbl_ei@i)
                     }
                     d.cursor_mode == 5 => {
                         if !d.tbl_gone@i {
-                            set leave = true
                             set ui_data.ui_main_loop_action = :audience
-                            set opp = d.tbl_ei@i
                             set d.cursor_mode = 0
+                            break(d.tbl_ei@i)
                         }
                     }
                     else => set d.cursor_mode = 0
@@ -260,7 +258,6 @@ task Races (g, api) {
         loop i in d.num {
             set d.tbl_spymode@i = e.spymode@(d.tbl_ei@i)
         }
-        until leave
         ;; FIXME (C) one of these copyings is redundant?
         loop i in d.num {
             set e.spymode@(d.tbl_ei@i) = d.tbl_spymode@i

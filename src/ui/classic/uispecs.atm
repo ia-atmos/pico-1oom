@@ -199,31 +199,29 @@ task Specs (g, api, cheat, for_new) {
     set ui_data.starmap.stars_xoff1 = 0
     set ui_data.starmap.stars_xoff2 = 0
     val srd = g.srd@api
-    var scrapi = -1
     uiobj.set_help_id(35)
     uiobj.set_callback_and_delay(draw_cb1, d, 2)
     var v = await uiwidget.Choice([])
-    loop {
+    ;; until a choice that leaves (a rename too): the design to scrap, or -1
+    val scrapi = loop {
         uidelay.start()
-        var done = false
         if (v == :ma) || (v == :esc) {
             if !cheat {
                 set ui_data.ui_main_loop_action = :fleet
             }
-            set done = true
+            break(-1)
         }
         match v {
             :scrap => {
                 uisound.play_sfx_24()
-                set scrapi = v.i
                 set ui_data.ui_main_loop_action = :mustscrap
                 if for_new {
-                    await MustScrap(g, api, scrapi, true)
+                    await MustScrap(g, api, v.i, true)
                 } else {
                     set ui_data.ui_main_loop_action_prev = :specs
                     set ui_data.ui_main_loop_action_next = :specs
                 }
-                set done = true
+                break(v.i)
             }
             :rename => {
                 pin ctbl = &[0x34, 0x34, 0x34, 0x34, 0x34, 0x34, 0x34, 0x34]
@@ -240,10 +238,9 @@ task Specs (g, api, cheat, for_new) {
                     }
                 }
                 set d.renamei = -1
-                set done = true
+                break(-1)
             }
         }
-        until done
         val sd_num = g.eto@api.shipdesigns_num
         draw_cb1(d)
         pin objs = tasks()

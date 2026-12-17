@@ -1251,7 +1251,8 @@ func handle_kbd (pools) {
         set t, i = find_key(pools, 1, key)
     }
     set st.kbd_alt_oi = if t => i => (count(pools) + 1)
-    var flag_reset_alt_str = true
+    ;; the strings typed with alt start again, unless this is one of them
+    val reset_alt_str = !(t && (t.pub.type == T.ALTSTR))
     if t {
         set tret = t
         set_focus(t)
@@ -1265,7 +1266,6 @@ func handle_kbd (pools) {
                 set key = kbd.KEY_UNKNOWN
             }
             set p.key = p.str@(p.pos) || 0
-            set flag_reset_alt_str = false
         }
     } else {
         val km = kbd.GET_KEYMOD(key)
@@ -1283,7 +1283,7 @@ func handle_kbd (pools) {
             set tret = kbd_dir_key(pools, dirx, diry)
         }
     }
-    if flag_reset_alt_str {
+    if reset_alt_str {
         each(pools, \(o) {
             val p = o.pub
             if p.type == T.ALTSTR {

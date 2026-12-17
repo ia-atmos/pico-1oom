@@ -207,25 +207,24 @@ task Fleet (g, api) {
     }
     val scroll = [v = 0]
     var scrap = false
-    var ret = -1
-    var done = false
     uiobj.set_help_id(8)
     uiobj.set_callback_and_delay(draw_cb, d, 3)
     uicursor.setup_area(1, uicursor.area_tbl, 0)
     var inp = await uiwidget.Input([])
-    loop {
+    ;; until a choice that leaves: the design to scrap, or -1
+    val ret = loop {
         val v = inp.v
         uidelay.start()
         ifs {
             (v == :ok) || (v == :esc) => {
                 uisound.play_sfx_24()
-                set done = true
                 set ui_data.ui_main_loop_action = :starmap
+                break(-1)
             }
             v == :view => {
                 uisound.play_sfx_24()
-                set done = true
                 set ui_data.ui_main_loop_action = :specs
+                break(-1)
             }
             v == :scrap => {
                 uisound.play_sfx_24()
@@ -247,11 +246,10 @@ task Fleet (g, api) {
         match v {
             :ship => {
                 uisound.play_sfx_24()
-                set ret = v.i
                 set ui_data.ui_main_loop_action = :mustscrap
                 set ui_data.ui_main_loop_action_prev = :fleet
                 set ui_data.ui_main_loop_action_next = :fleet
-                set done = true
+                break(v.i)
             }
             :line => {
                 uisound.play_sfx_24()
@@ -263,7 +261,7 @@ task Fleet (g, api) {
                     set ui_data.ui_main_loop_action = :orbit_own_sel
                     set g.planet_focus_i@api = f.pli
                 }
-                set done = true
+                break(-1)
             }
             :sort => {
                 val o2 = v.i * 2
@@ -271,7 +269,6 @@ task Fleet (g, api) {
                 sort(d)
             }
         }
-        until done
         set d.pos = math.max(math.min(d.pos, d.num - FLEET_LINES), 0)
         set d.lines = math.min(d.num - d.pos, FLEET_LINES)
         draw_cb(d)
