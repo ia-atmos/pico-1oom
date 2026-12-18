@@ -22,7 +22,7 @@ copy, never in the repository.
 | `classic` | the interface of 1993 on a test hardware: each frame shown (a sum of its pixels and of its palette), sessions of scripted input | 45 sessions, 0 failed |
 | `pico` | the interface of 1993 over pico on Xvfb: no error, the screen changes | passed |
 
-The last full run (all of them, plain) was on `47f4720` (2026-12-16);
+The last full run (all of them, plain and under ASAN) was on `35133a4` (2026-12-17, lang `d31aed06`);
 the `classic` check runs after each commit of the interface. The saves
 are 109 written by the C (4 new games, a save a year, `-yearsave`).
 
@@ -32,7 +32,7 @@ None in the cases. What is left out of the port is listed, not
 different:
 
 - the sound of the hardware of pico (the conversion of VOC and XMI is
-  not ported);
+  not ported; skipped, the author's choice, #113);
 - `-uiscale` (scale 1 only; #50 of the TODO);
 - the screens of the interface of 1993 with no case yet (a case needs a
   scenario of the game that reaches them): the ground combat, the
