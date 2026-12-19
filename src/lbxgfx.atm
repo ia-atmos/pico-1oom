@@ -81,8 +81,8 @@ func draw_pixels (buf, pos, w, img, i0, pitch, fmt1) {
 }
 
 ;; lbxgfx_draw_pixels_offs_fmt0: w columns of h rows from (x0, y0), with
-;; xskip columns and yskip rows of the image cut. In C a mess of gotos; here
-;; a machine of states named after its labels.
+;; xskip columns and yskip rows of the image cut. The gotos of C, to its
+;; labels.
 func draw_pixels_offs (x0, y0, w, h, xskip, yskip, img, i0) {
     val buf = video.get_buf()
     val pitch = video.W
@@ -105,143 +105,139 @@ func draw_pixels_offs (x0, y0, w, h, xskip, yskip, img, i0) {
             var len_run = 0
             var len_compr = 0
             var b = 0
-            ;; :skip the rows above y0; :run, the next run; :skipped, the
-            ;; rows to skip are in len_run; :pixels, the pixels of a run
-            ;; (from :pix, or from a pixel :one or a repeat :rep in b)
-            var st = :skip
+            ;; the labels of C (doc/lbxgfx-labels.md): ::skip:: the rows above
+            ;; y0; ::run::, the next run; ::skipped::, the rows to skip are in
+            ;; len_run; ::pixels::, the pixels of a run (entry: from the
+            ;; image, :pix, or from a pixel :one or a repeat :rep in b)
             var entry = :pix
-            loop {
-                until st == :done
-                ifs {
-                    st == :skip => {
-                        if ylen == 0 {
+            do :col {
+                ::skip::
+                if ylen != 0 {
+                    set ylen = ylen - img@(i + 1)
+                    ifs {
+                        ylen <= 0 => {
+                            set len_run = u8(- ylen)
                             set ylen = h
-                            set st = :run
-                        } else {
-                            set ylen = ylen - img@(i + 1)
-                            ifs {
-                                ylen <= 0 => {
-                                    set len_run = u8(- ylen)
-                                    set ylen = h
-                                    set st = :skipped
-                                }
-                                bit.and(mode, 0x80) == 0 => {
-                                    set len_run = img@i
-                                    set i = i + 1
-                                    set ylen = ylen - len_run
-                                    set len_total = u8(len_total - (len_run + 2))
-                                    if ylen >= 0 {
-                                        set i = i + len_run + 1
-                                        set st = if len_total != 0 => :skip => :done
-                                    } else {
-                                        set i = i + 1 + ylen + len_run
-                                        set len_run = u8(- ylen)
-                                        set ylen = h
-                                        set entry = :pix
-                                        set st = :pixels
-                                    }
-                                }
-                                else => {
-                                    set len_run = img@i
-                                    set i = i + 2
-                                    set len_total = u8(len_total - (len_run + 2))
-                                    set st = loop {
-                                        set b = img@i
-                                        set i = i + 1
-                                        if b <= 0xdf {
-                                            set ylen = ylen - 1
-                                            if ylen < 0 {
-                                                set len_run = u8(len_run + ylen + 1)
-                                                set ylen = h - 1
-                                                set entry = :one
-                                                break :pixels
-                                            }
-                                        } else {
-                                            set ylen = ylen - (b - 0xdf)
-                                            set b = img@i
-                                            set i = i + 1
-                                            set len_run = u8(len_run - 1)
-                                            if ylen < 0 {
-                                                set len_compr = u8(- ylen)
-                                                set ylen = h
-                                                set entry = :rep
-                                                break :pixels
-                                            }
-                                        }
-                                        set len_run = u8(len_run - 1)
-                                        if len_run == 0 {
-                                            break (if len_total != 0 => :skip => :done)
-                                        }
-                                    }
-                                }
-                            }
+                            goto ::skipped::
                         }
-                    }
-                    st == :run => {
-                        set len_run = img@(i + 1)
-                        set st = :skipped
-                    }
-                    st == :skipped => {
-                        set ylen = ylen - len_run
-                        set q = q + (len_run * pitch)
-                        set len_run = img@i
-                        set i = i + 2
-                        set len_total = u8(len_total - (len_run + 2))
-                        set entry = :pix
-                        set st = :pixels
-                    }
-                    st == :pixels => {
-                        loop {
-                            if entry == :pix {
-                                set ylen = ylen - 1
-                                if ylen < 0 {
-                                    set i = i + len_run
-                                    break
+                        bit.and(mode, 0x80) == 0 => {
+                            set len_run = img@i
+                            set i = i + 1
+                            set ylen = ylen - len_run
+                            set len_total = u8(len_total - (len_run + 2))
+                            if ylen >= 0 {
+                                set i = i + len_run + 1
+                                if len_total == 0 {
+                                    escape(:col)
                                 }
+                                goto ::skip::
+                            }
+                            set i = i + 1 + ylen + len_run
+                            set len_run = u8(- ylen)
+                            set ylen = h
+                            set entry = :pix
+                            goto ::pixels::
+                        }
+                        else => {
+                            set len_run = img@i
+                            set i = i + 2
+                            set len_total = u8(len_total - (len_run + 2))
+                            loop {
                                 set b = img@i
                                 set i = i + 1
-                                ifs {
-                                    (bit.and(mode, 0x80) == 0) || (b <= 0xdf) => {
-                                        set entry = :one
-                                    }
-                                    else => {
-                                        set len_compr = u8(b - 0xdf)
-                                        set b = img@i
-                                        set i = i + 1
-                                        set len_run = u8(len_run - 1)
-                                        set ylen = ylen + 1
-                                        set entry = :rep
-                                    }
-                                }
-                            }
-                            if entry == :one {
-                                set buf@q = b
-                                set q = q + pitch
-                            } else {
-                                val cut = loop {
+                                if b <= 0xdf {
                                     set ylen = ylen - 1
                                     if ylen < 0 {
-                                        set len_run = u8(len_run - 1)
-                                        break true
+                                        set len_run = u8(len_run + ylen + 1)
+                                        set ylen = h - 1
+                                        set entry = :one
+                                        goto ::pixels::
                                     }
-                                    set buf@q = b
-                                    set q = q + pitch
-                                    set len_compr = u8(len_compr - 1)
-                                    if len_compr == 0 {
-                                        break false
+                                } else {
+                                    set ylen = ylen - (b - 0xdf)
+                                    set b = img@i
+                                    set i = i + 1
+                                    set len_run = u8(len_run - 1)
+                                    if ylen < 0 {
+                                        set len_compr = u8(- ylen)
+                                        set ylen = h
+                                        set entry = :rep
+                                        goto ::pixels::
                                     }
                                 }
-                                if cut {
-                                    set i = i + len_run
-                                    break
+                                set len_run = u8(len_run - 1)
+                                if len_run == 0 {
+                                    if len_total == 0 {
+                                        escape(:col)
+                                    }
+                                    goto ::skip::
                                 }
                             }
-                            set entry = :pix
-                            set len_run = u8(len_run - 1)
-                            until len_run == 0
                         }
-                        set st = if len_total != 0 => :run => :done
                     }
+                }
+                set ylen = h
+                ::run::
+                set len_run = img@(i + 1)
+                ::skipped::
+                set ylen = ylen - len_run
+                set q = q + (len_run * pitch)
+                set len_run = img@i
+                set i = i + 2
+                set len_total = u8(len_total - (len_run + 2))
+                set entry = :pix
+                ::pixels::
+                loop {
+                    if entry == :pix {
+                        set ylen = ylen - 1
+                        if ylen < 0 {
+                            set i = i + len_run
+                            break
+                        }
+                        set b = img@i
+                        set i = i + 1
+                        ifs {
+                            (bit.and(mode, 0x80) == 0) || (b <= 0xdf) => {
+                                set entry = :one
+                            }
+                            else => {
+                                set len_compr = u8(b - 0xdf)
+                                set b = img@i
+                                set i = i + 1
+                                set len_run = u8(len_run - 1)
+                                set ylen = ylen + 1
+                                set entry = :rep
+                            }
+                        }
+                    }
+                    if entry == :one {
+                        set buf@q = b
+                        set q = q + pitch
+                    } else {
+                        val cut = loop {
+                            set ylen = ylen - 1
+                            if ylen < 0 {
+                                set len_run = u8(len_run - 1)
+                                break true
+                            }
+                            set buf@q = b
+                            set q = q + pitch
+                            set len_compr = u8(len_compr - 1)
+                            if len_compr == 0 {
+                                break false
+                            }
+                        }
+                        if cut {
+                            set i = i + len_run
+                            break
+                        }
+                    }
+                    set entry = :pix
+                    set len_run = u8(len_run - 1)
+                    until len_run == 0
+                }
+                if len_total != 0 {
+                    goto ::run::
                 }
             }
         }

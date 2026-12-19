@@ -41,3 +41,22 @@ conservative side. What, the options, the choice, why.
   hardware, not on pico, and stay identical; the repeat is the
   environment's decision (atmos#226, the author's "B"); emulating it would
   be a new timing not in the oracle.
+
+## 4. A phase read by the draw callback (the landing, and others)
+
+- What: `uilanding` keeps `d.landed` and `d.walk`, phases of the task
+  `Descent` that the draw callback reads. Section 0 says to read them as
+  labels (`descent ?? ::walk::`), but the callback of uiobj is module
+  state, and its data cannot hold the task: `d.descent = descent` fails
+  with `invalid escape : task pinned at ...` (pinned or not).
+- Options: (1) the draw moved into the tasks of the phases (a task per
+  thing drawn, IDIOMS "what is visible while something lives is a task
+  spawned by it"), which changes the drawing model of the whole interface
+  (the C's callback that redraws the screen at each wait); (2) keep the
+  fields, written by `Descent` where its phases change.
+- Choice: (2), the fields stay, written at the phase changes only.
+- Why: (1) is a rewrite of the drawing of every screen, not of one state
+  machine, and the frames must stay those of C. The same limit keeps
+  `the_bt` (the battle) a table of its module. A language proposal, sent
+  to `atmos`: a callback (or a context) given to the input with its data,
+  so that the data of a draw can live in a shorter block than the module.
