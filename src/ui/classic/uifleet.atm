@@ -313,21 +313,25 @@ task Fleet (g, api) {
     uiobj.set_callback_and_delay(draw_cb, d, 3)
     uicursor.setup_area(1, uicursor.area_tbl, 0)
     var inp = await uiwidget.Input([])
-    ;; until a choice that leaves, or the scrap button
-    val first = loop {
-        val r = handle(d, inp.v, scroll)
-        until r, r
-        until inp.v == :scrap, nil
-        set inp = await Frame(d, scroll, false)
-    }
-    ;; after the scrap button: until a choice that leaves
-    val next = if first {
-        first
-    } else {
+    ;; the phases of doc/fleet-labels.md, until a choice that leaves
+    val _, next = do :leave {
+        ::browse::
         loop {
-            val i2 = await Frame(d, scroll, true)
-            val r = handle(d, i2.v, scroll)
-            until r, r
+            val r = handle(d, inp.v, scroll)
+            if r {
+                escape(:leave, r)
+            }
+            until inp.v == :scrap
+            set inp = await Frame(d, scroll, pub ?? ::scrap::)
+        }
+        ;; after the scrap button: the designs are the choices
+        ::scrap::
+        loop {
+            val i = await Frame(d, scroll, pub ?? ::scrap::)
+            val r = handle(d, i.v, scroll)
+            if r {
+                escape(:leave, r)
+            }
         }
     }
     uiobj.unset_callback()
