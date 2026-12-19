@@ -4,6 +4,7 @@
 ;; `put(i, s)`. The table is generated from the C by tools/game_strp.py.
 ;; `find_match` of C is `game_str_find_match` here (Atmos has no `static`).
 
+import is
 val log = import "../log.atm"
 val str_shipnames = import "game_str_shipnames.atm"
 val strings = import "game_str.atm"
@@ -516,7 +517,7 @@ pin id_tbl = [
 ;; `find_match(strid, i)`: the item, where C gives `&s->ptr[i]`.
 func find_match (strid, i) {
     loop _, s in id_tbl {
-        if s.strid ?? strid {
+        if is.deep(s.strid, strid) {
             if i < s.size {
                 return s
             } else {

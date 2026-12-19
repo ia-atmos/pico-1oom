@@ -1,7 +1,7 @@
 ;; Port of c/src/util.c: the functions on strings and paths that the port
 ;; needs so far. In C they allocate; here, paths are Atmos strings.
 
-import data, io, vector
+import data, io, is, vector
 val ctypes = import "ctypes.atm"
 val lib = import "lib.atm"
 val osdefs = import "os/unix/osdefs.atm"
@@ -21,7 +21,7 @@ func fname_split (path) {
     }
     var p = nil
     loop i in #path {
-        if path@(i, i + 1) ?? osdefs.FSDEV_DIR_SEP_STR {
+        if is.deep(path@(i, i + 1), osdefs.FSDEV_DIR_SEP_STR) {
             set p = i
         }
     }

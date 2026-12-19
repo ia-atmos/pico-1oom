@@ -1,5 +1,6 @@
 ;; Port of c/src/game/game_design.c and game_design.h.
 
+import is
 val boolvec = import "../boolvec.atm"
 val cmp = import "../comp.atm"
 val ctypes = import "../ctypes.atm"
@@ -84,7 +85,7 @@ func get_random_shipnames (g, player, shipnames) {
     loop n in types.SHIP_NAME_NUM {
         boolvec.SET1(name_unused, n)
         loop sdi in e.shipdesigns_num {
-            if lib.cstr(srd.design@sdi.name) ?? str_shipnames.tbl_ship_names@(nbase + n) {
+            if is.deep(lib.cstr(srd.design@sdi.name), str_shipnames.tbl_ship_names@(nbase + n)) {
                 boolvec.SET0(name_unused, n)
                 break
             }

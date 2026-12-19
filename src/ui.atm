@@ -142,7 +142,7 @@ set ui.gfx_get_rock = func (look) { not_set("ui_gfx_get_rock") }
 ;; result. The interface of 1993 gives it the rounds of the hardware; the
 ;; text interface answers at once, so the task ends inside its spawn.
 set ui.run_task = func (t) {
-    if !(t ?? :xtask.done) {
+    if !(t ?? ::done::) {
         throw "ui.run_task: the task awaits, and this interface has no rounds"
     }
     ;; its value: an await of a task that ended gives it at once

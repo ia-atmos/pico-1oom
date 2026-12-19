@@ -5,7 +5,7 @@
 ;; generated from the C by tools/game_nump.py. `find_match` of C is
 ;; `game_num_find_match` here (Atmos has no `static`).
 
-import bit
+import bit, is
 val aux = import "game_aux.atm"
 val ctypes = import "../ctypes.atm"
 val log = import "../log.atm"
@@ -1215,7 +1215,7 @@ pin id_tbl = [
 
 func find_match (numid, i, num) {
     loop _, s in id_tbl {
-        if s.numid ?? numid {
+        if is.deep(s.numid, numid) {
             if (num > 0) && ((i + num) <= s.size) {
                 return s
             } else {

@@ -8,7 +8,7 @@
 ;; defined by options.atm, game_main.atm, the hardware and the interface, which
 ;; the program includes before this file.
 
-import data, io, math, to, vector
+import data, io, is, math, to, vector
 val cfgdefs = import "cfgdefs.atm"
 val ctypes = import "ctypes.atm"
 val hw = import "hw/hw.atm"
@@ -57,7 +57,7 @@ pin items_tbl = [
 
 func find_module (name) {
     loop _, m in items_tbl {
-        if (m.str ?? name) && ((m.cond == nil) || m.cond()) {
+        if is.deep(m.str, name) && ((m.cond == nil) || m.cond()) {
             return m
         }
     }
@@ -66,7 +66,7 @@ func find_module (name) {
 
 func find_item (items, name) {
     loop _, i in items {
-        if (i.type != cfgdefs.TYPE_COMMENT) && (i.name ?? name) {
+        if (i.type != cfgdefs.TYPE_COMMENT) && is.deep(i.name, name) {
             return i
         }
     }

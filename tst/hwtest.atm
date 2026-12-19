@@ -68,9 +68,9 @@ func do_key (args) {
     var mod = 0
     loop i in (1, #ws) {
         ifs {
-            ws@i ?? ("shift") => set mod = bit.or(mod, kbd.MOD_SHIFT)
-            ws@i ?? ("ctrl") => set mod = bit.or(mod, kbd.MOD_CTRL)
-            ws@i ?? ("alt") => set mod = bit.or(mod, kbd.MOD_ALT)
+            is.deep(ws@i, "shift") => set mod = bit.or(mod, kbd.MOD_SHIFT)
+            is.deep(ws@i, "ctrl") => set mod = bit.or(mod, kbd.MOD_CTRL)
+            is.deep(ws@i, "alt") => set mod = bit.or(mod, kbd.MOD_ALT)
         }
     }
     var key = kbd.KEY_UNKNOWN
@@ -90,12 +90,12 @@ func do_key (args) {
         (name@0 == 0x46) && (to.number(name@(1, #)) != nil) && (to.number(name@(1, #)) >= 1) && (to.number(name@(1, #)) <= 12) => {
             set key = (kbd.KEY_F1 + to.number(name@(1, #))) - 1
         }
-        (#name == 3) && (name@(0, 2) ?? ("KP")) && (name@2 >= 0x30) && (name@2 <= 0x39) => {
+        (#name == 3) && is.deep(name@(0, 2), "KP") && (name@2 >= 0x30) && (name@2 <= 0x39) => {
             set key = kbd.KEY_KP0 + (name@2 - 0x30)
             set c = name@2
         }
         else => {
-            set key = key_names -> iter.v -> filter \{ it@0 ?? name } -> map \{ it@1 } -> iter.min -> run
+            set key = key_names -> iter.v -> filter \{ is.deep(it@0, name) } -> map \{ it@1 } -> iter.min -> run
             if key == nil {
                 io.write(io.stderr, to.stringf("hwtest: unknown key '%s'\n", name))
                 unix.exit(2)
@@ -139,29 +139,29 @@ func next_event () {
         val rest = line@(#cmd + 1, #)
         say(if #rest > 0 => to.stringf("> %s %s\n", cmd, rest) => to.stringf("> %s\n", cmd))
         ifs {
-            cmd ?? ("key") => do_key(rest)
-            cmd ?? ("text") => {
+            is.deep(cmd, "key") => do_key(rest)
+            is.deep(cmd, "text") => {
                 set st.text_rest = data.copy(rest)
                 next_text_char()
             }
-            cmd ?? ("move") => {
+            is.deep(cmd, "move") => {
                 val x, y = xy(rest)
                 mouse.set_xy_from_hw(x, y)
             }
-            cmd ?? ("down") => mouse.set_buttons_from_hw(if vector.find(rest, "right") => mouse.BUTTON_MASK_RIGHT => mouse.BUTTON_MASK_LEFT)
-            cmd ?? ("up") => mouse.set_buttons_from_hw(0)
-            cmd ?? ("click") => {
+            is.deep(cmd, "down") => mouse.set_buttons_from_hw(if vector.find(rest, "right") => mouse.BUTTON_MASK_RIGHT => mouse.BUTTON_MASK_LEFT)
+            is.deep(cmd, "up") => mouse.set_buttons_from_hw(0)
+            is.deep(cmd, "click") => {
                 val x, y = xy(rest)
                 mouse.set_xy_from_hw(x, y)
                 mouse.set_buttons_from_hw(if vector.find(rest, "right") => mouse.BUTTON_MASK_RIGHT => mouse.BUTTON_MASK_LEFT)
                 set st.click_up = true
             }
-            cmd ?? ("scroll") => mouse.set_scroll_from_hw(to.number(rest))
-            cmd ?? ("gap") => {
+            is.deep(cmd, "scroll") => mouse.set_scroll_from_hw(to.number(rest))
+            is.deep(cmd, "gap") => {
                 set st.gap = to.number(rest)
                 skip
             }
-            cmd ?? ("wait") => {
+            is.deep(cmd, "wait") => {
                 set st.extra_wait = to.number(rest)
                 skip
             }

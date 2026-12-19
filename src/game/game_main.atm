@@ -1,7 +1,7 @@
 ;; Port of c/src/game/game.c: the options of the game and the main loop
 ;; (`main_do`). The items of the config file come with cfg.c (#14).
 
-import data, to, bit
+import data, is, to, bit
 val ai = import "game_ai.atm"
 val aux = import "game_aux.atm"
 val cfgdefs = import "../cfgdefs.atm"
@@ -611,12 +611,12 @@ func main_handle_option (argv) {
                 set game_opt.continue = false
                 return 0
             }
-            argv ?? ("YOMAMA") => {
+            is.deep(argv, "YOMAMA") => {
                 log.message("Game: skip intro for YOMAMA\n")
                 set game_opt.skip_intro = true
                 return 0
             }
-            argv ?? ("s") => {
+            is.deep(argv, "s") => {
                 log.message("Game: direct continue\n")
                 set game_opt.load_game = 0
                 set game_opt.load_fname = nil

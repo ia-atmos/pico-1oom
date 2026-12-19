@@ -127,7 +127,7 @@ task Landing (g, pi, planet_i) {
     uiobj.set_downcount(3)
     ;; the frames until the descent is over, or a key or a click
     loop {
-        until descent ?? :xtask.done
+        until descent ?? ::done::
         uidelay.start()
         val chosen = await uiwidget.Choice([objs])
         until chosen != nil

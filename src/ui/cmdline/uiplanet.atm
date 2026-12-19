@@ -1,6 +1,6 @@
 ;; Port of c/src/ui/cmdline/uiplanet.c.
 
-import io, to
+import io, is, to
 val boolvec = import "../../boolvec.atm"
 val cmp = import "../../comp.atm"
 val ctypes = import "../../ctypes.atm"
@@ -302,7 +302,7 @@ func ui_cmd_planet_look (g, api, param, num_param, var_) {
     } else {
         set pi = from_param(g, api, param@0)
         if pi == planets.PLANET_NONE {
-            if param@0.str ?? ("*") {
+            if is.deep(param@0.str, "*") {
                 loop k in g.galaxy_stars {
                     ui_planet_look(g, api, k, true)
                 }

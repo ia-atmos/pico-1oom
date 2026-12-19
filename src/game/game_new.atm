@@ -4,7 +4,7 @@
 ;; `struct game_new_options_s` (`game_new_options_s()` gives the default of
 ;; GAME_NEW_OPTS_DEFAULT); its strings are Atmos strings.
 
-import math, bit
+import is, math, bit
 val ai = import "game_ai.atm"
 val boolvec = import "../boolvec.atm"
 val cmp = import "../comp.atm"
@@ -1270,7 +1270,7 @@ func game_new (g, gaux, opt) {
             util.trim_whitespace(b, game.EMPEROR_NAME_LEN)
         }
         val str = opt.pdata@i.homename
-        if str !? ("") {
+        if !is.deep(str, "") {
             val b = g.planet@(g.planet_focus_i@i).name
             lib.strcpy(b, str, planets.PLANET_NAME_LEN)
             util.trim_whitespace(b, planets.PLANET_NAME_LEN)

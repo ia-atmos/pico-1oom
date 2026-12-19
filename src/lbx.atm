@@ -5,7 +5,7 @@
 ;; parts (`in_memory` false) is read whole here, and its items are copied,
 ;; as C copies them.
 
-import data, os, string, to, vector
+import data, is, os, string, to, vector
 val bits = import "bits.atm"
 val cfile = import "cfile.atm"
 val ctypes = import "ctypes.atm"
@@ -369,7 +369,7 @@ func name (file_id) {
 
 func id (filename) {
     loop j in LBXFILE_NUM {
-        if name(j) ?? filename {
+        if is.deep(name(j), filename) {
             return j
         }
     }

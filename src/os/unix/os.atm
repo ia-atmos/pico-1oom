@@ -2,7 +2,7 @@
 ;; `access` and `mkdir` are those of env-posix (`posix.fs`), a sibling
 ;; clone of this repository.
 
-import os, vector
+import is, os, vector
 val posix = import "../../../../env-posix/posix.atm"
 val util = import "../../util.atm"
 
@@ -110,7 +110,7 @@ func set_path_user (path) {
 }
 
 func make_path (path) {
-    if (path == nil) || (path ?? (".")) {
+    if (path == nil) || is.deep(path, ".") {
         return 0
     }
     if !posix.fs.exists(path) {

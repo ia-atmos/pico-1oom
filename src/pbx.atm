@@ -4,7 +4,7 @@
 ;; (`cfile_read`), and a read past its end fails as `fread` does. Data are
 ;; vectors of bytes.
 
-import iter, to
+import is, iter, to
 val bits = import "bits.atm"
 val cfile = import "cfile.atm"
 val ctypes = import "ctypes.atm"
@@ -130,7 +130,7 @@ func add_file (filename, cbs_in, ctx) {
         log.log_error("reading header of file '%s'!\n", filename)
         return -1
     }
-    if str_from_buf(buf, 0, 8) !? MAGIC {
+    if !is.deep(str_from_buf(buf, 0, 8), MAGIC) {
         log.log_error("invalid PBX header on file '%s'!\n", filename)
         return -1
     }

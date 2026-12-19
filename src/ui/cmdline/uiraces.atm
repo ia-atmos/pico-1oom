@@ -1,6 +1,6 @@
 ;; Port of c/src/ui/cmdline/uiraces.c.
 
-import data, io, to
+import data, io, is, to
 val audience = import "../../game/game_audience.atm"
 val boolvec = import "../../boolvec.atm"
 val cmp = import "../../comp.atm"
@@ -33,7 +33,7 @@ func player_from_param (g, param) {
             while len < #shortcuts@i
             set is_unique = true
             loop j in n {
-                if (i != j) && (shortcuts@i@(0, len) ?? shortcuts@j@(0, len)) {
+                if (i != j) && is.deep(shortcuts@i@(0, len), shortcuts@j@(0, len)) {
                     set is_unique = false
                     break
                 }

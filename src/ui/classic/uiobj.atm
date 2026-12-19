@@ -316,7 +316,7 @@ func has_mod (inp, mod) {
 ;; result
 func run (t) {
     loop {
-        until t ?? :xtask.done
+        until t ?? ::done::
         val mx = mouse.m.x
         val my = mouse.m.y
         val mb = mouse.m.buttons
