@@ -1465,7 +1465,8 @@ task InputSub0 (pools) {
     set st.clicked = nil
     set st.mouseoff = uicursor.c.mouseoff
     if kbd.have_keypress() {
-        return await InputKbd(pools)
+        val k = await InputKbd(pools)
+        return k
     }
     if mouse.m.scroll != 0 {
         return handle_input_scroll(pools, mx, my)

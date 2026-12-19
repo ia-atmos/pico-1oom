@@ -298,8 +298,8 @@ func start (g) {
 func end (g) {
     val smg = ui_data.gfx.starmap
     loop i in #smg.nebula {
-        set smg.nebula@i = nil
-        set smg.smnebula@i = nil
+        set smg.nebula@i = false
+        set smg.smnebula@i = false
     }
     set smg.bmap = nil
     loop _, it in items {
