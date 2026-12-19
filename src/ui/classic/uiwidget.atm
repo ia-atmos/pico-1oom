@@ -3,7 +3,8 @@
 ;; a screen spawns in a pool; each keeps its rectangle and its key in `pub.obj`,
 ;; with `v`, what it means to the screen (a tag, as `:accept`, or a tagged
 ;; table, as `:star [i=3]`), and draws and acts itself on the events that the
-;; input gives it (`:obj.draw`, `:obj.click`, `:obj.wheel`, `:obj.adj`).
+;; input gives it (`:obj.draw`, `:obj.click`, `:obj.adj`); the wheel is a
+;; function of its record (`wheel(scroll)`: whether it took it).
 ;;
 ;; The input walks the pools of the screen in the order their tasks were
 ;; spawned, the order of the table of C (uiobj.c): the first object under
@@ -158,34 +159,34 @@ task SetVal (x, y, str, img, vptr, z18, key, v) {
 
 ;; uiobj_add_mousewheel: the wheel over a rectangle adds to *vptr
 task Wheel (x0, y0, x1, y1, vptr, v) {
-    set pub.obj = rect(x0, y0, x1, y1, T.WHEELAREA, kbd.KEY_UNKNOWN, v)
-    loop e on :obj.wheel {
-        uiobj.rset(vptr, uiobj.rget(vptr) + e.scroll)
-        set e.ok = true
-    }
+    set pub.obj = rect(x0, y0, x1, y1, T.WHEELAREA, kbd.KEY_UNKNOWN, v) ++ [
+        wheel = \(scroll) {
+            uiobj.rset(vptr, uiobj.rget(vptr) + scroll)
+            true
+        },
+    ]
+    await(false)
 }
 
 ;; uiobj_add_tb: the area of the star map, a click centers it, the wheel zooms
 task Scroll (x, y, w, h, xscale, yscale, xptr, yptr, zptr, zmax, v) {
-    set pub.obj = rect(x, y, x + (w * xscale), y + (h * yscale), T.SCROLLAREA, kbd.KEY_UNKNOWN, v)
-    par {
-        loop e on :obj.click {
-            if e.focus {
-                uiobj.rset(xptr, (mouse.m.x - pub.obj.x0) // w)
-                uiobj.rset(yptr, (mouse.m.y - pub.obj.y0) // h)
-            }
-        }
-    } with {
-        loop e on :obj.wheel {
-            var z = bit.and(uiobj.rget(zptr), 0xff)
-            val ok = if e.scroll < 0 => (z < zmax) => (z > 1)
+    set pub.obj = rect(x, y, x + (w * xscale), y + (h * yscale), T.SCROLLAREA, kbd.KEY_UNKNOWN, v) ++ [
+        ;; the zoom, if it can change
+        wheel = \(scroll) {
+            val z = bit.and(uiobj.rget(zptr), 0xff)
+            val ok = if scroll < 0 => (z < zmax) => (z > 1)
             if ok {
-                set z = if e.scroll < 0 => (z + 1) => (z - 1)
-                set zptr.tbl@(zptr.key) = z
+                set zptr.tbl@(zptr.key) = if scroll < 0 => (z + 1) => (z - 1)
                 uiobj.rset(xptr, -1)
                 uiobj.rset(yptr, -1)
             }
-            set e.ok = ok
+            ok
+        },
+    ]
+    loop e on :obj.click {
+        if e.focus {
+            uiobj.rset(xptr, (mouse.m.x - pub.obj.x0) // w)
+            uiobj.rset(yptr, (mouse.m.y - pub.obj.y0) // h)
         }
     }
 }
@@ -203,6 +204,10 @@ task Slider (x0, y0, vmin, vmax, w, h, vptr, cb, ctx, slideri, v) {
             uiobj.slider_minus(pub.obj, - n)
         }
     }
+    set pub.obj.wheel = \(scroll) {
+        adj(if uidefs.opt.mwi_slider => (- scroll) => scroll)
+        true
+    }
     par {
         loop on :obj.draw {
             val x = ctypes.u16(uiobj.rget(vptr))
@@ -213,11 +218,6 @@ task Slider (x0, y0, vmin, vmax, w, h, vptr, cb, ctx, slideri, v) {
         ;; ends hard
         loop on :obj.click {
             uiobj.slider_input(pub.obj)
-        }
-    } with {
-        loop e on :obj.wheel {
-            adj(if uidefs.opt.mwi_slider => (- e.scroll) => e.scroll)
-            set e.ok = true
         }
     } with {
         loop e on :obj.adj {
@@ -1368,9 +1368,8 @@ func handle_input_scroll (pools, mx, my) {
     if t == nil {
         return nil
     }
-    val e = [scroll = scroll, ok = false]
-    emit @t :obj.wheel(e)
-    if e.ok => t => nil
+    ;; the object takes the wheel, or not (a zoom at its end)
+    if t.obj.wheel(scroll) => t => nil
 }
 
 ;; the input of a key: the object it chose, :esc, or nil
