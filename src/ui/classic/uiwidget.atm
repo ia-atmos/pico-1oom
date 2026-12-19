@@ -404,8 +404,10 @@ func edit_key (t, keyp, is_first) {
 }
 
 ;; the keys of TextEdit until Return (:return), Escape (:esc) or a mouse
-;; button (:mouse); is_first: until a key is taken as the first (:first)
-task EditKeys (pools, p, t, is_first) {
+;; button (:mouse); in ::fresh:: of TextEdit (ed), until a key is taken as
+;; the first (:first)
+task EditKeys (pools, p, t, ed) {
+    val is_first = ed ?? ::fresh::
     val fonth = lbxfont.get_height()
     loop {
         ;; the cursor blinks until a key or a mouse button
@@ -444,11 +446,21 @@ task TextEdit (pools, p, w, buf, max_chars, allow_lcase, copy_truncated) {
         uiobj.strset(buf, t.buf@(0, max_chars))
     }
     await TextFrame(pools, p, t.pos, t.anim, t.buf)
-    val r1 = await EditKeys(pools, p, t, true)
-    val r = if r1 == :first {
-        await EditKeys(pools, p, t, false)
-    } else {
-        r1
+    ;; the phases of doc/textedit-labels.md: :return, :esc or :mouse
+    val _, r = do :leave {
+        do {
+            ;; the text as it was: the first key taken replaces it
+            ::fresh::
+            val r1 = await EditKeys(pools, p, t, pub)
+            if r1 != :first {
+                escape(:leave, r1)
+            }
+        }
+        do {
+            ::editing::
+            val r2 = await EditKeys(pools, p, t, pub)
+            escape(:leave, r2)
+        }
     }
     hw.textinput_stop()
     uiobj.strset(buf, t.buf@(0, max_chars))
