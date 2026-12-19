@@ -759,26 +759,32 @@ task SelectFromList4 (x, y, w, title, strtbl, selptr, condtbl, linenum, upx, upy
         fonta4 = fonta4, fonta2b = fonta2b, dy = dy, itemnum = itemnum, foundi = foundi, offs = offs,
         vt = [v18 = 0, upvar = 0, dnvar = 0, scroll = 0],
     ]
-    val rc = do {
+    ;; doc/select4-labels.md: the choice, and the selection before it
+    val _, res, curval = do :leave {
         pin objs = tasks()
         sel4_page(p, objs, true)
         val cur = uiobj.rget(selptr)
-        ;; the first choice has no end of a frame before it
-        val r0 = await Sel4Step(p, objs)
-        val r = if r0 {
-            r0
-        } else {
+        do {
+            ;; the first choice has no end of a frame before it
+            ::first::
+            val r0 = await Sel4Step(p, objs)
+            if r0 {
+                escape(:leave, r0, cur)
+            }
             await Sel4End(p, objs, true)
+        }
+        do {
+            ;; then a frame ends before each choice
+            ::list::
             loop {
                 val r1 = await Sel4Step(p, objs)
-                until r1, r1
+                if r1 {
+                    escape(:leave, r1, cur)
+                }
                 await Sel4End(p, objs, false)
             }
         }
-        [r = r, cur = cur]
     }
-    val res = rc.r
-    val curval = rc.cur
     set st.flag_select_list_active = false
     set st.flag_select_list_multipage = false
     mouse.getclear_click_hw()
