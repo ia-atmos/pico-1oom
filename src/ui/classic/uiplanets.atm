@@ -496,33 +496,39 @@ task Planets (g, api) {
     loop {
         misc.update_production(g)    ;; for the production shown after transfers
         uiobj.set_callback_and_delay(draw_cb, d, 1)
-        ;; the planet of a transfer, or :done
-        val r = do {
+        ;; the phases of doc/planets-labels.md: the planet of a transfer,
+        ;; or :done
+        val _, r = do :chosen {
             pin keep = tasks()
             spawn @keep uiwidget.AltStr("moola", :alt_moola)
             var inp = await uiwidget.Input([keep])
-            ;; until the list is left, or the transfer button
-            val first = loop {
-                val r1 = handle(d, inp.v, scroll, false)
-                until r1, r1
-                until inp.v == :trans, nil
-                set inp = await Frame(d, keep, scroll, false)
-            }
-            ;; after the transfer button: until the list is left
-            if first {
-                first
-            } else {
+            do {
+                ::list::
                 loop {
-                    val i2 = await Frame(d, keep, scroll, true)
-                    val r2 = handle(d, i2.v, scroll, true)
-                    until r2, r2
+                    val r1 = handle(d, inp.v, scroll, pub ?? ::trans::)
+                    if r1 {
+                        escape(:chosen, r1)
+                    }
+                    until inp.v == :trans
+                    set inp = await Frame(d, keep, scroll, pub ?? ::trans::)
+                }
+                ;; after the transfer button: a planet is the destination
+                ::trans::
+                loop {
+                    val i = await Frame(d, keep, scroll, pub ?? ::trans::)
+                    val r2 = handle(d, i.v, scroll, pub ?? ::trans::)
+                    if r2 {
+                        escape(:chosen, r2)
+                    }
                 }
             }
         }
-        val pli_trans = if r == :done => nil => r
-        until pli_trans == nil
-        set d.planet_i = pli_trans
-        await Transfer(d)
+        until r == :done
+        set d.planet_i = r
+        do {
+            ::transfer::
+            await Transfer(d)
+        }
         uicursor.setup_area(1, uicursor.area_tbl, 0)
     }
     uiobj.unset_callback()
