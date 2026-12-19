@@ -466,10 +466,10 @@ func load_page (d, page_i) {
         d.set_item_dimensions(d, i)
         set it.active = if it.data.is_active => it.data.is_active() => true
     }
-    set d.page_seq = d.page_seq + 1
     true
 }
 
+;; :page if the page was loaded, nil if not
 func push_page (d, page_i) {
     if (d.page_stack_i + 1) >= PAGE_STACK_SIZE {
         return nil
@@ -477,15 +477,21 @@ func push_page (d, page_i) {
     if load_page(d, page_i) {
         set d.page_stack_i = d.page_stack_i + 1
         set d.page_stack@(d.page_stack_i) = page_i
+        return :page
     }
+    nil
 }
 
+;; :page if the page before was loaded, nil if not
 func pop_page (d) {
     if d.page_stack_i > 0 {
         uisound.play_sfx_06()
         set d.page_stack_i = d.page_stack_i - 1
-        load_page(d, d.page_stack@(d.page_stack_i))
+        if load_page(d, d.page_stack@(d.page_stack_i)) {
+            return :page
+        }
     }
+    nil
 }
 
 ;; the item of what an object means (v: :item [i], ... of tag), -1 if none
@@ -493,7 +499,8 @@ func get_item (v, kind) {
     if v ?? kind => v.i => (-1)
 }
 
-;; the action of the item, or nil when the menu goes on
+;; the action of the item, :page when it loaded a page, or nil when the
+;; menu goes on
 func item_do_plus (d, item_i, mod) {
     val it = d.items@item_i
     val dt = it.data
@@ -504,8 +511,12 @@ func item_do_plus (d, item_i, mod) {
         dt.type == menu.TYPE_RETURN => {
             return dt.action_i
         }
-        dt.type == menu.TYPE_PAGE => push_page(d, dt.action_i)
-        dt.type == menu.TYPE_PAGE_BACK => pop_page(d)
+        dt.type == menu.TYPE_PAGE => {
+            return push_page(d, dt.action_i)
+        }
+        dt.type == menu.TYPE_PAGE_BACK => {
+            return pop_page(d)
+        }
         dt.type == menu.TYPE_FUNCTION => {
             if dt.func_ {
                 dt.func_()
@@ -565,8 +576,9 @@ func item_do_minus (d, item_i, mod) {
 }
 
 ;; a frame of the menu: the input since the last one (applied after the
-;; frame is drawn, as MOO1), the frame; the action chosen, or nil
-task Frame (d, objs, seq) {
+;; frame is drawn, as MOO1), the frame; the action chosen, :page when a
+;; page was loaded, or nil
+task Frame (d, objs) {
     uidelay.start()
     val inp = await uiwidget.Input([objs])
     val v = inp.v
@@ -602,14 +614,11 @@ task Frame (d, objs, seq) {
             uisound.play_sfx_24()
             item_do_minus(d, d.highlight, inp.mod)
         }
-        v == :esc => {
-            pop_page(d)
-            nil
-        }
+        v == :esc => pop_page(d)
         else => nil
     }
     ;; a new page draws the end of this frame with its objects (Page)
-    if d.page_seq == seq {
+    if act != :page {
         uiwidget.finish_frame([objs])
     }
     act
@@ -622,7 +631,6 @@ task Frame (d, objs, seq) {
 ;; page ends that frame with its objects; fade: after a game, the first
 ;; frame fades in (passed on to the next page if not yet)
 task Page (d, after, fade) {
-    val seq = d.page_seq
     pin objs = tasks()
     spawn @objs uiwidget.Key(kbd.KEY_PLUS, :plus)
     spawn @objs uiwidget.Key(kbd.KEY_MINUS, :minus)
@@ -643,9 +651,9 @@ task Page (d, after, fade) {
         set act = after.act
     } else {
         set d.highlight = get_item(uiwidget.at_cursor([objs]), :item)
-        set act = await Frame(d, objs, seq)
-        if d.page_seq != seq {
-            return [next = true, act = act, fade = fade]
+        set act = await Frame(d, objs)
+        if act == :page {
+            return [next = true, act = nil, fade = fade]
         }
     }
     if fade {
@@ -654,9 +662,9 @@ task Page (d, after, fade) {
     loop {
         await uidelay.Delay(2)
         until act != nil
-        set act = await Frame(d, objs, seq)
-        if d.page_seq != seq {
-            return [next = true, act = act, fade = false]
+        set act = await Frame(d, objs)
+        if act == :page {
+            return [next = true, act = nil, fade = false]
         }
     }
     [act = act]
@@ -700,7 +708,7 @@ func main_menu (newopts, customopts, challengeopts, load_game_i0) {
         items = (menu.MAX_ITEMS_PER_PAGE -> iter.range -> map \{
             [data = nil, font_i = 0, x = 0, y = 0, w = 0, h = 0, active = false]
         } -> to.vector),
-        item_count = 0, page_seq = 0, scrollmisc = 0,
+        item_count = 0, scrollmisc = 0,
         frame = 0, highlight = 0, gfx_vortex = nil, gfx_title = nil,
     ]
     uiobj.set_help_id(-1)
