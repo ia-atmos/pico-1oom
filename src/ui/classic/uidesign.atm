@@ -679,9 +679,10 @@ func is_list (v) {
 }
 
 ;; the start of a frame, to its input handled: :cancel or :build to
-;; leave, :name when the name is typed while unnamed (named: the name of
-;; the hull is not kept), or nil
-task Step (u, objs, named) {
+;; leave, :name when the name is typed in ::unnamed:: of Design (dsg;
+;; in ::named:: the name of the hull is not kept), or nil
+task Step (u, objs, dsg) {
+    val named = dsg ?? ::named::
     val d = u.d
     val gd = d.gd
     val sd = gd.sd
@@ -803,16 +804,17 @@ task End (u, objs, copy) {
     await uidelay.Delay(1)
 }
 
-;; the frames until the screen is left, or until the name is typed while
-;; unnamed (copy: the first frame of the screen)
-task Frames (u, objs, named, copy) {
-    val r0 = await Step(u, objs, named)
-    await End(u, objs, copy)
+;; the frames of a phase of Design (dsg), until the screen is left, or
+;; until the name is typed in ::unnamed::; the first frame of ::unnamed::
+;; is the first of the screen (its end copies the screen)
+task Frames (u, objs, dsg) {
+    val r0 = await Step(u, objs, dsg)
+    await End(u, objs, dsg ?? ::unnamed::)
     if r0 {
         r0
     } else {
         loop {
-            val r = await Step(u, objs, named)
+            val r = await Step(u, objs, dsg)
             await End(u, objs, false)
             until r, r
         }
@@ -833,18 +835,24 @@ task Design (g, gd, api) {
     uiobj.set_xyoff(0, 0)
     ;; before the objects: references into d pin it to them (#91)
     uiobj.set_callback_and_delay(draw_cb, u, 1)
-    ;; :cancel or :build
-    val r = do {
+    ;; the phases of doc/design-labels.md: :cancel or :build
+    val _, r = do :leave {
         pin objs = tasks()
         init_objs(u, objs)
         design.init_maxtech_haveflags(d)
         uiobj.set_help_id(5)
-        ;; the name of the hull until one is typed
-        val r1 = await Frames(u, objs, false, true)
-        if r1 == :name {
-            await Frames(u, objs, true, false)
-        } else {
-            r1
+        do {
+            ;; the name of the hull follows the hull, until one is typed
+            ::unnamed::
+            val r1 = await Frames(u, objs, pub)
+            if r1 != :name {
+                escape(:leave, r1)
+            }
+        }
+        do {
+            ::named::
+            val r2 = await Frames(u, objs, pub)
+            escape(:leave, r2)
         }
     }
     design.compact_slots(sd)
