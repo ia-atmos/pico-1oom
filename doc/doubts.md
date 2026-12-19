@@ -60,3 +60,30 @@ conservative side. What, the options, the choice, why.
   `the_bt` (the battle) a table of its module. A language proposal, sent
   to `atmos`: a callback (or a context) given to the input with its data,
   so that the data of a draw can live in a shorter block than the module.
+
+## 5. The data of a battle (`battle_s`)
+
+- What: `game_battle.atm` keeps the C struct of a battle with fields
+  that steer it (`turn_done`, `has_attacked`, `autoresolve`,
+  `flag_human`, `flag_auto`), read by the AI and by both interfaces.
+- Options: rewrite the battle as phases of tasks reading labels; keep
+  the struct.
+- Choice: keep it; the loop of the battle is already a set of tasks
+  (`WithHuman`, `Attack`, ... #109), and these fields are its data as C
+  has them.
+- Why: three oracles (state, moo13, classic) read the battle turn by
+  turn, the AI included; and `the_bt` cannot leave its module (4).
+
+## 6. A label after a declaration
+
+- What: a label cannot follow a declaration in its block (`invalid label
+  : unexpected declaration before it`), so the phases of the planets, the
+  design, the text edit and the list sit in a `do { }` of their own.
+- Choice: the extra `do`; noted for `atmos`, not a defect.
+
+## 7. The SHOULD entries of IDIOMS.md
+
+- Done: membership in a literal set with `is.in` (8 places).
+- Not done, kept as C: the drawing in `spawn { }` per thing drawn and
+  one task per key (the interface draws by the callback of uiobj, as C;
+  see 4); the rest have no site in the port (tags in texts, ...).

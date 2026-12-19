@@ -3,7 +3,7 @@
 ;; maneuver, weapons and their counts, specials), each chosen from a list
 ;; in a box over the screen. As tasks (#65), their objects as tasks (#79).
 
-import bit, data, math, to
+import bit, data, is, math, to
 val kbd = import "../../kbd.atm"
 val lbxfont = import "../../lbxfont.atm"
 val lbxgfx = import "../../lbxgfx.atm"
@@ -675,7 +675,7 @@ func try_inc_weap_count (d, i, inc0) {
 
 ;; a part chosen by its list (a weapon too, by its own)
 func is_list (v) {
-    (v == :armor) || (v == :shield) || (v == :man) || (v == :engine) || (v == :comp) || (v == :jammer) || (v ?? :spec)
+    is.in(v, [:armor, :shield, :man, :engine, :comp, :jammer]) || (v ?? :spec)
 }
 
 ;; the start of a frame, to its input handled: :cancel or :build to

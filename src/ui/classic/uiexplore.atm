@@ -3,6 +3,7 @@
 ;; its growth and special; a colony ship asks whether to land. As a task
 ;; (#65), with its objects as tasks (#79).
 
+import is
 val lbx = import "../../lbx.atm"
 val lbxfont = import "../../lbxfont.atm"
 val lbxgfx = import "../../lbxgfx.atm"
@@ -142,7 +143,7 @@ task Explore (g, pi, planet_i, by_scanner, colony_ship) {
         uidelay.start()
         val v = await uiwidget.Choice([objs])
         match v {
-            \{ (it == :esc) || (it == :cont) || (it == :no) } => {
+            \{ is.in(it, [:esc, :cont, :no]) } => {
                 uisound.play_sfx_24()
                 return false
             }

@@ -6,7 +6,7 @@
 ;; The names of the options are strings (game_new.atm); a name typed is a
 ;; mutable copy given to uiobj.read_str.
 
-import data, iter, to, vector
+import data, is, iter, to, vector
 val lbx = import "../../lbx.atm"
 val lbxfont = import "../../lbxfont.atm"
 val lbxgfx = import "../../lbxgfx.atm"
@@ -340,9 +340,9 @@ task NewGameExtra (newopts, d) {
         }
         loop i in newopts.players {
             val pd = newopts.pdata@i
-            val is = \(kind) { (v ?? kind) && (v.i == i) }
+            val is_at = \(kind) { (v ?? kind) && (v.i == i) }
             ifs {
-                is(:race) => {
+                is_at(:race) => {
                     val old_race = pd.race
                     set d.pi = i
                     await ChooseRace(newopts, d)
@@ -358,25 +358,25 @@ task NewGameExtra (newopts, d) {
                     }
                     uiobj.set_callback_and_delay(draw_extra_cb, d, 2)
                 }
-                is(:banner) => {
+                is_at(:banner) => {
                     set d.pi = i
                     set d.selected = pd.banner
                     await ChooseBanner(newopts, d)
                     uiobj.set_callback_and_delay(draw_extra_cb, d, 2)
                 }
-                is(:pname) => {
+                is_at(:pname) => {
                     set d.pi = i
                     set d.selected = pd.banner
                     await PName(newopts, d, false)
                     uiobj.set_callback_and_delay(draw_extra_cb, d, 2)
                 }
-                is(:hname) => {
+                is_at(:hname) => {
                     set d.pi = i
                     set d.selected = pd.banner
                     await HName(newopts, d, false)
                     uiobj.set_callback_and_delay(draw_extra_cb, d, 2)
                 }
-                is(:ai) => {
+                is_at(:ai) => {
                     set pd.is_ai = !pd.is_ai
                     set d.have_human = have_human(newopts)
                 }
@@ -464,7 +464,7 @@ task NewGame (newopts) {
             set oppon = (oppon + 1) % 5
         }
         val done = ifs {
-            (v == :esc) || (v == :cancel) || (v == :esc_key) => false
+            is.in(v, [:esc, :cancel, :esc_key]) => false
             (v == :ok) || (v == :space) => true
             else => nil
         }

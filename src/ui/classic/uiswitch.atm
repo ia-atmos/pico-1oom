@@ -4,7 +4,7 @@
 ;; switches are functions of the screens, which run the task of the switch
 ;; (uiobj.run) when the players viewing change (#65).
 
-import to
+import is, to
 val boolvec = import "../../boolvec.atm"
 val kbd = import "../../kbd.atm"
 val lbxfont = import "../../lbxfont.atm"
@@ -61,7 +61,7 @@ task Switch (g, tbl_pi, allow_opts) {
     val opts = loop {
         val v = inp.v
         uidelay.start()
-        if (v == :any) || (v == :esc) || (v == :gameopts) {
+        if is.in(v, [:any, :esc, :gameopts]) {
             uisound.play_sfx_24()
             break(v == :gameopts)
         }

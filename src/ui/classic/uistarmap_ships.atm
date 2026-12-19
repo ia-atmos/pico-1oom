@@ -3,6 +3,7 @@
 ;; sm_ships_enabled); with ctrl, built everywhere; with alt, the design
 ;; replaced everywhere. As a task (#65), its objects as tasks (#79).
 
+import is
 val kbd = import "../../kbd.atm"
 val lbxfont = import "../../lbxfont.atm"
 val lbxgfx = import "../../lbxgfx.atm"
@@ -109,7 +110,7 @@ task Ships (g, active_player) {
                 else => set p.buildship = v1.i
             }
         }
-        if (v1 == :cancel) || (v1 == :accept) || (v1 == :esc) {
+        if is.in(v1, [:cancel, :accept, :esc]) {
             uisound.play_sfx_24()
             set d.next = :starmap
             break

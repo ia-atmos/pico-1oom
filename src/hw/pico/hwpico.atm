@@ -6,7 +6,7 @@
 ;; Importing it makes it the hardware (hw.atm, video.atm); needs the
 ;; environment of pico (`env-pico`, see src/1oom_pico.cfg).
 
-import bit, iter, to, vector
+import bit, is, iter, to, vector
 val kbd = import "../../kbd.atm"
 val mouse = import "../../mouse.atm"
 val hw = import "../hw.atm"
@@ -174,7 +174,7 @@ func handle (e) {
             val key, _ = key_of(e)
             kbd.set_pressed(key, mod_of(e), false)
         }
-        (t == :mouse.motion) || (t == :mouse.button.dn) || (t == :mouse.button.up) => {
+        is.in(t, [:mouse.motion, :mouse.button.dn, :mouse.button.up]) => {
             mouse_from_pico(e)
         }
     }

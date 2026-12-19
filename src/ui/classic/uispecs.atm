@@ -3,7 +3,7 @@
 ;; to scrap a design; the notice that one must be scrapped before a new
 ;; design. As tasks (#65), their objects as tasks (#79).
 
-import data, to
+import data, is, to
 val kbd = import "../../kbd.atm"
 val lbxfont = import "../../lbxfont.atm"
 val lbxgfx = import "../../lbxgfx.atm"
@@ -173,7 +173,7 @@ task MustScrap (g, api, scrapi, for_new) {
                 design.scrap(g, api, scrapi, for_new)
             }
         }
-        until (v == :no) || (v == :esc) || (v == :yes)
+        until is.in(v, [:no, :esc, :yes])
         mustscrap_draw_cb(d)
         pin objs = tasks()
         spawn @objs uiwidget.Button(116, 132, "", ui_data.gfx.starmap.scrapbut_no, kbd.KEY_n, :no)

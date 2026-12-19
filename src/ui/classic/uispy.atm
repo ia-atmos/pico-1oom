@@ -2,7 +2,7 @@
 ;; player steal a tech (the field chosen), a tech of the player stolen, the
 ;; sabotage. As tasks (#65), run by their ui.spy_*.
 
-import bit, data, to, vector
+import bit, data, is, to, vector
 val boolvec = import "../../boolvec.atm"
 val kbd = import "../../kbd.atm"
 val lbx = import "../../lbx.atm"
@@ -416,7 +416,7 @@ task SabotageAsk (g, spy, target) {
             sabotage_draw_cb(d)
             await uidraw.Finish([objs])
             await uidelay.Delay(4)
-            until (v == :esc) || (v == :bases) || (v == :ind) || (v == :revolt)
+            until is.in(v, [:esc, :bases, :ind, :revolt])
             set v = await uiwidget.Choice([objs])
         }
         uiobj.unset_callback()
