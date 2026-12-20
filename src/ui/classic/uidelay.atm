@@ -35,20 +35,20 @@ task DelayUs (us) {
     par :any {
         await :round
         if uidelay.enabled && (t_now < end) {
-            await :round -> filter \{ t_now >= end }
+            await :round until t_now >= end
         }
     } with {
         ;; a click: as C, the press seen at a poll after the first one of
         ;; the wait, then its release
         await :round
-        await :round -> filter \{ mouse.m.buttons != 0 }
+        await :round until mouse.m.buttons != 0
         await :mouse.up
     } with {
         ;; as C, by the time read before the poll of the round
         var mouse_time = t0
         loop {
             await :mouse.move
-            await :round -> filter \{ (t_before - mouse_time) > MOUSE_UPDATE_LIMIT }
+            await :round until (t_before - mouse_time) > MOUSE_UPDATE_LIMIT
             set mouse_time = t_before
             uicursor.refresh(mouse.m.x, mouse.m.y)
         }
