@@ -8,7 +8,7 @@
 ;; modules (`os_`, `hw_`, `ui_`, `main_cmdline_options`) are defined by the
 ;; files that the program includes before this one.
 
-import is, to
+import to
 val cfg = import "cfg.atm"
 val hw = import "hw/hw.atm"
 val log = import "log.atm"
@@ -187,7 +187,7 @@ func show_options (opts, lmax) {
 
 func find_option_do (name, cmds) {
     loop i, o in cmds {
-        if is.deep(name, o.str) {
+        if name ?? o.str {
             return o
         }
     }

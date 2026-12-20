@@ -245,7 +245,7 @@ func au_print (what, au) {
     loop {
         while (i < audience.AUDIENCE_STR_MAX) && (au.strtbl@i != false)
         ;; condtbl is valid only while a menu asks (it points to the stack in C)
-        val asks = is.deep(what@(0, 6), "au_ask")
+        val asks = what@(0, 6) ?? ("au_ask")  ;; idiom-ok tag-not-string: the prefix of a printed label
         out(" [%s]%d", au.strtbl@i, if asks && (au.condtbl != nil) => ctypes.cint(au.condtbl@i) => 1)
         set i = i + 1
     }
@@ -642,7 +642,7 @@ func do_op (op) {
 }
 
 var argi
-if is.deep(args@2, "new") {
+if args@2 ?? ("new") {  ;; idiom-ok tag-not-string: a word of the command line of the test
     pin opt = newgame.options_s()
     val o = to.number(args@3)
     val races = to.number(args@4)
@@ -666,7 +666,7 @@ if is.deep(args@2, "new") {
     newgame.game_new(g, gaux, opt)
     set argi = 10
 } else {
-    if is.deep(args@2, "moo13") {
+    if args@2 ?? ("moo13") {
         if save_moo13.de_moo13(g, args@3) < 0 {
             os.exit(1)
         }

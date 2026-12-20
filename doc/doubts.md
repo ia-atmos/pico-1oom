@@ -87,3 +87,30 @@ conservative side. What, the options, the choice, why.
 - Not done, kept as C: the drawing in `spawn { }` per thing drawn and
   one task per key (the interface draws by the callback of uiobj, as C;
   see 4); the rest have no site in the port (tags in texts, ...).
+
+## 8. Texts from outside after sub (lang ef4df164, group 2)
+
+- What: `??` compares texts by content again, so the 36 `is.deep` of the
+  migration (1) went back to `??`, as the port had them. The 15 that
+  compare a word with a literal are hits of `tag-not-string`: the words
+  of the command line (`argv ?? ("s")`, `args@2 ?? ("new")`), of the
+  script of `tst/hwtest` (`cmd ?? ("key")`, `ws@i ?? ("shift")`) and the
+  prefix of a printed label in `tst/state`.
+- Options: turn each word into a tag where it is read
+  (`to.tag(w, :name)`, which raises on a word that is no name); keep the
+  text, with `;; idiom-ok tag-not-string: <reason>`.
+- Choice: keep the text, with the opt-out. These are the stated exception
+  (text read from outside); C compares them with `strcmp`; a tag would
+  change what an unknown word does.
+- `is.in` (26 hits: the 18 of the order and the 8 of 7): one changed.
+  `handle_bottom` of the star map asked `is.in(v, bottom)`, and the bar
+  has `:design`; the ships screen gives `:design [i=1]` for a design, and
+  now `:design [i=1] ?? :design`, so a click on a design opened the design
+  screen (classic `ships` differed at frame 147; found by bisecting lang
+  to d2ad85ea). Fix: `(type(v) == :tag) && is.in(v, bottom)`. My first
+  reading of the hits had missed it (I read only the lists, not that a
+  value can be a tagged table). The other lists share no tag with a
+  tagged value of their screen; the events of pico are exactly
+  `:mouse.motion`, `:mouse.button.dn` and `:mouse.button.up`.
+- `iter.min` (3): over key codes, which are numbers. No `<` between tags or texts and no
+  `vector.sort` in the port; `monitor`/`share`: none.

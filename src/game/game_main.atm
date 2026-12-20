@@ -611,12 +611,12 @@ func main_handle_option (argv) {
                 set game_opt.continue = false
                 return 0
             }
-            is.deep(argv, "YOMAMA") => {
+            argv ?? ("YOMAMA") => {
                 log.message("Game: skip intro for YOMAMA\n")
                 set game_opt.skip_intro = true
                 return 0
             }
-            is.deep(argv, "s") => {
+            argv ?? ("s") => {  ;; idiom-ok tag-not-string: a word of the command line, strcmp in C
                 log.message("Game: direct continue\n")
                 set game_opt.load_game = 0
                 set game_opt.load_fname = nil

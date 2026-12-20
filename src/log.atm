@@ -26,7 +26,7 @@ func file_write (msg) {
 }
 
 func file_open (filename) {
-    if filename && !is.deep(filename, "") {
+    if filename && (filename !? ("")) {
         set fd = io.open(filename, "w")
         if !fd {
             log_error("Log: opening %s failed!\n", filename)

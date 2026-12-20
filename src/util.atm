@@ -21,7 +21,7 @@ func fname_split (path) {
     }
     var p = nil
     loop i in #path {
-        if is.deep(path@(i, i + 1), osdefs.FSDEV_DIR_SEP_STR) {
+        if path@(i, i + 1) ?? osdefs.FSDEV_DIR_SEP_STR {
             set p = i
         }
     }

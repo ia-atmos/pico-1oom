@@ -302,7 +302,7 @@ func ui_cmd_planet_look (g, api, param, num_param, var_) {
     } else {
         set pi = from_param(g, api, param@0)
         if pi == planets.PLANET_NONE {
-            if is.deep(param@0.str, "*") {
+            if param@0.str ?? ("*") {
                 loop k in g.galaxy_stars {
                     ui_planet_look(g, api, k, true)
                 }

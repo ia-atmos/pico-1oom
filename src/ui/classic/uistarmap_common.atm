@@ -708,7 +708,8 @@ func add_bottom (d, objs, inert) {
 }
 
 func handle_bottom (d, v) {
-    if is.in(v, bottom) {
+    ;; a tag of the bar, not a value tagged with one (`:design [i=1]`)
+    if (type(v) == :tag) && is.in(v, bottom) {
         set d.next = v
         true
     } else {

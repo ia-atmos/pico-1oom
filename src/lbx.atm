@@ -369,7 +369,7 @@ func name (file_id) {
 
 func id (filename) {
     loop j in LBXFILE_NUM {
-        if is.deep(name(j), filename) {
+        if name(j) ?? filename {
             return j
         }
     }

@@ -123,7 +123,7 @@ func list_dynamic (title, prompt, ld) {
             while len < #shortcuts@i
             set is_unique = true
             loop j in num_shortcuts {
-                if (i != j) && is.deep(shortcuts@i@(0, len), shortcuts@j@(0, len)) {
+                if (i != j) && (shortcuts@i@(0, len) ?? shortcuts@j@(0, len)) {
                     set is_unique = false
                     break
                 }
@@ -277,7 +277,7 @@ func tokenize (inputbuf, cmdsptr) {
             loop {
                 while cmds@k.str_cmd != nil
                 val cmd = cmds@k
-                if (cmd.handle != nil) && is.deep(cmd.str_cmd, p0) {
+                if (cmd.handle != nil) && (cmd.str_cmd ?? p0) {
                     if ((num - 1) < cmd.num_param_min) || ((num - 1) > cmd.num_param_max) {
                         log.log_error("Input: wrong number of parameters %i for '%s' (min %i, max %i)\n", num - 1, cmd.str_cmd, cmd.num_param_min, cmd.num_param_max)
                         set num = 0
