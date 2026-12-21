@@ -114,3 +114,14 @@ conservative side. What, the options, the choice, why.
   `:mouse.motion`, `:mouse.button.dn` and `:mouse.button.up`.
 - `iter.min` (3): over key codes, which are numbers. No `<` between tags or texts and no
   `vector.sort` in the port; `monitor`/`share`: none.
+
+## 9. The index step (lang branch `index`, atmos-index step 2)
+
+- What: `lang/etc/mig-index.py` rewrote the `.atm` of `src` and `tst`
+  (index 10510, key 0, call 3, unknown 0); 9 comments kept `x@i` and were
+  fixed by hand. Left: `tools/*.py`, whose Python strings write Atmos with
+  `@`, and the Markdown of `doc/` and `.claude/`.
+- Options: rewrite the generators to `[...]`; leave them.
+- Choice: leave them. They are converters run once (their outputs were
+  edited by hand since, migrations included), and no check runs them; the
+  docs are history.
