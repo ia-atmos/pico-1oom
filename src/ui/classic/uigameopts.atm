@@ -28,7 +28,7 @@ func draw_cb (d) {
 task GameOpts (g) {
     val items = [0x1c, 0x1d, 0x1e, 0x1f, 0x20, 0x21, 0x22] -> iter.v -> map \{
         val img, offs = lbx.item_get(lbx.LBXFILE_VORTEX, it)
-        [img = img, offs = offs, gfx = img@(offs, #)]
+        [img = img, offs = offs, gfx = img[offs, #]]
     } -> to.vector
     defer {
         loop _, it in items {
@@ -36,20 +36,20 @@ task GameOpts (g) {
         }
     }
     val o = optionsdefs.opt
-    val d = [gfx_game = items@0.gfx, fxmusic = if o.music_enabled => 2 => (if o.sfx_enabled => 1 => 0)]
+    val d = [gfx_game = items[0].gfx, fxmusic = if o.music_enabled => 2 => (if o.sfx_enabled => 1 => 0)]
     await uipal.Fadeout(0x19, 0x19, 1)
     lbxpal.select(2, -1, 0)
     set uidraw.finish_mode = 2
     ;; before the objects: a reference to d.fxmusic pins d to them (#91)
     uiobj.set_callback_and_delay(draw_cb, d, 2)
     pin objs = tasks()
-    spawn @objs uiwidget.Button(115, 81, "", items@2.gfx, kbd.KEY_l, :load)
-    spawn @objs uiwidget.Button(115, 56, "", items@1.gfx, kbd.KEY_s, :save)
-    spawn @objs uiwidget.Button(115, 106, "", items@3.gfx, kbd.KEY_q, :quit)
+    spawn @objs uiwidget.Button(115, 81, "", items[2].gfx, kbd.KEY_l, :load)
+    spawn @objs uiwidget.Button(115, 56, "", items[1].gfx, kbd.KEY_s, :save)
+    spawn @objs uiwidget.Button(115, 106, "", items[3].gfx, kbd.KEY_q, :quit)
     val fxmusic = uiobj.ref(d, :fxmusic)
-    spawn @objs uiwidget.SetVal(210, 56, "", items@4.gfx, fxmusic, 0, kbd.KEY_i, :sound)
-    spawn @objs uiwidget.SetVal(210, 81, "", items@5.gfx, fxmusic, 1, kbd.KEY_f, :sound)
-    spawn @objs uiwidget.SetVal(210, 106, "", items@6.gfx, fxmusic, 2, kbd.KEY_m, :sound)
+    spawn @objs uiwidget.SetVal(210, 56, "", items[4].gfx, fxmusic, 0, kbd.KEY_i, :sound)
+    spawn @objs uiwidget.SetVal(210, 81, "", items[5].gfx, fxmusic, 1, kbd.KEY_f, :sound)
+    spawn @objs uiwidget.SetVal(210, 106, "", items[6].gfx, fxmusic, 2, kbd.KEY_m, :sound)
     spawn @objs uiwidget.Area(173, 134, 226, 150, kbd.KEY_SPACE, :done)
     uiobj.set_downcount(1)
     ;; until done, a game loaded or saved, or the quit: what comes next
@@ -85,7 +85,7 @@ task GameOpts (g) {
         await uidraw.Finish([objs])
         await uidelay.Delay(2)
     }
-    if ret@0 != :quit {
+    if ret[0] != :quit {
         await uipal.Fadeout(0xa, 0xf, 1)
         lbxpal.select(0, -1, 0)
     }

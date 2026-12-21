@@ -44,7 +44,7 @@ val ui = import "../src/ui.atm"
 val unix = import "../src/os/unix/os.atm"
 
 val args = [...]
-unix.set_path_data(args@0)
+unix.set_path_data(args[0])
 lbx.init()
 pin gaux = aux.game_aux_s()
 pin g = game.s()
@@ -53,13 +53,13 @@ aux.init(gaux, g)
 ;; The `k`th argument after ':' of an operation, as `atoi`.
 func arg (op, k) {
     val ps = vector.slices(op, ":")
-    to.number(ps@(k + 1) || "0") || 0
+    to.number(ps[k + 1] || "0") || 0
 }
 
 pin outs = []
 pin spy_st = spies.spy_turn_s()
 func out (fmt, ...) {
-    set outs@+ = to.stringf(fmt, ...)
+    set outs[+] = to.stringf(fmt, ...)
 }
 
 ;; Every table of the design screen, for a design of a player.
@@ -68,10 +68,10 @@ func design_fit (op) {
     pin d = design.design_data_s()
     pin buf = ctypes.carray(shiptech.WEAPON_NUM)
     val pi = arg(op, 0)
-    design.prepare(g, gd, pi, g.srd@pi.design@(arg(op, 1)))
+    design.prepare(g, gd, pi, g.srd[pi].design[arg(op, 1)])
     out("prepare %d %d:", gd.lookbase, gd.sd_num)
     loop i in shiptech.SHIP_HULL_NUM {
-        out(" %d %s", gd.tbl_shiplook_hull@i, lib.cstr(gd.names@i))
+        out(" %d %s", gd.tbl_shiplook_hull[i], lib.cstr(gd.names[i]))
     }
     out("\n")
     set d.g = g
@@ -80,19 +80,19 @@ func design_fit (op) {
     design.init_maxtech_haveflags(d)
     out("flags %d %d %d %d %d %d %d %d %d:", d.last_avail_tech_weap, d.last_avail_tech_special, ctypes.cint(d.flag_disable_cspeed), ctypes.cint(d.flag_disable_comp), ctypes.cint(d.flag_disable_jammer), ctypes.cint(d.flag_disable_shield), ctypes.cint(d.flag_disable_armor), ctypes.cint(d.flag_disable_engine), gd.sd.hp)
     loop i in shipdesign.WEAPON_SLOT_NUM {
-        out(" %d,%d,%d", ctypes.cint(d.flag_tbl_weapon@i), d.flag_tbl_weap_up@i, d.flag_tbl_weap_dn@i)
+        out(" %d,%d,%d", ctypes.cint(d.flag_tbl_weapon[i]), d.flag_tbl_weap_up[i], d.flag_tbl_weap_dn[i])
     }
     loop i in shipdesign.SPECIAL_SLOT_NUM {
-        out(" %d", ctypes.cint(d.flag_tbl_special@i))
+        out(" %d", ctypes.cint(d.flag_tbl_special[i]))
     }
     loop i in shiptech.SHIP_HULL_NUM {
-        out(" %d", ctypes.cint(d.flag_tbl_hull@i))
+        out(" %d", ctypes.cint(d.flag_tbl_hull[i]))
     }
     out("\n")
     val func fit (name, last) {
         out("%s %d:", name, last)
         loop i in (0, last + 1) {
-            out(" %d", buf@i)
+            out(" %d", buf[i])
         }
         out("\n")
     }
@@ -142,7 +142,7 @@ set ui.copyprotection_lose = func (g_, ge) { out("copyprotection_lose\n") }
 set ui.newships = func (g_, pi) {
     out("newships %d", pi)
     loop i in types.NUM_SHIPDESIGNS {
-        out(" %d", g_.evn.new_ships@pi@i)
+        out(" %d", g_.evn.new_ships[pi][i])
     }
     out("\n")
 }
@@ -164,7 +164,7 @@ set ui.spy_stolen = func (g_, pi, spy, field, tech) {
 set ui.spy_sabotage_ask = func (g_, spy, target) {
     var pl = 0
     loop i in g_.galaxy_stars {
-        if g_.planet@i.owner == target {
+        if g_.planet[i].owner == target {
             set pl = i
             break
         }
@@ -186,13 +186,13 @@ set ui.bomb_show = func (g_, pi, attacker_i, owner_i, planet_i, popdmg, factdmg,
 set ui.ground = func (g_, gr) {
     out("ground %d %d %d %d %d %d %d %d", gr.seed, gr.planet_i, ctypes.cint(gr.flag_swap), ctypes.cint(gr.flag_rebel), gr.inbound, gr.total_inbound, gr.fact, gr.techchance)
     loop i in types.TECH_SPY_MAX {
-        out(" %d,%d", gr.got@i.tech, gr.got@i.field)
+        out(" %d,%d", gr.got[i].tech, gr.got[i].field)
     }
     loop i in 2 {
-        val s = gr.s@i
+        val s = gr.s[i]
         out(" | %d %d %d %d %d %d %d %d %d %d", s.player, ctypes.cint(s.human), s.force, s.pop1, s.pop2, s.armori, s.suiti, s.shieldi, s.weapi, s.strnum)
         loop j in s.strnum {
-            out(" '%s'", lib.cstr(s.str@j))
+            out(" '%s'", lib.cstr(s.str[j]))
         }
     }
     out("\n")
@@ -200,7 +200,7 @@ set ui.ground = func (g_, gr) {
 
 func el_print (what, el) {
     val str = if el.str == nil => "(null)" => lib.cstr(el.str)
-    out("%s %d %d %d %d %d %d %d %d %d %d %d '%s'\n", what, el.num, el.candidate@0, el.candidate@1, el.total_votes, el.got_votes@0, el.got_votes@1, el.first_human, el.last_human, el.cur_i, ctypes.cint(el.flag_show_votes), el.ui_delay, str)
+    out("%s %d %d %d %d %d %d %d %d %d %d %d '%s'\n", what, el.num, el.candidate[0], el.candidate[1], el.total_votes, el.got_votes[0], el.got_votes[1], el.first_human, el.last_human, el.cur_i, ctypes.cint(el.flag_show_votes), el.ui_delay, str)
 }
 ;; ui_delay is not set yet at the start (garbage of the stack in C)
 set ui.election_start = func (el) {
@@ -231,7 +231,7 @@ set ui.news = func (g_, ns) {
     news.get_msg(g_, ns, buf, #buf)
     out("ui_news %d %d '%s' %d", ns.type, ns.subtype, lib.cstr(buf), ns.statsnum)
     loop i in ns.statsnum {
-        out(" %s", ns.stats@i)
+        out(" %s", ns.stats[i])
     }
     out("\n")
 }
@@ -243,10 +243,10 @@ func au_print (what, au) {
     out("%s %d %d %d %d %d %d %d '%s'", what, au.ph, au.pa, au.mode, au.dtype, au.dtype_next, au.gfxi, au.musi, buf)
     var i = 0
     loop {
-        while (i < audience.AUDIENCE_STR_MAX) && (au.strtbl@i != false)
+        while (i < audience.AUDIENCE_STR_MAX) && (au.strtbl[i] != false)
         ;; condtbl is valid only while a menu asks (it points to the stack in C)
-        val asks = what@(0, 6) ?? ("au_ask")  ;; idiom-ok tag-not-string: the prefix of a printed label
-        out(" [%s]%d", au.strtbl@i, if asks && (au.condtbl != nil) => ctypes.cint(au.condtbl@i) => 1)
+        val asks = what[0, 6] ?? ("au_ask")  ;; idiom-ok tag-not-string: the prefix of a printed label
+        out(" [%s]%d", au.strtbl[i], if asks && (au.condtbl != nil) => ctypes.cint(au.condtbl[i]) => 1)
         set i = i + 1
     }
     out("\n")
@@ -255,12 +255,12 @@ func au_ask (what, au) {
     au_print(what, au)
     var n = 0
     loop {
-        while (n < audience.AUDIENCE_STR_MAX) && (au.strtbl@n != false)
+        while (n < audience.AUDIENCE_STR_MAX) && (au.strtbl[n] != false)
         set n = n + 1
     }
     set aud_n = aud_n + 1
     var v = ((aud_n * 3) % (n + 1)) - 1
-    if (v >= 0) && (au.condtbl != nil) && (!au.condtbl@v) {
+    if (v >= 0) && (au.condtbl != nil) && (!au.condtbl[v]) {
         set v = -1
     }
     out("-> %d\n", v)
@@ -284,7 +284,7 @@ set ui.gfx_get_ship = func (look) { nil }
 set ui.gfx_get_planet = func (look) { nil }
 set ui.gfx_get_rock = func (look) { nil }
 set ui.battle_init = task (bt) {
-    out("battle_init %d %d %d %d %d\n", bt.planet_i, bt.s@0.party, bt.s@1.party, bt.items_num, bt.num_rocks)
+    out("battle_init %d %d %d %d %d\n", bt.planet_i, bt.s[0].party, bt.s[1].party, bt.items_num, bt.num_rocks)
     ui.BATTLE_AUTORESOLVE_AUTO
 }
 set ui.battle_shutdown = task (bt, colony_destroyed, winner) {
@@ -327,7 +327,7 @@ set ui.gmap_frame_start = func () { nil }
 set ui.gmap_frame = task (g_, pi) { nil }
 
 func do_op (op) {
-    val name = to.tag(vector.slices(op, ":")@0, :name)
+    val name = to.tag(vector.slices(op, ":")[0], :name)
     match name {
         :start => aux.start(gaux, g)
         :have_reserve_fuel => misc.update_have_reserve_fuel(g)
@@ -351,10 +351,10 @@ func do_op (op) {
         :set_to_max_bonus => techs.set_to_max_bonus(g, arg(op, 0), arg(op, 1))
         :orion_loot => techs.get_orion_loot(g, arg(op, 0))
         :artifact_loot => techs.get_artifact_loot(g, arg(op, 0), arg(op, 1))
-        :atmos_tform => misc.turn_atmos_tform(g.planet@(arg(op, 0)))
-        :soil_enrich => misc.turn_soil_enrich(g.planet@(arg(op, 0)), arg(op, 1), arg(op, 2) != 0)
-        :equalize_tech => misc.equalize_slider_group(g.eto@(arg(op, 0)).tech.slider, types.TECH_FIELD_NUM, g.eto@(arg(op, 0)).tech.slider_lock)
-        :adjust_tech => techs.adjust_slider_group(g.eto@(arg(op, 0)).tech.slider, arg(op, 1), arg(op, 2), types.TECH_FIELD_NUM, g.eto@(arg(op, 0)).tech.slider_lock)
+        :atmos_tform => misc.turn_atmos_tform(g.planet[arg(op, 0)])
+        :soil_enrich => misc.turn_soil_enrich(g.planet[arg(op, 0)], arg(op, 1), arg(op, 2) != 0)
+        :equalize_tech => misc.equalize_slider_group(g.eto[arg(op, 0)].tech.slider, types.TECH_FIELD_NUM, g.eto[arg(op, 0)].tech.slider_lock)
+        :adjust_tech => techs.adjust_slider_group(g.eto[arg(op, 0)].tech.slider, arg(op, 1), arg(op, 2), types.TECH_FIELD_NUM, g.eto[arg(op, 0)].tech.slider_lock)
         :limit_ships => turn.limit_ships(g)
         :countdown_ceasefire => turn.countdown_ceasefire(g)
         :mood_blunder => turn.update_mood_blunder(g)
@@ -366,7 +366,7 @@ func do_op (op) {
         :build_ship => turn.build_ship(g)
         :reserve => turn.reserve(g)
         :build_ind => turn.game_turn_build_ind(g)
-        :disable_slider => turn.finished_disable_slider(g, g.planet@(arg(op, 0)), arg(op, 1), arg(op, 2) != 0)
+        :disable_slider => turn.finished_disable_slider(g, g.planet[arg(op, 0)], arg(op, 1), arg(op, 2) != 0)
         :remove_empty_fleets => fleet.remove_empty_fleets(g)
         :remove_player_fleets => fleet.remove_player_fleets(g, arg(op, 0))
         :fleet_unrefuel => fleet.unrefuel(g)
@@ -375,24 +375,24 @@ func do_op (op) {
             ;; half of the ships of each design of a player at a planet
             val pi = arg(op, 0)
             val from = arg(op, 1)
-            val n = g.eto@pi.shipdesigns_num
+            val n = g.eto[pi].shipdesigns_num
             pin ships = ctypes.carray(types.NUM_SHIPDESIGNS)
             pin stypes = ctypes.carray(types.NUM_SHIPDESIGNS)
             loop i in n {
-                set stypes@i = n - 1 - i
-                set ships@i = g.eto@pi.orbit@from.ships@(n - 1 - i) // 2
+                set stypes[i] = n - 1 - i
+                set ships[i] = g.eto[pi].orbit[from].ships[n - 1 - i] // 2
             }
             val r = if arg(op, 3) != 0 => fleet.send_fleet_retreat(g, pi, from, arg(op, 2), ships, stypes, n) => fleet.send_fleet_from_orbit(g, pi, from, arg(op, 2), ships, stypes, n)
             out("send %d\n", ctypes.cint(r))
         }
         :redirect => {
             if arg(op, 0) < g.enroute_num {
-                fleet.redirect(g, g.enroute@(arg(op, 0)), arg(op, 1), arg(op, 2))
+                fleet.redirect(g, g.enroute[arg(op, 0)], arg(op, 1), arg(op, 2))
             }
         }
         :fleet_speed => {
             if arg(op, 0) < g.enroute_num {
-                out("speed %d\n", fleet.get_speed(g, g.enroute@(arg(op, 0)), arg(op, 1), arg(op, 2)))
+                out("speed %d\n", fleet.get_speed(g, g.enroute[arg(op, 0)], arg(op, 1), arg(op, 2)))
             }
         }
         :stats => {
@@ -400,9 +400,9 @@ func do_op (op) {
             stat.stats_all(g, arg(op, 0), d)
             out("stats %d:", d.num)
             loop i in d.num {
-                out(" %d", d.p@i)
+                out(" %d", d.p[i])
                 loop s in 6 {
-                    out(",%d", d.v@s@i)
+                    out(",%d", d.v[s][i])
                 }
             }
             out("\n")
@@ -410,7 +410,7 @@ func do_op (op) {
         :design_ai => {
             pin gd = design.game_design_s()
             ;; the look: arg 2 within those of the hull and banner of the player
-            design.prepare_ai(g, gd, arg(op, 0), arg(op, 1), (g.eto@(arg(op, 0)).banner * shipdesign.SHIP_LOOK_PER_BANNER) + (arg(op, 1) * shipdesign.SHIP_LOOK_PER_HULL) + arg(op, 2))
+            design.prepare_ai(g, gd, arg(op, 0), arg(op, 1), (g.eto[arg(op, 0)].banner * shipdesign.SHIP_LOOK_PER_BANNER) + (arg(op, 1) * shipdesign.SHIP_LOOK_PER_HULL) + arg(op, 2))
             out("design_ai %s %d %d %d\n", lib.cstr(gd.sd.name), gd.sd.space, gd.sd.cost, gd.sd.engines)
             design.add(g, arg(op, 0), gd.sd, true)
         }
@@ -425,14 +425,14 @@ func do_op (op) {
             var k = arg(op, 1)
             val mode = arg(op, 2)
             loop i in g.galaxy_stars {
-                val p = g.planet@i
+                val p = g.planet[i]
                 if p.owner == pi {
                     if k == 0 {
                         var best = i
                         var bestd = 0x7fffffff
                         if mode != 0 {
                             loop j in g.galaxy_stars {
-                                val q = g.planet@j
+                                val q = g.planet[j]
                                 val d = ((q.x - p.x) * (q.x - p.x)) + ((q.y - p.y) * (q.y - p.y))
                                 if (q.owner != pi) && ((mode == 1) || (q.owner != types.PLAYER_NONE)) && (d < bestd) {
                                     set best = j
@@ -450,7 +450,7 @@ func do_op (op) {
         }
         :contact_broken => {
             pin bv = boolvec.DECLARE(types.PLAYER_NUM)
-            set bv@0 = arg(op, 1)
+            set bv[0] = arg(op, 1)
             turn.contact_broken(g, arg(op, 0), bv)
         }
         :update_seen => turn.update_seen(g)
@@ -458,13 +458,13 @@ func do_op (op) {
         :claim => turn.claim(g)
         :final_war => turn.update_final_war(g)
         :set_end => { set g.end = arg(op, 0) }
-        :set_refuse => { set g.refuse@0 = arg(op, 0) }
+        :set_refuse => { set g.refuse[0] = arg(op, 0) }
         :set_spy => {
-            val e = g.eto@(arg(op, 0))
+            val e = g.eto[arg(op, 0)]
             val t = arg(op, 1)
-            set e.spying@t = arg(op, 2)
-            set e.spymode@t = arg(op, 3)
-            set e.spies@t = arg(op, 4)
+            set e.spying[t] = arg(op, 2)
+            set e.spymode[t] = arg(op, 3)
+            set e.spies[t] = arg(op, 4)
         }
         :spy_build => spies.build(g)
         :spy_report => spies.report(g)
@@ -490,7 +490,7 @@ func do_op (op) {
             news.get_msg(g, ns, buf, #buf)
             out("news '%s' %d", lib.cstr(buf), ns.statsnum)
             loop i in ns.statsnum {
-                out(" %s", ns.stats@i)
+                out(" %s", ns.stats[i])
             }
             out("\n")
         }
@@ -501,17 +501,17 @@ func do_op (op) {
             out("check_end %d %d %d %d '%s'\n", ctypes.cint(r), ge.type, ge.race, ge.banner_dead, if ge.name == nil => "(null)" => lib.cstr(ge.name))
         }
         :audience => {
-            set g.eto@(arg(op, 0)).diplo_type@(arg(op, 1)) = arg(op, 2)
+            set g.eto[arg(op, 0)].diplo_type[arg(op, 1)] = arg(op, 2)
             ;; the audience, a task of the logic (#109): it ends inside its spawn
             pin aud = spawn audience.GameAudience(g, arg(op, 0), arg(op, 1))
             ui.run_task(aud)
         }
-        :set_diplo_type => { set g.eto@(arg(op, 0)).diplo_type@(arg(op, 1)) = arg(op, 2) }
+        :set_diplo_type => { set g.eto[arg(op, 0)].diplo_type[arg(op, 1)] = arg(op, 2) }
         :audiences => turn.audiences(g)
         :planet_texts => {
             pin buf = ctypes.carray(256)
             loop i in g.galaxy_stars {
-                val p = g.planet@i
+                val p = g.planet[i]
                 if p.owner != types.PLAYER_NONE {
                     out("planet %d", i)
                     loop si in planets.PLANET_SLIDER_NUM {
@@ -534,10 +534,10 @@ func do_op (op) {
         :cheat_events => cheat.events(g, arg(op, 0))
         :cheat_moola => cheat.moola(g, arg(op, 0))
         :cheat_traits => cheat.traits(g, arg(op, 0))
-        :save => save.do_save_fname(args@1 ++ ".bin", "state", g, 0)
+        :save => save.do_save_fname(args[1] ++ ".bin", "state", g, 0)
         :reload => {
             ;; a save of the port and its load (the C: its own save)
-            val fname = args@1 ++ ".r.atm"
+            val fname = args[1] ++ ".r.atm"
             if (gsave.do_save_fname(fname, "state", g) != 0) || (gsave.do_load_fname(fname, g) != 0) {
                 os.exit(1)
             }
@@ -565,24 +565,24 @@ func do_op (op) {
             ;; nearest planet of another player
             val pi = arg(op, 0)
             var k = arg(op, 1)
-            val n = g.eto@pi.shipdesigns_num
+            val n = g.eto[pi].shipdesigns_num
             loop i in g.galaxy_stars {
-                val o = g.eto@pi.orbit@i
+                val o = g.eto[pi].orbit[i]
                 var any = false
                 loop j in n {
-                    if o.ships@j > 0 {
+                    if o.ships[j] > 0 {
                         set any = true
                     }
                 }
                 if any {
                     if k == 0 {
-                        val p = g.planet@i
+                        val p = g.planet[i]
                         var best = -1
                         var bestd = 0x7fffffff
                         pin ships = ctypes.carray(types.NUM_SHIPDESIGNS)
                         pin stypes = ctypes.carray(types.NUM_SHIPDESIGNS)
                         loop j in g.galaxy_stars {
-                            val q = g.planet@j
+                            val q = g.planet[j]
                             val d = ((q.x - p.x) * (q.x - p.x)) + ((q.y - p.y) * (q.y - p.y))
                             if (q.owner != pi) && (q.owner != types.PLAYER_NONE) && (d < bestd) {
                                 set best = j
@@ -590,8 +590,8 @@ func do_op (op) {
                             }
                         }
                         loop j in n {
-                            set stypes@j = j
-                            set ships@j = o.ships@j
+                            set stypes[j] = j
+                            set ships[j] = o.ships[j]
                         }
                         if best >= 0 {
                             out("send_near %d %d %d\n", i, best, ctypes.cint(fleet.send_fleet_from_orbit(g, pi, i, best, ships, stypes, n)))
@@ -642,36 +642,36 @@ func do_op (op) {
 }
 
 var argi
-if args@2 ?? ("new") {  ;; idiom-ok tag-not-string: a word of the command line of the test
+if args[2] ?? ("new") {  ;; idiom-ok tag-not-string: a word of the command line of the test
     pin opt = newgame.options_s()
-    val o = to.number(args@3)
-    val races = to.number(args@4)
-    val banners = to.number(args@5)
-    val humans = to.number(args@7)
+    val o = to.number(args[3])
+    val races = to.number(args[4])
+    val banners = to.number(args[5])
+    val humans = to.number(args[7])
     set opt.players = o // 100
     set opt.galaxy_size = (o // 10) % 10
     set opt.difficulty = o % 10
-    set opt.galaxy_seed = to.number(args@6)
-    set opt.improved_galaxy_generator = to.number(args@8) != 0
-    set opt.nebulae = to.number(args@9) != 0
+    set opt.galaxy_seed = to.number(args[6])
+    set opt.improved_galaxy_generator = to.number(args[8]) != 0
+    set opt.nebulae = to.number(args[9]) != 0
     var m = 1
     loop i in types.PLAYER_NUM {
         val r = bit.and(bit.shr(races, 4 * i), 0xf)
         val b = (banners // m) % 10
-        set opt.pdata@i.race = if r != 0 => (r - 1) => types.RACE_RANDOM
-        set opt.pdata@i.banner = if b != 0 => (b - 1) => types.BANNER_RANDOM
-        set opt.pdata@i.is_ai = ((humans // m) % 10) == 0
+        set opt.pdata[i].race = if r != 0 => (r - 1) => types.RACE_RANDOM
+        set opt.pdata[i].banner = if b != 0 => (b - 1) => types.BANNER_RANDOM
+        set opt.pdata[i].is_ai = ((humans // m) % 10) == 0
         set m = m * 10
     }
     newgame.game_new(g, gaux, opt)
     set argi = 10
 } else {
-    if args@2 ?? ("moo13") {
-        if save_moo13.de_moo13(g, args@3) < 0 {
+    if args[2] ?? ("moo13") {
+        if save_moo13.de_moo13(g, args[3]) < 0 {
             os.exit(1)
         }
     } else {
-        if save.do_load_fname(args@3, nil, g) != 0 {
+        if save.do_load_fname(args[3], nil, g) != 0 {
             os.exit(1)
         }
     }
@@ -679,10 +679,10 @@ if args@2 ?? ("new") {  ;; idiom-ok tag-not-string: a word of the command line o
 }
 loop {
     while argi < #args
-    do_op(args@argi)
+    do_op(args[argi])
     set argi = argi + 1
 }
 io.write(vector.join(outs, ""))
-pin fo = io.open(args@1, "w")
+pin fo = io.open(args[1], "w")
 io.write(fo, dump.gamedump(g))
 io.close(fo)

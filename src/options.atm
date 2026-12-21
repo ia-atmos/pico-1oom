@@ -29,19 +29,19 @@ pin options = []
 ;; ---------------------------------------------------------------------------
 
 func set_userdir (argv, var_) {
-    log.message("Setting user directory to '%s'\n", argv@1)
-    unix.set_path_user(argv@1)
+    log.message("Setting user directory to '%s'\n", argv[1])
+    unix.set_path_user(argv[1])
     0
 }
 
 func set_datadir (argv, var_) {
-    log.message("Setting data directory to '%s'\n", argv@1)
-    unix.set_path_data(argv@1)
+    log.message("Setting data directory to '%s'\n", argv[1])
+    unix.set_path_data(argv[1])
     0
 }
 
 func add_patchfile (argv, var_) {
-    if pbx.queue_file(argv@1) < 0 {
+    if pbx.queue_file(argv[1]) < 0 {
         log.log_error("too many patchfiles")
         return -1
     }
@@ -155,7 +155,7 @@ func find_nl (s, from) {
     var i = from
     loop {
         while i < #s
-        if s@i == 10 {
+        if s[i] == 10 {
             return i
         }
         set i = i + 1
@@ -175,10 +175,10 @@ func show_options (opts, lmax) {
             loop {
                 val q = find_nl(o.str_help, p)
                 while q != nil
-                log.message(fmt2, o.str_help@(p, q), "")
+                log.message(fmt2, o.str_help[p, q], "")
                 set p = q + 1
             }
-            log.message("%s\n", o.str_help@(p, #))
+            log.message("%s\n", o.str_help[p, #])
         }
     }
 }
@@ -218,14 +218,14 @@ func find_option (name, early) {
 ;; ---------------------------------------------------------------------------
 
 ;; `argv` is the vector of the arguments, without the program name: C
-;; starts at `argv[1]`, the port at `argv@0`.
+;; starts at `argv[1]`, the port at `argv[0]`.
 func parse_do (argv, early) {
     val argc = #argv
     var i = 0
     loop {
         while i < argc
-        val a = argv@i
-        val c = a@0
+        val a = argv[i]
+        val c = a[0]
         if (c == '+') || (c == '-') {
             val o, was_early = find_option(a, early)
             if o == nil {
@@ -241,7 +241,7 @@ func parse_do (argv, early) {
             if early == was_early {
                 val oargv = [a]
                 loop j in num {
-                    set oargv@(j + 1) = argv@(i + 1 + j)
+                    set oargv[j + 1] = argv[i + 1 + j]
                 }
                 if o.handle(oargv, o.var) < 0 {
                     return -1

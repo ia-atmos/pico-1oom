@@ -39,8 +39,8 @@ func can_see_name (g, pi, p) {
     (p.owner != types.PLAYER_NONE) && (false
         || boolvec.IS1(p.within_srange, pi)
         || (pi == g.evn.planet_orion_i)
-        || boolvec.IS1(g.eto@pi.contact, p.owner)
-        || (p.within_frange@pi == 1))
+        || boolvec.IS1(g.eto[pi].contact, p.owner)
+        || (p.within_frange[pi] == 1))
 }
 
 ;; a letter of A..Z as its lower case (tolower)
@@ -54,7 +54,7 @@ func same (a, b) {
         return false
     }
     loop i in #a {
-        if lower(a@i) != lower(b@i) {
+        if lower(a[i]) != lower(b[i]) {
             return false
         }
     }
@@ -65,17 +65,17 @@ func same (a, b) {
 ;; with it; -1 if none
 func search_planet (g, pi, str) {
     loop i in g.galaxy_stars {
-        val p = g.planet@i
+        val p = g.planet[i]
         if can_see_name(g, pi, p) && same(lib.cstr(p.name), str) {
             return i
         }
     }
     loop i in g.galaxy_stars {
-        val pli = (g.planet_focus_i@pi + 1 + i) % g.galaxy_stars
-        val p = g.planet@pli
+        val pli = (g.planet_focus_i[pi] + 1 + i) % g.galaxy_stars
+        val p = g.planet[pli]
         if can_see_name(g, pi, p) {
             val name = lib.cstr(p.name)
-            if (#str <= #name) && same(name@(0, #str), str) {
+            if (#str <= #name) && same(name[0, #str], str) {
                 return pli
             }
         }
@@ -102,14 +102,14 @@ task Search (g, pi) {
             ["/spyhint", cheat.spy_hint], ["/stars", cheat.stars], ["/techhint", cheat.tech_hint],
             ["/p", cheat.traits], ["/news", cheat.news], ["/moola", cheat.moola],
         ]
-        val c = cheats -> iter.v -> filter \{ same(s, it@0) } -> take(1) -> run
+        val c = cheats -> iter.v -> filter \{ same(s, it[0]) } -> take(1) -> run
         ifs {
-            c != nil => c@1(g, pi)
-            (#s >= 7) && same(s@(0, 7), "/oracle") && (#s == 8) && (s@7 >= 0x30) && (s@7 <= 0x35) => {
+            c != nil => c[1](g, pi)
+            (#s >= 7) && same(s[0, 7], "/oracle") && (#s == 8) && (s[7] >= 0x30) && (s[7] <= 0x35) => {
                 uicursor.setup_area(1, uicursor.area_tbl, 0)
                 ;; the specs of any of the six players (a cheat), also of one
                 ;; not in the game (no designs, as C)
-                await uispecs.Specs(g, s@7 - 0x30, true, false)
+                await uispecs.Specs(g, s[7] - 0x30, true, false)
             }
             #s != 0 => set pli = search_planet(g, pi, s)
         }
@@ -125,7 +125,7 @@ task Search (g, pi) {
 task SetPos (g, pi) {
     val found = await Search(g, pi)
     if found >= 0 {
-        set g.planet_focus_i@pi = found
+        set g.planet_focus_i[pi] = found
         common.set_pos_focus(g, pi)
         true
     } else {

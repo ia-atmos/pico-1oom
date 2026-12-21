@@ -35,8 +35,8 @@ val LY1 = common.LY1
 func lower (s) {
     val t = data.copy(s)
     loop i in #t {
-        if (t@i >= 0x41) && (t@i <= 0x5a) {
-            set t@i = t@i + 0x20
+        if (t[i] >= 0x41) && (t[i] <= 0x5a) {
+            set t[i] = t[i] + 0x20
         }
     }
     t
@@ -54,9 +54,9 @@ func draw_hmm5 () {
 func draw_cb (d) {
     val g = d.g
     val api = d.api
-    val focus = g.planet_focus_i@api
-    val pf = g.planet@(d.from)
-    val pt = g.planet@focus
+    val focus = g.planet_focus_i[api]
+    val pf = g.planet[d.from]
+    val pt = g.planet[focus]
     val smg = ui_data.gfx.starmap
     val trans_max = pf.pop // 2
     val split = \(x, y, w, s) { lbxfont.print_str_split(x, y, w, s, 2, H) }
@@ -85,13 +85,13 @@ func draw_cb (d) {
     if d.from != focus {
         val x1 = ((pt.x - sm.x) * 2) + 14
         val y1 = ((pt.y - sm.y) * 2) + 14
-        val red = !d.tr.other || (pt.within_frange@api != 1) || boolvec.IS0(pt.explored, api)
-            || (pt.owner == types.PLAYER_NONE) || (pt.type < g.eto@api.have_colony_for)
+        val red = !d.tr.other || (pt.within_frange[api] != 1) || boolvec.IS0(pt.explored, api)
+            || (pt.owner == types.PLAYER_NONE) || (pt.type < g.eto[api].have_colony_for)
         uidraw.line_limit_ctbl(x0 + 6, y0 + 6, x1, y1, if red => common.colortbl_line_red => common.colortbl_line_green, 5, sm.line_anim_phase)
     }
     if (d.from != focus) || (o.extra_enabled && d.tr.other) {
         ifs {
-            pt.within_frange@api != 1 => {
+            pt.within_frange[api] != 1 => {
                 lbxfont.select_set_12_1(0, 0xe, 5, 0)
                 lbxfont.set_gap_h(1)
                 split(228, 94, 82, strings.sm_notrange)
@@ -102,10 +102,10 @@ func draw_cb (d) {
                 lbxfont.select(0, 0xe, 0, 0)
                 split(229, 105, 80, strings.sm_trfirste)
             }
-            pt.type < g.eto@api.have_colony_for => {
+            pt.type < g.eto[api].have_colony_for => {
                 lbxfont.select(0, 6, 0, 0)
                 lbxfont.set_gap_h(1)
-                val s = strings.sm_trcontr1 ++ " " ++ lower(strings.tbl_sm_pltype@(pt.type) ++ " ") ++ strings.sm_trcontr2
+                val s = strings.sm_trcontr1 ++ " " ++ lower(strings.tbl_sm_pltype[pt.type] ++ " ") ++ strings.sm_trcontr2
                 lbxfont.print_str_split(228, 111, 82, s, 2, H)
             }
             pt.owner == types.PLAYER_NONE => {
@@ -117,7 +117,7 @@ func draw_cb (d) {
                 val buf = if pf.have_stargate && pt.have_stargate && (pf.owner == pt.owner) {
                     strings.sm_stargate
                 } else {
-                    val eta = misc.calc_eta_trans(g, g.eto@api.have_engine, pf.x, pf.y, pt.x, pt.y)
+                    val eta = misc.calc_eta_trans(g, g.eto[api].have_engine, pf.x, pf.y, pt.x, pt.y)
                     to.stringf("%s %i %s", strings.sm_eta, eta, if eta == 1 => strings.sm_turn => strings.sm_turns)
                 }
                 lbxfont.select(0, 0, 0, 0)
@@ -125,7 +125,7 @@ func draw_cb (d) {
                 lbxgfx.draw_frame(230, 123, smg.tran_bar)
                 lbxfont.select(0, 6, 0, 0)
                 ;; WASBUG MOO1 tests for == PLAYER_NONE
-                val treaty = if pt.owner != types.PLAYER_NONE => g.eto@api.treaty@(pt.owner) => types.TREATY_NONE
+                val treaty = if pt.owner != types.PLAYER_NONE => g.eto[api].treaty[pt.owner] => types.TREATY_NONE
                 if (treaty == types.TREATY_NONAGGRESSION) || (treaty == types.TREATY_ALLIANCE) {
                     lbxfont.print_str_split(228, 105, 84, strings.sm_trwarna, 2, H)
                 } else {
@@ -155,32 +155,32 @@ func draw_cb (d) {
         split(229, 110, 80, strings.sm_seltr)
     }
     lbxfont.select_set_12_1(5, 5, 0, 0)
-    lbxfont.print_str_center(269, if d.tr.other && (pt.within_frange@api != 1) => 77 => 90, strings.sm_transs)
+    lbxfont.print_str_center(269, if d.tr.other && (pt.within_frange[api] != 1) => 77 => 90, strings.sm_transs)
 }
 
 task Trans (g, active_player) {
     val d = common.new_data(g, active_player, :trans)
     set d.controllable = true
-    val pi = g.planet_focus_i@active_player
+    val pi = g.planet_focus_i[active_player]
     set d.from = pi
-    val p = g.planet@pi
+    val p = g.planet[pi]
     set d.tr = [blink = false, other = p.trans_num != 0, num = p.trans_num]
-    set g.planet_focus_i@active_player = if d.tr.other => p.trans_dest => pi
+    set g.planet_focus_i[active_player] = if d.tr.other => p.trans_dest => pi
     val trans_max = p.pop // 2
     uiobj.set_callback_and_delay(draw_cb, d, common.delay())
     ;; the star in focus may be accepted (the button shown)
     val acceptable = func () {
-        val pt2 = g.planet@(g.planet_focus_i@active_player)
-        d.tr.other && (pt2.owner != types.PLAYER_NONE) && (pt2.within_frange@active_player == 1)
-            && boolvec.IS1(pt2.explored, active_player) && (pt2.type >= g.eto@active_player.have_colony_for)
+        val pt2 = g.planet[g.planet_focus_i[active_player]]
+        d.tr.other && (pt2.owner != types.PLAYER_NONE) && (pt2.within_frange[active_player] == 1)
+            && boolvec.IS1(pt2.explored, active_player) && (pt2.type >= g.eto[active_player].have_colony_for)
     }
     val accept = func (pt) {
         uisound.play_sfx_24()
-        if boolvec.IS1(pt.explored, active_player) && (pt.within_frange@active_player == 1) {
-            set p.trans_dest = g.planet_focus_i@active_player
+        if boolvec.IS1(pt.explored, active_player) && (pt.within_frange[active_player] == 1) {
+            set p.trans_dest = g.planet_focus_i[active_player]
             set p.trans_num = d.tr.num
         }
-        if d.from == g.planet_focus_i@active_player {
+        if d.from == g.planet_focus_i[active_player] {
             set p.trans_num = 0
         }
         set d.next = :starmap
@@ -189,7 +189,7 @@ task Trans (g, active_player) {
     loop {
         val v = inp.v
         uidelay.start()
-        val pt = g.planet@(g.planet_focus_i@active_player)
+        val pt = g.planet[g.planet_focus_i[active_player]]
         common.handle_scrollkeys(d, v)
         ifs {
             common.handle_bottom(d, v) => {
@@ -242,12 +242,12 @@ task Trans (g, active_player) {
         }
         common.handle_ctrl(d, v)
         if v ?? :star {
-            if o.extra_enabled && acceptable() && (g.planet_focus_i@active_player == v.i) {
+            if o.extra_enabled && acceptable() && (g.planet_focus_i[active_player] == v.i) {
                 accept(pt)
                 break
             } else {
                 set d.tr.other = true
-                set g.planet_focus_i@active_player = v.i
+                set g.planet_focus_i[active_player] = v.i
                 uisound.play_sfx_24()
             }
         }
@@ -282,7 +282,7 @@ task Trans (g, active_player) {
     }
     uiobj.unset_callback()
     uiobj.set_help_id(-1)
-    set g.planet_focus_i@active_player = d.from
+    set g.planet_focus_i[active_player] = d.from
     ;; the next screen of the turn
     d.next
 }

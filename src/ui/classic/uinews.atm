@@ -50,7 +50,7 @@ func load_data (ntype, also) {
     }
     if ntype != news.NONE {
         val img, offs = lbx.item_get(lbx.LBXFILE_NEWSCAST, 3 + ntype)
-        set n.icon = [img = img, offs = offs, gfx = img@(offs, #)]
+        set n.icon = [img = img, offs = offs, gfx = img[offs, #]]
     } else {
         free_data()
     }
@@ -86,7 +86,7 @@ func draw_cb (d) {
             val x = 48 + ((i // 3) * 122)
             val y = 157 + ((i % 3) * 10)
             lbxfont.print_str_right(x, y, to.stringf("%i.", i + 1))
-            lbxfont.print_str_normal(x + 7, y, d.ns.stats@i)
+            lbxfont.print_str_normal(x + 7, y, d.ns.stats[i])
         }
     }
 }
@@ -164,7 +164,7 @@ task Fade () {
     val pf = video.get_buf_front()
     val plot = \(si, ah) {
         val i = (si * 4) + ah
-        set pf@i = pb@i
+        set pf[i] = pb[i]
     }
     loop l in 4 {
         val we0 = bit.shl(3 - l, 6)
@@ -172,7 +172,7 @@ task Fade () {
             val wde = 39 - k
             loop j in 50 {
                 val we2 = 49 - j
-                val dx = fade_tbl_line@we2
+                val dx = fade_tbl_line[we2]
                 var si = (dx * W) // 4
                 var v = dx + wde
                 if v >= 40 {
@@ -181,10 +181,10 @@ task Fade () {
                         set v = v - 40
                     }
                 }
-                set v = fade_tbl_col@v
+                set v = fade_tbl_col[v]
                 set si = si + (v * 2)
                 var bl = bit.and(v + dx + we0, 0xff)
-                loop _, ah in [fade_tbl_xoff@bl, fade_tbl_xoff@(bit.and(bl + 1, 0xff))] {
+                loop _, ah in [fade_tbl_xoff[bl], fade_tbl_xoff[bit.and(bl + 1, 0xff)]] {
                     plot(si, ah)
                     plot(si + 8000, ah)
                     plot(si + 4000, ah)
@@ -200,7 +200,7 @@ task Fade () {
         }
     }
     loop i in W * H {
-        set pf@i = pb@i
+        set pf[i] = pb[i]
     }
     video.redraw_front()
     await Delay1()

@@ -27,7 +27,7 @@ val X = 56
 val Y = 50
 
 func basescrap_draw_cb (d) {
-    val p = d.g.planet@(d.g.planet_focus_i@(d.api))
+    val p = d.g.planet[d.g.planet_focus_i[d.api]]
     lbxgfx.draw_frame(X, Y, d.gfx)
     uidraw.filled_rect(X + 14, Y + 35, X + 64, Y + 38, 0x2f)
     if d.slider_var > 0 {
@@ -46,8 +46,8 @@ task BaseScrap (g, api) {
     defer {
         lbx.item_release(lbx.LBXFILE_BACKGRND, img, offs)
     }
-    val p = g.planet@(g.planet_focus_i@api)
-    val d = [g = g, api = api, gfx = img@(offs, #), slider_var = 0]
+    val p = g.planet[g.planet_focus_i[api]]
+    val d = [g = g, api = api, gfx = img[offs, #], slider_var = 0]
     uidraw.copy_buf()
     uiwidget.finish_frame([])
     uicursor.setup_area(1, uicursor.area_tbl, 0)
@@ -72,7 +72,7 @@ task BaseScrap (g, api) {
                 uisound.play_sfx_24()
                 val n = (p.missile_bases * d.slider_var) // 100
                 set p.missile_bases = math.max(p.missile_bases - n, 0)
-                val e = g.eto@api
+                val e = g.eto[api]
                 set e.reserve_bc = e.reserve_bc + ((n * techs.get_base_cost(g, api)) // 4)
                 true
             }
@@ -96,7 +96,7 @@ task BaseScrap (g, api) {
 
 func caught_draw_cb (d) {
     val g = d.g
-    val e = g.eto@(d.api)
+    val e = g.eto[d.api]
     lbxgfx.draw_frame(X, Y, d.gfx)
     uidraw.filled_rect(X + 5, Y + 5, X + 110, Y + 63, 0xfb)
     lbxfont.select(2, 0, 0, 0)
@@ -106,9 +106,9 @@ func caught_draw_cb (d) {
     var y = Y + 20
     loop i in g.players {
         if (i != d.api) && boolvec.IS1(e.contact, i) {
-            lbxfont.print_str_normal(X + 11, y, to.stringf("%s:", strings.tbl_race@(g.eto@i.race)))
-            lbxfont.print_num_normal(X + 68, y, g.evn.spies_caught@i@(d.api))
-            lbxfont.print_num_normal(X + 96, y, g.evn.spies_caught@(d.api)@i)
+            lbxfont.print_str_normal(X + 11, y, to.stringf("%s:", strings.tbl_race[g.eto[i].race]))
+            lbxfont.print_num_normal(X + 68, y, g.evn.spies_caught[i][d.api])
+            lbxfont.print_num_normal(X + 96, y, g.evn.spies_caught[d.api][i])
             set y = y + 8
         }
     }
@@ -119,7 +119,7 @@ task Caught (g, api) {
     defer {
         lbx.item_release(lbx.LBXFILE_BACKGRND, img, offs)
     }
-    val d = [g = g, api = api, gfx = img@(offs, #)]
+    val d = [g = g, api = api, gfx = img[offs, #]]
     uidraw.copy_buf()
     uiwidget.finish_frame([])
     uicursor.setup_area(1, uicursor.area_tbl, 0)

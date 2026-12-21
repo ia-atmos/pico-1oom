@@ -29,7 +29,7 @@ val ui_data = uidefs.ui_data
 
 ;; the name of a weapon (plural unless one, or death spores) and its shots
 func weap_strs (wi, wn) {
-    val w = shiptech.tbl_shiptech_weap@wi
+    val w = shiptech.tbl_shiptech_weap[wi]
     ;; FIXME (C) make plural form somehow modifiable
     val name = if (wn != 1) && (wi != shiptech.WEAPON_DEATH_SPORES) => (w.nameptr() ++ "s") => w.nameptr()
     [name = name, shots = if w.numshots > 0 => to.string(w.numshots) => nil]
@@ -37,21 +37,21 @@ func weap_strs (wi, wn) {
 
 func draw_cb1 (d) {
     val g = d.g
-    val e = g.eto@(d.api)
-    val srd = g.srd@(d.api)
+    val e = g.eto[d.api]
+    val srd = g.srd[d.api]
     val sm = ui_data.starmap
     val smg = ui_data.gfx.starmap
     uidraw.color_buf(0x3a)
     lbxgfx.draw_frame(0, 0, smg.viewship)
     loop si in e.shipdesigns_num {
-        val sd = srd.design@si
+        val sd = srd.design[si]
         val sp = parsed.shipparsed_t()
         parsed.from_design(sp, sd, 1)
         val y = (si * 32) + 5
         lbxgfx.draw_frame(44, y - 1, smg.viewshp2)
         uidraw.filled_rect(6, y, 37, y + 29, 0)
         uidraw.stars(6, y + 1, si * 5, 32)
-        val img = ui_data.gfx.ships@(sp.look)
+        val img = ui_data.gfx.ships[sp.look]
         lbxgfx.set_frame(img, 0)
         loop _ in sm.frame_ship + 1 {
             lbxgfx.draw_frame(6, y + 3, img)
@@ -59,7 +59,7 @@ func draw_cb1 (d) {
         lbxgfx.set_new_frame(smg.viewshbt, 1)
         lbxgfx.draw_frame(106, y + 1, smg.viewshbt)
         lbxfont.select(0, 0xd, 0, 0)
-        lbxfont.print_num_right(35, y + 22, srd.shipcount@si)
+        lbxfont.print_num_right(35, y + 22, srd.shipcount[si])
         if d.renamei != si {
             lbxfont.print_str_normal(49, y + 2, sp.name)
         }
@@ -73,10 +73,10 @@ func draw_cb1 (d) {
         lbxfont.print_num_right(163, y + 23, sp.man)
         lbxfont.select(2, 0xa, 0, 0)
         loop wi in shipdesign.WEAPON_SLOT_NUM {
-            if sp.wpnn@wi != 0 {
+            if sp.wpnn[wi] != 0 {
                 val wy = y + 3 + (wi * 7)
-                lbxfont.print_num_right(176, wy, sp.wpnn@wi)
-                val ws = weap_strs(sp.wpnt@wi, sp.wpnn@wi)
+                lbxfont.print_num_right(176, wy, sp.wpnn[wi])
+                val ws = weap_strs(sp.wpnt[wi], sp.wpnn[wi])
                 lbxfont.print_str_normal(180, wy, ws.name)
                 if ws.shots != nil {
                     lbxfont.print_str_right(250, wy, ws.shots)
@@ -84,17 +84,17 @@ func draw_cb1 (d) {
                 }
             }
         }
-        if sp.special@0 == 0 {
+        if sp.special[0] == 0 {
             lbxfont.select(2, 0xa, 0, 0)
         } else {
             lbxfont.set_color_c_n(0xb5, 5)
         }
-        lbxfont.print_str_center(285, y + 2, strings.tbl_st_specsh@(sp.special@0))
-        if sp.special@1 != 0 {
-            lbxfont.print_str_center(285, y + 9, strings.tbl_st_specsh@(sp.special@1))
+        lbxfont.print_str_center(285, y + 2, strings.tbl_st_specsh[sp.special[0]])
+        if sp.special[1] != 0 {
+            lbxfont.print_str_center(285, y + 9, strings.tbl_st_specsh[sp.special[1]])
         }
-        if sp.special@2 != 0 {
-            lbxfont.print_str_center(285, y + 16, strings.tbl_st_specsh@(sp.special@2))
+        if sp.special[2] != 0 {
+            lbxfont.print_str_center(285, y + 16, strings.tbl_st_specsh[sp.special[2]])
         }
         lbxfont.select(2, 0xa, 0, 0)
         lbxfont.print_str_normal(262, y + 23, strings.sp_cost)
@@ -114,8 +114,8 @@ func before_draw_cb (d) {
 }
 
 func mustscrap_draw_cb (d) {
-    val srd = d.g.srd@(d.api)
-    val img = ui_data.gfx.ships@(srd.design@(d.scrapi).look)
+    val srd = d.g.srd[d.api]
+    val img = ui_data.gfx.ships[srd.design[d.scrapi].look]
     video.copy_back_from_page2()
     lbxgfx.draw_frame(107, 50, ui_data.gfx.starmap.scrap)
     lbxfont.select(2, 6, 0, 0)
@@ -123,7 +123,7 @@ func mustscrap_draw_cb (d) {
     lbxgfx.set_frame(img, 0)
     lbxgfx.draw_frame(114, 102, img)
     lbxfont.select(0, 0xd, 0, 0)
-    lbxfont.print_num_right(143, 119, srd.shipcount@(d.scrapi))
+    lbxfont.print_num_right(143, 119, srd.shipcount[d.scrapi])
     lbxfont.select(0, 0, 0, 0)
     lbxfont.print_str_split(150, 107, 60, strings.sp_wantscrap, 0, video.H)
 }
@@ -194,7 +194,7 @@ task Specs (g, api, cheat, for_new) {
     set ui_data.starmap.frame_ship = 0
     set ui_data.starmap.stars_xoff1 = 0
     set ui_data.starmap.stars_xoff2 = 0
-    val srd = g.srd@api
+    val srd = g.srd[api]
     uiobj.set_help_id(35)
     uiobj.set_callback_and_delay(draw_cb1, d, 2)
     var v = await uiwidget.Choice([])
@@ -217,7 +217,7 @@ task Specs (g, api, cheat, for_new) {
             }
             :rename => {
                 pin ctbl = &[0x34, 0x34, 0x34, 0x34, 0x34, 0x34, 0x34, 0x34]
-                val name = srd.design@(v.i).name
+                val name = srd.design[v.i].name
                 ;; not pinned: the text input keeps it
                 val buf = data.copy(lib.cstr(name))
                 lbxfont.select(0, 0xd, 0, 0)
@@ -233,7 +233,7 @@ task Specs (g, api, cheat, for_new) {
                 break(:specs)
             }
         }
-        val sd_num = g.eto@api.shipdesigns_num
+        val sd_num = g.eto[api].shipdesigns_num
         draw_cb1(d)
         pin objs = tasks()
         if !cheat {

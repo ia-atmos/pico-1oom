@@ -10,14 +10,14 @@ lbx.init()
 pin out = []
 loop f in lbx.LBXFILE_NUM {
     val n = lbx.num_items(f)
-    set out@+ = to.stringf("%s type %i items %i\n", lbx.name(f), lbx.lbxfile_type(f), n)
+    set out[+] = to.stringf("%s type %i items %i\n", lbx.name(f), lbx.lbxfile_type(f), n)
     loop i in n {
         val p, offs, len = lbx.item_get_with_len(f, i)
         var sum = 0
         loop j in len {
-            set sum = bit.and((sum * 31) + p@(offs + j), 0xffffff)
+            set sum = bit.and((sum * 31) + p[offs + j], 0xffffff)
         }
-        set out@+ = to.stringf("  %i '%s' offs %i len %i/%d sum %d\n", i, lbx.item_name(f, i), lbx.item_offs(f, i), lbx.item_len(f, i), len, sum)
+        set out[+] = to.stringf("  %i '%s' offs %i len %i/%d sum %d\n", i, lbx.item_name(f, i), lbx.item_offs(f, i), lbx.item_len(f, i), len, sum)
         lbx.item_release(f, p, offs)
     }
     lbx.item_release_file(f)

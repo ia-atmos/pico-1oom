@@ -53,12 +53,12 @@ func ref (t, k) {
 }
 
 func rget (r) {
-    r.tbl@(r.key)
+    r.tbl[r.key]
 }
 
 ;; as the int16_t of C
 func rset (r, v) {
-    set r.tbl@(r.key) = ctypes.i16(v)
+    set r.tbl[r.key] = ctypes.i16(v)
 }
 
 ;; the state of the input of C (uiobj_*); the focus is a field of the objects
@@ -125,15 +125,15 @@ func handle_t03_cond (p, cond) {
 ;; the text input with its cursor at len (a4: the phase of its animation)
 func t4_draw (p, len, a4, str) {
     var si = ctypes.i16(a4)
-    pin strbuf = data.copy(str@(0, 63))
+    pin strbuf = data.copy(str[0, 63])
     do_callback()
     lbxfont.select(p.fontnum, p.fonta2, p.fonta4, 0)
     val va = ctypes.i16(lbxfont.get_height() - 1)
     if p.rectcolor != 0 {
         uidraw.filled_rect(p.x0, p.y0, p.x1, p.y1, p.rectcolor)
     }
-    val x = bit.and(lbxfont.calc_str_width(strbuf@(0, len)) + p.x0, 0xffff)
-    val c = strbuf@len || 0
+    val x = bit.and(lbxfont.calc_str_width(strbuf[0, len]) + p.x0, 0xffff)
+    val c = strbuf[len] || 0
     val w = bit.and(lbxfont.get_char_w(if c != 0 => c => 0x20), 0xffff)
     ifs {
         (si > 0) && (si <= va) => {
@@ -141,7 +141,7 @@ func t4_draw (p, len, a4, str) {
             var l = 0
             loop {
                 while si > 0
-                uidraw.line1(x, (vc - si) + 1, x + w + 1, (vc - si) + 1, p.colortbl@l)
+                uidraw.line1(x, (vc - si) + 1, x + w + 1, (vc - si) + 1, p.colortbl[l])
                 set l = l + 1
                 set si = si - 1
             }
@@ -151,7 +151,7 @@ func t4_draw (p, len, a4, str) {
             var l = 0
             loop {
                 while si > 0
-                uidraw.line1(x, (p.y0 + si) - 1, x + w + 1, (p.y0 + si) - 1, p.colortbl@((va - l) - 1))
+                uidraw.line1(x, (p.y0 + si) - 1, x + w + 1, (p.y0 + si) - 1, p.colortbl[(va - l) - 1])
                 set l = l + 1
                 set si = si - 1
             }
@@ -167,7 +167,7 @@ func strset (buf, s) {
     pin t = data.copy(s)
     loop {
         while #buf > 0
-        set buf@# = nil
+        set buf[#] = nil
     }
     set buf ++= t
 }

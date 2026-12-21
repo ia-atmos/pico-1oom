@@ -57,7 +57,7 @@ func setup_wh (aux, w, h) {
         set aux.size = size
     } else {
         loop i in size {
-            set aux.data@i = 0
+            set aux.data[i] = 0
         }
     }
     set aux.frame = 0
@@ -81,9 +81,9 @@ func flipx (aux) {
     loop y in aux.h {
         val p = y * w
         loop x in w // 2 {
-            val t = d@(p + x)
-            set d@(p + x) = d@((p + w) - 1 - x)
-            set d@((p + w) - 1 - x) = t
+            val t = d[p + x]
+            set d[p + x] = d[(p + w) - 1 - x]
+            set d[(p + w) - 1 - x] = t
         }
     }
 }
@@ -97,7 +97,7 @@ func scale_up (aux, xscale, yscale) {
     if (w * h) > aux.size {
         ;; lib_realloc: the image grows, its size is not kept (as C)
         loop in math.max((w * h) - #d, 0) {
-            set d@+ = 0
+            set d[+] = 0
         }
     }
     set aux.w = w
@@ -111,7 +111,7 @@ func scale_up (aux, xscale, yscale) {
         var xacc = 0
         var q = q2
         loop in w {
-            set d@p = d@q
+            set d[p] = d[q]
             set p = p - 1
             set xacc = xacc + xinc
             set q = q - bit.shr(xacc, 8)
@@ -139,7 +139,7 @@ func scale_down (aux, xscale, yscale) {
         var xacc = 0
         var q = q2
         loop in w {
-            set d@p = d@q
+            set d[p] = d[q]
             set p = p + 1
             set xacc = xacc + xinc
             set q = q + bit.shr(xacc, 8)
@@ -179,8 +179,8 @@ func scale (aux, xscale, yscale) {
 func color_replace (aux, from, to_) {
     val d = aux.data
     loop i in aux.w * aux.h {
-        if d@i == from {
-            set d@i = to_
+        if d[i] == from {
+            set d[i] = to_
         }
     }
 }
@@ -188,8 +188,8 @@ func color_replace (aux, from, to_) {
 func color_non0 (aux, color) {
     val d = aux.data
     loop i in aux.w * aux.h {
-        if d@i != 0 {
-            set d@i = color
+        if d[i] != 0 {
+            set d[i] = color
         }
     }
 }
@@ -200,14 +200,14 @@ func make_paltbl (aux) {
     val tbl = vector.repeat([0xff], 0x100)
     val d = aux.data
     loop i in aux.w * aux.h {
-        if d@i != 0 {
-            set tbl@(d@i) = 0
+        if d[i] != 0 {
+            set tbl[d[i]] = 0
         }
     }
     val q = lbxpal.palette
     loop i in 0x100 {
-        if tbl@i != 0xff {
-            set tbl@i = bit.and(q@(i * 3) + q@((i * 3) + 1) + (q@((i * 3) + 2) // 2), 0xff)
+        if tbl[i] != 0xff {
+            set tbl[i] = bit.and(q[i * 3] + q[(i * 3) + 1] + (q[(i * 3) + 2] // 2), 0xff)
         }
     }
     tbl
@@ -222,7 +222,7 @@ func recolor_ctbl (aux, ctbl, ctbllen) {
     var cmax = 0
     var cmin = 0xff
     loop i in 0x100 {
-        val c = paltbl@i
+        val c = paltbl[i]
         if c != 0xff {
             set cmin = math.min(cmin, c)
             set cmax = math.max(cmax, c)
@@ -230,18 +230,18 @@ func recolor_ctbl (aux, ctbl, ctbllen) {
     }
     val crange = bit.and(cmax - cmin, 0xff)
     loop i in 0x100 {
-        val c = paltbl@i
+        val c = paltbl[i]
         if c != 0xff {
             if crange != 0 {
                 val v = ((((c + ((crange // ctbllen) // 2)) - cmin) * (ctbllen - 1)) // crange)
-                set paltbl@i = if (v >= 0) && (v < ctbllen) => ctbl@v => 0xff
+                set paltbl[i] = if (v >= 0) && (v < ctbllen) => ctbl[v] => 0xff
             } else {
-                set paltbl@i = ctbl@0
+                set paltbl[i] = ctbl[0]
             }
         }
     }
     loop i in 0x100 {
-        val c = paltbl@i
+        val c = paltbl[i]
         if c != 0xff {
             color_replace(aux, i, c)
         }
@@ -269,10 +269,10 @@ func overlay_do (x, y, dest, src, clear) {
     var si = (src.h * yskip) + xskip
     loop in h {
         loop in w {
-            val c = sd@si
+            val c = sd[si]
             set si = si + 1
             if (c == 0) == clear {
-                set dd@di = c
+                set dd[di] = c
             }
             set di = di + 1
         }
@@ -291,7 +291,7 @@ func copy (dest, src) {
     set dest.h = src.h
     set dest.frame = src.frame
     loop i in size {
-        set dest.data@i = src.data@i
+        set dest.data[i] = src.data[i]
     }
 }
 
@@ -301,10 +301,10 @@ func draw_cloak (aux, percent, rndv0) {
         set rndv = rnd.bitfiddle(rndv)
         var pos = bit.and(bit.shr(rndv, 8), 0xff)
         loop x in aux.w {
-            val v = tbl_cloak@pos
+            val v = tbl_cloak[pos]
             set pos = bit.and(pos + 1, 0xff)
             if v > percent {
-                set aux.data@((y * aux.w) + x) = 0
+                set aux.data[(y * aux.w) + x] = 0
             }
         }
     }
@@ -313,7 +313,7 @@ func draw_cloak (aux, percent, rndv0) {
 ;; the frames of img up to its current one, drawn into aux
 func draw_frame_to (img, aux) {
     val frame = lbxgfx.get_frame(img)
-    var f = if img@0x10 != 0 => frame => 0
+    var f = if img[0x10] != 0 => frame => 0
     if f == 0 {
         lbxgfx.set_frame(img, 0)
         lbxgfx.apply_palette(img)
@@ -330,9 +330,9 @@ func draw_1x (d, si, x0, y0, w, h, pitch_aux) {
     val buf = video.get_buf()
     loop y in h {
         loop x in w {
-            val b = d@(si + (y * pitch_aux) + x)
+            val b = d[si + (y * pitch_aux) + x]
             if b != 0 {
-                set buf@((((y0 + y) * video.W) + x0) + x) = b
+                set buf[(((y0 + y) * video.W) + x0) + x] = b
             }
         }
     }
@@ -382,10 +382,10 @@ func rotate_sub1 (r, gfx) {
             var esy2 = 0
             loop {
                 ;; out of the image (C reads out of it): nothing
-                val b = gfx@(((j % sh) * sw) + (j // sh)) || 0
+                val b = gfx[((j % sh) * sw) + (j // sh)] || 0
                 if b != 0 {
                     if (i >= r.destmin) && (i < r.destmax) && (i >= 0) && (i < #dest) {
-                        set dest@i = b
+                        set dest[i] = b
                     }
                 }
                 set i = i + pitch
@@ -443,17 +443,17 @@ func rotate_limit_do (x0, y0, x1, y1, x2, y2, x3, y3, aux, lx0, ly0, lx1, ly1) {
     val w = aux.w
     val h = aux.h
     loop i in 4 {
-        set miny = math.min(miny, ty@i)
-        set maxy = math.max(maxy, ty@i)
+        set miny = math.min(miny, ty[i])
+        set maxy = math.max(maxy, ty[i])
         loop j in 3 {
-            if tx@j > tx@(j + 1) {
-                set tx@j, tx@(j + 1) = tx@(j + 1), tx@j
-                set ty@j, ty@(j + 1) = ty@(j + 1), ty@j
-                set ti@j, ti@(j + 1) = ti@(j + 1), ti@j
+            if tx[j] > tx[j + 1] {
+                set tx[j], tx[j + 1] = tx[j + 1], tx[j]
+                set ty[j], ty[j + 1] = ty[j + 1], ty[j]
+                set ti[j], ti[j + 1] = ti[j + 1], ti[j]
             }
         }
     }
-    if (tx@0 > lx1) || (tx@3 < lx0) || (miny > ly1) || (maxy < ly0) {
+    if (tx[0] > lx1) || (tx[3] < lx0) || (miny > ly1) || (maxy < ly0) {
         return nil
     }
     pin r = [
@@ -465,31 +465,31 @@ func rotate_limit_do (x0, y0, x1, y1, x2, y2, x3, y3, aux, lx0, ly0, lx1, ly1) {
         srcw = w, srch = h,
     ]
     val d = aux.data
-    if tx@0 == tx@1 {
-        if ty@0 > ty@1 {
-            set ty@0, ty@1 = ty@1, ty@0
-            set ti@0, ti@1 = ti@1, ti@0
+    if tx[0] == tx[1] {
+        if ty[0] > ty[1] {
+            set ty[0], ty[1] = ty[1], ty[0]
+            set ti[0], ti[1] = ti[1], ti[0]
         }
-        set r.destx = tx@0
-        set r.desty = ty@0
-        set r.h = ((ty@1) - ty@0) + 1
-        set r.w = ((tx@2) - tx@0) + 1
+        set r.destx = tx[0]
+        set r.desty = ty[0]
+        set r.h = ((ty[1]) - ty[0]) + 1
+        set r.w = ((tx[2]) - tx[0]) + 1
         ifs {
-            ti@0 == 2 => {
+            ti[0] == 2 => {
                 set r.srcstart = (w - 1) * h
                 set r.srcyadd2 = - h
                 set r.srcxadd1 = 1
                 set r.srcxfrac1 = bit.shl(h, 8) // r.w
                 set r.srcyfrac2 = bit.shl(w, 8) // r.h
             }
-            ti@0 == 3 => {
+            ti[0] == 3 => {
                 set r.srcstart = (w * h) - 1
                 set r.srcyadd2 = -1
                 set r.srcxadd1 = - h
                 set r.srcxfrac1 = bit.shl(w, 8) // r.w
                 set r.srcyfrac2 = bit.shl(h, 8) // r.h
             }
-            ti@0 == 4 => {
+            ti[0] == 4 => {
                 set r.srcstart = h - 1
                 set r.srcyadd2 = h
                 set r.srcxadd1 = -1
@@ -506,37 +506,37 @@ func rotate_limit_do (x0, y0, x1, y1, x2, y2, x3, y3, aux, lx0, ly0, lx1, ly1) {
         }
         set r.srcxstep, r.srcxfrac1 = whole(r.srcxfrac1, r.srcxadd1)
         set r.srcystep, r.srcyfrac2 = whole(r.srcyfrac2, r.srcyadd2)
-        if (tx@2 < lx0) || (tx@0 > lx1) {
+        if (tx[2] < lx0) || (tx[0] > lx1) {
             return nil
         }
-        set r.destxskip = (lx0 - tx@0) - 1
-        if lx1 < tx@2 {
-            set r.w = (lx1 - tx@0) + 1
+        set r.destxskip = (lx0 - tx[0]) - 1
+        if lx1 < tx[2] {
+            set r.w = (lx1 - tx[0]) + 1
         }
         set r.srcxadd2 = r.srcyadd2
         set r.srcyadd1 = r.srcxadd1
         rotate_sub1(r, d)
         return nil
     }
-    ;; three parts: from tx@0 to tx@1, to tx@2, to tx@3
-    val up = ty@1 < ty@2
-    val dx10 = tx@1 - tx@0
-    val dx20 = tx@2 - tx@0
-    val dx31 = tx@3 - tx@1
-    set r.destx = tx@0
-    set r.desty = ty@0
+    ;; three parts: from tx[0] to tx[1], to tx[2], to tx[3]
+    val up = ty[1] < ty[2]
+    val dx10 = tx[1] - tx[0]
+    val dx20 = tx[2] - tx[0]
+    val dx31 = tx[3] - tx[1]
+    set r.destx = tx[0]
+    set r.desty = ty[0]
     set r.w = dx10 + 1
-    val v4a = if ty@1 < ty@0 {
-        (((ty@2 - ty@0) * dx10) // dx20) + ((ty@0 - ty@1) + 1)
+    val v4a = if ty[1] < ty[0] {
+        (((ty[2] - ty[0]) * dx10) // dx20) + ((ty[0] - ty[1]) + 1)
     } else {
-        (((ty@0 - ty@2) * dx10) // dx20) + ((ty@1 - ty@0) + 1)
+        (((ty[0] - ty[2]) * dx10) // dx20) + ((ty[1] - ty[0]) + 1)
     }
     set r.h = 1
     set r.hfrac = bit.shl(v4a - r.h, 8) // (r.w - 1)
     set r.destxadd = - pitch
-    set r.destxfrac = if up => (bit.shl(ty@0 - ty@1, 8) // dx10) => (bit.shl(ty@0 - ty@2, 8) // dx20)
+    set r.destxfrac = if up => (bit.shl(ty[0] - ty[1], 8) // dx10) => (bit.shl(ty[0] - ty[2], 8) // dx20)
     set r.destxstep, r.destxfrac = whole(r.destxfrac, - pitch)
-    if (ti@0 == 1) || (ti@0 == 3) {
+    if (ti[0] == 1) || (ti[0] == 3) {
         if up {
             set r.srcyfrac1 = bit.shl(w - 1, 8) // (v4a - 1)
             set r.srcyfrac2 = ((dx10 * bit.shl(h - 1, 8)) // (v4a - 1)) // dx20
@@ -546,16 +546,16 @@ func rotate_limit_do (x0, y0, x1, y1, x2, y2, x3, y3, aux, lx0, ly0, lx1, ly1) {
         }
     } else {
         if up {
-            set r.srcyfrac1 = (((tx@3 - tx@2) * bit.shl(w - 1, 8)) // (v4a - 1)) // dx31
+            set r.srcyfrac1 = (((tx[3] - tx[2]) * bit.shl(w - 1, 8)) // (v4a - 1)) // dx31
             set r.srcyfrac2 = bit.shl(h - 1, 8) // (v4a - 1)
         } else {
             set r.srcyfrac1 = bit.shl(w - 1, 8) // (v4a - 1)
             set r.srcyfrac2 = ((dx10 * bit.shl(h - 1, 8)) // (v4a - 1)) // dx20
         }
     }
-    val dxm = (if up => tx@1 => tx@2) - tx@0
+    val dxm = (if up => tx[1] => tx[2]) - tx[0]
     ifs {
-        ti@0 == 2 => {
+        ti[0] == 2 => {
             set r.srcstart = (w - 1) * h
             set r.srcxadd2 = 1
             set r.srcxadd1 = - h
@@ -564,7 +564,7 @@ func rotate_limit_do (x0, y0, x1, y1, x2, y2, x3, y3, aux, lx0, ly0, lx1, ly1) {
             set r.srcxfrac1 = 0
             set r.srcxfrac2 = bit.shl(h - 1, 8) // dxm
         }
-        ti@0 == 3 => {
+        ti[0] == 3 => {
             set r.srcstart = (w * h) - 1
             set r.srcxadd2 = -1
             set r.srcxadd1 = - h
@@ -573,7 +573,7 @@ func rotate_limit_do (x0, y0, x1, y1, x2, y2, x3, y3, aux, lx0, ly0, lx1, ly1) {
             set r.srcxfrac2 = 0
             set r.srcxfrac1 = bit.shl(w - 1, 8) // dxm
         }
-        ti@0 == 4 => {
+        ti[0] == 4 => {
             set r.srcstart = h - 1
             set r.srcxadd2 = -1
             set r.srcxadd1 = h
@@ -605,28 +605,28 @@ func rotate_limit_do (x0, y0, x1, y1, x2, y2, x3, y3, aux, lx0, ly0, lx1, ly1) {
     set r.srcystep = t2 + t1
     set r.srcyfrac2 = g2
     set r.srcyfrac1 = g1
-    if (tx@1 >= lx0) && (tx@0 <= lx1) {
-        set r.destxskip = (lx0 - tx@0) - 1
-        if lx1 < tx@1 {
-            set r.w = (lx1 - tx@0) + 1
+    if (tx[1] >= lx0) && (tx[0] <= lx1) {
+        set r.destxskip = (lx0 - tx[0]) - 1
+        if lx1 < tx[1] {
+            set r.w = (lx1 - tx[0]) + 1
         }
         rotate_sub1(r, d)
     }
     ;; the middle part
-    set r.destx = tx@1
-    set r.w = ((tx@2) - tx@1) + 1
+    set r.destx = tx[1]
+    set r.w = ((tx[2]) - tx[1]) + 1
     set r.h = v4a
     set r.hfrac = 0
     if up {
-        set r.desty = ty@1
+        set r.desty = ty[1]
         set r.destxadd = pitch
-        set r.destxfrac = bit.shl(ty@3 - ty@1, 8) // dx31
+        set r.destxfrac = bit.shl(ty[3] - ty[1], 8) // dx31
         set r.destxstep, r.destxfrac = whole(r.destxfrac, pitch)
     } else {
-        set r.desty = ty@0 - (((ty@0 - ty@2) * dx10) // dx20)
+        set r.desty = ty[0] - (((ty[0] - ty[2]) * dx10) // dx20)
     }
     ifs {
-        ti@0 == 2 => {
+        ti[0] == 2 => {
             if up {
                 set r.srcstart = (w * h) - 1
                 set r.srcxfrac1 = bit.shl(w - 1, 8) // dx31
@@ -635,7 +635,7 @@ func rotate_limit_do (x0, y0, x1, y1, x2, y2, x3, y3, aux, lx0, ly0, lx1, ly1) {
                 set r.srcstart = ((w - 1) * h) + (((h - 1) * dx10) // dx20)
             }
         }
-        ti@0 == 3 => {
+        ti[0] == 3 => {
             if up {
                 set r.srcstart = h - 1
                 set r.srcxfrac1 = 0
@@ -644,7 +644,7 @@ func rotate_limit_do (x0, y0, x1, y1, x2, y2, x3, y3, aux, lx0, ly0, lx1, ly1) {
                 set r.srcstart = ((w * h) - 1) - (h * (((w - 1) * dx10) // dx20))
             }
         }
-        ti@0 == 4 => {
+        ti[0] == 4 => {
             if up {
                 set r.srcstart = 0
                 set r.srcxfrac1 = bit.shl(w - 1, 8) // dx31
@@ -666,29 +666,29 @@ func rotate_limit_do (x0, y0, x1, y1, x2, y2, x3, y3, aux, lx0, ly0, lx1, ly1) {
     if up {
         steps()
     }
-    if (tx@2 >= lx0) && (tx@1 <= lx1) {
-        set r.destxskip = (lx0 - tx@1) - 1
-        if lx1 < tx@2 {
-            set r.w = (lx1 - tx@1) + 1
+    if (tx[2] >= lx0) && (tx[1] <= lx1) {
+        set r.destxskip = (lx0 - tx[1]) - 1
+        if lx1 < tx[2] {
+            set r.w = (lx1 - tx[1]) + 1
         }
         rotate_sub1(r, d)
     }
     ;; the last part
-    val dx21 = tx@2 - tx@1
-    val dx32 = tx@3 - tx@2
-    set r.destx = tx@2
+    val dx21 = tx[2] - tx[1]
+    val dx32 = tx[3] - tx[2]
+    set r.destx = tx[2]
     set r.w = dx32 + 1
     set r.hfrac = - (bit.shl(v4a - 1, 8) // (r.w - 1))
     if up {
-        set r.desty = ty@3 - (((ty@3 - ty@1) * dx32) // dx31)
+        set r.desty = ty[3] - (((ty[3] - ty[1]) * dx32) // dx31)
     } else {
-        set r.desty = ty@2
+        set r.desty = ty[2]
         set r.destxadd = pitch
-        set r.destxfrac = bit.shl(ty@3 - ty@2, 8) // dx32
+        set r.destxfrac = bit.shl(ty[3] - ty[2], 8) // dx32
         set r.destxstep, r.destxfrac = whole(r.destxfrac, pitch)
     }
     ifs {
-        ti@0 == 2 => {
+        ti[0] == 2 => {
             if up {
                 set r.srcstart = ((w * h) - 1) - (h * (((w - 1) * dx21) // dx31))
             } else {
@@ -697,7 +697,7 @@ func rotate_limit_do (x0, y0, x1, y1, x2, y2, x3, y3, aux, lx0, ly0, lx1, ly1) {
                 set r.srcxfrac2 = 0
             }
         }
-        ti@0 == 3 => {
+        ti[0] == 3 => {
             if up {
                 set r.srcstart = (h - 1) - (((h - 1) * dx21) // dx31)
             } else {
@@ -706,7 +706,7 @@ func rotate_limit_do (x0, y0, x1, y1, x2, y2, x3, y3, aux, lx0, ly0, lx1, ly1) {
                 set r.srcxfrac2 = bit.shl(h - 1, 8) // dx32
             }
         }
-        ti@0 == 4 => {
+        ti[0] == 4 => {
             if up {
                 set r.srcstart = h * (((w - 1) * dx21) // dx31)
             } else {
@@ -728,10 +728,10 @@ func rotate_limit_do (x0, y0, x1, y1, x2, y2, x3, y3, aux, lx0, ly0, lx1, ly1) {
     if !up {
         steps()
     }
-    if (tx@3 >= lx0) && (tx@2 <= lx1) {
-        set r.destxskip = (lx0 - tx@2) - 1
-        if lx1 < tx@3 {
-            set r.w = (lx1 - tx@2) + 1
+    if (tx[3] >= lx0) && (tx[2] <= lx1) {
+        set r.destxskip = (lx0 - tx[2]) - 1
+        if lx1 < tx[3] {
+            set r.w = (lx1 - tx[2]) + 1
         }
         rotate_sub1(r, d)
     }

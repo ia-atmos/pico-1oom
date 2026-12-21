@@ -4,7 +4,7 @@
 ;; C keeps pointers into the LBX files for the tables it only reads
 ;; (`research.d0`, `research.names`, `research.descr`, `diplomat.msg`,
 ;; `eventmsg`): here each is a vector with the bytes from that pointer to
-;; the end of its item, so that `p[i]` is `p@i`.
+;; the end of its item, so that `p[i]` of C is `p[i]` here.
 
 import to
 val bits = import "../bits.atm"
@@ -32,11 +32,11 @@ func DIPLOMAT_MSG_PTR (ga, r, t) {
 
 ;; `DIPLOMAT_MSG_GFX(p)` and `DIPLOMAT_MSG_MUS(p)`, `p` as a position.
 func DIPLOMAT_MSG_GFX (ga, p) {
-    ga.diplomat.msg@(p + 0xc4)
+    ga.diplomat.msg[p + 0xc4]
 }
 
 func DIPLOMAT_MSG_MUS (ga, p) {
-    ga.diplomat.msg@(p + 0xc6)
+    ga.diplomat.msg[p + 0xc6]
 }
 
 val RESEARCH_DESCR_LEN = 0xc3
@@ -107,17 +107,17 @@ func game_aux_s () {
 ;; The bytes of an item (`p`, `offs`, `len`), from `from` to its end (see
 ;; the top).
 func tail (p, offs, len, from) {
-    to.vector(p@(offs + from, offs + len))
+    to.vector(p[offs + from, offs + len])
 }
 
 func init_star_dist (gaux, g) {
     val stars = g.galaxy_stars
     loop i in stars {
-        set gaux.star_dist@i@i = 0
+        set gaux.star_dist[i][i] = 0
         loop j in (i + 1, stars) {
-            val dist = util_math.dist_steps(g.planet@i.x, g.planet@i.y, g.planet@j.x, g.planet@j.y)
-            set gaux.star_dist@i@j = dist
-            set gaux.star_dist@j@i = dist
+            val dist = util_math.dist_steps(g.planet[i].x, g.planet[i].y, g.planet[j].x, g.planet[j].y)
+            set gaux.star_dist[i][j] = dist
+            set gaux.star_dist[j][i] = dist
         }
     }
 }
@@ -137,7 +137,7 @@ func check_lbx_t5 (t, offs, lbxname, want_num, want_size) {
 
 func init (gaux, g) {
     loop k,v in game.s() {
-        set g@k = v
+        set g[k] = v
     }
     set g.gaux = gaux
 
@@ -166,7 +166,7 @@ func init (gaux, g) {
         check_lbx_t5(data, offs, "diplomat", DIPLOMAT_D0_NUM, 2)
         var t = offs + 4
         loop i in DIPLOMAT_D0_NUM {
-            set gaux.diplomat.d0@i = bits.GET_LE_16(data, t)  ;; all values < 0x10
+            set gaux.diplomat.d0[i] = bits.GET_LE_16(data, t)  ;; all values < 0x10
             set t = t + 2
         }
         lbx.item_release(lbx.LBXFILE_DIPLOMAT, data, offs)
@@ -178,12 +178,12 @@ func init (gaux, g) {
         var t = offs + 4
         loop j in NUM_SHIPLOOKS {
             loop i in 12 {
-                set gaux.firing@j.d0@i = bits.GET_LE_16(data, t)    ;; all values < 0x20
+                set gaux.firing[j].d0[i] = bits.GET_LE_16(data, t)    ;; all values < 0x20
                 set t = t + 2
             }
-            set gaux.firing@j.target_x = bits.GET_LE_16(data, t)  ;; all values < 0x20
+            set gaux.firing[j].target_x = bits.GET_LE_16(data, t)  ;; all values < 0x20
             set t = t + 2
-            set gaux.firing@j.target_y = bits.GET_LE_16(data, t)  ;; all values < 0x20
+            set gaux.firing[j].target_y = bits.GET_LE_16(data, t)  ;; all values < 0x20
             set t = t + 2
         }
         lbx.item_release(lbx.LBXFILE_FIRING, data, offs)
@@ -219,35 +219,35 @@ func shutdown (gaux) {
 }
 
 func get_firing_param_x (gaux, look, a2, dir) {
-    val f = gaux.firing@look.d0
+    val f = gaux.firing[look].d0
     if !dir {
         ifs {
-            a2 == 1 => f@2
-            a2 == 2 => f@4
-            else    => f@0      ;; a2 == 3
+            a2 == 1 => f[2]
+            a2 == 2 => f[4]
+            else    => f[0]      ;; a2 == 3
         }
     } else {
         ifs {
-            a2 == 1 => f@8
-            a2 == 2 => f@10
-            else    => f@6      ;; a2 == 3
+            a2 == 1 => f[8]
+            a2 == 2 => f[10]
+            else    => f[6]      ;; a2 == 3
         }
     }
 }
 
 func get_firing_param_y (gaux, look, a2, dir) {
-    val f = gaux.firing@look.d0
+    val f = gaux.firing[look].d0
     if !dir {
         ifs {
-            a2 == 1 => f@3
-            a2 == 2 => f@5
-            else    => f@1      ;; a2 == 3
+            a2 == 1 => f[3]
+            a2 == 2 => f[5]
+            else    => f[1]      ;; a2 == 3
         }
     } else {
         ifs {
-            a2 == 1 => f@9
-            a2 == 2 => f@11
-            else    => f@7      ;; a2 == 3
+            a2 == 1 => f[9]
+            a2 == 2 => f[11]
+            else    => f[7]      ;; a2 == 3
         }
     }
 }

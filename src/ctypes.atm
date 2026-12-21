@@ -49,7 +49,7 @@ func carray (n, v) {
     val x = if v == nil => 0 => v
     val t = []
     loop i in n {
-        set t@+ = x
+        set t[+] = x
     }
     t
 }
@@ -58,7 +58,7 @@ func carray (n, v) {
 func carray2 (n, m) {
     val t = []
     loop i in n {
-        set t@+ = carray(m)
+        set t[+] = carray(m)
     }
     t
 }
@@ -67,7 +67,7 @@ func carray2 (n, m) {
 func carrayf (n, f) {
     val t = []
     loop i in n {
-        set t@+ = f()
+        set t[+] = f()
     }
     t
 }
@@ -78,9 +78,9 @@ func carrayf (n, f) {
 func cstruct_copy (dst, src) {
     loop k,v in src {
         if type(v) ?? :table {
-            cstruct_copy(dst@k, v)
+            cstruct_copy(dst[k], v)
         } else {
-            set dst@k = v
+            set dst[k] = v
         }
     }
 }

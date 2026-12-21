@@ -40,8 +40,8 @@ val VERSION = 1
 pin tbl_have_save = []
 pin tbl_name = []
 loop i in NUM_ALL_SAVES {
-    set tbl_have_save@i = false
-    set tbl_name@i = ""
+    set tbl_have_save[i] = false
+    set tbl_name[i] = ""
 }
 
 ;; ---------------------------------------------------------------------------
@@ -113,7 +113,7 @@ pin KEEP = [
 func pick (t, keys) {
     val r = []
     loop _, k in keys {
-        set r@k = data.copy(t@k)
+        set r[k] = data.copy(t[k])
     }
     r
 }
@@ -122,7 +122,7 @@ func pick (t, keys) {
 func head (vec, n, f) {
     val r = []
     loop i in n {
-        set r@+ = f(vec@i)
+        set r[+] = f(vec[i])
     }
     r
 }
@@ -144,10 +144,10 @@ func game_out (g) {
     })
     set r.srd = []
     loop i in g.players {
-        val srd = g.srd@i
+        val srd = g.srd[i]
         val t = pick(srd, KEEP.srd)
-        set t.design = head(srd.design, g.eto@i.shipdesigns_num, \{ pick(it, KEEP.design) })
-        set r.srd@+ = t
+        set t.design = head(srd.design, g.eto[i].shipdesigns_num, \{ pick(it, KEEP.design) })
+        set r.srd[+] = t
     }
     set r.current_design = head(g.current_design, g.players, \{ pick(it, KEEP.design) })
     set r.evn = pick(g.evn, KEEP.evn)
@@ -160,10 +160,10 @@ func game_out (g) {
 ;; table of the same key.
 func merge (dst, src) {
     loop k, v in src {
-        if (type(v) ?? :table) && (type(dst@k) ?? :table) {
-            merge(dst@k, v)
+        if (type(v) ?? :table) && (type(dst[k]) ?? :table) {
+            merge(dst[k], v)
         } else {
-            set dst@k = v
+            set dst[k] = v
         }
     }
 }
@@ -172,8 +172,8 @@ func merge (dst, src) {
 ;; bounding boxes (as C).
 func nebula_match (x, y, x0, y0, x1, y1, nebula_data) {
     loop i in 4 {
-        if (x0@i != (x + nebula_data@0@i)) || (y0@i != (y + nebula_data@1@i))
-          || (x1@i != (x + nebula_data@2@i)) || (y1@i != (y + nebula_data@3@i)) {
+        if (x0[i] != (x + nebula_data[0][i])) || (y0[i] != (y + nebula_data[1][i]))
+          || (x1[i] != (x + nebula_data[2][i])) || (y1[i] != (y + nebula_data[3][i])) {
             return false
         }
     }
@@ -181,10 +181,10 @@ func nebula_match (x, y, x0, y0, x1, y1, nebula_data) {
 }
 
 func infer_nebula_type (g, index) {
-    val x = g.nebula_x@index
-    val y = g.nebula_y@index
+    val x = g.nebula_x[index]
+    val y = g.nebula_y[index]
     loop t in nebula.NEBULA_TYPE_NUM {
-        if nebula_match(x, y, g.nebula_x0@index, g.nebula_y0@index, g.nebula_x1@index, g.nebula_y1@index, nebula.tbl_nebula_data@t) {
+        if nebula_match(x, y, g.nebula_x0[index], g.nebula_y0[index], g.nebula_x1[index], g.nebula_y1[index], nebula.tbl_nebula_data[t]) {
             return t
         }
     }
@@ -225,7 +225,7 @@ func game_in (g, r) {
     do {
         val ga = g.gaux
         loop k, v in game.s() {
-            set g@k = v
+            set g[k] = v
         }
         set g.gaux = ga
     }
@@ -235,7 +235,7 @@ func game_in (g, r) {
     }
     loop i in g.nebula_num {
         ;; -1 is 255 as uint8_t in C
-        set g.nebula_type@i = bit.and(infer_nebula_type(g, i), 0xff)
+        set g.nebula_type[i] = bit.and(infer_nebula_type(g, i), 0xff)
     }
     ;; generate g->refuse if needed
     if (g.end == types.GAME_END_FINAL_WAR) && boolvec.IS_CLEAR(g.refuse, types.PLAYER_NUM) {
@@ -270,7 +270,7 @@ func read_save (filename) {
 
 ;; The name of a save as C keeps it: at most SAVE_NAME_LEN - 1 characters.
 func short_name (s) {
-    data.copy(s@(0, SAVE_NAME_LEN - 1))
+    data.copy(s[0, SAVE_NAME_LEN - 1])
 }
 
 func do_save_do (filename, savename, g, savei) {
@@ -279,8 +279,8 @@ func do_save_do (filename, savename, g, savei) {
     }
     val slot = (savei >= 0) && (savei < (NUM_SAVES + 1))
     if slot {
-        set tbl_have_save@savei = false
-        set tbl_name@savei = ""
+        set tbl_have_save[savei] = false
+        set tbl_name[savei] = ""
     }
     val text = ";; 1oom save\n" ++ data.dump([ version = VERSION, name = short_name(savename), game = game_out(g) ]) ++ "\n"
     pin fd = io.open(filename, "w")
@@ -291,9 +291,9 @@ func do_save_do (filename, savename, g, savei) {
     io.write(fd, text)
     io.close(fd)
     if slot {
-        set tbl_have_save@savei = true
+        set tbl_have_save[savei] = true
         ;; C keeps here the 20 bytes of the header, not ended by a zero
-        set tbl_name@savei = data.copy(savename@(0, SAVE_NAME_LEN))
+        set tbl_name[savei] = data.copy(savename[0, SAVE_NAME_LEN])
     }
     log.message("Save: save '%s' '%s'\n", filename, savename)
     0
@@ -304,13 +304,13 @@ func do_save_do (filename, savename, g, savei) {
 func open_check (filename, i) {
     val upd = (i >= 0) && (i < NUM_ALL_SAVES)
     if upd {
-        set tbl_have_save@i = false
-        set tbl_name@i = ""
+        set tbl_have_save[i] = false
+        set tbl_name[i] = ""
     }
     val t = read_save(filename)
     if (t != nil) && upd {
-        set tbl_have_save@i = true
-        set tbl_name@i = short_name(t.name)
+        set tbl_have_save[i] = true
+        set tbl_name[i] = short_name(t.name)
     }
     t
 }

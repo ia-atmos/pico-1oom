@@ -11,37 +11,37 @@ pin turn_start = []
 func messages (g, pi) {
     val buf = ui.get_strbuf()
     do {
-        val e = g.eto@pi
+        val e = g.eto[pi]
         loop i in g.players {
             if boolvec.IS1(e.contact_broken, i) {
                 boolvec.SET0(e.contact_broken, i)
-                lib.sprintf(buf, ui.STRBUF_SIZE, "%s %s %s", strings.tr_cont1, strings.tbl_race@(g.eto@i.race), strings.tr_cont2)
+                lib.sprintf(buf, ui.STRBUF_SIZE, "%s %s %s", strings.tr_cont1, strings.tbl_race[g.eto[i].race], strings.tr_cont2)
                 ui.turn_msg(g, pi, buf)
             }
         }
     }
     loop pli in g.galaxy_stars {
-        val p = g.planet@pli
+        val p = g.planet[pli]
         if boolvec.IS1(p.unrefuel, pi) {
             val str = lib.strbuild_init(buf, ui.STRBUF_SIZE)
             val name = lib.cstr(p.name)
             boolvec.SET0(p.unrefuel, pi)
             lib.strbuild_catf(str, "%s ", strings.tr_fuel1)
             if #name > 0 {
-                lib.strbuild_append_char(str, name@0)
+                lib.strbuild_append_char(str, name[0])
                 loop i in (1, #name) {
-                    val c = name@i
+                    val c = name[i]
                     lib.strbuild_append_char(str, if (c >= 65) && (c <= 90) => (c + 32) => c)   ;; tolower
                 }
             }
             lib.strbuild_catf(str, " %s", strings.tr_fuel2)
-            set g.planet_focus_i@pi = pli
+            set g.planet_focus_i[pi] = pli
             ui.turn_msg(g, pi, buf)
         }
     }
     var any_new = false
     loop si in types.NUM_SHIPDESIGNS {
-        if g.evn.new_ships@pi@si != 0 {
+        if g.evn.new_ships[pi][si] != 0 {
             set any_new = true
             break
         }
@@ -50,7 +50,7 @@ func messages (g, pi) {
         ui.newships(g, pi)
     }
     loop si in types.NUM_SHIPDESIGNS {
-        set g.evn.new_ships@pi@si = 0
+        set g.evn.new_ships[pi][si] = 0
     }
 }
 

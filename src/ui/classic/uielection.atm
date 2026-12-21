@@ -31,8 +31,8 @@ pin d = [el = nil, gfx_cylinder = nil, gfx_racem = [], gfx_race = [], flag_count
 
 func item (i) {
     val img, offs = lbx.item_get(C, i)
-    set d.items@+ = [img = img, offs = offs]
-    img@(offs, #)
+    set d.items[+] = [img = img, offs = offs]
+    img[offs, #]
 }
 
 func load_data () {
@@ -41,7 +41,7 @@ func load_data () {
     uidraw.erase_buf()
     loop _, i in &[0x17, 0, 0x16] {
         val img, offs = lbx.item_get(C, i)
-        lbxgfx.draw_frame(0, 0, img@(offs, #))
+        lbxgfx.draw_frame(0, 0, img[offs, #])
         lbx.item_release(C, img, offs)
     }
     video.copy_back_to_page2()
@@ -50,11 +50,11 @@ func load_data () {
     set d.gfx_racem = [nil, nil, nil, nil]
     val num = math_range(el.num, 1, 4)
     loop i in num {
-        set d.gfx_racem@i = item(0xc + g.eto@(el.tbl_ei@i).race)
+        set d.gfx_racem[i] = item(0xc + g.eto[el.tbl_ei[i]].race)
     }
     set d.gfx_race = []
     loop i in el.num + 1 {
-        set d.gfx_race@+ = item(0x2 + g.eto@(el.tbl_ei@i).race)
+        set d.gfx_race[+] = item(0x2 + g.eto[el.tbl_ei[i]].race)
     }
 }
 
@@ -74,7 +74,7 @@ func draw_cb (dd) {
     val g = el.g
     video.copy_back_from_page2()
     if (el.cur_i != types.PLAYER_NONE) && (dd.count == 0) {
-        val img = dd.gfx_race@(el.cur_i)
+        val img = dd.gfx_race[el.cur_i]
         val fn = lbxgfx.get_frame(img)
         lbxgfx.set_frame(img, 0)
         loop _ in fn + 1 {
@@ -85,7 +85,7 @@ func draw_cb (dd) {
     pin lx0 = &[50, 200, 0, 275]
     pin lx1 = &[125, 275, 50, 319]
     loop i in (if el.num < 4 => el.num => 4) {
-        lbxgfx.draw_frame_offs(0, 0, dd.gfx_racem@i, lx0@i, 0, lx1@i, video.H - 1)
+        lbxgfx.draw_frame_offs(0, 0, dd.gfx_racem[i], lx0[i], 0, lx1[i], video.H - 1)
     }
     if el.str != nil {
         lbxfont.select_set_12_1(3, 0, 0, 0)
@@ -103,8 +103,8 @@ func draw_cb (dd) {
         val vbuf = vector_n(0x20)
         val votes = \(n) { lib.cstr(election.print_votes(n, vbuf, 0x20)) }
         lbxfont.select(3, 1, 0, 0)
-        lbxfont.print_str_normal(10, 10, votes(el.got_votes@0) ++ " " ++ lib.cstr(g.emperor_names@(el.candidate@0)))
-        lbxfont.print_str_right(310, 10, votes(el.got_votes@1) ++ " " ++ lib.cstr(g.emperor_names@(el.candidate@1)))
+        lbxfont.print_str_normal(10, 10, votes(el.got_votes[0]) ++ " " ++ lib.cstr(g.emperor_names[el.candidate[0]]))
+        lbxfont.print_str_right(310, 10, votes(el.got_votes[1]) ++ " " ++ lib.cstr(g.emperor_names[el.candidate[1]]))
         lbxfont.print_str_center(160, 10, votes(el.total_votes) ++ " " ++ strings.el_total)
     }
 }
@@ -112,7 +112,7 @@ func draw_cb (dd) {
 func vector_n (n) {
     val v = []
     loop _ in n {
-        set v@+ = 0
+        set v[+] = 0
     }
     v
 }
@@ -173,8 +173,8 @@ task Delay (el, n) {
 task Vote (el, player_i) {
     val g = el.g
     val name = \(i) {
-        val pi = el.candidate@i
-        strings.el_bull ++ " " ++ (if pi == player_i => strings.el_self => lib.cstr(g.emperor_names@pi))
+        val pi = el.candidate[i]
+        strings.el_bull ++ " " ++ (if pi == player_i => strings.el_self => lib.cstr(g.emperor_names[pi]))
     }
     ;; not pinned: the objects keep it
     val choice = [v = -1]

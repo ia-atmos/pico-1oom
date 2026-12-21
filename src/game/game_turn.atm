@@ -47,17 +47,17 @@ set turn.copyprot_status = 0     ;; int
 
 func limit_ships (g) {
     loop ei in g.enroute_num {
-        val r = g.enroute@ei
+        val r = g.enroute[ei]
         loop si in types.NUM_SHIPDESIGNS {
-            set r.ships@si = cmp.SETMIN(r.ships@si, numbers.limit_ships)
+            set r.ships[si] = cmp.SETMIN(r.ships[si], numbers.limit_ships)
         }
         set r.retreat = false
     }
     loop i in g.galaxy_stars {
         loop j in g.players {
-            val r = g.eto@j.orbit@i
+            val r = g.eto[j].orbit[i]
             loop si in types.NUM_SHIPDESIGNS {
-                set r.ships@si = cmp.SETMIN(r.ships@si, numbers.limit_ships)
+                set r.ships[si] = cmp.SETMIN(r.ships[si], numbers.limit_ships)
             }
         }
     }
@@ -67,8 +67,8 @@ func limit_ships (g) {
 func countdown_ceasefire (g) {
     loop j in g.players {
         loop i in g.players {
-            if g.evn.ceasefire@j@i > 0 {
-                set g.evn.ceasefire@j@i = g.evn.ceasefire@j@i - 1
+            if g.evn.ceasefire[j][i] > 0 {
+                set g.evn.ceasefire[j][i] = g.evn.ceasefire[j][i] - 1
             }
         }
     }
@@ -88,45 +88,45 @@ func turn_mood (g, v0) {
 
 func update_mood_blunder (g) {
     loop i in g.players {
-        val e = g.eto@i
+        val e = g.eto[i]
         loop j in (types.PLAYER_1, g.players) {
             if i != j {
-                var v = e.diplo_type@j
+                var v = e.diplo_type[j]
                 if (v >= 4) && (v <= 11) {
-                    set e.blunder@j = v
+                    set e.blunder[j] = v
                 } else {
                     if (v >= 42) && (v <= 49) {
-                        set e.blunder@j = v - 30
+                        set e.blunder[j] = v - 30
                     } else {
                         if (v >= 50) && (v <= 57) {
-                            set e.blunder@j = v - 46
+                            set e.blunder[j] = v - 46
                         }
                     }
                 }
-                if e.treaty@j != types.TREATY_FINAL_WAR {
-                    set e.mood_treaty@j = turn_mood(g, e.mood_treaty@j)
-                    set e.mood_trade@j = turn_mood(g, e.mood_trade@j)
-                    set e.mood_tech@j = turn_mood(g, e.mood_tech@j)
-                    set v = turn_mood(g, e.mood_peace@j)
+                if e.treaty[j] != types.TREATY_FINAL_WAR {
+                    set e.mood_treaty[j] = turn_mood(g, e.mood_treaty[j])
+                    set e.mood_trade[j] = turn_mood(g, e.mood_trade[j])
+                    set e.mood_tech[j] = turn_mood(g, e.mood_tech[j])
+                    set v = turn_mood(g, e.mood_peace[j])
                     set v = cmp.SETRANGE(v, -200, 200)
-                    set e.mood_peace@j = v
+                    set e.mood_peace[j] = v
                 }
             }
         }
     }
     loop i in g.players {
-        val e = g.eto@i
+        val e = g.eto[i]
         loop j in g.players {
-            set e.diplo_val@j = 0
-            set e.diplo_type@j = 0
-            if e.bounty_collect@j != types.PLAYER_NONE {
-                set e.attack_bounty@j = types.PLAYER_NONE
-                set e.bounty_collect@j = types.PLAYER_NONE
+            set e.diplo_val[j] = 0
+            set e.diplo_type[j] = 0
+            if e.bounty_collect[j] != types.PLAYER_NONE {
+                set e.attack_bounty[j] = types.PLAYER_NONE
+                set e.bounty_collect[j] = types.PLAYER_NONE
             }
-            set e.au_tech_trade_num@j = 0
-            set e.offer_tech@j = 0
-            set e.au_want_tech@j = 0
-            set e.offer_bc@j = 0
+            set e.au_tech_trade_num[j] = 0
+            set e.offer_tech[j] = 0
+            set e.au_want_tech[j] = 0
+            set e.offer_bc[j] = 0
         }
     }
 }
@@ -134,31 +134,31 @@ func update_mood_blunder (g) {
 func init_z_finished (g) {
     loop _,t in g.evn.spies_caught {
         loop k in #t {
-            set t@k = 0
+            set t[k] = 0
         }
     }
     loop _,t in g.evn.new_ships {
         loop k in #t {
-            set t@k = 0
+            set t[k] = 0
         }
     }
     loop i in g.galaxy_stars {
-        val p = g.planet@i
+        val p = g.planet[i]
         boolvec.CLEAR(p.finished, planets.FINISHED_NUM)
         boolvec.CLEAR(p.unrefuel, types.PLAYER_NUM)
     }
     loop i in g.players {
-        val e = g.eto@i
+        val e = g.eto[i]
         boolvec.CLEAR(e.contact_broken, types.PLAYER_NUM)
     }
     loop k in #g.evn.build_finished_num {
-        set g.evn.build_finished_num@k = 0
+        set g.evn.build_finished_num[k] = 0
     }
 }
 
 func send_transport (g) {
     loop i in g.galaxy_stars {
-        val p = g.planet@i
+        val p = g.planet[i]
         if (p.owner != types.PLAYER_NONE) && (p.trans_num > 0) {
             fleet.send_transport(g, p)
         }
@@ -185,16 +185,16 @@ func build_eco_sub1 (fact0, colonist_oper_fact, pop1, waste, max_pop2) {
 }
 
 func add_planet_to_eco_finished (g, pli, owner) {
-    boolvec.SET1(g.planet@pli.finished, planets.FINISHED_SOILATMOS)
+    boolvec.SET1(g.planet[pli].finished, planets.FINISHED_SOILATMOS)
 }
 
 func build_eco (g) {
     loop i in g.galaxy_stars {
-        val p = g.planet@i
+        val p = g.planet[i]
         val owner = p.owner
         set p.pop_prev = if owner != types.PLAYER_NONE => p.pop => 0
         if (owner != types.PLAYER_NONE) && (p.type != planets.PLANET_TYPE_NOT_HABITABLE) && (p.pop != 0) {
-            val e = g.eto@owner
+            val e = g.eto[owner]
             var ecorestore
             var ecoprod
             do {
@@ -209,7 +209,7 @@ func build_eco (g) {
             }
             set ecorestore = if e.race != types.RACE_SILICOID => (p.waste // e.have_eco_restoration_n) => 0
             set p.waste = p.waste + build_eco_sub1(p.factories, misc.planet_get_pop_oper_fact(g, p), p.pop, p.waste, p.max_pop2)
-            set ecoprod = (p.slider@(planets.PLANET_SLIDER_ECO) * p.prod_after_maint) // 100
+            set ecoprod = (p.slider[planets.PLANET_SLIDER_ECO] * p.prod_after_maint) // 100
             if e.race != types.RACE_SILICOID {
                 if ecorestore > ecoprod {
                     set p.waste = p.waste - (e.have_eco_restoration_n * ecoprod)
@@ -292,27 +292,27 @@ func build_eco (g) {
 
 func update_trade (g) {
     loop i in g.players {
-        val e = g.eto@i
+        val e = g.eto[i]
         loop j in (i, g.players) {
-            val e2 = g.eto@j
-            val bc = e.trade_bc@j
+            val e2 = g.eto[j]
+            val bc = e.trade_bc[j]
             if bc != 0 {
                 if boolvec.IS0(e.contact, j) {
-                    set e.trade_bc@j = 0
-                    set e.trade_percent@j = 0
-                    set e.trade_established_bc@j = 0
+                    set e.trade_bc[j] = 0
+                    set e.trade_percent[j] = 0
+                    set e.trade_established_bc[j] = 0
                 } else {
-                    var estbc = e.trade_established_bc@j
+                    var estbc = e.trade_established_bc[j]
                     if estbc < bc {     ;; FIXME BUG? never true ; both are set to bc
                         set estbc = estbc + (bc // 10)
                         set estbc = cmp.SETMIN(estbc, bc)
-                        set e.trade_established_bc@j = estbc
-                        set e2.trade_established_bc@i = estbc
+                        set e.trade_established_bc[j] = estbc
+                        set e2.trade_established_bc[i] = estbc
                     }
-                    var v = (rnd.rnd_1_n(200, g) + e.relation1@j + 25) // 60
+                    var v = (rnd.rnd_1_n(200, g) + e.relation1[j] + 25) // 60
                     set v = cmp.SETMAX(v, 0)
-                    set e.trade_percent@j = cmp.ADDSATT(e.trade_percent@j, v, 100)
-                    set e2.trade_percent@i = cmp.ADDSATT(e2.trade_percent@i, v, 100)
+                    set e.trade_percent[j] = cmp.ADDSATT(e.trade_percent[j], v, 100)
+                    set e2.trade_percent[i] = cmp.ADDSATT(e2.trade_percent[i], v, 100)
                 }
             }
         }
@@ -321,16 +321,16 @@ func update_trade (g) {
 
 func diplo_adjust (g) {
     loop i in g.players {
-        val e = g.eto@i
+        val e = g.eto[i]
         loop j in (i + 1, g.players) {
             if rnd.rnd_0_nm1(2, g) == 0 {
-                if e.treaty@j == types.TREATY_NONAGGRESSION {
+                if e.treaty[j] == types.TREATY_NONAGGRESSION {
                     diplo.act(g, rnd.rnd_1_n(3, g), i, j, 0, 0, 0)
                 }
-                if e.treaty@j == types.TREATY_ALLIANCE {
+                if e.treaty[j] == types.TREATY_ALLIANCE {
                     diplo.act(g, rnd.rnd_1_n(6, g), i, j, 0, 0, 0)
                 }
-                if e.trade_bc@j != 0 {
+                if e.trade_bc[j] != 0 {
                     diplo.act(g, rnd.rnd_1_n(3, g), i, j, 2, 0, 0)
                 }
             }
@@ -356,18 +356,18 @@ func diplo_adjust (g) {
         val gscale = (g.galaxy_size + 1) * 3
         val gdiv = g.galaxy_size + 6 - g.difficulty
         loop i in g.players {
-            set tbl_num_pp@i = 0
+            set tbl_num_pp[i] = 0
         }
         loop j in g.galaxy_stars {
-            val p = g.planet@j
+            val p = g.planet[j]
             if p.prod_after_maint >= 100 {
-                set tbl_num_pp@(p.owner) = tbl_num_pp@(p.owner) + 1
+                set tbl_num_pp[p.owner] = tbl_num_pp[p.owner] + 1
             }
         }
         loop i in g.players {
-            val e = g.eto@i
-            if (gscale < tbl_num_pp@i) && (rnd.rnd_0_nm1(4, g) == 0) {
-                var v = rnd.rnd_1_n(4, g) * ((-(tbl_num_pp@i - gscale)) // gdiv)
+            val e = g.eto[i]
+            if (gscale < tbl_num_pp[i]) && (rnd.rnd_0_nm1(4, g) == 0) {
+                var v = rnd.rnd_1_n(4, g) * ((-(tbl_num_pp[i] - gscale)) // gdiv)
                 set v = (v // 3) * 4
                 if game.IS_HUMAN(g, i) {
                     set v = v // 2
@@ -376,7 +376,7 @@ func diplo_adjust (g) {
                     if game.IS_HUMAN(g, j) {
                         skip
                     }
-                    if boolvec.IS1(e.contact, j) && (e.treaty@j == types.TREATY_ALLIANCE) {
+                    if boolvec.IS1(e.contact, j) && (e.treaty[j] == types.TREATY_ALLIANCE) {
                         diplo.act(g, v, i, j, 12, 0, 0)
                     }
                 }
@@ -384,14 +384,14 @@ func diplo_adjust (g) {
         }
     }
     loop i in g.players {
-        val e = g.eto@i
+        val e = g.eto[i]
         if game.IS_HUMAN(g, i) {
             skip
         }
         loop j in g.players {
-            if (i != j) && (e.diplo_val@j == 0) {
-                var r1 = e.relation1@j
-                val r2 = e.relation2@j
+            if (i != j) && (e.diplo_val[j] == 0) {
+                var r1 = e.relation1[j]
+                val r2 = e.relation2[j]
                 val v = if math.abs(r1) > rnd.rnd_1_n(105, g) => rnd.rnd_0_nm1(2, g) => 0
                 if r1 < r2 {
                     set r1 = r1 + v
@@ -405,47 +405,47 @@ func diplo_adjust (g) {
                     }
                 }
                 set r1 = cmp.SETRANGE(r1, -100, 100)
-                set e.relation1@j = r1
+                set e.relation1[j] = r1
             }
         }
     }
     loop i in g.players {
-        val e = g.eto@i
+        val e = g.eto[i]
         loop j in g.players {
             if i == j {
-                set e.relation1@j = 0
+                set e.relation1[j] = 0
             } else {
-                set g.eto@j.relation1@i = e.relation1@j
+                set g.eto[j].relation1[i] = e.relation1[j]
             }
         }
     }
 }
 
 func add_planet_to_shield_finished (g, pli, owner) {
-    boolvec.SET1(g.planet@pli.finished, planets.FINISHED_SHIELD)
+    boolvec.SET1(g.planet[pli].finished, planets.FINISHED_SHIELD)
 }
 
 func build_def (g) {
     pin cost_new = ctypes.carray(types.PLAYER_NUM)   ;; int16_t[]
     pin cost_diff = ctypes.carray(types.PLAYER_NUM)  ;; int16_t[]
     loop i in g.players {
-        val e = g.eto@i
+        val e = g.eto[i]
         val cost_old = techs.get_base_cost(g, i)
-        set e.base_weapon = techs.get_base_weapon(g, i, e.tech.percent@(types.TECH_FIELD_WEAPON))
-        set e.base_shield = techs.get_best_shield(g, i, e.tech.percent@(types.TECH_FIELD_FORCE_FIELD))
-        set e.base_comp = techs.get_best_comp(g, i, e.tech.percent@(types.TECH_FIELD_COMPUTER))
-        set cost_new@i = techs.get_base_cost(g, i)
-        set cost_diff@i = cost_new@i - cost_old
-        set cost_diff@i = cmp.SETMAX(cost_diff@i, 0)
+        set e.base_weapon = techs.get_base_weapon(g, i, e.tech.percent[types.TECH_FIELD_WEAPON])
+        set e.base_shield = techs.get_best_shield(g, i, e.tech.percent[types.TECH_FIELD_FORCE_FIELD])
+        set e.base_comp = techs.get_best_comp(g, i, e.tech.percent[types.TECH_FIELD_COMPUTER])
+        set cost_new[i] = techs.get_base_cost(g, i)
+        set cost_diff[i] = cost_new[i] - cost_old
+        set cost_diff[i] = cmp.SETMAX(cost_diff[i], 0)
     }
     loop i in g.galaxy_stars {
-        val p = g.planet@i
+        val p = g.planet[i]
         val owner = p.owner
         if owner != types.PLAYER_NONE {
-            val e = g.eto@owner
-            var prod = misc.adjust_prod_by_special((p.slider@(planets.PLANET_SLIDER_DEF) * p.prod_after_maint) // 100, p.special)
+            val e = g.eto[owner]
+            var prod = misc.adjust_prod_by_special((p.slider[planets.PLANET_SLIDER_DEF] * p.prod_after_maint) // 100, p.special)
             set prod = prod + p.bc_to_base
-            var toup = (cost_diff@owner * p.missile_bases) + p.bc_upgrade_base
+            var toup = (cost_diff[owner] * p.missile_bases) + p.bc_upgrade_base
             if toup >= prod {
                 set toup = toup - prod
                 set p.bc_upgrade_base = toup
@@ -466,8 +466,8 @@ func build_def (g) {
                     set prod = prod - tosh
                     set p.bc_to_shield = e.planet_shield_cost
                     loop {
-                        while prod >= cost_new@owner
-                        set prod = prod - cost_new@owner
+                        while prod >= cost_new[owner]
+                        set prod = prod - cost_new[owner]
                         set p.missile_bases = p.missile_bases + 1
                     }
                 }
@@ -478,13 +478,13 @@ func build_def (g) {
                 var newshield = 0
                 var j = 1
                 loop {
-                    while (j < numbers.PSHIELD_NUM) && (curcost >= numbers.pshield_cost@j)
+                    while (j < numbers.PSHIELD_NUM) && (curcost >= numbers.pshield_cost[j])
                     set newshield = newshield + 5
                     set j = j + 1
                 }
                 if newshield != p.shield {
                     set p.shield = newshield
-                    if newshield == g.eto@owner.have_planet_shield {
+                    if newshield == g.eto[owner].have_planet_shield {
                         add_planet_to_shield_finished(g, i, owner)
                     }
                 }
@@ -494,37 +494,37 @@ func build_def (g) {
 }
 
 func add_planet_to_stargate_finished (g, pli, owner) {
-    boolvec.SET1(g.planet@pli.finished, planets.FINISHED_STARGATE)
+    boolvec.SET1(g.planet[pli].finished, planets.FINISHED_STARGATE)
 }
 
 func build_ship (g) {
     misc.update_maint_costs(g)
     loop i in g.players {
-        val e = g.eto@i
-        val srd = g.srd@i
+        val e = g.eto[i]
+        val srd = g.srd[i]
         pin gd = design.game_design_s()
         set gd.sd_num = e.shipdesigns_num
         set gd.player_i = i
         loop f in types.TECH_FIELD_NUM {
-            set gd.percent@f = e.tech.percent@f
+            set gd.percent[f] = e.tech.percent[f]
         }
         loop j in gd.sd_num {
-            val sd = srd.design@j
+            val sd = srd.design[j]
             ctypes.cstruct_copy(gd.sd, sd)
             set sd.cost = design.calc_cost(gd)
         }
     }
     loop i in g.galaxy_stars {
-        val p = g.planet@i
+        val p = g.planet[i]
         val owner = p.owner
         if owner != types.PLAYER_NONE {
-            val e = g.eto@owner
-            val srd = g.srd@owner
-            var prod = misc.adjust_prod_by_special((p.slider@(planets.PLANET_SLIDER_SHIP) * p.prod_after_maint) // 100, p.special)
+            val e = g.eto[owner]
+            val srd = g.srd[owner]
+            var prod = misc.adjust_prod_by_special((p.slider[planets.PLANET_SLIDER_SHIP] * p.prod_after_maint) // 100, p.special)
             set prod = prod + p.bc_to_ship
             ;; BUG: A 1 BC bonus for having the slider > 0.
             ;; This bonus is not taken into account by UI
-            if p.slider@(planets.PLANET_SLIDER_SHIP) > 0 {
+            if p.slider[planets.PLANET_SLIDER_SHIP] > 0 {
                 set prod = prod + 1
             }
             val si = p.buildship
@@ -538,7 +538,7 @@ func build_ship (g) {
                     set p.bc_to_ship = prod
                 }
             } else {
-                val sd = srd.design@si
+                val sd = srd.design[si]
                 val cost = sd.cost
                 var shipnum = 0
                 loop {
@@ -546,14 +546,14 @@ func build_ship (g) {
                     set shipnum = shipnum + 1
                     set prod = prod - cost
                 }
-                if (shipnum + srd.shipcount@si) > numbers.limit_ships_all {
-                    set shipnum = numbers.limit_ships_all - srd.shipcount@si
+                if (shipnum + srd.shipcount[si]) > numbers.limit_ships_all {
+                    set shipnum = numbers.limit_ships_all - srd.shipcount[si]
                 }
                 set shipnum = cmp.SETMAX(shipnum, 0)
-                set srd.shipcount@si = srd.shipcount@si + shipnum
+                set srd.shipcount[si] = srd.shipcount[si] + shipnum
                 val dest = p.reloc
                 if dest == i {
-                    set e.orbit@i.ships@si = e.orbit@i.ships@si + shipnum
+                    set e.orbit[i].ships[si] = e.orbit[i].ships[si] + shipnum
                     if shipnum > 0 {
                         boolvec.SET1(p.finished, planets.FINISHED_SHIP)
                     }
@@ -562,7 +562,7 @@ func build_ship (g) {
                         fleet.send_fleet_reloc(g, owner, i, dest, si, shipnum)
                     }
                 }
-                set g.evn.new_ships@owner@si = g.evn.new_ships@owner@si + shipnum
+                set g.evn.new_ships[owner][si] = g.evn.new_ships[owner][si] + shipnum
                 set p.bc_to_ship = prod
             }
         }
@@ -572,7 +572,7 @@ func build_ship (g) {
 
 func reserve (g) {
     loop i in g.galaxy_stars {
-        val p = g.planet@i
+        val p = g.planet[i]
         val owner = p.owner
         if owner != types.PLAYER_NONE {
             val v = p.prod_after_maint // 2
@@ -586,39 +586,39 @@ func reserve (g) {
         }
     }
     loop i in g.players {
-        val e = g.eto@i
+        val e = g.eto[i]
         set e.reserve_bc = e.reserve_bc + ((e.total_production_bc * e.tax) // 2000)
     }
 }
 
 func add_planet_to_build_finished (g, pli, owner, type_) {
-    if game_opt.message_filter@type_ {
+    if game_opt.message_filter[type_] {
         return nil
     }
-    val p = g.planet@pli
+    val p = g.planet[pli]
     boolvec.SET1(p.finished, type_)
-    set g.evn.build_finished_num@owner = g.evn.build_finished_num@owner + 1
+    set g.evn.build_finished_num[owner] = g.evn.build_finished_num[owner] + 1
 }
 
 func finished_switch_slider (g, p, from, to) {
-    if numbers.slider_respects_locks && ((p.slider_lock@from != 0) || (p.slider_lock@to != 0)) {
+    if numbers.slider_respects_locks && ((p.slider_lock[from] != 0) || (p.slider_lock[to] != 0)) {
         return false
     }
     if from == to {
         return false
     }
-    var v = p.slider@from
+    var v = p.slider[from]
     if from == planets.PLANET_SLIDER_ECO {
         set v = v - misc.planet_get_waste_percent(nil, g, p, false)
         set v = cmp.SETMAX(v, 0)
     }
-    set p.slider@from = p.slider@from - v
-    set p.slider@to = p.slider@to + v
+    set p.slider[from] = p.slider[from] - v
+    set p.slider[to] = p.slider[to] + v
     true
 }
 
 func finished_disable_slider (g, p, from, build_ind) {
-    if numbers.slider_respects_locks && (p.slider_lock@from != 0) {
+    if numbers.slider_respects_locks && (p.slider_lock[from] != 0) {
         return nil
     }
     val first = if build_ind => planets.PLANET_SLIDER_IND => planets.PLANET_SLIDER_TECH
@@ -627,15 +627,15 @@ func finished_disable_slider (g, p, from, build_ind) {
 
 func game_turn_build_ind (g) {
     loop i in g.galaxy_stars {
-        val p = g.planet@i
+        val p = g.planet[i]
         val owner = p.owner
         if owner != types.PLAYER_NONE {
-            val e = g.eto@owner
+            val e = g.eto[owner]
             var fact = p.factories
             val factold = fact
             var num
             val cost = misc.planet_get_fact_adj_cost(g, p)
-            var prod = misc.adjust_prod_by_special((p.slider@(planets.PLANET_SLIDER_IND) * p.prod_after_maint) // 100, p.special)
+            var prod = misc.adjust_prod_by_special((p.slider[planets.PLANET_SLIDER_IND] * p.prod_after_maint) // 100, p.special)
             set prod = prod + p.bc_to_factory
             val bonus = if e.race == types.RACE_MEKLAR => 2 => 0
             var v = e.colonist_oper_factories - p.pop_oper_fact - bonus
@@ -691,7 +691,7 @@ func game_turn_build_ind (g) {
             set fact = cmp.SETMIN(fact, numbers.max_factories)
             set p.factories = fact
             if (fact != factold) && (fact >= (p.max_pop3 * e.colonist_oper_factories)) {
-                if game.IS_HUMAN(g, owner) && (p.slider@(planets.PLANET_SLIDER_IND) > 0) {
+                if game.IS_HUMAN(g, owner) && (p.slider[planets.PLANET_SLIDER_IND] > 0) {
                     finished_disable_slider(g, p, planets.PLANET_SLIDER_IND, false)
                 }
                 add_planet_to_build_finished(g, i, owner, planets.FINISHED_FACT)
@@ -703,7 +703,7 @@ func game_turn_build_ind (g) {
 ;; `memcpy(dst, src, n * sizeof(item))` of the first `n` items of a table.
 func turn_copy_items (dst, src, n) {
     loop i in n {
-        ctypes.cstruct_copy(dst@i, src@i)
+        ctypes.cstruct_copy(dst[i], src[i])
     }
 }
 
@@ -711,7 +711,7 @@ func turn_copy_items (dst, src, n) {
 func turn_move_frame_items (g, tbl, num, frame, odd_frame, flag_more0, is_fleet) {
     var flag_more = flag_more0
     loop i in num {
-        val r = tbl@i
+        val r = tbl[i]
         if (r.speed * 2) > frame {
             var x = r.x
             var y = r.y
@@ -725,7 +725,7 @@ func turn_move_frame_items (g, tbl, num, frame, odd_frame, flag_more0, is_fleet)
                 set moves = (!odd_frame) || (!in_nebula)
             }
             if moves {
-                val p = g.planet@(r.dest)
+                val p = g.planet[r.dest]
                 val x1 = p.x
                 val y1 = p.y
                 if r.speed == fleet.FLEET_SPEED_STARGATE {
@@ -760,7 +760,7 @@ task MoveShips (g) {
     val players = []
     loop pi in g.players {
         if boolvec.IS0(g.is_ai, pi) {
-            set players@+ = pi
+            set players[+] = pi
         }
     }
     ;; frame `frame` of the move; whether another follows
@@ -773,7 +773,7 @@ task MoveShips (g) {
         loop i in 2 {
             val m = if i == 0 => g.evn.crystal => g.evn.amoeba
             if (m.exists != 0) && (m.counter <= 0) {
-                val p = g.planet@(m.dest)
+                val p = g.planet[m.dest]
                 val x1 = p.x
                 val y1 = p.y
                 var x = m.x
@@ -812,14 +812,14 @@ task MoveShips (g) {
     var ri = 0
     loop {
         while ri < g.enroute_num
-        val r = g.enroute@ri
-        val p = g.planet@(r.dest)
+        val r = g.enroute[ri]
+        val p = g.planet[r.dest]
         if (r.x == p.x) && (r.y == p.y) {
-            val o = g.eto@(r.owner).orbit@(r.dest)
+            val o = g.eto[r.owner].orbit[r.dest]
             loop j in types.NUM_SHIPDESIGNS {
-                var s = o.ships@j + r.ships@j
+                var s = o.ships[j] + r.ships[j]
                 set s = cmp.SETMIN(s, numbers.limit_ships)
-                set o.ships@j = s
+                set o.ships[j] = s
             }
             util.table_remove_item_any_order(ri, g.enroute, g.enroute_num)
             set g.enroute_num = g.enroute_num - 1
@@ -832,14 +832,14 @@ task MoveShips (g) {
 
 func explore (g) {
     loop pli in g.galaxy_stars {
-        val p = g.planet@pli
+        val p = g.planet[pli]
         set p.artifact_looter = types.PLAYER_NONE
         loop i in g.players {
             if boolvec.IS0(p.explored, i) || (p.owner == types.PLAYER_NONE) {
-                val e = g.eto@i
+                val e = g.eto[i]
                 var flag_visible = false
                 loop j in e.shipdesigns_num {
-                    if e.orbit@pli.ships@j > 0 {
+                    if e.orbit[pli].ships[j] > 0 {
                         set flag_visible = true
                         break
                     }
@@ -847,7 +847,7 @@ func explore (g) {
                 var by_scanner = false
                 if (!flag_visible) && e.have_adv_scanner {
                     loop pli2 in g.galaxy_stars {
-                        val p2 = g.planet@pli2
+                        val p2 = g.planet[pli2]
                         if (p2.owner == i) && (util_math.dist_fast(p.x, p.y, p2.x, p2.y) <= numbers.adv_scan_range) {
                             set flag_visible = true
                             break
@@ -868,15 +868,15 @@ func explore (g) {
                     var flag_do_colonize = false
                     var best_colonize = 200
                     loop j in e.shipdesigns_num {
-                        val sd = g.srd@i.design@j
+                        val sd = g.srd[i].design[j]
                         var can_colonize = 200
                         loop k in shipdesign.SPECIAL_SLOT_NUM {
-                            val s = sd.special@k
+                            val s = sd.special[k]
                             if (s >= shiptech.SHIP_SPECIAL_STANDARD_COLONY_BASE) && (s <= shiptech.SHIP_SPECIAL_RADIATED_COLONY_BASE) {
                                 set can_colonize = planets.PLANET_TYPE_MINIMAL - (s - shiptech.SHIP_SPECIAL_STANDARD_COLONY_BASE)
                             }
                         }
-                        if (can_colonize < 200) && (e.orbit@pli.ships@j > 0) {
+                        if (can_colonize < 200) && (e.orbit[pli].ships[j] > 0) {
                             set flag_colony_ship = true
                             if can_colonize < best_colonize {
                                 set best_colonize = can_colonize
@@ -920,7 +920,7 @@ func explore (g) {
                             }
                             set p.bc_to_refit = 0
                         }
-                        set e.orbit@pli.ships@best_colonyship = e.orbit@pli.ships@best_colonyship - 1
+                        set e.orbit[pli].ships[best_colonyship] = e.orbit[pli].ships[best_colonyship] - 1
                         if (pli == g.evn.planet_orion_i) && numbers.news_orion {
                             set g.evn.have_orion_conquer = i + 1
                         }
@@ -932,18 +932,18 @@ func explore (g) {
 }
 
 func transport_shoot (g, planet_i, rowner, num_transports, speed, attacker, bases, basewpnt) {
-    val p = g.planet@planet_i
-    val ea = g.eto@attacker
-    val ed = g.eto@rowner
+    val p = g.planet[planet_i]
+    val ea = g.eto[attacker]
+    val ed = g.eto[rowner]
     var totaldmg = 0
     var bestcomp = 0
     var bestarmor = 0
-    val rc = g.srd@rowner.researchcompleted@(types.TECH_FIELD_CONSTRUCTION)
+    val rc = g.srd[rowner].researchcompleted[types.TECH_FIELD_CONSTRUCTION]
 
     ;; Transports use the best armor that the owner has researched.
-    loop i in ed.tech.completed@(types.TECH_FIELD_CONSTRUCTION) {
-        val group = techs.get_group(g.gaux, types.TECH_FIELD_CONSTRUCTION, rc@i)
-        val tier = techs.get_tier(g.gaux, types.TECH_FIELD_CONSTRUCTION, rc@i)
+    loop i in ed.tech.completed[types.TECH_FIELD_CONSTRUCTION] {
+        val group = techs.get_group(g.gaux, types.TECH_FIELD_CONSTRUCTION, rc[i])
+        val tier = techs.get_tier(g.gaux, types.TECH_FIELD_CONSTRUCTION, rc[i])
         if group == types.TECH_GROUP_ARMOR {
             set bestarmor = tier
         }
@@ -952,18 +952,18 @@ func transport_shoot (g, planet_i, rowner, num_transports, speed, attacker, base
     val total_hp = transport_hp * num_transports
 
     pin tbl = ctypes.carray(shiptech.WEAPON_NUM)    ;; uint32_t[]
-    set tbl@basewpnt = bases * 24
+    set tbl[basewpnt] = bases * 24
     loop i in ea.shipdesigns_num {
-        val sd = g.srd@attacker.design@i
+        val sd = g.srd[attacker].design[i]
         val comp = sd.comp
         if comp > speed {   ;; FIXME BUG ?
             set bestcomp = comp
         }
         loop j in shipdesign.WEAPON_SLOT_NUM {
-            val wpnt = sd.wpnt@j
-            var v = ea.orbit@planet_i.ships@i * sd.wpnn@j
+            val wpnt = sd.wpnt[j]
+            var v = ea.orbit[planet_i].ships[i] * sd.wpnn[j]
             if v != 0 {
-                val w = shiptech.tbl_shiptech_weap@wpnt
+                val w = shiptech.tbl_shiptech_weap[wpnt]
                 var ns = w.numshots
                 if ns == -1 {
                     set ns = 4
@@ -979,20 +979,20 @@ func transport_shoot (g, planet_i, rowner, num_transports, speed, attacker, base
                 if w.misstype != 0 {
                     set v = v // 2
                 }
-                set tbl@wpnt = tbl@wpnt + ((v * 2) // speed)
+                set tbl[wpnt] = tbl[wpnt] + ((v * 2) // speed)
             }
         }
     }
     if bases > 0 {
-        set bestcomp = techs.get_best_comp(g, rowner, ed.tech.percent@(types.TECH_FIELD_COMPUTER))   ;; FIXME should be ea ?
+        set bestcomp = techs.get_best_comp(g, rowner, ed.tech.percent[types.TECH_FIELD_COMPUTER])   ;; FIXME should be ea ?
     }
     var complevel = ((bestcomp - speed) * 2) + 12
     set complevel = cmp.SETRANGE(complevel, 1, 20)
     val wnum = if numbers.orbital_weap_any => shiptech.WEAPON_NUM => shiptech.WEAPON_CRYSTAL_RAY
     loop i in wnum {    ;; WASBUG? excludes death ray and amoeba stream too
-        var vcur = tbl@i
+        var vcur = tbl[i]
         if vcur != 0 {
-            val w = shiptech.tbl_shiptech_weap@i
+            val w = shiptech.tbl_shiptech_weap[i]
             var dmgmin = w.damagemin
             val dmgmax = w.damagemax
             if dmgmin == dmgmax {
@@ -1031,18 +1031,18 @@ func transport_shoot (g, planet_i, rowner, num_transports, speed, attacker, base
 
 func transport (g) {
     loop pli in g.galaxy_stars {
-        val p = g.planet@pli
+        val p = g.planet[pli]
         loop i in g.players {
-            set p.inbound@i = 0
-            set p.total_inbound@i = 0
+            set p.inbound[i] = 0
+            set p.total_inbound[i] = 0
         }
     }
     var ti = 0
     loop {
         while ti < g.transport_num
-        val r = g.transport@ti
+        val r = g.transport[ti]
         val dest = r.dest
-        val p = g.planet@dest
+        val p = g.planet[dest]
         if (r.x == p.x) && (r.y == p.y) {
             val owner = r.owner
             val pop2 = r.pop
@@ -1051,16 +1051,16 @@ func transport (g) {
                 if j == owner {
                     skip
                 }
-                val t = g.eto@owner.treaty@j
+                val t = g.eto[owner].treaty[j]
                 if (j == p.owner) || (t == types.TREATY_NONE) || (t >= types.TREATY_WAR) {
-                    val e = g.eto@j
+                    val e = g.eto[j]
                     if j == p.owner {
                         set pop3 = pop3 - transport_shoot(g, dest, owner, pop3, r.speed, j, p.missile_bases, e.base_weapon)
                     } else {
                         ;; e102
                         var any_ships = false
                         loop k in e.shipdesigns_num {
-                            if e.orbit@dest.ships@k > 0 {
+                            if e.orbit[dest].ships[k] > 0 {
                                 set any_ships = true
                                 break
                             }
@@ -1081,10 +1081,10 @@ func transport (g) {
                 }
             }
             set pop3 = cmp.SETMAX(pop3, 0)
-            if g.eto@owner.have_combat_transporter {
+            if g.eto[owner].have_combat_transporter {
                 val n = pop2 - pop3
                 ;; with no owner, no interdictor (C read g->eto[PLAYER_NONE]: #11, fixed)
-                val have_int = (p.owner != types.PLAYER_NONE) && g.eto@(p.owner).have_sub_space_int
+                val have_int = (p.owner != types.PLAYER_NONE) && g.eto[p.owner].have_sub_space_int
                 if numbers.combat_trans_fix {    ;; do as OSG says: 50% chance, 25% if interdictor
                     val c = if have_int => 4 => 2
                     loop in n {
@@ -1110,8 +1110,8 @@ func transport (g) {
             if pop3 <= 0 {
                 if game.IS_HUMAN(g, owner) || game.IS_HUMAN(g, p.owner) {
                     val buf = ui.get_strbuf()
-                    val s = if (g.gaux.local_players == 1) && game.IS_HUMAN(g, owner) => strings.sb_your => strings.tbl_race@(g.eto@owner.race)
-                    lib.sprintf(buf, ui.STRBUF_SIZE, "%s %s %s %s", s, strings.sm_traad1, lib.cstr(g.planet@dest.name), strings.sm_traad2)
+                    val s = if (g.gaux.local_players == 1) && game.IS_HUMAN(g, owner) => strings.sb_your => strings.tbl_race[g.eto[owner].race]
+                    lib.sprintf(buf, ui.STRBUF_SIZE, "%s %s %s %s", s, strings.sm_traad1, lib.cstr(g.planet[dest].name), strings.sm_traad2)
                     ui.turn_msg(g, if game.IS_HUMAN(g, owner) => owner => p.owner, buf)
                 }
             } else {
@@ -1119,7 +1119,7 @@ func transport (g) {
                     ;; e36d
                     if game.IS_HUMAN(g, owner) {
                         val buf = ui.get_strbuf()
-                        lib.sprintf(buf, ui.STRBUF_SIZE, "%s %s %s", strings.sm_trbdb1, lib.cstr(g.planet@dest.name), strings.sm_trbdb2)
+                        lib.sprintf(buf, ui.STRBUF_SIZE, "%s %s %s", strings.sm_trbdb1, lib.cstr(g.planet[dest].name), strings.sm_trbdb2)
                         ui.turn_msg(g, owner, buf)
                     }
                 } else {
@@ -1138,16 +1138,16 @@ func transport (g) {
                     } else {
                         if p.owner == owner {
                             if p.unrest == planets.PLANET_UNREST_REBELLION {
-                                set p.inbound@owner = cmp.ADDSATT(p.inbound@owner, pop3, numbers.max_inbound)
-                                set p.total_inbound@owner = p.total_inbound@owner + pop3
+                                set p.inbound[owner] = cmp.ADDSATT(p.inbound[owner], pop3, numbers.max_inbound)
+                                set p.total_inbound[owner] = p.total_inbound[owner] + pop3
                             } else {
                                 set p.pop = cmp.ADDSATT(p.pop, pop3, p.max_pop3)
                             }
                         } else {
                             ;; e5a6
-                            if g.eto@owner.treaty@(p.owner) != types.TREATY_ALLIANCE {
-                                set p.inbound@owner = cmp.ADDSATT(p.inbound@owner, pop3, numbers.max_inbound)
-                                set p.total_inbound@owner = p.total_inbound@owner + pop2
+                            if g.eto[owner].treaty[p.owner] != types.TREATY_ALLIANCE {
+                                set p.inbound[owner] = cmp.ADDSATT(p.inbound[owner], pop3, numbers.max_inbound)
+                                set p.total_inbound[owner] = p.total_inbound[owner] + pop2
                             }
                         }
                     }
@@ -1167,26 +1167,26 @@ func coup (g) {
     pin tbl_rebelplanets = ctypes.carray(types.PLAYER_NUM)   ;; uint8_t[]
     boolvec.CLEAR(g.evn.coup, types.PLAYER_NUM)
     loop pli in g.galaxy_stars {
-        val p = g.planet@pli
+        val p = g.planet[pli]
         if p.owner != types.PLAYER_NONE {
-            set tbl_planets@(p.owner) = tbl_planets@(p.owner) + 1
+            set tbl_planets[p.owner] = tbl_planets[p.owner] + 1
             if p.unrest == planets.PLANET_UNREST_REBELLION {
-                set tbl_rebelplanets@(p.owner) = tbl_rebelplanets@(p.owner) + 1
+                set tbl_rebelplanets[p.owner] = tbl_rebelplanets[p.owner] + 1
             }
         }
     }
     loop i in g.players {
-        if (tbl_rebelplanets@i >= ((tbl_planets@i + 1) // 2)) && game.IS_ALIVE(g, i) {
-            val e = g.eto@i
+        if (tbl_rebelplanets[i] >= ((tbl_planets[i] + 1) // 2)) && game.IS_ALIVE(g, i) {
+            val e = g.eto[i]
             set e.trait2 = rnd.rnd_0_nm1(types.TRAIT2_NUM, g)
             set e.trait1 = rnd.rnd_0_nm1(types.TRAIT1_NUM, g)
             ;; WASBUG MOO1 reads an unitialized variable at BP-2 and check for it to be 0 or 1.
             ;; It is the return address to the caller which is neither of the values, leading to the code below.
             loop j in g.players {
-                val rel = e.relation2@j
-                set e.relation1@j = rel
+                val rel = e.relation2[j]
+                set e.relation1[j] = rel
                 if i != j {
-                    set g.eto@j.relation1@i = rel
+                    set g.eto[j].relation1[i] = rel
                     if game.IS_HUMAN(g, j) {
                         diplo.break_treaty(g, i, j)
                         diplo.break_trade(g, i, j)
@@ -1195,7 +1195,7 @@ func coup (g) {
             }
             boolvec.SET1(g.evn.coup, i)
             loop pli in g.galaxy_stars {
-                val p = g.planet@pli
+                val p = g.planet[pli]
                 if p.owner == i {
                     set p.unrest = planets.PLANET_UNREST_NORMAL
                     set p.rebels = 0
@@ -1208,37 +1208,37 @@ func coup (g) {
 func update_have_met (g) {
     misc.update_empire_contact(g)
     loop i in g.players {
-        val e = g.eto@i
+        val e = g.eto[i]
         if !game.IS_HUMAN(g, i) {
             skip
         }
         loop j in g.players {
-            if (i != j) && (e.have_met@j == 0) && boolvec.IS1(e.contact, j) {
-                set e.have_met@j = 1
-                set e.treaty@j = types.TREATY_NONE
-                set g.eto@j.treaty@i = types.TREATY_NONE
+            if (i != j) && (e.have_met[j] == 0) && boolvec.IS1(e.contact, j) {
+                set e.have_met[j] = 1
+                set e.treaty[j] = types.TREATY_NONE
+                set g.eto[j].treaty[i] = types.TREATY_NONE
             }
         }
     }
 }
 
 func contact_broken (g, pi, bv) {
-    val e = g.eto@pi
+    val e = g.eto[pi]
     if !game.IS_ALIVE(g, pi) {
         return nil
     }
     loop i in g.players {
         if (i != pi) && game.IS_ALIVE(g, i) && boolvec.IS0(e.contact, i) && boolvec.IS1(bv, i) {
-            val e2 = g.eto@i
-            set e.mood_trade@i = 0
-            set e.trade_bc@i = 0
-            set e.trade_percent@i = 0
-            set e.spymode@i = types.SPYMODE_HIDE
+            val e2 = g.eto[i]
+            set e.mood_trade[i] = 0
+            set e.trade_bc[i] = 0
+            set e.trade_percent[i] = 0
+            set e.spymode[i] = types.SPYMODE_HIDE
             boolvec.SET1(e.contact_broken, i)
-            set e2.mood_trade@pi = 0
-            set e2.trade_bc@pi = 0
-            set e2.trade_percent@pi = 0
-            set e2.spymode@pi = types.SPYMODE_HIDE
+            set e2.mood_trade[pi] = 0
+            set e2.trade_bc[pi] = 0
+            set e2.trade_percent[pi] = 0
+            set e2.spymode[pi] = types.SPYMODE_HIDE
             boolvec.SET1(e2.contact_broken, pi)
         }
     }
@@ -1247,26 +1247,26 @@ func contact_broken (g, pi, bv) {
 func update_seen (g) {
     misc.update_visibility(g)
     loop i in g.galaxy_stars {
-        val p = g.planet@i
+        val p = g.planet[i]
         loop pi in g.players {
             var can_see = boolvec.IS1(p.within_srange, pi) || (p.owner == pi)
             if !can_see {   ;; WASBUG handled only on game load (game_update_seen_by_orbit)
-                val orbit_ships = g.eto@pi.orbit@i.ships
+                val orbit_ships = g.eto[pi].orbit[i].ships
                 loop j in types.NUM_SHIPDESIGNS {
-                    if orbit_ships@j != 0 {
+                    if orbit_ships[j] != 0 {
                         set can_see = true
                         break
                     }
                 }
             }
-            val s = g.seen@pi@i
+            val s = g.seen[pi][i]
             if can_see {
                 set s.owner = p.owner
                 set s.pop = p.pop
                 set s.bases = p.missile_bases
                 set s.factories = p.factories
             } else {
-                if (p.owner != types.PLAYER_NONE) && boolvec.IS1(g.eto@pi.contact, p.owner) {
+                if (p.owner != types.PLAYER_NONE) && boolvec.IS1(g.eto[pi].contact, p.owner) {
                     set s.owner = p.owner
                 }
             }
@@ -1276,13 +1276,13 @@ func update_seen (g) {
 
 func finished_slider (g) {
     loop pli in g.galaxy_stars {
-        val p = g.planet@pli
+        val p = g.planet[pli]
         val pi = p.owner
         if (pi == types.PLAYER_NONE) || game.IS_AI(g, pi) {
             boolvec.CLEAR(p.finished, planets.FINISHED_NUM)
             skip
         }
-        val e = g.eto@pi
+        val e = g.eto[pi]
         var cond_build_ind = p.factories < (p.pop * e.colonist_oper_factories)
         if numbers.cond_switch_to_ind_fix {
             set cond_build_ind = p.factories < (p.max_pop3 * e.colonist_oper_factories)
@@ -1295,7 +1295,7 @@ func finished_slider (g) {
             add_planet_to_build_finished(g, pli, pi, planets.FINISHED_SOILATMOS)
         }
         if (p.pop >= p.max_pop3) && (p.unrest == planets.PLANET_UNREST_NORMAL) {
-            var v = (p.prod_after_maint * p.slider@(planets.PLANET_SLIDER_ECO)) // 100
+            var v = (p.prod_after_maint * p.slider[planets.PLANET_SLIDER_ECO]) // 100
             var flag_pending_ecoproj = false
             if v > 0 {
                 if (e.have_atmos_terra && (p.growth == planets.PLANET_GROWTH_HOSTILE)) || (e.have_soil_enrich && (p.growth == planets.PLANET_GROWTH_NORMAL)) || (e.have_adv_soil_enrich && ((p.growth == planets.PLANET_GROWTH_NORMAL) || (p.growth == planets.PLANET_GROWTH_FERTILE))) || ((p.max_pop3 - p.max_pop2) < e.have_terraform_n) {
@@ -1306,15 +1306,15 @@ func finished_slider (g) {
                 pin r_waste = [waste = 0]   ;; int waste = 0
                 val w = misc.planet_get_waste_percent(r_waste, g, p, false)
                 set v = cmp.SUBSAT0(v, r_waste.waste)
-                if ((misc.get_pop_growth_for_eco(g, p, v) // 10) > 0) || ((p.slider@(planets.PLANET_SLIDER_ECO) != 0) && (e.race == types.RACE_SILICOID)) {
-                    if (p.pop > p.pop_prev) || (p.slider@(planets.PLANET_SLIDER_ECO) > (w + numbers.eco_slider_slack)) {
+                if ((misc.get_pop_growth_for_eco(g, p, v) // 10) > 0) || ((p.slider[planets.PLANET_SLIDER_ECO] != 0) && (e.race == types.RACE_SILICOID)) {
+                    if (p.pop > p.pop_prev) || (p.slider[planets.PLANET_SLIDER_ECO] > (w + numbers.eco_slider_slack)) {
                         finished_disable_slider(g, p, planets.PLANET_SLIDER_ECO, cond_build_ind)
                         if p.pop > p.pop_prev {
                             add_planet_to_build_finished(g, pli, pi, planets.FINISHED_POPMAX)
                         }
                     }
                 }
-                if (p.slider@(planets.PLANET_SLIDER_ECO) > 0) && ((e.race == types.RACE_SILICOID) || ((e.ind_waste_scale == 0) && (p.waste == 0))) {
+                if (p.slider[planets.PLANET_SLIDER_ECO] > 0) && ((e.race == types.RACE_SILICOID) || ((e.ind_waste_scale == 0) && (p.waste == 0))) {
                     finished_disable_slider(g, p, planets.PLANET_SLIDER_ECO, cond_build_ind)
                 }
             }
@@ -1335,13 +1335,13 @@ func finished_slider (g) {
 
 func claim (g) {
     loop pli in g.galaxy_stars {
-        val p = g.planet@pli
+        val p = g.planet[pli]
         set p.claim = p.owner
         if p.owner == types.PLAYER_NONE {
             loop pi in g.players {
-                val e = g.eto@pi
+                val e = g.eto[pi]
                 loop i in e.shipdesigns_num {
-                    if e.orbit@pli.ships@i != 0 {
+                    if e.orbit[pli].ships[i] != 0 {
                         set p.claim = pi
                         break
                     }
@@ -1363,19 +1363,19 @@ func update_final_war (g) {
         }
     }
     loop pi1 in g.players {
-        val e1 = g.eto@pi1
+        val e1 = g.eto[pi1]
         loop pi2 in (pi1 + 1, g.players) {
-            val e2 = g.eto@pi2
+            val e2 = g.eto[pi2]
             if boolvec.IS1(g.refuse, pi1) == boolvec.IS1(g.refuse, pi2) {
-                set e1.treaty@pi2 = types.TREATY_ALLIANCE
-                set e2.treaty@pi1 = types.TREATY_ALLIANCE
-                set e1.relation1@pi2 = 100
-                set e2.relation1@pi1 = 100
+                set e1.treaty[pi2] = types.TREATY_ALLIANCE
+                set e2.treaty[pi1] = types.TREATY_ALLIANCE
+                set e1.relation1[pi2] = 100
+                set e2.relation1[pi1] = 100
             } else {
-                set e1.treaty@pi2 = types.TREATY_FINAL_WAR
-                set e2.treaty@pi1 = types.TREATY_FINAL_WAR
-                set e1.relation1@pi2 = -100
-                set e2.relation1@pi1 = -100
+                set e1.treaty[pi2] = types.TREATY_FINAL_WAR
+                set e2.treaty[pi1] = types.TREATY_FINAL_WAR
+                set e1.relation1[pi2] = -100
+                set e2.relation1[pi1] = -100
             }
         }
     }
@@ -1399,13 +1399,13 @@ func check_end (g, ge) {
                 }
             }
         }
-        set ge.name = g.emperor_names@pih
+        set ge.name = g.emperor_names[pih]
         return true
     }
     if g.end == types.GAME_END_WON_GOOD {
         set ge.type = types.GAME_END_WON_GOOD
-        set ge.name = g.emperor_names@(g.winner)
-        set ge.race = g.eto@(g.winner).race
+        set ge.name = g.emperor_names[g.winner]
+        set ge.race = g.eto[g.winner].race
         return true
     }
     do {
@@ -1415,16 +1415,16 @@ func check_end (g, ge) {
         pin num_planets = ctypes.carray(types.PLAYER_NUM)    ;; uint8_t[]
         pin good_planets = ctypes.carray(types.PLAYER_NUM)   ;; uint8_t[]
         loop pli in g.galaxy_stars {
-            val p = g.planet@pli
+            val p = g.planet[pli]
             if p.owner != types.PLAYER_NONE {
-                set num_planets@(p.owner) = num_planets@(p.owner) + 1
+                set num_planets[p.owner] = num_planets[p.owner] + 1
                 if p.unrest != planets.PLANET_UNREST_REBELLION {
-                    set good_planets@(p.owner) = good_planets@(p.owner) + 1
+                    set good_planets[p.owner] = good_planets[p.owner] + 1
                 }
             }
         }
         loop i in g.players {
-            if num_planets@i > 0 {
+            if num_planets[i] > 0 {
                 if pi1 == types.PLAYER_NONE {
                     set pi1 = i
                 } else {
@@ -1432,15 +1432,15 @@ func check_end (g, ge) {
                         set pi2 = i
                     }
                 }
-                if game.IS_HUMAN(g, i) && (good_planets@i > 0) && game.IS_ALIVE(g, i) {
+                if game.IS_HUMAN(g, i) && (good_planets[i] > 0) && game.IS_ALIVE(g, i) {
                     set human_alive = true
                 }
             }
         }
         if pi2 == types.PLAYER_NONE {
             set ge.type = types.GAME_END_WON_TYRANT
-            set ge.name = g.emperor_names@pi1
-            set ge.race = g.eto@pi1.race
+            set ge.name = g.emperor_names[pi1]
+            set ge.race = g.eto[pi1].race
             return true
         }
         if !human_alive {
@@ -1450,13 +1450,13 @@ func check_end (g, ge) {
                 set killer = if pi1 != types.PLAYER_NONE => pi1 => 1
             }
             set ns.type = news.GENOCIDE
-            set ns.race = g.eto@pih.race
+            set ns.race = g.eto[pih].race
             set ns.subtype = 3
             set ns.num1 = pih
             ui.news_start()
             ui.news(g, ns)
             set ge.type = types.GAME_END_LOST_FUNERAL
-            set ge.race = g.eto@killer.banner
+            set ge.race = g.eto[killer].banner
             set ge.banner_dead = pih
             return true
         }
@@ -1466,17 +1466,17 @@ func check_end (g, ge) {
 
 func audiences (g) {
     loop ph in types.PLAYER_NUM {
-        val e = g.eto@ph
+        val e = g.eto[ph]
         if !game.IS_HUMAN(g, ph) {
             skip
         }
-        set g.evn.newtech@ph.num = 0
+        set g.evn.newtech[ph].num = 0
         loop pa in types.PLAYER_NUM {
-            if game.IS_AI(g, pa) && (e.diplo_type@pa != 0) {
+            if game.IS_AI(g, pa) && (e.diplo_type[pa] != 0) {
                 ;; the audience, a task of the logic (#109)
                 pin aud = spawn audience.GameAudience(g, ph, pa)
                 ui.run_task(aud)
-                set e.diplo_type@pa = 0
+                set e.diplo_type[pa] = 0
             }
         }
         techs.finish_new(g, ph)
@@ -1496,8 +1496,8 @@ func process (g) {
     set game_end.type = types.GAME_END_NONE
     limit_ships(g)
     loop i in g.players {
-        boolvec.TBL_COPY1(old_contact, g.eto@i.contact, i, types.PLAYER_NUM)
-        set old_focus@i = g.planet_focus_i@i
+        boolvec.TBL_COPY1(old_contact, g.eto[i].contact, i, types.PLAYER_NUM)
+        set old_focus[i] = g.planet_focus_i[i]
     }
     if (g.year > 40) && (rnd.rnd_0_nm1(30, g) == 0) && (turn.copyprot_status == 0) {
         set turn.copyprot_status = 1
@@ -1535,7 +1535,7 @@ func process (g) {
     battle.handle_all(g)
     ;; game_turn_unrest_hmm1(g);
     loop i in g.players {
-        set g.evn.newtech@i.num = 0
+        set g.evn.newtech[i].num = 0
     }
     do {
         pin st = spies.spy_turn_s()
@@ -1545,7 +1545,7 @@ func process (g) {
     }
     ;; ui_newtech(); FIXME redundant;
     loop i in g.players {
-        set g.evn.newtech@i.num = 0
+        set g.evn.newtech[i].num = 0
     }
     ;; 935f
     techs.research(g)
@@ -1560,7 +1560,7 @@ func process (g) {
         val o = g.evn.planet_orion_i
         loop i in g.players {
             ;; (C: memset(s, 0, sizeof(*s)) with s the ships of the orbit: only the first)
-            set g.eto@i.orbit@o.ships@0 = 0
+            set g.eto[i].orbit[o].ships[0] = 0
         }
     }
     explore(g)
@@ -1582,7 +1582,7 @@ func process (g) {
         return game_end
     }
     loop pli in g.galaxy_stars {
-        val looter = g.planet@pli.artifact_looter
+        val looter = g.planet[pli].artifact_looter
         if looter != types.PLAYER_NONE {
             techs.get_artifact_loot(g, pli, looter)
         }
@@ -1592,12 +1592,12 @@ func process (g) {
             techs.finish_new(g, i)
             ui.newtech(g, i)
         }
-        set g.evn.newtech@i.num = 0
+        set g.evn.newtech[i].num = 0
     }
     update_have_met(g)
     ai.game_ai.turn_diplo_p1(g)
     loop i in g.galaxy_stars {
-        if g.planet@i.owner != types.PLAYER_NONE {
+        if g.planet[i].owner != types.PLAYER_NONE {
             set num_colony = num_colony + 1
         }
     }
@@ -1628,7 +1628,7 @@ func process (g) {
         return game_end
     }
     loop i in g.players {
-        contact_broken(g, i, old_contact@i)
+        contact_broken(g, i, old_contact[i])
     }
     fleet.unrefuel(g)
     misc.update_production(g)
@@ -1641,7 +1641,7 @@ func process (g) {
     update_seen(g)
     diplo.mood_relax(g)
     loop i in g.players {
-        set g.planet_focus_i@i = old_focus@i    ;; FIXME should not be needed anymore
+        set g.planet_focus_i[i] = old_focus[i]    ;; FIXME should not be needed anymore
     }
     set g.year = g.year + 1
     if turn.copyprot_status == 1 {
@@ -1652,9 +1652,9 @@ func process (g) {
     ;; MOO1 autosaves here every 5 turns
     techs.update_tech_util(g)
     loop i in g.players {
-        val e = g.eto@i
+        val e = g.eto[i]
         loop f in types.TECH_FIELD_NUM {
-            set e.tech.percent@f = techs.get_field_percent(g, i, f)
+            set e.tech.percent[f] = techs.get_field_percent(g, i, f)
         }
     }
     finished_slider(g)

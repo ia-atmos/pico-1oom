@@ -63,7 +63,7 @@ set ui.turn_pre = func (g) {
 }
 
 set ui.turn_msg = func (g, pi, str) {
-    io.write(to.stringf("%s | %i | Message: %s\n", lib.cstr(g.emperor_names@pi), g.year + game.YEAR_BASE, lib.cstr(str)))
+    io.write(to.stringf("%s | %i | Message: %s\n", lib.cstr(g.emperor_names[pi]), g.year + game.YEAR_BASE, lib.cstr(str)))
 }
 
 set ui.copyprotection_check = func (g) {
@@ -75,11 +75,11 @@ set ui.copyprotection_lose = func (g, ge) {
 
 set ui.newships = func (g, pi) {
     var first = true
-    io.write(to.stringf("%s | %i | New ships:", lib.cstr(g.emperor_names@pi), g.year + game.YEAR_BASE))
+    io.write(to.stringf("%s | %i | New ships:", lib.cstr(g.emperor_names[pi]), g.year + game.YEAR_BASE))
     loop i in types.NUM_SHIPDESIGNS {
-        val n = g.evn.new_ships@pi@i
+        val n = g.evn.new_ships[pi][i]
         if n != 0 {
-            val sd = g.srd@pi.design@i
+            val sd = g.srd[pi].design[i]
             if !first {
                 io.write(",")
             } else {

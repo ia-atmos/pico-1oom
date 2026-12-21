@@ -32,7 +32,7 @@ val INTROSND = lbx.LBXFILE_INTROSND
 func check_intro_files () {
     val missing = [INTRO, INTRO2, INTROSND] -> iter.v -> filter \{ !lbx.exists(it) } -> to.vector
     if #missing > 0 {
-        log.warning("skipping intro due to missing %s\n", lbx.name(missing@0))
+        log.warning("skipping intro due to missing %s\n", lbx.name(missing[0]))
         false
     } else {
         true
@@ -68,7 +68,7 @@ task Anim (objs, a) {
     defer {
         lbx.item_release(a.file, ptr, offs)
     }
-    val gfx = ptr@(offs, #)
+    val gfx = ptr[offs, #]
     await uipal.Fadeout(0x14, 0x14, 2)
     ;; a click or Escape skips it
     val skips = \(v) { (v == :skip) || (v == :esc) }
@@ -81,7 +81,7 @@ task Anim (objs, a) {
     uidraw.erase_buf()
     lbxgfx.draw_frame_pal(0, 0, gfx)
     uiwidget.finish_frame([objs])
-    await uipal.Fadein(a.fadein@0, a.fadein@1, a.fadein@2)
+    await uipal.Fadein(a.fadein[0], a.fadein[1], a.fadein[2])
     await uidelay.Delay(a.delay(1))
     ;; the others, each over the one before (the second erases, but in the
     ;; first animation)
@@ -122,9 +122,9 @@ task Intro () {
     ;; the sounds, here and not in uisound: only the intro plays them
     hw.audio_sfx_batch_start(SFX_ID_5)
     val sfxs = [[SFX_ID_5, 5], [SFX_ID_3, 3], [SFX_ID_1, 1]] -> iter.v -> map \{
-        val p, offs, len = lbx.item_get_with_len(INTROSND, it@1)
-        hw.audio_sfx_init(it@0, p@(offs, #), len)
-        [id = it@0, p = p, offs = offs]
+        val p, offs, len = lbx.item_get_with_len(INTROSND, it[1])
+        hw.audio_sfx_init(it[0], p[offs, #], len)
+        [id = it[0], p = p, offs = offs]
     } -> to.vector
     hw.audio_sfx_batch_end()
     defer {

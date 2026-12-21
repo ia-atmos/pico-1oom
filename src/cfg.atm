@@ -86,7 +86,7 @@ func apply_item (mname, it, iname, v) {
                 log.warning("Cfg: item '%s.%s' failed check\n", mname, iname)
                 return -1
             }
-            set it.tbl@(it.key) = n
+            set it.tbl[it.key] = n
         }
         cfgdefs.TYPE_STR => {
             if type(v) !? :bytes {
@@ -97,14 +97,14 @@ func apply_item (mname, it, iname, v) {
                 log.warning("Cfg: item '%s.%s' failed check\n", mname, iname)
                 return -1
             }
-            set it.tbl@(it.key) = v
+            set it.tbl[it.key] = v
         }
         cfgdefs.TYPE_BOOL => {
             if type(v) !? :boolean {
                 log.log_error("Cfg: invalid value of '%s.%s'\n", mname, iname)
                 return -1
             }
-            set it.tbl@(it.key) = v
+            set it.tbl[it.key] = v
         }
         else => nil
     }
@@ -189,8 +189,8 @@ func clear (filename) {
 func str_out (s) {
     val cs = ["\""]
     loop k in #s {
-        val c = s@k
-        set cs@+ = ifs {
+        val c = s[k]
+        set cs[+] = ifs {
             c == 92 => "\\\\"
             c == 34 => "\\\""
             c == 10 => "\\n"
@@ -199,7 +199,7 @@ func str_out (s) {
             else => to.bytes([c])
         }
     }
-    set cs@+ = "\""
+    set cs[+] = "\""
     vector.join(cs, "")
 }
 
@@ -224,14 +224,14 @@ func save (filename) {
             loop _, item in module.items {
                 match item.type {
                     cfgdefs.TYPE_INT => {
-                        io.write(fd, to.stringf("        %s = %i,\n", item.name, item.tbl@(item.key)))
+                        io.write(fd, to.stringf("        %s = %i,\n", item.name, item.tbl[item.key]))
                     }
                     cfgdefs.TYPE_STR => {
-                        val v = item.tbl@(item.key)
+                        val v = item.tbl[item.key]
                         io.write(fd, to.stringf("        %s = %s,\n", item.name, if v != nil => str_out(v) => "nil"))
                     }
                     cfgdefs.TYPE_BOOL => {
-                        io.write(fd, to.stringf("        %s = %s,\n", item.name, if item.tbl@(item.key) => "true" => "false"))
+                        io.write(fd, to.stringf("        %s = %s,\n", item.name, if item.tbl[item.key] => "true" => "false"))
                     }
                     cfgdefs.TYPE_COMMENT => {
                         io.write(fd, to.stringf("        ;; %s\n", item.name))

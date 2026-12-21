@@ -65,7 +65,7 @@ func cursor_on_star (v) {
 ;; --------------------------------------------------------------------------
 
 func draw_planetinfo_do (g, api, planet_i, explored, show_plus, draw_name) {
-    val p = g.planet@planet_i
+    val p = g.planet[planet_i]
     val cheat_stars = o.extra_enabled && g.gaux.flag_cheat_stars
     if !(explored || cheat_stars) {
         lbxfont.select(5, 0xe, 0, 0)
@@ -86,9 +86,9 @@ func draw_planetinfo_do (g, api, planet_i, explored, show_plus, draw_name) {
         lbxfont.print_str_center(269, 41, strings.sm__planets)
         return nil
     }
-    lbxgfx.draw_frame(229, 27, ui_data.gfx.planets.planet@(p.infogfx))
+    lbxgfx.draw_frame(229, 27, ui_data.gfx.planets.planet[p.infogfx])
     lbxfont.select(0, 0xd, 0, 0)
-    lbxfont.print_str_right(305, 28, strings.tbl_sm_pltype@(p.type))
+    lbxfont.print_str_right(305, 28, strings.tbl_sm_pltype[p.type])
     val e = g.evn
     val str = ifs {
         (e.have_plague != 0) && (e.plague_planet_i == planet_i) => strings.sm_plague
@@ -107,7 +107,7 @@ func draw_planetinfo_do (g, api, planet_i, explored, show_plus, draw_name) {
     }
     lbxfont.select(0, 1, 0, 0)
     lbxfont.print_str_right(305, 36, if p.special == planets.PLANET_SPECIAL_NORMAL
-        => strings.tbl_sm_pgrowth@(p.growth) => strings.tbl_sm_pspecial@(p.special))
+        => strings.tbl_sm_pgrowth[p.growth] => strings.tbl_sm_pspecial[p.special])
     lbxfont.select(2, 0xe, 0, 0)
     var x, xp
     if show_plus && ((p.owner == api) || cheat_stars) && planet_c.can_terraform(g, p, p.owner, o.extra_enabled) {
@@ -121,7 +121,7 @@ func draw_planetinfo_do (g, api, planet_i, explored, show_plus, draw_name) {
     lbxfont.print_str_normal(xp, 45, strings.sm_pop)
     lbxfont.print_str_normal(295, 45, strings.sm_max)
     var max_pop = p.max_pop3
-    if (!show_plus) || (g.eto@api.race != types.RACE_SILICOID) {
+    if (!show_plus) || (g.eto[api].race != types.RACE_SILICOID) {
         set max_pop = max_pop - p.waste
     }
     if max_pop < 10 {
@@ -132,7 +132,7 @@ func draw_planetinfo_do (g, api, planet_i, explored, show_plus, draw_name) {
 
 func draw_range_parsec (d, y) {
     val g = d.g
-    val dist = misc.get_min_dist(g, d.api, g.planet_focus_i@(d.api))
+    val dist = misc.get_min_dist(g, d.api, g.planet_focus_i[d.api])
     val buf = to.stringf("%s %i %s", strings.sm_range, dist, if dist == 1 => strings.sm_parsec => strings.sm_parsecs)
     lbxfont.select_set_12_4(0, 4, 0, 0)
     lbxfont.print_str_center(269, y, buf)
@@ -140,11 +140,11 @@ func draw_range_parsec (d, y) {
 
 func draw_sliders_and_prod (d) {
     val g = d.g
-    val p = g.planet@(g.planet_focus_i@(d.api))
+    val p = g.planet[g.planet_focus_i[d.api]]
     var x = 311
     pin buf = ctypes.carray(64)
     loop i in planets.PLANET_SLIDER_NUM {
-        uidraw.filled_rect(227, 81 + (11 * i), 244, 90 + (11 * i), if p.slider_lock@i != 0 => 0x22 => 0)
+        uidraw.filled_rect(227, 81 + (11 * i), 244, 90 + (11 * i), if p.slider_lock[i] != 0 => 0x22 => 0)
     }
     lbxgfx.draw_frame(224, 5, ui_data.gfx.starmap.yourplnt)
     lbxfont.select(2, 0xd, 0xe, 0)
@@ -154,8 +154,8 @@ func draw_sliders_and_prod (d) {
     lbxfont.print_num_right(x, 61, p.missile_bases)
     loop i in planets.PLANET_SLIDER_NUM {
         uidraw.filled_rect(253, 84 + (11 * i), 278, 84 + (11 * i) + 3, 0x2f)
-        if p.slider@i != 0 {
-            uidraw.slider(253, 84 + (11 * i) + 1, p.slider@i, 4, -1, if p.slider_lock@i != 0 => 0x22 => 0x73)
+        if p.slider[i] != 0 {
+            uidraw.slider(253, 84 + (11 * i) + 1, p.slider[i], 4, -1, if p.slider_lock[i] != 0 => 0x22 => 0x73)
         }
     }
     lbxfont.select(2, 0xa, 0, 0)
@@ -164,8 +164,8 @@ func draw_sliders_and_prod (d) {
         lbxgfx.draw_frame(229, 141, ui_data.gfx.starmap.stargate)
         lbxfont.print_str_center(251, 169, strings.sm_stargate)
     } else {
-        val sd = g.srd@(p.owner).design@(p.buildship)
-        val img = ui_data.gfx.ships@(sd.look)
+        val sd = g.srd[p.owner].design[p.buildship]
+        val img = ui_data.gfx.ships[sd.look]
         lbxgfx.set_frame(img, 0)
         lbxgfx.draw_frame(236, 142, img)
         lbxfont.print_str_center(252, 169, sd.name)
@@ -208,7 +208,7 @@ func draw_sliders_and_prod (d) {
 }
 
 func draw_textbox_finished (g, api, pi) {
-    val p = g.planet@pi
+    val p = g.planet[pi]
     val i = first(0, planets.FINISHED_NUM, \{ boolvec.IS1(p.finished, it) }) || planets.FINISHED_NUM
     pin buf = ctypes.carray(1024)
     planet_c.get_finished_text(g, p, i, buf, #buf)
@@ -234,7 +234,7 @@ func add_enroute (d, objs, want_prio) {
     val x = sm.x
     val y = sm.y
     loop i in g.enroute_num {
-        val r = g.enroute@i
+        val r = g.enroute[i]
         if boolvec.IS1(r.visible, d.api) && (boolvec.IS1(sm.select_prio_fleet, i) == want_prio) {
             val x0 = ((r.x - x) * 2) + 8
             val y0 = ((r.y - y) * 2) + 8
@@ -242,7 +242,7 @@ func add_enroute (d, objs, want_prio) {
         }
     }
     loop i in g.transport_num {
-        val r = g.transport@i
+        val r = g.transport[i]
         if boolvec.IS1(r.visible, d.api) && (boolvec.IS1(sm.select_prio_trans, i) == want_prio) {
             val x0 = ((r.x - x) * 2) + 8
             val y0 = ((r.y - y) * 2) + 8
@@ -265,8 +265,8 @@ func scrollkey_accel (zh) {
 
 func draw_basic (d) {
     val g = d.g
-    val pi = g.planet_focus_i@(d.api)
-    val p = g.planet@pi
+    val pi = g.planet_focus_i[d.api]
+    val p = g.planet[pi]
     val cheat_stars = o.extra_enabled && g.gaux.flag_cheat_stars
     val smg = ui_data.gfx.starmap
     draw_starmap(d)
@@ -275,41 +275,41 @@ func draw_basic (d) {
     if boolvec.IS0(p.explored, d.api) && !cheat_stars {
         lbxgfx.draw_frame(224, 5, smg.unexplor)
         lbxfont.select_set_12_4(5, 1, 0, 0)
-        lbxfont.print_str_split(232, 74, 76, strings.tbl_sm_stinfo@(p.star_type), 2, H)
+        lbxfont.print_str_split(232, 74, 76, strings.tbl_sm_stinfo[p.star_type], 2, H)
         draw_range_parsec(d, 165)
     } else {
         var owner = p.owner
-        if boolvec.IS0(p.within_srange, d.api) && !cheat_stars && ((owner == types.PLAYER_NONE) || boolvec.IS0(g.eto@(d.api).contact, owner)) {
-            set owner = g.seen@(d.api)@pi.owner
+        if boolvec.IS0(p.within_srange, d.api) && !cheat_stars && ((owner == types.PLAYER_NONE) || boolvec.IS0(g.eto[d.api].contact, owner)) {
+            set owner = g.seen[d.api][pi].owner
         }
         ifs {
             owner == types.PLAYER_NONE => {
                 lbxgfx.draw_frame(224, 5, smg.no_colny)
-                set ui_data.gfx.colonies.current = ui_data.gfx.colonies.d@(p.type * 2)
+                set ui_data.gfx.colonies.current = ui_data.gfx.colonies.d[p.type * 2]
                 lbxgfx.draw_frame(227, 73, ui_data.gfx.colonies.current)
                 uidraw.box1(227, 73, 310, 174, 0, 0)
                 draw_range_parsec(d, 80)
             }
             ((owner != d.api) && !cheat_stars) || (p.unrest == planets.PLANET_UNREST_REBELLION) => {
                 lbxgfx.draw_frame(224, 5, smg.en_colny)
-                set ui_data.gfx.colonies.current = ui_data.gfx.colonies.d@((p.type * 2) + 1)
+                set ui_data.gfx.colonies.current = ui_data.gfx.colonies.d[(p.type * 2) + 1]
                 lbxgfx.draw_frame(227, 73, ui_data.gfx.colonies.current)
                 uidraw.box1(227, 73, 310, 174, 0, 0)
-                val e = g.eto@owner
-                val buf = strings.tbl_race@(e.race) ++ " " ++ strings.sm_colony
+                val e = g.eto[owner]
+                val buf = strings.tbl_race[e.race] ++ " " ++ strings.sm_colony
                 var pop, bases, range_y
                 if boolvec.IS1(p.within_srange, d.api) {
-                    lbxfont.select_set_12_4(5, uidraw.tbl_banner_fontparam@(e.banner), 0, 0)
+                    lbxfont.select_set_12_4(5, uidraw.tbl_banner_fontparam[e.banner], 0, 0)
                     lbxfont.print_str_center(270, 84, buf)
                     set pop = p.pop
                     set bases = p.missile_bases
                     set range_y = 95
                 } else {
-                    lbxfont.select_set_12_4(0, uidraw.tbl_banner_fontparam@(e.banner), 0, 0)
+                    lbxfont.select_set_12_4(0, uidraw.tbl_banner_fontparam[e.banner], 0, 0)
                     lbxfont.print_str_center(269, 75, strings.sm_lastrep)
                     lbxfont.print_str_center(268, 83, buf)
-                    set pop = g.seen@(d.api)@pi.pop
-                    set bases = g.seen@(d.api)@pi.bases
+                    set pop = g.seen[d.api][pi].pop
+                    set bases = g.seen[d.api][pi].bases
                     set range_y = 92
                 }
                 lbxfont.select(0, 0xd, 0, 0)
@@ -336,7 +336,7 @@ func draw_basic (d) {
         }
     }
     draw_planetinfo(g, d.api, pi, d.planet_draw_name)
-    if g.evn.build_finished_num@(d.api) != 0 {
+    if g.evn.build_finished_num[d.api] != 0 {
         draw_textbox_finished(g, d.api, pi)
     }
 }
@@ -356,19 +356,19 @@ func scroll_to (v, v2) {
 func draw_fleets (d, x, y, fleets, num, imgs) {
     val g = d.g
     loop i in num {
-        val r = fleets@i
+        val r = fleets[i]
         if boolvec.IS1(r.visible, d.api) {
-            val img = imgs@(g.eto@(r.owner).banner)
+            val img = imgs[g.eto[r.owner].banner]
             val tx = ((r.x - x) * 2) + 8
             val ty = ((r.y - y) * 2) + 8
-            if g.planet@(r.dest).x < r.x {
+            if g.planet[r.dest].x < r.x {
                 lbxgfx.set_new_frame(img, 1)
             } else {
                 lbxgfx.set_frame(img, 0)
             }
-            val fi = g.planet_focus_i@(d.api)
-            val p = g.planet@fi
-            if g.eto@(d.api).have_ia_scanner && (p.owner == d.api) && (r.owner != d.api) && (r.dest == fi) {
+            val fi = g.planet_focus_i[d.api]
+            val p = g.planet[fi]
+            if g.eto[d.api].have_ia_scanner && (p.owner == d.api) && (r.owner != d.api) && (r.dest == fi) {
                 uidraw.line_limit_ctbl(tx + 5, ty + 2, ((p.x - x) * 2) + 14, ((p.y - y) * 2) + 14, colortbl_line_red, 5, sm.line_anim_phase)
             }
             if o.extra_enabled && sm.flag_show_own_routes && d.show_planet_focus {
@@ -421,9 +421,9 @@ func draw_starmap (d) {
         tile(x1, y1, img2)
     }
     loop i in g.nebula_num {
-        val tx = ((g.nebula_x@i - x) * 2) + 7
-        val ty = ((g.nebula_y@i - y) * 2) + 7
-        lbxgfx.draw_frame_offs(tx, ty, smg.nebula@i, LX0, LY0, LX1, LY1)
+        val tx = ((g.nebula_x[i] - x) * 2) + 7
+        val ty = ((g.nebula_y[i] - y) * 2) + 7
+        lbxgfx.draw_frame_offs(tx, ty, smg.nebula[i], LX0, LY0, LX1, LY1)
     }
     if sm.flag_show_grid {
         var y0 = 10
@@ -442,18 +442,18 @@ func draw_starmap (d) {
         }
     }
     loop pi in g.galaxy_stars {
-        val p = g.planet@pi
+        val p = g.planet[pi]
         if (p.owner == d.api) && (p.reloc != pi) {
-            val p2 = g.planet@(p.reloc)
+            val p2 = g.planet[p.reloc]
             uidraw.line_limit_ctbl(((p.x - x) * 2) + 14, ((p.y - y) * 2) + 14, ((p2.x - x) * 2) + 14, ((p2.y - y) * 2) + 14,
                 colortbl_line_reloc, 5, sm.line_anim_phase)
         }
     }
-    val e = g.eto@(d.api)
+    val e = g.eto[d.api]
     loop pi in g.galaxy_stars {
-        val p = g.planet@pi
-        val img = smg.stars@(p.star_type + p.look)
-        var anim_frame = ui_data.star_frame@pi
+        val p = g.planet[pi]
+        val img = smg.stars[p.star_type + p.look]
+        var anim_frame = ui_data.star_frame[pi]
         val explored = boolvec.IS1(p.explored, d.api)
         val visible = boolvec.IS1(p.within_srange, d.api)
         lbxgfx.set_new_frame(img, if anim_frame < 4 => anim_frame => 0)
@@ -466,16 +466,16 @@ func draw_starmap (d) {
             } else {
                 set anim_frame = (anim_frame + 1) % 50
             }
-            set ui_data.star_frame@pi = anim_frame
+            set ui_data.star_frame[pi] = anim_frame
         }
         val tx = ((p.x - x) * 2) + 14
         val ty = ((p.y - y) * 2) + 22
         ifs {
             p.owner == types.PLAYER_NONE => lbxfont.select(2, 7, 0, 0)
-            visible || (pi == g.evn.planet_orion_i) => lbxfont.select(2, uidraw.tbl_banner_fontparam@(g.eto@(p.owner).banner), 0, 0)
-            boolvec.IS1(e.contact, p.owner) || (p.within_frange@(d.api) == 1) => {
+            visible || (pi == g.evn.planet_orion_i) => lbxfont.select(2, uidraw.tbl_banner_fontparam[g.eto[p.owner].banner], 0, 0)
+            boolvec.IS1(e.contact, p.owner) || (p.within_frange[d.api] == 1) => {
                 lbxfont.select(2, 0, 0, 0)
-                lbxfont.set_color0(uidraw.tbl_banner_color@(g.eto@(p.owner).banner))
+                lbxfont.set_color0(uidraw.tbl_banner_color[g.eto[p.owner].banner])
             }
             else => lbxfont.select(2, 7, 0, 0)
         }
@@ -490,8 +490,8 @@ func draw_starmap (d) {
                     val max_pop = if e.race != types.RACE_SILICOID => (p.max_pop3 - p.waste) => p.max_pop3
                     to.stringf(if planet_c.can_terraform(g, p, d.api, true) => "%i/%i+" => "%i/%i", p.pop, max_pop)
                 }
-                stt == uidefs.SM_STAR_TEXT_ENVIRONMENT => strings.tbl_sm_pltype@(p.type)
-                stt == uidefs.SM_STAR_TEXT_SPECIAL => if p.special == planets.PLANET_SPECIAL_NORMAL => "Normal" => strings.tbl_sm_pspecial@(p.special)
+                stt == uidefs.SM_STAR_TEXT_ENVIRONMENT => strings.tbl_sm_pltype[p.type]
+                stt == uidefs.SM_STAR_TEXT_SPECIAL => if p.special == planets.PLANET_SPECIAL_NORMAL => "Normal" => strings.tbl_sm_pspecial[p.special]
             }
         }
         if extra != nil {
@@ -502,14 +502,14 @@ func draw_starmap (d) {
             print_s(to.stringf("%d parsecs", misc.get_min_dist(g, d.api, pi)))
         }
         if (extra == nil) && !dist {
-            val do_print = visible || (pi == g.evn.planet_orion_i) || boolvec.IS1(e.contact, p.owner) || (p.within_frange@(d.api) == 1)
+            val do_print = visible || (pi == g.evn.planet_orion_i) || boolvec.IS1(e.contact, p.owner) || (p.within_frange[d.api] == 1)
             if (p.owner != types.PLAYER_NONE) && do_print {
                 print_s(p.name)
             }
         }
     }
     if !is.in(d.next, [:reloc, :trans, :orbit_own_sel, :transport_sel, :enroute_sel, :orbit_en_sel]) {
-        val p = g.planet@(g.planet_focus_i@(d.api))
+        val p = g.planet[g.planet_focus_i[d.api]]
         lbxgfx.draw_frame_offs_delay(((p.x - x) * 2) + 8, ((p.y - y) * 2) + 8, d.anim_delay == 0, smg.planbord, LX0, LY0, LX1, LY1)
     }
     if d.anim_delay == 0 {
@@ -534,8 +534,8 @@ func draw_starmap (d) {
         monster(g.evn.amoeba, strings.sm_amoeba)
     }
     loop pi in g.galaxy_stars {
-        val p = g.planet@pi
-        if boolvec.IS1(p.within_srange, d.api) || boolvec.IS1(e.orbit@pi.visible, d.api) {
+        val p = g.planet[pi]
+        if boolvec.IS1(p.within_srange, d.api) || boolvec.IS1(e.orbit[pi].visible, d.api) {
             val tblorbit = orbit_players(d, pi)
             var tx = ((p.x - x) * 2) + 25
             if p.have_stargate {
@@ -543,7 +543,7 @@ func draw_starmap (d) {
             }
             set tx = tx + 1
             loop i, i2 in tblorbit {
-                val img = smg.smalship@(g.eto@i2.banner)
+                val img = smg.smalship[g.eto[i2].banner]
                 lbxgfx.set_frame(img, 0)
                 lbxgfx.draw_frame_offs(tx, ((p.y - y) * 2) + (i * 6) + 8, img, LX0, LY0, LX1, LY1)
             }
@@ -554,13 +554,13 @@ func draw_starmap (d) {
 ;; the players with ships in orbit of planet pi that d.api sees
 func orbit_players (d, pi) {
     val g = d.g
-    val p = g.planet@pi
+    val p = g.planet[pi]
     pin tbl = []
     loop i in g.players {
         if boolvec.IS1(p.within_srange, d.api) || (i == d.api) {
-            val e = g.eto@i
-            if first(0, e.shipdesigns_num, \{ e.orbit@pi.ships@it != 0 }) != nil {
-                set tbl@+ = i
+            val e = g.eto[i]
+            if first(0, e.shipdesigns_num, \{ e.orbit[pi].ships[it] != 0 }) != nil {
+                set tbl[+] = i
             }
         }
     }
@@ -573,7 +573,7 @@ func draw_button_text (d, highlight) {
                  strings.sm_races, strings.sm_planets, strings.sm_tech, strings.sm_next_turn]
     loop i in 8 {
         lbxfont.select_set_12_4(5, if highlight && (d.bottom_highlight == i) => 0 => 2, 0, 0)
-        lbxfont.print_str_normal(xs@i, 184, strs@i)
+        lbxfont.print_str_normal(xs[i], 184, strs[i])
     }
 }
 
@@ -602,7 +602,7 @@ func set_pos (g, x0, y0) {
 }
 
 func set_pos_focus (g, active_player) {
-    val p = g.planet@(g.planet_focus_i@active_player)
+    val p = g.planet[g.planet_focus_i[active_player]]
     set_pos(g, p.x, p.y)
 }
 
@@ -610,7 +610,7 @@ func select_target (d, planet_i) {
     if !d.controllable || (planet_i == PLANET_NONE) {
         return nil
     }
-    set d.g.planet_focus_i@(d.api) = planet_i
+    set d.g.planet_focus_i[d.api] = planet_i
     if d.next == :trans {
         set d.tr.other = true
     }
@@ -620,7 +620,7 @@ func handle_ctrl (d, v) {
     val XSTEP = 0x1b
     val YSTEP = 0x15
     val g = d.g
-    if g.evn.build_finished_num@(d.api) != 0 {
+    if g.evn.build_finished_num[d.api] != 0 {
         return nil
     }
     ;; where the map goes, or nil (focus, zoom: it goes there itself)
@@ -643,7 +643,7 @@ func handle_ctrl (d, v) {
         else => nil
     }
     if xy != nil {
-        val cx, cy = clamp_xy(g, xy@0, xy@1)
+        val cx, cy = clamp_xy(g, xy[0], xy[1])
         set sm.x2 = cx
         set sm.y2 = cy
     }
@@ -665,7 +665,7 @@ func handle_scrollkeys (d, v) {
         set sm.yhold = 0
         return nil
     }
-    if g.evn.build_finished_num@(d.api) != 0 {
+    if g.evn.build_finished_num[d.api] != 0 {
         return nil
     }
     val mods = bit.or(bit.or(kbd.MOD_SHIFT, kbd.MOD_ALT), kbd.MOD_CTRL)
@@ -703,7 +703,7 @@ func add_bottom (d, objs, inert) {
         if o.illogical_hotkey_fix => kbd.KEY_a => kbd.KEY_r, kbd.KEY_p, kbd.KEY_t, kbd.KEY_n]
     pin xs = &[[5, 36], [40, 75], [79, 111], [115, 139], [143, 176], [180, 221], [225, 254], [258, 314]]
     loop i, a in bottom {
-        spawn @objs uiwidget.Area(xs@i@0, 181, xs@i@1, 194, keys@i, if is.in(a, inert || []) => :inert => a)
+        spawn @objs uiwidget.Area(xs[i][0], 181, xs[i][1], 194, keys[i], if is.in(a, inert || []) => :inert => a)
     }
 }
 
@@ -733,7 +733,7 @@ func add_misc (d, objs) {
 
 func handle_misc (d, v) {
     val g = d.g
-    val focus = g.planet_focus_i@(d.api)
+    val focus = g.planet_focus_i[d.api]
     ifs {
         v == :alt_m => set sm.flag_show_grid = !sm.flag_show_grid
         v == :alt_c => d.set_pos_focus(g, d.api)
@@ -741,7 +741,7 @@ func handle_misc (d, v) {
         v == :alt_o => set sm.star_text_type = (sm.star_text_type + 1) % uidefs.SM_STAR_TEXT_NUM
         (v == :alt_r) && misc.reloc_dest_ok(g, focus, d.api) => {
             loop i in g.galaxy_stars {
-                val p = g.planet@i
+                val p = g.planet[i]
                 if (p.owner == d.api) && (p.reloc != i) {
                     set p.reloc = focus
                 }
@@ -750,7 +750,7 @@ func handle_misc (d, v) {
         (v == :ctrl_r) && misc.reloc_dest_ok(g, focus, d.api) => {
             var count = 0
             loop i in g.galaxy_stars {
-                val p = g.planet@i
+                val p = g.planet[i]
                 if (p.owner == d.api) && (p.reloc != focus) {
                     set p.reloc = focus
                     set count = count + 1
@@ -758,7 +758,7 @@ func handle_misc (d, v) {
             }
             if count == 0 {
                 loop i in g.galaxy_stars {
-                    val p = g.planet@i
+                    val p = g.planet[i]
                     if p.owner == d.api {
                         set p.reloc = i
                     }
@@ -779,8 +779,8 @@ func add_fleets (d, objs) {
     set_limits()
     add_enroute(d, objs, false)
     loop i in g.galaxy_stars {
-        val p = g.planet@i
-        if boolvec.IS1(p.within_srange, d.api) || boolvec.IS1(g.eto@(d.api).orbit@i.visible, d.api) {
+        val p = g.planet[i]
+        if boolvec.IS1(p.within_srange, d.api) || boolvec.IS1(g.eto[d.api].orbit[i].visible, d.api) {
             val x0 = ((p.x - x) * 2) + 26
             var y0 = ((p.y - y) * 2) + 8
             loop _, j in orbit_players(d, i) {
@@ -797,7 +797,7 @@ func add_stars_if (d, objs, f) {
     val g = d.g
     set_limits()
     loop i in g.galaxy_stars {
-        val p = g.planet@i
+        val p = g.planet[i]
         if f(p) {
             val x0 = ((p.x - sm.x) * 2) + 8
             val y0 = ((p.y - sm.y) * 2) + 8
@@ -843,10 +843,10 @@ func sn0_new () {
 func sn0_setup (sn0, sd_num, ships) {
     var num = 0
     loop i in sd_num {
-        val n = ships@i
-        set sn0.ships@num = n
+        val n = ships[i]
+        set sn0.ships[num] = n
         if n != 0 {
-            set sn0.type@num = i
+            set sn0.type[num] = i
             set num = num + 1
         }
     }
@@ -854,10 +854,10 @@ func sn0_setup (sn0, sd_num, ships) {
 }
 
 func update_reserve_fuel (g, sn0, ships, pi) {
-    val hrf = g.srd@pi.have_reserve_fuel
+    val hrf = g.srd[pi].have_reserve_fuel
     loop i in sn0.num {
-        val st = sn0.type@i
-        if !hrf@st && (ships@st != 0) {
+        val st = sn0.type[i]
+        if !hrf[st] && (ships[st] != 0) {
             set sn0.have_reserve_fuel = false
             return nil
         }
@@ -866,11 +866,11 @@ func update_reserve_fuel (g, sn0, ships, pi) {
 }
 
 func draw_planetinfo (g, api, planet_i, draw_name) {
-    draw_planetinfo_do(g, api, planet_i, boolvec.IS1(g.planet@planet_i.explored, api), true, draw_name)
+    draw_planetinfo_do(g, api, planet_i, boolvec.IS1(g.planet[planet_i].explored, api), true, draw_name)
 }
 
 func draw_planetinfo_2 (g, p1, p2, planet_i) {
-    val p = g.planet@planet_i
+    val p = g.planet[planet_i]
     val api = if p1 < types.PLAYER_NUM => p1 => p2
     val explored = !((game.IS_HUMAN(g, p1) && boolvec.IS0(p.explored, p1)) || (game.IS_HUMAN(g, p2) && boolvec.IS0(p.explored, p2)))
     draw_planetinfo_do(g, api, planet_i, explored, false, true)
@@ -894,15 +894,15 @@ func cycle (g, i0, next, f) {
 }
 
 func newship (g, pi, i, next) {
-    cycle(g, i, next, \(j) { (g.planet@j.owner == pi) && boolvec.IS1(g.planet@j.finished, planets.FINISHED_SHIP) })
+    cycle(g, i, next, \(j) { (g.planet[j].owner == pi) && boolvec.IS1(g.planet[j].finished, planets.FINISHED_SHIP) })
 }
 
 func enemy_incoming (g, pi, i, next) {
     cycle(g, i, next, func (j) {
         val incoming = \(r) { boolvec.IS1(r.visible, pi) && (r.owner != pi) && (r.dest == j) }
-        (g.planet@j.owner == pi) && (
-            (first(0, g.enroute_num, \(k) { incoming(g.enroute@k) }) != nil)
-            || (first(0, g.transport_num, \(k) { incoming(g.transport@k) }) != nil))
+        (g.planet[j].owner == pi) && (
+            (first(0, g.enroute_num, \(k) { incoming(g.enroute[k]) }) != nil)
+            || (first(0, g.transport_num, \(k) { incoming(g.transport[k]) }) != nil))
     })
 }
 
@@ -931,7 +931,7 @@ func new_data (g, active_player, kind) {
 ;; the highlight of the button at the bottom under the cursor (v: what the
 ;; object there means), and the focus that follows the mouse (an extra)
 func update_mouse_hover (d, v) {
-    set d.bottom_highlight = first(0, 8, \(i) { v == bottom@i }) || (-1)
+    set d.bottom_highlight = first(0, 8, \(i) { v == bottom[i] }) || (-1)
     if o.sm_mouseover_focus && d.controllable {
         select_target(d, cursor_on_star(v))
     }

@@ -75,7 +75,7 @@ pin cmdsptr_turn = [
     nil,
 ]
 
-set cmds_turn@0.var_ = cmdsptr_turn
+set cmds_turn[0].var_ = cmdsptr_turn
 
 ;; Gives (action, load_game_i): the `*load_game_i_ptr` of C.
 func turn (g, load_game_i, pi) {
@@ -83,11 +83,11 @@ func turn (g, load_game_i, pi) {
     turn_start.messages(g, pi)
     uifinished.print_all(g, pi)
     loop {
-        val prompt = to.stringf("%s | %i | %s > ", lib.cstr(g.emperor_names@pi), g.year + game.YEAR_BASE, uiplanet.ui_planet_str(g, pi, g.planet_focus_i@pi))
+        val prompt = to.stringf("%s | %i | %s > ", lib.cstr(g.emperor_names[pi]), g.year + game.YEAR_BASE, uiplanet.ui_planet_str(g, pi, g.planet_focus_i[pi]))
         val input = uiinput.ui_input_line(prompt)
         if (uiinput.tokenize(input, cmdsptr_turn) == 0) && (uidefs.data.input.num > 0) {
-            if uidefs.data.input.tok@0.type == uidefs.INPUT_TOKEN_COMMAND {
-                val cmd = uidefs.data.input.tok@0.data
+            if uidefs.data.input.tok[0].type == uidefs.INPUT_TOKEN_COMMAND {
+                val cmd = uidefs.data.input.tok[0].data
                 val v = cmd.handle(g, pi, uiinput.params(), uidefs.data.input.num - 1, cmd.var_)
                 if v >= 0 {
                     if cmd.handle == cmd_next {

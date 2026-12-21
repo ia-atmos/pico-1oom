@@ -171,12 +171,12 @@ func clear () {
     set st.tail = 0
     set st.mod = 0
     loop i in KEY_LAST {
-        set st.pressed@i = false
+        set st.pressed[i] = false
     }
 }
 
 func is_pressed (key, modon, modoff) {
-    (bit.and(st.mod, modon) == modon) && (bit.and(st.mod, modoff) == 0) && st.pressed@key
+    (bit.and(st.mod, modon) == modon) && (bit.and(st.mod, modoff) == 0) && st.pressed[key]
 }
 
 ;; c: the character as a byte (a `char` of C)
@@ -191,7 +191,7 @@ func add_keypress (key, mod, c) {
     if st.full {
         log.warning("kbd: full while inserting 0x%x\n", value)
     } else {
-        set st.buf@(st.head) = value
+        set st.buf[st.head] = value
         set st.head = (st.head + 1) % BUFSIZE
         if st.head == st.tail {
             set st.full = true
@@ -207,7 +207,7 @@ func get_keypress () {
     if !have_keypress() {
         return KEY_UNKNOWN
     }
-    val key = st.buf@(st.tail)
+    val key = st.buf[st.tail]
     set st.tail = (st.tail + 1) % BUFSIZE
     set st.full = false
     key
@@ -216,7 +216,7 @@ func get_keypress () {
 func set_pressed (key, mod, pressed) {
     set st.mod = mod
     if (key != KEY_UNKNOWN) && (key < KEY_LAST) {
-        set st.pressed@key = pressed
+        set st.pressed[key] = pressed
     }
 }
 

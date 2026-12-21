@@ -32,7 +32,7 @@ val ui_data = uidefs.ui_data
 
 func item (i) {
     val img, offs = lbx.item_get(lbx.LBXFILE_BACKGRND, i)
-    [img = img, offs = offs, gfx = img@(offs, #)]
+    [img = img, offs = offs, gfx = img[offs, #]]
 }
 
 func release (it) {
@@ -46,19 +46,19 @@ func field_xy (i) {
 
 func steal_draw_cb (d) {
     val g = d.g
-    val e = g.eto@(d.target)
+    val e = g.eto[d.target]
     video.copy_back_from_page3()
     uigmap.draw_frame(d.gmap, d.spy)
     lbxgfx.draw_frame(6, 24, d.gfx.gfx)
     ;; the race in capitals, "AN" before a vowel in it
-    val r = lib.cstr(strings.tbl_race@(e.race))
+    val r = lib.cstr(strings.tbl_race[e.race])
     var rbuf = data.copy(r)
     var usean = false
     loop k in #rbuf {
-        var c = rbuf@k
+        var c = rbuf[k]
         if (c >= 0x61) && (c <= 0x7a) {
             set c = c - 0x20
-            set rbuf@k = c
+            set rbuf[k] = c
         }
         if (c == 0x41) || (c == 0x45) || (c == 0x49) || (c == 0x4f) || (c == 0x55) {
             set usean = true
@@ -68,13 +68,13 @@ func steal_draw_cb (d) {
     lbxfont.select_set_12_1(0, 8, 0, 0)
     lbxfont.print_str_center(118, 30, buf)
     lbxfont.print_str_normal(23, 83, strings.es_youresp3)
-    lbxgfx.draw_frame(102, 43, ui_data.gfx.planets.race@(e.race))
+    lbxgfx.draw_frame(102, 43, ui_data.gfx.planets.race[e.race])
     loop i in types.TECH_FIELD_NUM {
         if bit_set(d.flags_field, i) {
             val x, y = field_xy(i)
             uidraw.filled_rect(x, y, x + 86, y + 11, 4)
             lbxfont.select(5, 0xe, 0, 0)
-            lbxfont.print_str_center(x + 43, y + 3, strings.tbl_te_field@i)
+            lbxfont.print_str_center(x + 43, y + 3, strings.tbl_te_field[i])
         }
     }
 }
@@ -139,8 +139,8 @@ task Steal (g, spy, target, flags_field) {
 func stolen_draw_cb (d) {
     val g = d.g
     val s, fontparam = if d.spy != types.PLAYER_NONE {
-        val e = g.eto@(d.spy)
-        (strings.tbl_race@(e.race), uidraw.tbl_banner_fontparam@(e.banner))
+        val e = g.eto[d.spy]
+        (strings.tbl_race[e.race], uidraw.tbl_banner_fontparam[e.banner])
     } else {
         (strings.es_unkn, 2)
     }
@@ -202,8 +202,8 @@ func sab_load (d) {
 }
 
 func set_colony (d) {
-    val img, offs = lbx.item_get(lbx.LBXFILE_COLONIES, (d.g.planet@(d.planet).type * 2) + 1)
-    set d.colony = [img = img, offs = offs, gfx = img@(offs, #)]
+    val img, offs = lbx.item_get(lbx.LBXFILE_COLONIES, (d.g.planet[d.planet].type * 2) + 1)
+    set d.colony = [img = img, offs = offs, gfx = img[offs, #]]
 }
 
 func free_colony (d) {
@@ -224,29 +224,29 @@ func sab_data (g, api, spy, target, planet) {
 
 ;; the flags of the planets of the target on the small map
 func target_flags (g, target) {
-    val e = g.eto@target
+    val e = g.eto[target]
     loop i in g.galaxy_stars {
-        val p = g.planet@i
+        val p = g.planet[i]
         if p.owner == target {
             val x = ((p.x * 215) // g.galaxy_maxx) + 5 + 3
             val y = (((p.y * 171) // g.galaxy_maxy) + 5) - 2
-            lbxgfx.draw_frame(x, y, ui_data.gfx.starmap.smalflag@(e.banner))
+            lbxgfx.draw_frame(x, y, ui_data.gfx.starmap.smalflag[e.banner])
         }
     }
 }
 
 func sabotage_draw_cb (d) {
     val g = d.g
-    val e = g.eto@(d.target)
-    val p = g.planet@(d.planet)
+    val e = g.eto[d.target]
+    val p = g.planet[d.planet]
     video.copy_back_from_page2()
     uidraw.filled_rect(222, 4, 314, 179, 0)
     lbxgfx.draw_frame(222, 4, d.sabobac2.gfx)
     common.draw_planetinfo_2(g, d.api, d.target, d.planet)
     lbxgfx.draw_frame_offs(228, 70, d.colony.gfx, 228, 110, 309, 143)
-    uidraw.filled_rect(228, 58, 309, 68, uidraw.tbl_banner_color2@(e.banner))
+    uidraw.filled_rect(228, 58, 309, 68, uidraw.tbl_banner_color2[e.banner])
     lbxfont.select(5, 6, 0, 0)
-    lbxfont.print_str_center(269, 60, strings.tbl_races@(e.race))
+    lbxfont.print_str_center(269, 60, strings.tbl_races[e.race])
     uidraw.filled_rect(227, 73, 310, 105, 0)
     uidraw.filled_rect(228, 74, 309, 104, 7)
     lbxfont.select_set_12_1(5, 0, 0, 0)
@@ -256,7 +256,7 @@ func sabotage_draw_cb (d) {
     val pop, bases, fact = if boolvec.IS1(p.within_srange, d.api) {
         (p.pop, p.missile_bases, p.factories)
     } else {
-        val sn = g.seen@(d.api)@(d.planet)
+        val sn = g.seen[d.api][d.planet]
         lbxfont.print_str_normal(230, 111, strings.sb_lastrep)
         (sn.pop, sn.bases, sn.factories)
     }
@@ -289,8 +289,8 @@ func sabotage_draw_anim (img, anim, soundframe) {
 
 func sabotage_done_draw_cb (d) {
     val g = d.g
-    val e = g.eto@(d.target)
-    val p = g.planet@(d.planet)
+    val e = g.eto[d.target]
+    val p = g.planet[d.planet]
     video.copy_back_from_page2()
     uidraw.filled_rect(222, 4, 314, 179, 0)
     lbxgfx.draw_frame(222, 4, d.saboback.gfx)
@@ -302,13 +302,13 @@ func sabotage_done_draw_cb (d) {
         d.act == ui.SABOTAGE_REVOLT => sabotage_draw_anim(d.ind_expl.gfx, false, 100)
     }
     common.draw_planetinfo_2(g, d.api, d.target, d.planet)
-    uidraw.filled_rect(228, 58, 309, 68, uidraw.tbl_banner_color2@(e.banner))
+    uidraw.filled_rect(228, 58, 309, 68, uidraw.tbl_banner_color2[e.banner])
     lbxfont.select(5, 6, 0, 0)
-    lbxfont.print_str_center(269, 60, strings.tbl_races@(e.race))
+    lbxfont.print_str_center(269, 60, strings.tbl_races[e.race])
     var buf = if d.spy == types.PLAYER_NONE {
         strings.sb_unkn ++ " "
     } else {
-        (if d.spy == d.api => strings.sb_your => strings.tbl_race@(g.eto@(d.spy).race)) ++ " " ++ strings.sb_spies ++ " "
+        (if d.spy == d.api => strings.sb_your => strings.tbl_race[g.eto[d.spy].race]) ++ " " ++ strings.sb_spies ++ " "
     }
     if d.snum > 0 {
         set buf = buf ++ ifs {
@@ -347,18 +347,18 @@ func sabotage_done_draw_cb (d) {
     lbxgfx.set_new_frame(d.contbutt.gfx, 1)
     lbxgfx.draw_frame(227, 163, d.contbutt.gfx)
     if d.other2 != types.PLAYER_NONE {
-        val e1 = g.eto@(d.other1)
-        val e2 = g.eto@(d.other2)
+        val e1 = g.eto[d.other1]
+        val e2 = g.eto[d.other2]
         uidraw.filled_rect(31, 62, 202, 125, 0xbb)
         uidraw.filled_rect(37, 68, 196, 91, 0xba)
         lbxgfx.draw_frame(31, 62, d.framing.gfx)
         uidraw.filled_rect(50, 106, 110, 120, 0)
-        uidraw.filled_rect(51, 107, 109, 119, uidraw.tbl_banner_color2@(e1.banner))
+        uidraw.filled_rect(51, 107, 109, 119, uidraw.tbl_banner_color2[e1.banner])
         uidraw.filled_rect(122, 106, 183, 120, 0)
-        uidraw.filled_rect(123, 107, 182, 119, uidraw.tbl_banner_color2@(e2.banner))
+        uidraw.filled_rect(123, 107, 182, 119, uidraw.tbl_banner_color2[e2.banner])
         lbxfont.select(5, 6, 0, 0)
-        lbxfont.print_str_center(80, 110, strings.tbl_races@(e1.race))
-        lbxfont.print_str_center(152, 110, strings.tbl_races@(e2.race))
+        lbxfont.print_str_center(80, 110, strings.tbl_races[e1.race])
+        lbxfont.print_str_center(152, 110, strings.tbl_races[e2.race])
         lbxfont.select(5, 6, 0, 0)
         lbxfont.set_gap_h(2)
         lbxfont.print_str_split(40, 70, 154, strings.sb_frame, 3, video.H)
@@ -370,7 +370,7 @@ func sabotage_done_draw_cb (d) {
 ;; ui_spy_sabotage_ask: [action, planet]
 task SabotageAsk (g, spy, target) {
     uiswitch.switch_1(g, spy)
-    val planet = common.first(0, g.galaxy_stars, \(i) { g.planet@i.owner == target })
+    val planet = common.first(0, g.galaxy_stars, \(i) { g.planet[i].owner == target })
     if planet == nil {
         [ui.SABOTAGE_NONE, 0]
     } else {
@@ -402,11 +402,11 @@ task SabotageAsk (g, spy, target) {
             pin objs = tasks()
             spawn @objs uiwidget.Button(227, 147, "", d.butt_bases.gfx, kbd.KEY_b, :bases)
             spawn @objs uiwidget.Button(267, 147, "", d.butt_ind.gfx, kbd.KEY_f, :ind)
-            if g.planet@(d.planet).unrest == planets.PLANET_UNREST_NORMAL {
+            if g.planet[d.planet].unrest == planets.PLANET_UNREST_NORMAL {
                 spawn @objs uiwidget.Button(227, 163, "", d.butt_revolt.gfx, kbd.KEY_i, :revolt)
             }
             loop i in g.galaxy_stars {
-                val p = g.planet@i
+                val p = g.planet[i]
                 if p.owner == target {
                     val x = ((p.x * 215) // g.galaxy_maxx) + 5
                     val y = ((p.y * 171) // g.galaxy_maxy) + 5
@@ -483,7 +483,7 @@ task SabotageDone (g, pi, spy, target, act, other1, other2, planet, snum) {
 set ui.spy_sabotage_ask = func (g, spy, target) {
     pin t = spawn SabotageAsk(g, spy, target)
     val r = uiobj.run(t)
-    return r@0, r@1
+    return r[0], r[1]
 }
 set ui.spy_sabotage_done = func (g, pi, spy, target, act, other1, other2, planet, snum) {
     pin t = spawn SabotageDone(g, pi, spy, target, act, other1, other2, planet, snum)

@@ -20,8 +20,8 @@ func switch (g, tbl_pi, num_pi, allow_opts) {
     }
     io.write(to.stringf("*** %i\n", g.year + game.YEAR_BASE))
     loop i in num_pi {
-        val pi = tbl_pi@i
-        io.write(to.stringf("* %s %i: %s\n", strings.player, pi + 1, lib.cstr(g.emperor_names@pi)))
+        val pi = tbl_pi[i]
+        io.write(to.stringf("* %s %i: %s\n", strings.player, pi + 1, lib.cstr(g.emperor_names[pi])))
     }
     ;; TODO if (allow_opts) { save, load, quit ... }
     uiinput.wait_enter()
@@ -65,17 +65,17 @@ func ui_switch_2 (g, pi1, pi2) {
     boolvec.CLEAR(viewing, types.PLAYER_NUM)
     if game.IS_HUMAN(g, pi1) && game.IS_ALIVE(g, pi1) {
         boolvec.SET1(viewing, pi1)
-        set tbl@n = pi1
+        set tbl[n] = pi1
         set n = n + 1
     }
     if game.IS_HUMAN(g, pi2) && game.IS_ALIVE(g, pi2) {
         boolvec.SET1(viewing, pi2)
-        set tbl@n = pi2
+        set tbl[n] = pi2
         set n = n + 1
     }
     if (n == 2) && (pi1 > pi2) {
-        set tbl@0 = pi2
-        set tbl@1 = pi1
+        set tbl[0] = pi2
+        set tbl[1] = pi1
     }
     if !boolvec.COMP(uidefs.data.players_viewing, viewing, types.PLAYER_NUM) {
         boolvec.COPY(uidefs.data.players_viewing, viewing, types.PLAYER_NUM)
@@ -95,7 +95,7 @@ func all (g) {
     boolvec.CLEAR(viewing, types.PLAYER_NUM)
     loop pi in g.players {
         if game.IS_HUMAN(g, pi) && game.IS_ALIVE(g, pi) {
-            set tbl@n = pi
+            set tbl[n] = pi
             set n = n + 1
         }
     }

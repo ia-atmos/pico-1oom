@@ -35,8 +35,8 @@ pin ship_y = &[66, 33, 100, 66, 100, 33]
 func lower (s) {
     val t = data.copy(s)
     loop i in #t {
-        if (t@i >= 0x41) && (t@i <= 0x5a) {
-            set t@i = t@i + 0x20
+        if (t[i] >= 0x41) && (t[i] <= 0x5a) {
+            set t[i] = t[i] + 0x20
         }
     }
     t
@@ -59,20 +59,20 @@ func draw_heap (n10, y0, img, dx) {
 func special_strs (sp) {
     val ps1 = strings.ex_ps1
     ifs {
-        sp == planets.PLANET_SPECIAL_ULTRA_POOR => (ps1@0, strings.sv_resp, strings.sv_1_3x)
-        sp == planets.PLANET_SPECIAL_POOR => (ps1@1, strings.sv_resp, strings.sv_1_2x)
-        sp == planets.PLANET_SPECIAL_RICH => (ps1@3, strings.sv_resp, strings.sv_2x)
-        sp == planets.PLANET_SPECIAL_ULTRA_RICH => (ps1@4, strings.sv_resp, strings.sv_3x)
-        sp == planets.PLANET_SPECIAL_ARTIFACTS => (ps1@2, strings.sv_techp, strings.sv_2x)
-        sp == planets.PLANET_SPECIAL_4XTECH => (ps1@2, strings.sv_techp, strings.sv_4x)
+        sp == planets.PLANET_SPECIAL_ULTRA_POOR => (ps1[0], strings.sv_resp, strings.sv_1_3x)
+        sp == planets.PLANET_SPECIAL_POOR => (ps1[1], strings.sv_resp, strings.sv_1_2x)
+        sp == planets.PLANET_SPECIAL_RICH => (ps1[3], strings.sv_resp, strings.sv_2x)
+        sp == planets.PLANET_SPECIAL_ULTRA_RICH => (ps1[4], strings.sv_resp, strings.sv_3x)
+        sp == planets.PLANET_SPECIAL_ARTIFACTS => (ps1[2], strings.sv_techp, strings.sv_2x)
+        sp == planets.PLANET_SPECIAL_4XTECH => (ps1[2], strings.sv_techp, strings.sv_4x)
         else => ("(null)", "(null)", "(null)")
     }
 }
 
 func draw_cb (d) {
     val g = d.g
-    val p = g.planet@(d.planet_i)
-    val s = g.seen@(d.api)@(d.planet_i)
+    val p = g.planet[d.planet_i]
+    val s = g.seen[d.api][d.planet_i]
     val sowner = s.owner
     val habitable = p.type != planets.PLANET_TYPE_NOT_HABITABLE
     val shown = (sowner != types.PLAYER_NONE) && (d.mode != 0)
@@ -92,23 +92,23 @@ func draw_cb (d) {
     lbxfont.select(4, 0, 0, 0)
     lbxfont.print_str_center(170, 2, lib.cstr(p.name))
     lbxfont.select(3, 0xb, 0, 0)
-    val ptype = lower(strings.tbl_sm_pltype@(p.type))
+    val ptype = lower(strings.tbl_sm_pltype[p.type])
     lbxfont.print_str_center(170, 17, if habitable => (ptype ++ " " ++ strings.sv_envir) => ptype)
     if p.have_stargate {
         lbxfont.select(5, 0xb, 0, 0)
         lbxfont.print_str_center(269, 134, strings.sv_stargt)
     }
     if shown {
-        val e = g.eto@sowner
-        val sd = g.srd@sowner.design
+        val e = g.eto[sowner]
+        val sd = g.srd[sowner].design
         var n = 0
         lbxfont.select(0, 0x8, 0, 0)
         loop i in e.shipdesigns_num {
-            val ships = e.orbit@(d.planet_i).ships@i
+            val ships = e.orbit[d.planet_i].ships[i]
             if ships > 0 {
-                val x = ship_x@n
-                val y = ship_y@n
-                val img = ui_data.gfx.ships@(sd@i.look)
+                val x = ship_x[n]
+                val y = ship_y[n]
+                val img = ui_data.gfx.ships[sd[i].look]
                 lbxgfx.set_new_frame(img, (d.frame + i) % 5)
                 gfxaux.draw_frame_to(img, ui_data.aux.ship_p1)
                 gfxaux.draw_frame_from(x + 8, y + 8, ui_data.aux.ship_p1)
@@ -118,7 +118,7 @@ func draw_cb (d) {
         }
         if p.shield != 0 {
             lbxfont.select(0, 0xd, 0, 0)
-            lbxfont.print_str_normal(8, 10, strings.sv_shild1 ++ " " ++ strings.tbl_roman@(p.shield) ++ " " ++ strings.sv_shild2)
+            lbxfont.print_str_normal(8, 10, strings.sv_shild1 ++ " " ++ strings.tbl_roman[p.shield] ++ " " ++ strings.sv_shild2)
         }
         uidraw.filled_rect(225, 144, 319, 199, 0xf0)
         uidraw.box2(225, 144, 319, 199, 0xb3, 0xb3, 0xb3, 0xb3)
@@ -151,7 +151,7 @@ func draw_cb (d) {
             }
             if p.growth != planets.PLANET_GROWTH_NORMAL {
                 val i = if p.growth > planets.PLANET_GROWTH_NORMAL => (p.growth - 1) => p.growth
-                line(162, strings.sv_pg1@i, strings.sv_popgr ++ " " ++ strings.sv_pg2@i)
+                line(162, strings.sv_pg1[i], strings.sv_popgr ++ " " ++ strings.sv_pg2[i])
             }
         }
     }
@@ -166,17 +166,17 @@ func draw_cb (d) {
 }
 
 task Starview (g, pi) {
-    val planet_i = g.planet_focus_i@pi
-    val p = g.planet@planet_i
+    val planet_i = g.planet_focus_i[pi]
+    val p = g.planet[planet_i]
     val items = []
     val get = \(i) {
         val img, offs = lbx.item_get(lbx.LBXFILE_STARVIEW, i)
-        set items@+ = [img, offs]
-        img@(offs, #)
+        set items[+] = [img, offs]
+        img[offs, #]
     }
     defer {
         loop _, it in items {
-            lbx.item_release(lbx.LBXFILE_STARVIEW, it@0, it@1)
+            lbx.item_release(lbx.LBXFILE_STARVIEW, it[0], it[1])
         }
     }
     val d = [
@@ -189,7 +189,7 @@ task Starview (g, pi) {
     ;; the star types 3 and 4 are swapped in the file
     pin star_i = &[0, 1, 2, 4, 3, 5]
     set d.gfx = [
-        planet = get(7 + p.infogfx), shield = get(0), star = get(1 + (star_i@(p.star_type) || p.star_type)),
+        planet = get(7 + p.infogfx), shield = get(0), star = get(1 + (star_i[p.star_type] || p.star_type)),
         pop = get(0x2a), fact = get(0x2b), waste = get(0x2c), base = get(0x2d),
     ]
     uiobj.set_callback_and_delay(draw_cb, d, 4)

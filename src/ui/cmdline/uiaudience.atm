@@ -20,7 +20,7 @@ func show (au) {
         4 => 1
         else => 2
     }
-    io.write(to.stringf("Audience | %s | %s | %s\n", strings.tbl_race@(g.eto@(au.pa).race), mood@moodi, if au.buf == nil => "(null)" => lib.cstr(au.buf)))
+    io.write(to.stringf("Audience | %s | %s | %s\n", strings.tbl_race[g.eto[au.pa].race], mood[moodi], if au.buf == nil => "(null)" => lib.cstr(au.buf)))
 }
 
 func ask (au) {
@@ -36,22 +36,22 @@ func ask (au) {
     ]
     var num = 0
     loop i in audience.AUDIENCE_STR_MAX - 1 {
-        val s = au.strtbl@i
+        val s = au.strtbl[i]
         if (s != false) && (s != nil) {
-            if (au.condtbl == nil) || au.condtbl@i {
-                set rl_in@num.value = i
+            if (au.condtbl == nil) || au.condtbl[i] {
+                set rl_in[num].value = i
                 val t = lib.cstr(s)
-                set rl_in@num.display = data.copy(t@(2, #))  ;; skip "[ "
+                set rl_in[num].display = data.copy(t[2, #])  ;; skip "[ "
                 set num = num + 1
             }
         } else {
             break
         }
     }
-    set rl_in@num.value = 0
-    set rl_in@num.key = nil
-    set rl_in@num.str = nil
-    set rl_in@num.display = nil
+    set rl_in[num].value = 0
+    set rl_in[num].key = nil
+    set rl_in[num].str = nil
+    set rl_in[num].display = nil
     show(au)
     uiinput.ui_input_list(nil, "> ", rl_in)
 }

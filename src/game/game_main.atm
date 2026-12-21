@@ -44,10 +44,10 @@ func game_start (g) {
         log.message("Game: seed was 0, got new seed 0x%0x\n", g.seed)
     }
     if g.ai_id >= ai.NUM {
-        log.warning("Game: AI ID was %i >= %i, setting to %i (%s)\n", g.ai_id, ai.NUM, ai.CLASSIC, ai.ais@(ai.CLASSIC).name)
+        log.warning("Game: AI ID was %i >= %i, setting to %i (%s)\n", g.ai_id, ai.NUM, ai.CLASSIC, ai.ais[ai.CLASSIC].name)
         set g.ai_id = ai.CLASSIC
     }
-    set ai.game_ai = ai.ais@(g.ai_id)
+    set ai.game_ai = ai.ais[g.ai_id]
     misc.update_production(g)
     techs.update_tech_util(g)
     if numbers.update_on_load {
@@ -91,11 +91,11 @@ func set_custom_opts_from_cfg (go) {
     var banners = ctypes.u32(game_opt.custom_banner_value)
     var is_ai = ctypes.u32(game_opt.custom_isai_value)
     loop i in types.PLAYER_NUM {
-        set go.pdata@i.race = races % 0x10
+        set go.pdata[i].race = races % 0x10
         set races = races // 0x10
-        set go.pdata@i.banner = banners % 10
+        set go.pdata[i].banner = banners % 10
         set banners = banners // 10
-        set go.pdata@i.is_ai = (is_ai % 10) != 0
+        set go.pdata[i].is_ai = (is_ai % 10) != 0
         set is_ai = is_ai // 10
     }
 }
@@ -106,9 +106,9 @@ func save_custom_opts_to_cfg (go) {
     set game_opt.custom_isai_value = 0
     loop k in types.PLAYER_NUM {
         val i = types.PLAYER_NUM - 1 - k
-        set game_opt.custom_race_value = (game_opt.custom_race_value * 0x10) + go.pdata@i.race
-        set game_opt.custom_banner_value = (game_opt.custom_banner_value * 10) + go.pdata@i.banner
-        set game_opt.custom_isai_value = (game_opt.custom_isai_value * 10) + ctypes.cint(go.pdata@i.is_ai)
+        set game_opt.custom_race_value = (game_opt.custom_race_value * 0x10) + go.pdata[i].race
+        set game_opt.custom_banner_value = (game_opt.custom_banner_value * 10) + go.pdata[i].banner
+        set game_opt.custom_isai_value = (game_opt.custom_isai_value * 10) + ctypes.cint(go.pdata[i].is_ai)
     }
 }
 
@@ -126,7 +126,7 @@ func apply_rules () {
 ;; The options (`argv` is a vector of strings: the option and its arguments).
 
 func opt_do_new_seed (argv, var_) {
-    val buf = data.copy(argv@1@(0, 511))
+    val buf = data.copy(argv[1][0, 511])
     ;; the parts between ':', nil where empty at a ':'
     pin parts = [ nil, nil, nil, nil, nil ]
     do {
@@ -136,11 +136,11 @@ func opt_do_new_seed (argv, var_) {
             while k < 5
             var e = start
             loop {
-                while (e < #buf) && (buf@e != 58)
+                while (e < #buf) && (buf[e] != 58)
                 set e = e + 1
             }
-            val atcolon = (start < #buf) && (buf@start == 58)
-            set parts@k = if atcolon => nil => data.copy(buf@(start, e))
+            val atcolon = (start < #buf) && (buf[start] == 58)
+            set parts[k] = if atcolon => nil => data.copy(buf[start, e])
             set k = k + 1
             if e >= #buf {
                 break
@@ -148,11 +148,11 @@ func opt_do_new_seed (argv, var_) {
             set start = e + 1
         }
     }
-    val stropt = parts@0
-    val strrace = parts@1
-    val strbanner = parts@2
-    val strseed = parts@3
-    val strhuman = parts@4
+    val stropt = parts[0]
+    val strrace = parts[1]
+    val strbanner = parts[2]
+    val strseed = parts[3]
+    val strhuman = parts[4]
     var vo
     var vr
     var vb
@@ -211,7 +211,7 @@ func opt_do_new_seed (argv, var_) {
                 return -1
             }
             set v2 = if v2 != 0 => (v2 - 1) => types.RACE_RANDOM
-            set game_opt.new.pdata@i.race = v2
+            set game_opt.new.pdata[i].race = v2
         }
     }
     do {
@@ -233,7 +233,7 @@ func opt_do_new_seed (argv, var_) {
                 return -1
             }
             set v2 = if v2 != 0 => (v2 - 1) => types.BANNER_RANDOM
-            set game_opt.new.pdata@i.banner = v2
+            set game_opt.new.pdata[i].banner = v2
         }
     }
     do {
@@ -263,7 +263,7 @@ func opt_do_new_seed (argv, var_) {
         loop i in types.PLAYER_NUM {
             val v2 = v % 10
             set v = v // 10
-            set game_opt.new.pdata@i.is_ai = v2 == 0
+            set game_opt.new.pdata[i].is_ai = v2 == 0
         }
     }
     set game_opt.skip_intro = true
@@ -276,14 +276,14 @@ func opt_do_new_seed (argv, var_) {
 }
 
 func opt_do_load (argv, var_) {
-    val ok, v = util.parse_number(argv@1)
+    val ok, v = util.parse_number(argv[1])
     if ok && (((v >= 1) && (v <= save.NUM_ALL_SAVES)) || ((v >= 2300) && (v <= 9999))) {
         set game_opt.load_game = v
         set game_opt.load_fname = nil
         log.message("Game: load game %i\n", game_opt.load_game)
     } else {
         set game_opt.load_game = 0
-        set game_opt.load_fname = argv@1
+        set game_opt.load_fname = argv[1]
         log.message("Game: load game '%s'\n", game_opt.load_fname)
     }
     set game_opt.skip_intro = true
@@ -303,10 +303,10 @@ func opt_do_continue (argv, var_) {
 }
 
 func opt_set_new_name (argv, var_) {
-    val ok, v = util.parse_number(argv@1)
+    val ok, v = util.parse_number(argv[1])
     ifs {
         !ok => {
-            log.log_error("invalid value '%s'\n", argv@1)
+            log.log_error("invalid value '%s'\n", argv[1])
             return -1
         }
         (v < 1) || (v > types.PLAYER_NUM) => {
@@ -315,17 +315,17 @@ func opt_set_new_name (argv, var_) {
         }
     }
     ;; strncpy, then buf[EMPEROR_NAME_LEN - 1] = '\0'
-    val buf = data.copy(argv@2@(0, game.EMPEROR_NAME_LEN - 1))
-    set game_opt.new.pdata@(v - 1).playername = buf
+    val buf = data.copy(argv[2][0, game.EMPEROR_NAME_LEN - 1])
+    set game_opt.new.pdata[v - 1].playername = buf
     log.message("Game: player %i name '%s'\n", v, buf)
     0
 }
 
 func opt_set_new_home (argv, var_) {
-    val ok, v = util.parse_number(argv@1)
+    val ok, v = util.parse_number(argv[1])
     ifs {
         !ok => {
-            log.log_error("invalid value '%s'\n", argv@1)
+            log.log_error("invalid value '%s'\n", argv[1])
             return -1
         }
         (v < 1) || (v > types.PLAYER_NUM) => {
@@ -333,17 +333,17 @@ func opt_set_new_home (argv, var_) {
             return -1
         }
     }
-    val buf = data.copy(argv@2@(0, planets.PLANET_NAME_LEN - 1))
-    set game_opt.new.pdata@(v - 1).homename = buf
+    val buf = data.copy(argv[2][0, planets.PLANET_NAME_LEN - 1])
+    set game_opt.new.pdata[v - 1].homename = buf
     log.message("Game: player %i home '%s'\n", v, buf)
     0
 }
 
 func opt_set_new_ai (argv, var_) {
-    val ok, v = util.parse_number(argv@1)
+    val ok, v = util.parse_number(argv[1])
     ifs {
         !ok => {
-            log.log_error("invalid value '%s'\n", argv@1)
+            log.log_error("invalid value '%s'\n", argv[1])
             return -1
         }
         v > ai.NUM => {
@@ -352,7 +352,7 @@ func opt_set_new_ai (argv, var_) {
         }
     }
     set game_opt.new.ai_id = v
-    log.message("Game: AI type %i '%s'\n", v, ai.ais@v.name)
+    log.message("Game: AI type %i '%s'\n", v, ai.ais[v].name)
     0
 }
 
@@ -595,7 +595,7 @@ pin cfg_items = [
 
 func main_handle_option (argv) {
     if game_opt.end.type == types.GAME_END_NONE {
-        val c = if #argv > 0 => argv@0 => 0
+        val c = if #argv > 0 => argv[0] => 0
         ifs {
             (#argv == 1) && (c >= 48) && (c <= 51) => {    ;; '0'..'3'
                 match c {
@@ -704,7 +704,7 @@ func main_do () {
                         set load_game_i = load_game_i - 1
                     }
                     set game_opt.load_game = 0
-                    if (load_game_i >= 2300) || save.tbl_have_save@load_game_i {
+                    if (load_game_i >= 2300) || save.tbl_have_save[load_game_i] {
                         set go = :load
                     } else {
                         log.warning("Game: direct load game %i failed due to missing savegame\n", load_game_i + 1)
@@ -714,7 +714,7 @@ func main_do () {
                 }
                 game_opt.continue => {
                     set game_opt.continue = false
-                    if save.tbl_have_save@(save.I_CONTINUE) {
+                    if save.tbl_have_save[save.I_CONTINUE] {
                         set go = :continue
                     } else {
                         log.warning("Game: direct continue failed due to missing savegame\n")

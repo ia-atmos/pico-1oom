@@ -36,22 +36,22 @@ val LY0 = common.LY0
 val LX1 = common.LX1
 val LY1 = common.LY1
 
-func fleet_of (d) { d.g.transport@(sm.fleet_selected) }
+func fleet_of (d) { d.g.transport[sm.fleet_selected] }
 
 ;; whether the destination in focus is shown, within the range of fuel (or
 ;; not this player's), and one the transport may go to
 func in_frange (d) {
-    val pt = d.g.planet@(d.g.planet_focus_i@(d.api))
-    val within = !d.controllable || (pt.within_frange@(d.api) != 0)
+    val pt = d.g.planet[d.g.planet_focus_i[d.api]]
+    val within = !d.controllable || (pt.within_frange[d.api] != 0)
     d.show_planet_focus && within && (!d.controllable || misc.transport_dest_ok(d.g, pt, d.api))
 }
 
 func draw_cb (d) {
     val g = d.g
     val r = fleet_of(d)
-    val e = g.eto@(r.owner)
-    val pto = g.planet_focus_i@(d.api)
-    val pt = g.planet@pto
+    val e = g.eto[r.owner]
+    val pto = g.planet_focus_i[d.api]
+    val pt = g.planet[pto]
     val smg = ui_data.gfx.starmap
     common.draw_basic(d)
     lbxgfx.draw_frame_offs_delay(((r.x - sm.x) * 2) + 5, ((r.y - sm.y) * 2) + 5, d.anim_delay == 0, smg.shipbord, LX0, LY0, LX1, LY1)
@@ -65,10 +65,10 @@ func draw_cb (d) {
     loop _ in sm.frame_scanner + 1 {
         lbxgfx.draw_frame(227, 8, smg.scanner)
     }
-    lbxfont.select_set_12_4(5, uidraw.tbl_banner_fontparam@(e.banner), 0, 0)
-    lbxfont.print_str_center(267, 10, strings.tbl_race@(e.race) ++ " " ++ strings.sm_fleet)
+    lbxfont.select_set_12_4(5, uidraw.tbl_banner_fontparam[e.banner], 0, 0)
+    lbxfont.print_str_center(267, 10, strings.tbl_race[e.race] ++ " " ++ strings.sm_fleet)
     if d.show_planet_focus {
-        val pd = g.planet@(r.dest)
+        val pd = g.planet[r.dest]
         val dest_ok = !d.controllable || misc.transport_dest_ok(g, pt, d.api)
         val x1 = ((pt.x - sm.x) * 2) + 8
         val y1 = ((pt.y - sm.y) * 2) + 8
@@ -81,7 +81,7 @@ func draw_cb (d) {
             val y2 = ((pd.y - sm.y) * 2) + 8
             uidraw.line_limit_ctbl(x0 + 4, y0 + 1, x2 + 6, y2 + 6, common.colortbl_line_green, 5, sm.line_anim_phase)
         }
-        val img = smg.smaltran@(e.banner)
+        val img = smg.smaltran[e.banner]
         if pd.x < r.x {
             lbxgfx.set_new_frame(img, 1)
         } else {
@@ -89,7 +89,7 @@ func draw_cb (d) {
         }
         lbxgfx.draw_frame_offs(x0, y0, img, LX0, LY0, LX1, LY1)
         val dist = misc.get_min_dist(g, r.owner, pto)
-        if d.controllable && (pt.within_frange@(d.api) == 0) {
+        if d.controllable && (pt.within_frange[d.api] == 0) {
             ;; FIXME (C) use proper positioning for varying str length
             val buf = to.stringf("  %s   %i %s.", strings.sm_outsr, dist - e.fuel_range, strings.sm_parsecs2)
             lbxfont.select_set_12_4(2, 0, 0, 0)
@@ -115,7 +115,7 @@ func draw_cb (d) {
     lbxfont.print_str_center(267, 48, to.stringf("%i %s", r.pop, strings.sm_colony))
     lbxfont.print_str_center(267, 57, if r.pop == 1 => strings.sm_trans1 => strings.sm_transs)
     if d.show_planet_focus {
-        val pd = g.planet@(r.dest)
+        val pd = g.planet[r.dest]
         lbxfont.select_set_12_1(5, 0, 0, 0)
         lbxfont.print_str_center(267, 110, strings.sm_tdest)
         lbxfont.print_str_center(267, 120, lib.cstr(pd.name))
@@ -139,11 +139,11 @@ func draw_cb (d) {
 ;; the next transports of the same owner that the player sees (or the
 ;; previous), or nil
 func transport_next (g, pi, i0, next) {
-    val owner = g.transport@i0.owner
+    val owner = g.transport[i0].owner
     var i = i0
     loop {
         set i = if next => ((i + 1) % g.transport_num) => (if i == 0 => (g.transport_num - 1) => (i - 1))
-        val r = g.transport@i
+        val r = g.transport[i]
         if (r.owner == owner) && boolvec.IS1(r.visible, pi) {
             return i
         }
@@ -155,30 +155,30 @@ func transport_next (g, pi, i0, next) {
 task Transport (g, active_player) {
     val d = common.new_data(g, active_player, :transport_sel)
     val r = fleet_of(d)
-    set d.show_planet_focus = (r.owner == d.api) || g.eto@(d.api).have_ia_scanner
+    set d.show_planet_focus = (r.owner == d.api) || g.eto[d.api].have_ia_scanner
     set d.set_pos_focus = \(gg, pi_) { common.set_pos(gg, r.x, r.y) }
     set sm.frame_ship = 0
     set sm.frame_scanner = 0
     set sm.scanner_delay = 0
-    set d.from = g.planet_focus_i@active_player
-    set g.planet_focus_i@active_player = r.dest
-    set d.controllable = g.eto@active_player.have_hyperspace_comm && (r.owner == active_player)
+    set d.from = g.planet_focus_i[active_player]
+    set g.planet_focus_i[active_player] = r.dest
+    set d.controllable = g.eto[active_player].have_hyperspace_comm && (r.owner == active_player)
     uiobj.set_help_id(3)
     uiobj.set_callback_and_delay(draw_cb, d, common.delay())
     ;; the planet in focus may be accepted (the button shown)
-    val acceptable = \{ d.controllable && misc.transport_dest_ok(g, g.planet@(g.planet_focus_i@active_player), active_player) }
+    val acceptable = \{ d.controllable && misc.transport_dest_ok(g, g.planet[g.planet_focus_i[active_player]], active_player) }
     ;; the redirection to the planet in focus: whether it leaves
     val accept = func (pf) {
         uisound.play_sfx_24()
         set d.next = :starmap
         ;; FIXME (C) allows redirecting to unexplored planets
-        val within = g.planet@(g.planet_focus_i@active_player).within_frange@active_player != 0
+        val within = g.planet[g.planet_focus_i[active_player]].within_frange[active_player] != 0
         if within {
-            set r.dest = g.planet_focus_i@active_player
+            set r.dest = g.planet_focus_i[active_player]
         }
         within
     }
-    var p = g.planet@(g.planet_focus_i@active_player)
+    var p = g.planet[g.planet_focus_i[active_player]]
     var inp = await uiwidget.Input([])
     loop {
         val v = inp.v
@@ -194,7 +194,7 @@ task Transport (g, active_player) {
                 uisound.play_sfx_24()
                 val found = await uisearch.SetPos(g, active_player)
                 if found && !d.controllable {
-                    set d.from = g.planet_focus_i@active_player
+                    set d.from = g.planet_focus_i[active_player]
                     set d.next = :starmap
                     break
                 }
@@ -234,7 +234,7 @@ task Transport (g, active_player) {
                     break
                 }
                 :orbit => {
-                    set g.planet_focus_i@active_player = v.i
+                    set g.planet_focus_i[active_player] = v.i
                     set d.from = v.i
                     set sm.orbit_player = v.j
                     uisound.play_sfx_24()
@@ -245,13 +245,13 @@ task Transport (g, active_player) {
         }
         common.handle_ctrl(d, v)
         if v ?? :star {
-            if o.extra_enabled && acceptable() && (g.planet_focus_i@active_player == v.i) {
+            if o.extra_enabled && acceptable() && (g.planet_focus_i[active_player] == v.i) {
                 val left = accept(p)
                 if left {
                     break
                 }
             } else {
-                set g.planet_focus_i@active_player = v.i
+                set g.planet_focus_i[active_player] = v.i
                 if !d.controllable {
                     set d.from = v.i
                     set d.next = :starmap
@@ -285,12 +285,12 @@ task Transport (g, active_player) {
         common.add_misc(d, objs)
         await uidraw.Finish([objs])
         await uidelay.Delay(common.delay())
-        set p = g.planet@(g.planet_focus_i@active_player)
+        set p = g.planet[g.planet_focus_i[active_player]]
         set inp = await uiwidget.Input([objs])
     }
     uiobj.unset_callback()
     uiobj.set_help_id(-1)
-    set g.planet_focus_i@active_player = d.from
+    set g.planet_focus_i[active_player] = d.from
     ;; the next screen of the turn
     d.next
 }

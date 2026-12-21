@@ -51,7 +51,7 @@ pin tech_reduce_25percent_per_10pts = [
 ;; `tbl` from position `offs`, `len` bytes.
 func find_byte_in_tbl (b, tbl, offs, len) {
     loop i in len {
-        if tbl@(offs + i) == b {
+        if tbl[offs + i] == b {
             return b
         }
     }
@@ -59,13 +59,13 @@ func find_byte_in_tbl (b, tbl, offs, len) {
 }
 
 func get_tech_reduce_50 (percent) {     ;; uint8_t percent (1..100)
-    tech_reduce_50percent_per_10pts@(cmp.SETMIN(percent, 50) - 1)
+    tech_reduce_50percent_per_10pts[cmp.SETMIN(percent, 50) - 1]
 }
 
 func get_base_cost_mod_armor (g, player_i, percent) {
     var tech_i = 0
     loop i in shiptech.SHIP_ARMOR_NUM {
-        if player_has_tech(g, types.TECH_FIELD_CONSTRUCTION, shiptech.tbl_shiptech_armor@i.tech_i, player_i) != 0 {
+        if player_has_tech(g, types.TECH_FIELD_CONSTRUCTION, shiptech.tbl_shiptech_armor[i].tech_i, player_i) != 0 {
             set tech_i = i
         }
     }
@@ -73,33 +73,33 @@ func get_base_cost_mod_armor (g, player_i, percent) {
         set tech_i = tech_i - 1
     }
     val mult = get_tech_reduce_50(percent)
-    ((shiptech.tbl_shiptech_armor@tech_i.cost@(shiptech.SHIP_HULL_LARGE) + shiptech.tbl_shiptech_hull@(shiptech.SHIP_HULL_LARGE).cost) * mult) // 1500
+    ((shiptech.tbl_shiptech_armor[tech_i].cost[shiptech.SHIP_HULL_LARGE] + shiptech.tbl_shiptech_hull[shiptech.SHIP_HULL_LARGE].cost) * mult) // 1500
 }
 
 func get_base_cost_mod_weap (g, tech_i, percent) {
     val mult = get_tech_reduce_50(percent) * 9
-    (shiptech.tbl_shiptech_weap@tech_i.cost * mult) // 1000
+    (shiptech.tbl_shiptech_weap[tech_i].cost * mult) // 1000
 }
 
 func get_base_cost_mod_shield (g, tech_i, percent) {
     val mult = get_tech_reduce_50(percent)
-    ((shiptech.tbl_shiptech_shield@tech_i.cost@(shiptech.SHIP_HULL_LARGE) * mult) // 1000) + (shiptech.tbl_shiptech_shield@tech_i.power@(shiptech.SHIP_HULL_LARGE) // 10)
+    ((shiptech.tbl_shiptech_shield[tech_i].cost[shiptech.SHIP_HULL_LARGE] * mult) // 1000) + (shiptech.tbl_shiptech_shield[tech_i].power[shiptech.SHIP_HULL_LARGE] // 10)
 }
 
 func get_base_cost_mod_comp (g, tech_i, percent) {
     val mult = get_tech_reduce_50(percent)
-    ((shiptech.tbl_shiptech_comp@tech_i.cost@(shiptech.SHIP_HULL_LARGE) * mult) // 1000) + (shiptech.tbl_shiptech_comp@tech_i.power@(shiptech.SHIP_HULL_LARGE) // 10)
+    ((shiptech.tbl_shiptech_comp[tech_i].cost[shiptech.SHIP_HULL_LARGE] * mult) // 1000) + (shiptech.tbl_shiptech_comp[tech_i].power[shiptech.SHIP_HULL_LARGE] // 10)
 }
 
 func get_base_cost_mod_jammer (g, player_i, percent) {
     var tech_i = 0
     loop i in shiptech.SHIP_JAMMER_NUM {
-        if player_has_tech(g, types.TECH_FIELD_COMPUTER, shiptech.tbl_shiptech_jammer@i.tech_i, player_i) != 0 {
+        if player_has_tech(g, types.TECH_FIELD_COMPUTER, shiptech.tbl_shiptech_jammer[i].tech_i, player_i) != 0 {
             set tech_i = i
         }
     }
     val mult = get_tech_reduce_50(percent)
-    ((shiptech.tbl_shiptech_jammer@tech_i.cost@(shiptech.SHIP_HULL_LARGE) * mult) // 1000) + (shiptech.tbl_shiptech_jammer@tech_i.power@(shiptech.SHIP_HULL_LARGE) // 10)
+    ((shiptech.tbl_shiptech_jammer[tech_i].cost[shiptech.SHIP_HULL_LARGE] * mult) // 1000) + (shiptech.tbl_shiptech_jammer[tech_i].power[shiptech.SHIP_HULL_LARGE] // 10)
 }
 
 func find_best_tech_type (tbl, base, step, last) {
@@ -117,10 +117,10 @@ func find_best_tech_type (tbl, base, step, last) {
 
 func add_newtech (g, player, field, tech, source, a8, stolen_from, frame0) {
     var frame = frame0
-    val nts = g.evn.newtech@player
+    val nts = g.evn.newtech[player]
     val num = nts.num
     if num < game.NEWTECH_MAX {
-        val nt = nts.d@num
+        val nt = nts.d[num]
         set nt.field = field
         set nt.tech = tech
         set nt.source = source
@@ -132,7 +132,7 @@ func add_newtech (g, player, field, tech, source, a8, stolen_from, frame0) {
             set frame = false
         }
         if frame {
-            val et = g.eto@stolen_from
+            val et = g.eto[stolen_from]
             var i = 0
             loop {
                 while (i < g.players) && (nt.other2 == types.PLAYER_NONE)
@@ -157,12 +157,12 @@ func add_newtech (g, player, field, tech, source, a8, stolen_from, frame0) {
 
 ;; `tbl` receives the techs (uint8_t[]); the number of them.
 func get_next_techs (g, player, field, tbl) {
-    val rc = g.srd@player.researchcompleted@field
-    val len = g.eto@player.tech.completed@field
-    val rl = g.srd@player.researchlist@field
+    val rc = g.srd[player].researchcompleted[field]
+    val len = g.eto[player].tech.completed[field]
+    val rl = g.srd[player].researchlist[field]
     var tmax = 0
     loop i in len {
-        set tmax = cmp.SETMAX(tmax, rc@i)
+        set tmax = cmp.SETMAX(tmax, rc[i])
     }
     var maxtier
     if len == 1 {
@@ -173,17 +173,17 @@ func get_next_techs (g, player, field, tbl) {
     var num = 0
     loop tier in maxtier {
         loop l in 3 {
-            val t = rl@tier@l
+            val t = rl[tier][l]
             if t != 0 {
                 var have = false
                 loop i in len {
-                    if rc@i == t {
+                    if rc[i] == t {
                         set have = true
                         break
                     }
                 }
                 if (!have) && (num < types.TECH_NEXT_MAX) {
-                    set tbl@num = t
+                    set tbl[num] = t
                     set num = num + 1
                 }
             }
@@ -202,14 +202,14 @@ func get_next_techs (g, player, field, tbl) {
             var i = len - 1
             loop {
                 while i >= 0
-                if rc@i == t {
+                if rc[i] == t {
                     set have = true
                     break
                 }
                 set i = i - 1
             }
             if (!have) && (num < types.TECH_NEXT_MAX) {
-                set tbl@num = t
+                set tbl[num] = t
                 set num = num + 1
             }
             set t = t + 5
@@ -234,12 +234,12 @@ func tech_share (g, f, accepted, from_dead) {
     boolvec.CLEAR(tbl_techcompl, game.TECH_MAX_LEVEL + 1)
     loop pi in g.players {
         if (boolvec.IS0(g.refuse, pi) == accepted) && (from_dead || game.IS_ALIVE(g, pi)) {   ;; BUG MOO1 takes tech also from dead races
-            val p = g.srd@pi.researchcompleted@f
-            loop k in g.eto@pi.tech.completed@f {
-                val tech_i = p@k
+            val p = g.srd[pi].researchcompleted[f]
+            loop k in g.eto[pi].tech.completed[f] {
+                val tech_i = p[k]
                 boolvec.SET1(tbl_techcompl, tech_i)
                 set maxtech = cmp.SETMAX(maxtech, tech_i)
-                set tbl_source@tech_i = pi
+                set tbl_source[tech_i] = pi
             }
         }
     }
@@ -248,21 +248,21 @@ func tech_share (g, f, accepted, from_dead) {
             skip
         }
         if game.IS_AI(g, pi) {
-            val p = g.srd@pi.researchcompleted@f
+            val p = g.srd[pi].researchcompleted[f]
             var n = 0
             loop tech_i in (0, maxtech + 1) {
                 if boolvec.IS1(tbl_techcompl, tech_i) {
-                    set p@n = tech_i
+                    set p[n] = tech_i
                     set n = n + 1
                 }
             }
-            set g.eto@pi.tech.completed@f = n
+            set g.eto[pi].tech.completed[f] = n
         } else {
             var tech_i = 0
             loop {
-                while (tech_i <= maxtech) && (g.evn.newtech@pi.num < game.NEWTECH_MAX)
+                while (tech_i <= maxtech) && (g.evn.newtech[pi].num < game.NEWTECH_MAX)
                 if boolvec.IS1(tbl_techcompl, tech_i) && (player_has_tech(g, f, tech_i, pi) == 0) {
-                    get_new(g, pi, f, tech_i, types.TECHSOURCE_TRADE, tbl_source@tech_i, types.PLAYER_NONE, false)
+                    get_new(g, pi, f, tech_i, types.TECHSOURCE_TRADE, tbl_source[tech_i], types.PLAYER_NONE, false)
                 }
                 set tech_i = tech_i + 1
             }
@@ -273,8 +273,8 @@ func tech_share (g, f, accepted, from_dead) {
 ;; ---------------------------------------------------------------------------
 
 func player_has_tech (g, field_i, tech_i, player_i) {
-    val p = g.srd@player_i.researchcompleted@field_i
-    val len = g.eto@player_i.tech.completed@field_i
+    val p = g.srd[player_i].researchcompleted[field_i]
+    val len = g.eto[player_i].tech.completed[field_i]
     find_byte_in_tbl(tech_i, p, 0, len)
 }
 
@@ -292,13 +292,13 @@ func player_best_tech (g, field_i, tech_i_base, tech_i_step, tech_i_max, player_
 }
 
 func get_base_cost (g, player_i) {
-    val p = g.eto@player_i.tech.percent
-    val e = g.eto@player_i
-    var cost = get_base_cost_mod_armor(g, player_i, p@(types.TECH_FIELD_CONSTRUCTION))
-    set cost = cost + get_base_cost_mod_weap(g, e.base_weapon, p@(types.TECH_FIELD_WEAPON))
-    set cost = cost + get_base_cost_mod_shield(g, e.base_shield, p@(types.TECH_FIELD_FORCE_FIELD))
-    set cost = cost + get_base_cost_mod_comp(g, e.base_comp, p@(types.TECH_FIELD_COMPUTER))
-    set cost = cost + get_base_cost_mod_jammer(g, player_i, p@(types.TECH_FIELD_COMPUTER))
+    val p = g.eto[player_i].tech.percent
+    val e = g.eto[player_i]
+    var cost = get_base_cost_mod_armor(g, player_i, p[types.TECH_FIELD_CONSTRUCTION])
+    set cost = cost + get_base_cost_mod_weap(g, e.base_weapon, p[types.TECH_FIELD_WEAPON])
+    set cost = cost + get_base_cost_mod_shield(g, e.base_shield, p[types.TECH_FIELD_FORCE_FIELD])
+    set cost = cost + get_base_cost_mod_comp(g, e.base_comp, p[types.TECH_FIELD_COMPUTER])
+    set cost = cost + get_base_cost_mod_jammer(g, player_i, p[types.TECH_FIELD_COMPUTER])
     set cost = (cost * 3) // 5
     if boolvec.IS1(g.is_ai, player_i) {
         match g.difficulty {
@@ -318,7 +318,7 @@ func get_base_cost (g, player_i) {
 func get_base_weapon (g, player_i, tech_i) {
     var r = shiptech.WEAPON_LASER    ;; BUG?
     loop i in shiptech.WEAPON_NUM {
-        val w = shiptech.tbl_shiptech_weap@i
+        val w = shiptech.tbl_shiptech_weap[i]
         if (w.tech_i <= tech_i) && (w.damagemin == w.damagemax) && (w.numshots == 2) && (w.misstype == 0) && (!w.is_bio) && (w.nummiss == 1) && (player_has_tech(g, types.TECH_FIELD_WEAPON, w.tech_i, player_i) != 0) {
             set r = i
         }
@@ -329,7 +329,7 @@ func get_base_weapon (g, player_i, tech_i) {
 func get_base_weapon_2 (g, player_i, tech_i, r0) {
     var r = r0
     loop i in shiptech.WEAPON_PLASMA_TORPEDO {
-        val w = shiptech.tbl_shiptech_weap@i
+        val w = shiptech.tbl_shiptech_weap[i]
         if (w.nummiss > 1) && (player_has_tech(g, types.TECH_FIELD_WEAPON, w.tech_i, player_i) != 0) {
             set r = i
         }
@@ -340,7 +340,7 @@ func get_base_weapon_2 (g, player_i, tech_i, r0) {
 func get_best_shield (g, player_i, tech_i) {
     var r = 0
     loop i in shiptech.SHIP_SHIELD_NUM {
-        val w = shiptech.tbl_shiptech_shield@i
+        val w = shiptech.tbl_shiptech_shield[i]
         if (w.tech_i <= tech_i) && (player_has_tech(g, types.TECH_FIELD_FORCE_FIELD, w.tech_i, player_i) != 0) {
             set r = i
         }
@@ -351,7 +351,7 @@ func get_best_shield (g, player_i, tech_i) {
 func get_best_comp (g, player_i, tech_i) {
     var r = 0
     loop i in shiptech.SHIP_COMP_NUM {
-        val w = shiptech.tbl_shiptech_comp@i
+        val w = shiptech.tbl_shiptech_comp[i]
         if (w.tech_i <= tech_i) && (player_has_tech(g, types.TECH_FIELD_COMPUTER, w.tech_i, player_i) != 0) {
             set r = i
         }
@@ -362,7 +362,7 @@ func get_best_comp (g, player_i, tech_i) {
 func get_best_jammer (g, player_i, tech_i) {
     var r = 0
     loop i in shiptech.SHIP_JAMMER_NUM {
-        val w = shiptech.tbl_shiptech_jammer@i
+        val w = shiptech.tbl_shiptech_jammer[i]
         if (w.tech_i <= tech_i) && (player_has_tech(g, types.TECH_FIELD_COMPUTER, w.tech_i, player_i) != 0) {
             set r = i
         }
@@ -376,14 +376,14 @@ func update_tech_util (g) {
         boolvec.TBL_IS1(tbl_techcompl, f, t)
     }
     loop pi in g.players {
-        val e = g.eto@pi
+        val e = g.eto[pi]
         var b
         var tech_i
         boolvec.TBL_CLEAR(tbl_techcompl, types.TECH_FIELD_NUM, 50 + 1)
         loop field_i in types.TECH_FIELD_NUM {
-            val p = g.srd@pi.researchcompleted@field_i
-            loop k in e.tech.completed@field_i {
-                set tech_i = p@k
+            val p = g.srd[pi].researchcompleted[field_i]
+            loop k in e.tech.completed[field_i] {
+                set tech_i = p[k]
                 if tech_i <= 50 {
                     boolvec.TBL_SET1(tbl_techcompl, field_i, tech_i)
                 }
@@ -414,7 +414,7 @@ func update_tech_util (g) {
         if e.race == types.RACE_SAKKRA {
             set e.inc_pop_cost = (e.inc_pop_cost * 2) // 3
         }
-        set tech_i = find_best_tech_type(tbl_techcompl@(types.TECH_FIELD_PLANETOLOGY), 2, 6, 50)
+        set tech_i = find_best_tech_type(tbl_techcompl[types.TECH_FIELD_PLANETOLOGY], 2, 6, 50)
         set b = if tech_i > 0 => (((tech_i - 2) // 6) + 1) * 10 => 0
         ifs {
             b == 90 => { set b = 120 }
@@ -446,7 +446,7 @@ func update_tech_util (g) {
         set e.have_hyperspace_comm = IS1(types.TECH_FIELD_COMPUTER, 34)
         set e.have_ia_scanner = IS1(types.TECH_FIELD_COMPUTER, 13) || IS1(types.TECH_FIELD_COMPUTER, 23)
         set e.have_adv_scanner = IS1(types.TECH_FIELD_COMPUTER, 23)
-        set tech_i = find_best_tech_type(tbl_techcompl@(types.TECH_FIELD_COMPUTER), 8, 10, 50)
+        set tech_i = find_best_tech_type(tbl_techcompl[types.TECH_FIELD_COMPUTER], 8, 10, 50)
         set b = if tech_i > 0 => ((tech_i + 12) // 10) + 1 => 2
         if e.race == types.RACE_MEKLAR {
             set b = b + 2
@@ -489,13 +489,13 @@ func update_tech_util (g) {
             else => { set b = 3 }
         }
         set e.fuel_range = b
-        set tech_i = find_best_tech_type(tbl_techcompl@(types.TECH_FIELD_FORCE_FIELD), 2, 10, 50)
+        set tech_i = find_best_tech_type(tbl_techcompl[types.TECH_FIELD_FORCE_FIELD], 2, 10, 50)
         if tech_i < 10 {
             set tech_i = 0
         }
         set b = if tech_i > 0 => 5 * ((tech_i - 2) // 10) => 0
         set e.have_planet_shield = b
-        set e.planet_shield_cost = numbers.pshield_cost@(b // 5)
+        set e.planet_shield_cost = numbers.pshield_cost[b // 5]
         set b = 1
         var i = 6
         loop {
@@ -520,38 +520,38 @@ func update_tech_util (g) {
 }
 
 func get_group (gaux, field, tech) {
-    gaux.research.d0@(RESEARCH_D0_PTR(gaux, field, tech))
+    gaux.research.d0[RESEARCH_D0_PTR(gaux, field, tech)]
 }
 
 func get_tier (gaux, field, tech) {
-    if get_group(gaux, field, tech) == 0xff => 0 => gaux.research.d0@(RESEARCH_D0_PTR(gaux, field, tech) + 1)
+    if get_group(gaux, field, tech) == 0xff => 0 => gaux.research.d0[RESEARCH_D0_PTR(gaux, field, tech) + 1]
 }
 
 func get_gfx_i (gaux, field, tech) {
-    gaux.research.d0@(RESEARCH_D0_PTR(gaux, field, tech) + 2)
+    gaux.research.d0[RESEARCH_D0_PTR(gaux, field, tech) + 2]
 }
 
 func get_name (gaux, field, tech, buf, bufsize) {
     ifs {
         tech == 0 => {
-            lib.sprintf(buf, bufsize, "%s %s", strings.tbl_te_field@field, strings.te_techno)
+            lib.sprintf(buf, bufsize, "%s %s", strings.tbl_te_field[field], strings.te_techno)
         }
         tech == -2 => {
-            lib.strcpy(buf, strings.tbl_st_weap@(shiptech.WEAPON_NUCLEAR_MISSILE_2 - 1), bufsize)
+            lib.strcpy(buf, strings.tbl_st_weap[shiptech.WEAPON_NUCLEAR_MISSILE_2 - 1], bufsize)
         }
         tech == -1 => {
-            lib.strcpy(buf, strings.tbl_st_weap@(shiptech.WEAPON_NUCLEAR_BOMB - 1), bufsize)
+            lib.strcpy(buf, strings.tbl_st_weap[shiptech.WEAPON_NUCLEAR_BOMB - 1], bufsize)
         }
         tech > 50 => {
-            lib.sprintf(buf, bufsize, "%s %s %s %s", strings.te_adv, strings.tbl_te_field@field, strings.te_tech, strings.tbl_roman@((tech - 50) // 5))
+            lib.sprintf(buf, bufsize, "%s %s %s %s", strings.te_adv, strings.tbl_te_field[field], strings.te_tech, strings.tbl_roman[(tech - 50) // 5])
         }
         else => {
             val p = RESEARCH_D0_PTR(gaux, field, tech)
-            if gaux.research.d0@p != 0xff {
+            if gaux.research.d0[p] != 0xff {
                 val offs = bits.GET_LE_16(gaux.research.d0, p + 4)
                 lib.strcpy(buf, lib.cstr(gaux.research.names, offs), bufsize)
             } else {
-                set buf@0 = 0
+                set buf[0] = 0
             }
         }
     }
@@ -561,10 +561,10 @@ func get_name (gaux, field, tech, buf, bufsize) {
 func get_descr (gaux, field, tech, buf, bufsize) {
     ifs {
         tech == 0 => {
-            set buf@0 = 0
+            set buf[0] = 0
         }
         tech > 50 => {
-            lib.sprintf(buf, bufsize, "%s %s %s.", strings.te_genimp, strings.tbl_te_field@field, strings.te_techno2)
+            lib.sprintf(buf, bufsize, "%s %s %s.", strings.te_genimp, strings.tbl_te_field[field], strings.te_techno2)
         }
         tech == -2 => {
             lib.strcpy(buf, strings.te_nmis, bufsize)
@@ -580,13 +580,13 @@ func get_descr (gaux, field, tech, buf, bufsize) {
 }
 
 func get_newtech_msg (g, pi, nt, buf, bufsize) {
-    val race = g.eto@pi.race
+    val race = g.eto[pi].race
     match nt.source {
         types.TECHSOURCE_RESEARCH => {
-            lib.sprintf(buf, bufsize, "%s %s %s %s", strings.tbl_race@race, strings.nt_achieve, strings.tbl_te_field@(nt.field), strings.nt_break)
+            lib.sprintf(buf, bufsize, "%s %s %s %s", strings.tbl_race[race], strings.nt_achieve, strings.tbl_te_field[nt.field], strings.nt_break)
         }
         types.TECHSOURCE_SPY => {
-            lib.sprintf(buf, bufsize, "%s %s %s", strings.tbl_race@race, strings.nt_infil, lib.cstr(g.planet@(nt.v06).name))
+            lib.sprintf(buf, bufsize, "%s %s %s", strings.tbl_race[race], strings.nt_infil, lib.cstr(g.planet[nt.v06].name))
         }
         types.TECHSOURCE_FOUND => {
             ifs {
@@ -594,10 +594,10 @@ func get_newtech_msg (g, pi, nt, buf, bufsize) {
                     lib.strcpy(buf, strings.nt_orion, bufsize)
                 }
                 nt.v06 >= 0 => {   ;; WASBUG > 0 vs. scout case with planet 0
-                    lib.sprintf(buf, bufsize, "%s %s %s", strings.nt_ruins, lib.cstr(g.planet@(nt.v06).name), strings.nt_discover)
+                    lib.sprintf(buf, bufsize, "%s %s %s", strings.nt_ruins, lib.cstr(g.planet[nt.v06].name), strings.nt_discover)
                 }
                 else => {
-                    lib.sprintf(buf, bufsize, "%s %s %s", strings.nt_scouts, lib.cstr(g.planet@(-(nt.v06 + 1)).name), strings.nt_discover)
+                    lib.sprintf(buf, bufsize, "%s %s %s", strings.nt_scouts, lib.cstr(g.planet[-(nt.v06 + 1)].name), strings.nt_discover)
                 }
             }
         }
@@ -605,10 +605,10 @@ func get_newtech_msg (g, pi, nt, buf, bufsize) {
             lib.strcpy(buf, strings.nt_choose, bufsize)
         }
         types.TECHSOURCE_TRADE => {
-            lib.sprintf(buf, bufsize, "%s %s %s %s", strings.tbl_race@(g.eto@(nt.v06).race), strings.nt_reveal, strings.tbl_te_field@(nt.field), strings.nt_secrets)
+            lib.sprintf(buf, bufsize, "%s %s %s %s", strings.tbl_race[g.eto[nt.v06].race], strings.nt_reveal, strings.tbl_te_field[nt.field], strings.nt_secrets)
         }
         else => {
-            set buf@0 = 0
+            set buf[0] = 0
         }
     }
     buf
@@ -624,24 +624,24 @@ func invest_next (invest0, slider, total_research) {
 }
 
 func current_research_percent1 (g, player, field) {
-    val e = g.eto@player
+    val e = g.eto[player]
     val cost = get_field_cost(g, player, field)
-    val slider = e.tech.slider@field
+    val slider = e.tech.slider[field]
     if (cost == 0) || (slider == 0) {
         return 0
     }
-    val invest = invest_next(e.tech.investment@field, slider, e.total_research_bc)
+    val invest = invest_next(e.tech.investment[field], slider, e.total_research_bc)
     (invest * 100) // cost
 }
 
 func current_research_percent2 (g, player, field) {
-    val e = g.eto@player
+    val e = g.eto[player]
     val cost = get_field_cost(g, player, field)
-    val slider = e.tech.slider@field
+    val slider = e.tech.slider[field]
     if (cost == 0) || (slider == 0) {
         return 0
     }
-    val invest = invest_next(e.tech.investment@field, slider, e.total_research_bc)
+    val invest = invest_next(e.tech.investment[field], slider, e.total_research_bc)
     if invest <= cost {
         0
     } else {
@@ -650,13 +650,13 @@ func current_research_percent2 (g, player, field) {
 }
 
 func current_research_has_max_bonus (g, player, field) {
-    val e = g.eto@player
+    val e = g.eto[player]
     val cost = get_field_cost(g, player, field)
-    val slider = e.tech.slider@field
+    val slider = e.tech.slider[field]
     if (cost == 0) || (slider == 0) {
         return false
     }
-    val invest = e.tech.investment@field
+    val invest = e.tech.investment[field]
     val t1 = (invest * 3) // 20
     val t3 = (slider * e.total_research_bc) // 100
     (t1 <= (t3 * 2)) && (t3 > 0)
@@ -665,38 +665,38 @@ func current_research_has_max_bonus (g, player, field) {
 func set_to_max_bonus (g, player, field) {
     val had_bonus = current_research_has_max_bonus(g, player, field)
     var has_bonus
-    val e = g.eto@player
+    val e = g.eto[player]
     val t = e.tech
     var prev
-    var v = t.slider@field
+    var v = t.slider[field]
     loop {
         set prev = v
         set v = v + (if had_bonus => -1 => 1)
         set v = cmp.SETRANGE(v, 0, 100)
-        set t.slider@field = v
+        set t.slider[field] = v
         adjust_slider_group(t.slider, field, v, types.TECH_FIELD_NUM, t.slider_lock)
         set has_bonus = current_research_has_max_bonus(g, player, field)
-        set v = t.slider@field
+        set v = t.slider[field]
         while (has_bonus == had_bonus) && (v != prev)
     }
 }
 
 func get_new (g, player, field, tech, source, a8, stolen_from, flag_frame) {
-    val e = g.eto@player
-    val srd = g.srd@player
-    val rc = srd.researchcompleted@field
-    var tc = e.tech.completed@field
+    val e = g.eto[player]
+    val srd = g.srd[player]
+    val rc = srd.researchcompleted[field]
+    var tc = e.tech.completed[field]
     var have_tech = false
     loop i in tc {
-        if rc@i == tech {
+        if rc[i] == tech {
             set have_tech = true
             break
         }
     }
     if have_tech || (tech == 0) {
-        if e.tech.project@field == tech {
+        if e.tech.project[field] == tech {
             if game.IS_HUMAN(g, player) {
-                set e.tech.project@field = 0
+                set e.tech.project[field] = 0
                 if source == 4 {
                     add_newtech(g, player, field, tech, source, a8, stolen_from, flag_frame)
                 }
@@ -705,49 +705,49 @@ func get_new (g, player, field, tech, source, a8, stolen_from, flag_frame) {
             }
         }
     } else {
-        set rc@tc = tech
+        set rc[tc] = tech
         set tc = tc + 1
-        set e.tech.completed@field = tc
+        set e.tech.completed[field] = tc
         loop loops in tc {
             loop i in (tc - 1) {
-                val t0 = rc@i
-                val t1 = rc@(i + 1)
+                val t0 = rc[i]
+                val t1 = rc[i + 1]
                 if t0 > t1 {
-                    set rc@(i + 1) = t0
-                    set rc@i = t1
+                    set rc[i + 1] = t0
+                    set rc[i] = t1
                 }
             }
         }
         if game.IS_HUMAN(g, player) {
             add_newtech(g, player, field, tech, source, a8, stolen_from, flag_frame)
         }
-        if e.tech.project@field == tech {
-            set e.tech.project@field = 0
-            set e.tech.investment@field = 1
+        if e.tech.project[field] == tech {
+            set e.tech.project[field] = 0
+            set e.tech.investment[field] = 1
         }
-        if (e.tech.project@field == 0) && game.IS_AI(g, player) {
+        if (e.tech.project[field] == 0) && game.IS_AI(g, player) {
             ai_tech_next(g, player, field)
         }
     }
 }
 
 func finish_new (g, pi) {
-    val e = g.eto@pi
+    val e = g.eto[pi]
     pin can_choose = boolvec.DECLARE(types.TECH_FIELD_NUM)
     boolvec.CLEAR(can_choose, types.TECH_FIELD_NUM)
-    loop i in g.evn.newtech@pi.num {
-        val nt = g.evn.newtech@pi.d@i
-        if e.tech.project@(nt.field) == nt.tech {
+    loop i in g.evn.newtech[pi].num {
+        val nt = g.evn.newtech[pi].d[i]
+        if e.tech.project[nt.field] == nt.tech {
             boolvec.SET1(can_choose, nt.field)
         }
     }
     loop field in types.TECH_FIELD_NUM {
-        val xt = g.evn.newtech@pi.next@field
-        if (e.tech.project@field == 0) && (e.tech.investment@field > 0) {
+        val xt = g.evn.newtech[pi].next[field]
+        if (e.tech.project[field] == 0) && (e.tech.investment[field] > 0) {
             boolvec.SET1(can_choose, field)
         }
         loop k in types.TECH_NEXT_MAX {
-            set xt.tech@k = 0
+            set xt.tech[k] = 0
         }
         if boolvec.IS1(can_choose, field) {
             set xt.num = get_next_techs(g, pi, field, xt.tech)
@@ -758,17 +758,17 @@ func finish_new (g, pi) {
 }
 
 func game_tech_can_choose (g, player, field) {
-    g.evn.newtech@player.next@field.num != 0
+    g.evn.newtech[player].next[field].num != 0
 }
 
 func get_next_rp (g, player, field, tech) {
     var cost = tech * tech
-    set cost = cost * numbers.tech_costmulr@(g.eto@player.race)@field
+    set cost = cost * numbers.tech_costmulr[g.eto[player].race][field]
     if game.IS_AI(g, player) {
-        set cost = cost * numbers.tech_costmula@(g.difficulty)
+        set cost = cost * numbers.tech_costmula[g.difficulty]
         set cost = cost // 100
     } else {
-        set cost = cost * numbers.tech_costmuld@(g.difficulty)
+        set cost = cost * numbers.tech_costmuld[g.difficulty]
         set cost = cost // 1000
         set cost = cost * 10
     }
@@ -776,21 +776,21 @@ func get_next_rp (g, player, field, tech) {
 }
 
 func start_next (g, player, field, tech) {
-    val td = g.eto@player.tech
-    if td.project@field != 0 {
-        set td.investment@field = 0
+    val td = g.eto[player].tech
+    if td.project[field] != 0 {
+        set td.investment[field] = 0
     }
-    set td.project@field = tech
-    set td.cost@field = get_next_rp(g, player, field, tech)
-    set g.evn.newtech@player.next@field.num = 0
+    set td.project[field] = tech
+    set td.cost[field] = get_next_rp(g, player, field, tech)
+    set g.evn.newtech[player].next[field].num = 0
 }
 
 func get_field_percent (g, player, field) {
-    val rc = g.srd@player.researchcompleted@field
-    val len = g.eto@player.tech.completed@field
+    val rc = g.srd[player].researchcompleted[field]
+    val len = g.eto[player].tech.completed[field]
     var tmax = 0
     loop i in len {
-        set tmax = cmp.SETMAX(tmax, rc@i)
+        set tmax = cmp.SETMAX(tmax, rc[i])
     }
     var v = if len == 1 => 1 => (((tmax - 1) // 5) + 2)
     set v = tmax + len - v
@@ -798,8 +798,8 @@ func get_field_percent (g, player, field) {
 }
 
 func get_field_cost (g, player, field) {
-    val e = g.eto@player
-    var cost = e.tech.cost@field
+    val e = g.eto[player]
+    var cost = e.tech.cost[field]
     if game.IS_HUMAN(g, player) {
         if numbers.tech_costmuld2 != 100 {
             set cost = (cost * numbers.tech_costmuld2) // 100
@@ -817,25 +817,25 @@ func get_field_cost (g, player, field) {
 
 func research (g) {
     loop player in g.players {
-        val e = g.eto@player
+        val e = g.eto[player]
         val td = e.tech
         val total_research = e.total_research_bc
         loop field in types.TECH_FIELD_NUM {
-            val slider = td.slider@field
-            val invest = invest_next(td.investment@field, slider, total_research)
-            set td.investment@field = invest
-            set td.percent@field = get_field_percent(g, player, field)
+            val slider = td.slider[field]
+            val invest = invest_next(td.investment[field], slider, total_research)
+            set td.investment[field] = invest
+            set td.percent[field] = get_field_percent(g, player, field)
             val cost = get_field_cost(g, player, field)
             if (cost != 0) && (slider != 0) && (total_research != 0) {
                 if cost < invest {
                     val v = ((invest - cost) * 250) // cost
                     if rnd.rnd_1_n(500, g) <= v {
-                        get_new(g, player, field, td.project@field, types.TECHSOURCE_RESEARCH, planet_get_random(g, player), types.PLAYER_NONE, false)
+                        get_new(g, player, field, td.project[field], types.TECHSOURCE_RESEARCH, planet_get_random(g, player), types.PLAYER_NONE, false)
                     }
                 }
             } else {
                 if (cost != 0) || (!numbers.first_tech_rp_fix) {  ;; WASBUG? 1 RP for first tech rounded down to 0
-                    set td.investment@field = (invest * 9) // 10
+                    set td.investment[field] = (invest * 9) // 10
                 }
             }
         }
@@ -846,17 +846,17 @@ func research (g) {
 ;; `n` attempts of 200 at a random tech, as game_tech_get_orion_loot and
 ;; game_tech_get_artifact_loot do it (the same code twice in C).
 func loot (g, player, percent, n, tmod, tadd, a8) {
-    val td = g.eto@player.tech
+    val td = g.eto[player].tech
     loop in n {
         loop loops in 200 {
             val field = rnd.rnd_0_nm1(types.TECH_FIELD_NUM, g)
             val tech = rnd.rnd_1_n(tmod, g) + tadd
             val group = get_group(g.gaux, field, tech)
-            if (percent@field >= tech) && (group != types.TECH_GROUP_UNUSED) {
-                val rc = g.srd@player.researchcompleted@field
+            if (percent[field] >= tech) && (group != types.TECH_GROUP_UNUSED) {
+                val rc = g.srd[player].researchcompleted[field]
                 var have_tech = false
-                loop i in td.completed@field {
-                    if rc@i == tech {
+                loop i in td.completed[field] {
+                    if rc[i] == tech {
                         set have_tech = true
                         break
                     }
@@ -871,23 +871,23 @@ func loot (g, player, percent, n, tmod, tadd, a8) {
 }
 
 func get_orion_loot (g, player) {
-    val td = g.eto@player.tech
+    val td = g.eto[player].tech
     pin percent = ctypes.carray(types.TECH_FIELD_NUM)
     get_new(g, player, types.TECH_FIELD_WEAPON, techtypes.TECH_WEAP_DEATH_RAY, types.TECHSOURCE_FOUND, -types.PLANETS_MAX, types.PLAYER_NONE, false)
     loop f in types.TECH_FIELD_NUM {
-        set percent@f = cmp.MIN(td.percent@f + 25, 50)
+        set percent[f] = cmp.MIN(td.percent[f] + 25, 50)
     }
     loot(g, player, percent, 3, 31, 19, game.NEWTECH_V06_ORION)
 }
 
 func get_artifact_loot (g, planet, player) {
-    val td = g.eto@player.tech
+    val td = g.eto[player].tech
     pin percent = ctypes.carray(types.TECH_FIELD_NUM)
     if game.IS_AI(g, player) {
         return nil
     }
     loop f in types.TECH_FIELD_NUM {
-        set percent@f = cmp.MIN(td.percent@f + 10, 50)
+        set percent[f] = cmp.MIN(td.percent[f] + 10, 50)
     }
     loot(g, player, percent, 1, 30, 0, -(planet + 1))
 }
@@ -909,8 +909,8 @@ func adjust_slider_group (slidertbl, slideri, value0, num, locktbl) {
     var last_unlocked_i = 0
     var left = 100
     loop i in num {
-        if locktbl@i != 0 {
-            set left = left - slidertbl@i
+        if locktbl[i] != 0 {
+            set left = left - slidertbl[i]
         } else {
             set last_unlocked_i = i
             if !have_unlocked {
@@ -920,21 +920,21 @@ func adjust_slider_group (slidertbl, slideri, value0, num, locktbl) {
         }
     }
     set value = cmp.SETMIN(value, left)
-    set slidertbl@slideri = value
+    set slidertbl[slideri] = value
     set left = left - value
     loop i in num {
-        if (i != slideri) && (locktbl@i == 0) {
-            if slidertbl@i <= left {
-                set left = left - slidertbl@i
+        if (i != slideri) && (locktbl[i] == 0) {
+            if slidertbl[i] <= left {
+                set left = left - slidertbl[i]
             } else {
-                set slidertbl@i = left
+                set slidertbl[i] = left
                 set left = 0
             }
         }
     }
     if (left > 0) && have_unlocked {
         val j = if slideri != last_unlocked_i => last_unlocked_i => first_unlocked_i
-        set slidertbl@j = slidertbl@j + left
+        set slidertbl[j] = slidertbl[j] + left
     }
 }
 
@@ -942,12 +942,12 @@ func planet_get_random (g, owner) {
     pin tbl = ctypes.carray(types.PLANETS_MAX)
     var num = 0
     loop i in g.galaxy_stars {
-        if g.planet@i.owner == owner {
-            set tbl@num = i
+        if g.planet[i].owner == owner {
+            set tbl[num] = i
             set num = num + 1
         }
     }
-    if num == 0 => planets.PLANET_NONE => tbl@(rnd.rnd_0_nm1(num, g))
+    if num == 0 => planets.PLANET_NONE => tbl[rnd.rnd_0_nm1(num, g)]
 }
 
 set techs ++= [

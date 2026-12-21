@@ -11,11 +11,11 @@ val uidefs = import "uidefs.atm"
 pin uifinished = []
 
 func print_all (g, api) {
-    if g.evn.build_finished_num@api > 0 {
-        set g.evn.build_finished_num@api = 0
+    if g.evn.build_finished_num[api] > 0 {
+        set g.evn.build_finished_num[api] = 0
         loop pli in g.galaxy_stars {
-            val p = g.planet@pli
-            if (p.owner == api) && (bit.and(p.finished@0, bit.not(bit.shl(1, planets.FINISHED_SHIP))) != 0) {
+            val p = g.planet[pli]
+            if (p.owner == api) && (bit.and(p.finished[0], bit.not(bit.shl(1, planets.FINISHED_SHIP))) != 0) {
                 loop ftype in planets.FINISHED_NUM {
                     if (ftype != planets.FINISHED_SHIP) && boolvec.IS1(p.finished, ftype) {
                         boolvec.SET0(p.finished, ftype)

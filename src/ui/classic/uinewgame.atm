@@ -36,7 +36,7 @@ pin tbl_cursor_color = &[0x91, 0x91, 0x8d, 0x8d, 0x89, 0x89, 0x84, 0x84, 0x7f, 0
 ;; the image i of vortex.lbx, and how to give it back
 func item (i) {
     val p, offs = lbx.item_get(lbx.LBXFILE_VORTEX, i)
-    [img = p@(offs, #), p = p, offs = offs]
+    [img = p[offs, #], p = p, offs = offs]
 }
 
 func load_data (d) {
@@ -48,7 +48,7 @@ func load_data (d) {
     pin t = &[types.BANNER_GREEN, types.BANNER_BLUE, types.BANNER_RED, types.BANNER_WHITE, types.BANNER_YELLOW, types.BANNER_PURPLE]
     set d.flag_items = vector.repeat([nil], types.BANNER_NUM)
     loop i in types.BANNER_NUM {
-        set d.flag_items@(t@i) = item(0xa + i)
+        set d.flag_items[t[i]] = item(0xa + i)
     }
     set d.portrait_items = (types.RACE_NUM -> iter.range -> map \{ item(0x10 + it) } -> to.vector)
     set d.gfx_newgame = d.it.newgame.img
@@ -58,8 +58,8 @@ func load_data (d) {
     set d.gfx_custom = d.it.custom.img
     set d.gfx_flag = (d.flag_items -> iter.v -> map \{ it.img } -> to.vector)
     set d.gfx_portrait = (d.portrait_items -> iter.v -> map \{ it.img } -> to.vector)
-    set d.str_tbl_2space_race = ((types.RACE_NUM + 1) -> iter.range -> map \{ "  " ++ strings.tbl_race@it } -> to.vector)
-    set d.str_tbl_2space_banner = ((types.BANNER_NUM + 1) -> iter.range -> map \{ "  " ++ strings.tbl_banner@it } -> to.vector)
+    set d.str_tbl_2space_race = ((types.RACE_NUM + 1) -> iter.range -> map \{ "  " ++ strings.tbl_race[it] } -> to.vector)
+    set d.str_tbl_2space_banner = ((types.BANNER_NUM + 1) -> iter.range -> map \{ "  " ++ strings.tbl_banner[it] } -> to.vector)
 }
 
 func free_data (d) {
@@ -88,10 +88,10 @@ func draw_cb1 (d) {
 func draw_race_cb (d) {
     video.copy_back_from_page2()
     if d.selected < types.RACE_NUM {
-        lbxgfx.draw_frame(91, 11, d.gfx_portrait@(d.selected))
+        lbxgfx.draw_frame(91, 11, d.gfx_portrait[d.selected])
         lbxfont.select(0, 4, 0, 0)
         loop i in 3 {
-            val s = strings.tbl_traits@((d.selected * 3) + i)
+            val s = strings.tbl_traits[(d.selected * 3) + i]
             if #s != 0 {
                 lbxfont.print_str_center(0x6f, 0x35 + (i * 8), s)
             }
@@ -115,12 +115,12 @@ task ChooseRace (newopts, d) {
         return -1
     }
     uisound.play_sfx_24()
-    set newopts.pdata@(d.pi).race = race
+    set newopts.pdata[d.pi].race = race
     race
 }
 
 func draw_banner_cb (d) {
-    val race = d.newopts.pdata@(d.pi).race
+    val race = d.newopts.pdata[d.pi].race
     video.copy_back_from_page2()
     if d.str_title {
         lbxfont.select(5, 0, 0, 0)
@@ -128,14 +128,14 @@ func draw_banner_cb (d) {
         lbxgfx.apply_colortable(0xa, 0x14, 0x52, 0x1f, 2)
     }
     if race < types.RACE_NUM {
-        lbxgfx.draw_frame(91, 11, d.gfx_portrait@race)
+        lbxgfx.draw_frame(91, 11, d.gfx_portrait[race])
     }
     uidraw.filled_rect(0x5a, 0x35, 0x83, 0x5a, 0)
     uidraw.box1(0x5a, 0x35, 0x83, 0x5a, 0x9b, 0x9b)
     if d.selected < types.BANNER_NUM {
         val screen = uidefs.ui_data.aux.screen
-        lbxgfx.set_new_frame(d.gfx_flag@(d.selected), d.frame)
-        gfxaux.draw_frame_to(d.gfx_flag@(d.selected), screen)
+        lbxgfx.set_new_frame(d.gfx_flag[d.selected], d.frame)
+        gfxaux.draw_frame_to(d.gfx_flag[d.selected], screen)
         gfxaux.draw_frame_from(0x5b, 0x38, screen)
     }
     set d.frame = d.frame + 1
@@ -156,7 +156,7 @@ task ChooseBanner (newopts, d) {
         return -1
     }
     uisound.play_sfx_24()
-    set newopts.pdata@(d.pi).banner = banner
+    set newopts.pdata[d.pi].banner = banner
     banner
 }
 
@@ -165,10 +165,10 @@ task ChooseBanner (newopts, d) {
 ;; to len - 1 (a char[len] of C); gen the name to propose
 task ReadName (newopts, d, flag_generate0, field, title, w, max_chars, len, gen) {
     ;; the name given, if any
-    val given = if flag_generate0 => data.copy("") => data.copy(newopts.pdata@(d.pi)@field@(0, 31))
+    val given = if flag_generate0 => data.copy("") => data.copy(newopts.pdata[d.pi][field][0, 31])
     uiobj.set_callback_and_delay(draw_banner_cb, d, 2)
     set d.str_title = title
-    val generated = \{ data.copy(gen(d.newopts.pdata@(d.pi).race)@(0, 31)) }
+    val generated = \{ data.copy(gen(d.newopts.pdata[d.pi].race)[0, 31]) }
     ;; the name proposed: the one given, else a generated one, as after a
     ;; blank name (not pinned: the text input keeps it)
     var buf = if #given == 0 => generated() => given
@@ -183,7 +183,7 @@ task ReadName (newopts, d, flag_generate0, field, title, w, max_chars, len, gen)
         until #buf != 0
         set buf = generated()
     }
-    set newopts.pdata@(d.pi)@field = data.copy(buf@(0, len - 1))
+    set newopts.pdata[d.pi][field] = data.copy(buf[0, len - 1])
     uisound.play_sfx_24()
     true
 }
@@ -195,7 +195,7 @@ task PName (newopts, d, flag_generate) {
 
 task HName (newopts, d, flag_generate) {
     val r = await ReadName(newopts, d, flag_generate, :homename, strings.ng_home_name, 0x32, planets.PLANET_NAME_LEN, planets.PLANET_NAME_LEN,
-        \(race) { strings.tbl_home_names@race })
+        \(race) { strings.tbl_home_names[race] })
     if r {
         lbxfont.select(5, 1, 0xf, 0xf)
     }
@@ -241,14 +241,14 @@ func draw_extra_cb (d) {
     lbxfont.select(5, 0, 0, 0)
     loop i in newopts.players {
         val x0, y0 = slot_xy(i)
-        val pd = newopts.pdata@i
+        val pd = newopts.pdata[i]
         if pd.race < types.RACE_NUM {
-            lbxgfx.draw_frame(x0 + 1, y0 + 1, d.gfx_portrait@(pd.race))
+            lbxgfx.draw_frame(x0 + 1, y0 + 1, d.gfx_portrait[pd.race])
         }
         if pd.banner < types.BANNER_NUM {
             val screen = uidefs.ui_data.aux.screen
-            lbxgfx.set_new_frame(d.gfx_flag@(pd.banner), d.frame)
-            gfxaux.draw_frame_to(d.gfx_flag@(pd.banner), screen)
+            lbxgfx.set_new_frame(d.gfx_flag[pd.banner], d.frame)
+            gfxaux.draw_frame_to(d.gfx_flag[pd.banner], screen)
             gfxaux.draw_frame_from(x0 + 43 + 1, y0 + 1, screen)
         }
         lbxfont.print_str_normal(x0 + 43 + 41 + 2, y0 + 2, pd.playername)
@@ -265,7 +265,7 @@ func draw_extra_cb (d) {
 }
 
 func have_human (newopts) {
-    (newopts.players -> iter.range -> any \{ !newopts.pdata@it.is_ai } -> run)
+    (newopts.players -> iter.range -> any \{ !newopts.pdata[it].is_ai } -> run)
 }
 
 task NewGameExtra (newopts, d) {
@@ -274,13 +274,13 @@ task NewGameExtra (newopts, d) {
     set d.frame = 0
     set d.have_human = have_human(newopts)
     loop i in newopts.players {
-        val pd = newopts.pdata@i
+        val pd = newopts.pdata[i]
         if pd.race != types.RACE_RANDOM {
             if #pd.playername == 0 {
                 set pd.playername = newgame.generate_emperor_name(pd.race, game.EMPEROR_NAME_LEN)
             }
             if #pd.homename == 0 {
-                set pd.homename = data.copy(strings.tbl_home_names@(pd.race)@(0, planets.PLANET_NAME_LEN - 1))
+                set pd.homename = data.copy(strings.tbl_home_names[pd.race][0, planets.PLANET_NAME_LEN - 1])
             }
         }
     }
@@ -339,7 +339,7 @@ task NewGameExtra (newopts, d) {
             else => nil
         }
         loop i in newopts.players {
-            val pd = newopts.pdata@i
+            val pd = newopts.pdata[i]
             val is_at = \(kind) { (v ?? kind) && (v.i == i) }
             ifs {
                 is_at(:race) => {
@@ -350,7 +350,7 @@ task NewGameExtra (newopts, d) {
                     if new_race != old_race {
                         if new_race < types.RACE_NUM {
                             set pd.playername = newgame.generate_emperor_name(new_race, game.EMPEROR_NAME_LEN)
-                            set pd.homename = data.copy(strings.tbl_home_names@new_race@(0, planets.PLANET_NAME_LEN - 1))
+                            set pd.homename = data.copy(strings.tbl_home_names[new_race][0, planets.PLANET_NAME_LEN - 1])
                         } else {
                             set pd.playername = ""
                             set pd.homename = ""
@@ -431,9 +431,9 @@ task NewGame (newopts) {
         val button = \(x, y, str, img, v) { spawn @objs uiwidget.Button(x, y, str, img, kbd.KEY_UNKNOWN, v) }
         val key = \(k, v) { spawn @objs uiwidget.Key(k, v) }
         key(kbd.KEY_ESCAPE, :esc_key)
-        button(0xaf, 0x1d, strings.tbl_gsize@gsize, d.gfx_optb_ng, :gsize)
-        button(0xaf, 0x44, strings.tbl_diffic@diffic, d.gfx_optb_ng, :diffic)
-        button(0xaf, 0x6b, strings.tbl_oppon@oppon, d.gfx_optb_ng, :oppon)
+        button(0xaf, 0x1d, strings.tbl_gsize[gsize], d.gfx_optb_ng, :gsize)
+        button(0xaf, 0x44, strings.tbl_diffic[diffic], d.gfx_optb_ng, :diffic)
+        button(0xaf, 0x6b, strings.tbl_oppon[oppon], d.gfx_optb_ng, :oppon)
         button(0x5a, 0x93, "", d.gfx_optb_cancel, :cancel)
         button(0xa1, 0x93, "", d.gfx_optb_ok, :ok)
         key(kbd.KEY_d, :d)
@@ -543,11 +543,11 @@ task ChallengeGame (newopts) {
     free_data(d)
     val p = newopts.pdata
     ifs {
-        p@0.race == types.RACE_MRRSHAN => set p@1.race = types.RACE_ALKARI
-        p@0.race == types.RACE_SAKKRA => set p@2.race = types.RACE_MEKLAR
-        p@0.race == types.RACE_PSILON => set p@3.race = types.RACE_HUMAN
-        p@0.race == types.RACE_KLACKON => set p@4.race = types.RACE_MEKLAR
-        p@0.race == types.RACE_SILICOID => set p@5.race = types.RACE_HUMAN
+        p[0].race == types.RACE_MRRSHAN => set p[1].race = types.RACE_ALKARI
+        p[0].race == types.RACE_SAKKRA => set p[2].race = types.RACE_MEKLAR
+        p[0].race == types.RACE_PSILON => set p[3].race = types.RACE_HUMAN
+        p[0].race == types.RACE_KLACKON => set p[4].race = types.RACE_MEKLAR
+        p[0].race == types.RACE_SILICOID => set p[5].race = types.RACE_HUMAN
     }
     flag_ok
 }

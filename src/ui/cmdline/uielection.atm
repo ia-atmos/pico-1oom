@@ -21,15 +21,15 @@ set ui.election_show = func (el) {
     io.write("Election | ")
     if el.flag_show_votes {
         pin vbuf = ctypes.carray(0x20)
-        var n = el.got_votes@0
-        io.write(to.stringf("%s %s, ", election.print_votes(n, vbuf, #vbuf), lib.cstr(g.emperor_names@(el.candidate@0))))
-        set n = el.got_votes@1
-        io.write(to.stringf("%s %s, ", election.print_votes(n, vbuf, #vbuf), lib.cstr(g.emperor_names@(el.candidate@1))))
+        var n = el.got_votes[0]
+        io.write(to.stringf("%s %s, ", election.print_votes(n, vbuf, #vbuf), lib.cstr(g.emperor_names[el.candidate[0]])))
+        set n = el.got_votes[1]
+        io.write(to.stringf("%s %s, ", election.print_votes(n, vbuf, #vbuf), lib.cstr(g.emperor_names[el.candidate[1]])))
         set n = el.total_votes
         io.write(to.stringf("%s %s | ", election.print_votes(n, vbuf, #vbuf), strings.el_total))
     }
     if el.cur_i != types.PLAYER_NONE {
-        io.write(to.stringf("(%s) | ", strings.tbl_race@(g.eto@(el.tbl_ei@(el.cur_i)).race)))
+        io.write(to.stringf("(%s) | ", strings.tbl_race[g.eto[el.tbl_ei[el.cur_i]].race]))
     }
     if el.str != nil {
         io.write(lib.cstr(el.str) ++ "\n")
@@ -46,8 +46,8 @@ set ui.election_vote = func (el, player_i) {
         [ value = 0, key = nil, str = nil, display = nil ],
     ]
     loop i in 2 {
-        val pi = el.candidate@i
-        set il_vote@i.display = if pi == player_i => strings.el_self => lib.cstr(el.g.emperor_names@pi)
+        val pi = el.candidate[i]
+        set il_vote[i].display = if pi == player_i => strings.el_self => lib.cstr(el.g.emperor_names[pi])
     }
     uiinput.ui_input_list(lib.cstr(el.str), "> ", il_vote)
 }

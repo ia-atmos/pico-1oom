@@ -22,8 +22,8 @@ func turn_msg_draw_cb (d) {
 
 task TurnMsg (g, pi, str) {
     uiswitch.switch_1(g, pi)
-    val tempnum = g.evn.build_finished_num@pi
-    set g.evn.build_finished_num@pi = 0
+    val tempnum = g.evn.build_finished_num[pi]
+    set g.evn.build_finished_num[pi] = 0
     val d = [g = g, api = pi, str = str, sm = common.new_data(g, pi, :starmap)]
     set d.sm.bottom_highlight = -1
     uiobj.set_callback_and_delay(turn_msg_draw_cb, d, 3)
@@ -42,7 +42,7 @@ task TurnMsg (g, pi, str) {
     uisound.play_sfx_24()
     uidelay.start()
     await uidelay.Delay(1)
-    set g.evn.build_finished_num@pi = tempnum
+    set g.evn.build_finished_num[pi] = tempnum
 }
 
 set ui.turn_pre = func (g) {

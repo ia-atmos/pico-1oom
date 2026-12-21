@@ -33,9 +33,9 @@ val LY1 = common.LY1
 
 func draw_cb (d) {
     val g = d.g
-    val focus = g.planet_focus_i@(d.api)
-    val pf = g.planet@(d.from)
-    val pt = g.planet@focus
+    val focus = g.planet_focus_i[d.api]
+    val pf = g.planet[d.from]
+    val pt = g.planet[focus]
     val smg = ui_data.gfx.starmap
     common.draw_basic(d)
     val x0 = ((pf.x - sm.x) * 2) + 8
@@ -67,7 +67,7 @@ func draw_cb (d) {
         val buf = if pf.have_stargate && pt.have_stargate && (pf.owner == pt.owner) {
             strings.sm_stargate
         } else {
-            val eta = misc.calc_eta_ship(g, g.srd@(d.api).design@(pf.buildship).engine + 1, pf.x, pf.y, pt.x, pt.y)
+            val eta = misc.calc_eta_ship(g, g.srd[d.api].design[pf.buildship].engine + 1, pf.x, pf.y, pt.x, pt.y)
             strings.sm_delay ++ " " ++ to.string(eta) ++ " " ++ (if eta == 1 => strings.sm_turn => strings.sm_turns)
         }
         lbxfont.select(0, 0, 0, 0)
@@ -81,18 +81,18 @@ task Reloc (g, active_player) {
     val d = common.new_data(g, active_player, :reloc)
     set d.controllable = true
     do {
-        val pi = g.planet_focus_i@active_player
+        val pi = g.planet_focus_i[active_player]
         set d.from = pi
-        val oldreloc = g.planet@pi.reloc
-        set g.planet_focus_i@active_player = if misc.reloc_dest_ok(g, oldreloc, active_player) => oldreloc => pi
+        val oldreloc = g.planet[pi].reloc
+        set g.planet_focus_i[active_player] = if misc.reloc_dest_ok(g, oldreloc, active_player) => oldreloc => pi
     }
     uiobj.set_help_id(2)
     uiobj.set_callback_and_delay(draw_cb, d, common.delay())
     ;; the star in focus may be accepted (the button shown)
-    val acceptable = \{ (g.planet@(d.from).buildship != types.BUILDSHIP_STARGATE) && misc.reloc_dest_ok(g, g.planet_focus_i@active_player, active_player) }
+    val acceptable = \{ (g.planet[d.from].buildship != types.BUILDSHIP_STARGATE) && misc.reloc_dest_ok(g, g.planet_focus_i[active_player], active_player) }
     val accept = func () {
         uisound.play_sfx_24()
-        set g.planet@(d.from).reloc = g.planet_focus_i@active_player
+        set g.planet[d.from].reloc = g.planet_focus_i[active_player]
         set d.next = :starmap
     }
     var inp = await uiwidget.Input([])
@@ -111,7 +111,7 @@ task Reloc (g, active_player) {
                 if i >= 0 {
                     if misc.reloc_dest_ok(g, i, active_player) {
                         uisound.play_sfx_24()
-                        set g.planet_focus_i@active_player = i
+                        set g.planet_focus_i[active_player] = i
                         common.set_pos_focus(g, active_player)
                     } else {
                         uisound.play_sfx_06()
@@ -134,11 +134,11 @@ task Reloc (g, active_player) {
         }
         common.handle_ctrl(d, v)
         if v ?? :star {
-            if o.extra_enabled && acceptable() && (g.planet_focus_i@active_player == v.i) {
+            if o.extra_enabled && acceptable() && (g.planet_focus_i[active_player] == v.i) {
                 accept()
                 break
             } else {
-                set g.planet_focus_i@active_player = v.i
+                set g.planet_focus_i[active_player] = v.i
                 uisound.play_sfx_24()
             }
         }
@@ -166,7 +166,7 @@ task Reloc (g, active_player) {
     }
     uiobj.unset_callback()
     uiobj.set_help_id(-1)
-    set g.planet_focus_i@active_player = d.from
+    set g.planet_focus_i[active_player] = d.from
     ;; the next screen of the turn
     d.next
 }

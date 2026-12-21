@@ -19,7 +19,7 @@ func say (s) {
 func sum_bytes (p, n) {
     var sum = 0
     loop i in n {
-        set sum = bit.and((sum * 31) + p@i, 0xffffff)
+        set sum = bit.and((sum * 31) + p[i], 0xffffff)
     }
     sum
 }
@@ -30,7 +30,7 @@ func sum_rect (x0, y0, x1, y1) {
     var sum = 0
     loop y in (math.max(y0, 0), math.min(y1, H - 1) + 1) {
         loop x in (math.max(x0, 0), math.min(x1, W - 1) + 1) {
-            set sum = bit.and((sum * 31) + buf@((y * W) + x), 0xffffff)
+            set sum = bit.and((sum * 31) + buf[(y * W) + x], 0xffffff)
         }
     }
     sum
@@ -39,7 +39,7 @@ func sum_rect (x0, y0, x1, y1) {
 func fill (k) {
     val buf = video.get_buf()
     loop i in W * H {
-        set buf@i = bit.and((i * 7) + k, 0xff)
+        set buf[i] = bit.and((i * 7) + k, 0xff)
     }
 }
 
@@ -51,14 +51,14 @@ func sum_ctbl () {
     var sum = 0
     loop _, t in lbxpal.colortable {
         loop i in 256 {
-            set sum = bit.and((sum * 31) + t@i, 0xffffff)
+            set sum = bit.and((sum * 31) + t[i], 0xffffff)
         }
     }
     sum
 }
 
 func bits_le16 (p, i) {
-    bit.or(p@i, bit.shl(p@(i + 1), 8))
+    bit.or(p[i], bit.shl(p[i + 1], 8))
 }
 
 ;; an item that has the header of an image whose frames lie in it
@@ -125,7 +125,7 @@ func images () {
         }
         loop i in lbx.num_items(f) {
             val ptr, offs, len = lbx.item_get_with_len(f, i)
-            val p = ptr@(offs, #)
+            val p = ptr[offs, #]
             if !is_image(p, len) {
                 say(to.stringf("%s %d not an image\n", lbx.name(f), i))
                 lbx.item_release(f, ptr, offs)
@@ -203,7 +203,7 @@ func fonts () {
                 lbxfont.set_temp_color(bit.and(k * 11, 0xff))
                 say(to.stringf("font %d %d text %d h %d gap %d/%d w %d cw %d %d cur %d %d %d %d\n", fnt, c, ti,
                     lbxfont.get_height(), lbxfont.get_gap_h(), lbxfont.get_gap_w(), lbxfont.calc_str_width(t),
-                    lbxfont.get_char_w(("W")@0), lbxfont.get_char_w(7),
+                    lbxfont.get_char_w(("W")[0]), lbxfont.get_char_w(7),
                     lbxfont.get_current_fontnum(), lbxfont.get_current_fonta2(), lbxfont.get_current_fonta2b(), lbxfont.get_current_fonta4()))
                 var r = lbxfont.print_str_normal(x, y, t)
                 say(to.stringf("  normal %d %d\n", r, sum_rect(0, 0, ALL, BOT)))
@@ -248,9 +248,9 @@ func fonts () {
     pin cols = &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     lbxfont.set_colors_n(cols, 5)
     fill(1)
-    say(to.stringf("set gap %d w %d %d\n", lbxfont.get_gap_h(), lbxfont.calc_str_width(texts@0), lbxfont.print_str_normal(3, 3, texts@0)))
+    say(to.stringf("set gap %d w %d %d\n", lbxfont.get_gap_h(), lbxfont.calc_str_width(texts[0]), lbxfont.print_str_normal(3, 3, texts[0])))
     lbxfont.set_colors(cols)
-    val r2 = lbxfont.print_str_normal(3, 30, texts@1)
+    val r2 = lbxfont.print_str_normal(3, 30, texts[1])
     say(to.stringf("  %d %d\n", r2, sum_rect(0, 0, ALL, BOT)))
 }
 

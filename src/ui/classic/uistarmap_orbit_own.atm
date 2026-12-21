@@ -40,15 +40,15 @@ pin fx_keys = &[kbd.KEY_F2, kbd.KEY_F3, kbd.KEY_F4, kbd.KEY_F5, kbd.KEY_F6, kbd.
 
 ;; whether the planet in focus is in range of the ships chosen
 func in_frange (d) {
-    val p = d.g.planet@(d.g.planet_focus_i@(d.api))
-    val f = p.within_frange@(d.api)
+    val p = d.g.planet[d.g.planet_focus_i[d.api]]
+    val f = p.within_frange[d.api]
     (f == 1) || ((f == 2) && d.oo.sn0.have_reserve_fuel)
 }
 
 func draw_cb (d) {
     val g = d.g
-    val pf = g.planet@(d.from)
-    val pt = g.planet@(g.planet_focus_i@(d.api))
+    val pf = g.planet[d.from]
+    val pt = g.planet[g.planet_focus_i[d.api]]
     val smg = ui_data.gfx.starmap
     val sn0 = d.oo.sn0
     common.draw_basic(d)
@@ -61,8 +61,8 @@ func draw_cb (d) {
     }
     lbxfont.select_set_12_4(0, 5, 0, 0)
     lbxfont.print_str_center(268, 11, strings.sm_fleetdep)
-    if g.planet_focus_i@(d.api) != d.from {
-        val dist = misc.get_min_dist(g, d.api, g.planet_focus_i@(d.api))
+    if g.planet_focus_i[d.api] != d.from {
+        val dist = misc.get_min_dist(g, d.api, g.planet_focus_i[d.api])
         val x1 = ((pt.x - sm.x) * 2) + 8
         val y1 = ((pt.y - sm.y) * 2) + 8
         lbxgfx.draw_frame_offs_delay(x1, y1, d.anim_delay == 0, smg.planbord, LX0, LY0, LX1, LY1)
@@ -70,7 +70,7 @@ func draw_cb (d) {
         val y0 = ((pf.y - sm.y) * 2) + 8
         val ctbl = if in_frange(d) => common.colortbl_line_green => common.colortbl_line_red
         uidraw.line_limit_ctbl(x0 + 3, y0 + 1, x1 + 6, y1 + 6, ctbl, 5, sm.line_anim_phase)
-        val img = smg.smalship@(g.eto@(d.api).banner)
+        val img = smg.smalship[g.eto[d.api].banner]
         lbxgfx.set_frame(img, 0)
         lbxgfx.draw_frame_offs(x0, y0, img, LX0, LY0, LX1, LY1)
         if !in_frange(d) {
@@ -88,12 +88,12 @@ func draw_cb (d) {
             val buf = ifs {
                 (pt.owner == d.api) && (pf.owner == d.api) && pt.have_stargate && pf.have_stargate => strings.sm_stargate
                 d.oo.shiptypenon0numsel > 0 => {
-                    val sds = g.srd@(d.api).design
+                    val sds = g.srd[d.api].design
                     var speed = 20
                     loop i in sn0.num {
-                        val st = sn0.type@i
-                        if (d.oo.ships@st > 0) && (sds@st.engine < speed) {
-                            set speed = sds@st.engine
+                        val st = sn0.type[i]
+                        if (d.oo.ships[st] > 0) && (sds[st].engine < speed) {
+                            set speed = sds[st].engine
                         }
                     }
                     val eta = misc.calc_eta_ship(g, speed + 1, pt.x, pt.y, pf.x, pf.y)
@@ -115,7 +115,7 @@ func draw_cb (d) {
             lbxfont.print_str_split(230, 159, 80, strings.sm_chdest, 2, video.H)
         }
     }
-    val sd = g.srd@(d.api).design
+    val sd = g.srd[d.api].design
     loop i in sn0.num {
         val y = 22 + (i * 26)
         uidraw.filled_rect(227, y, 259, y + 24, 0)
@@ -123,19 +123,19 @@ func draw_cb (d) {
         set sm.stars_xoff1 = 0
         set sm.stars_xoff2 = 0
         uidraw.stars(227, y, 0, 32)
-        val st = sn0.type@i
-        val img = ui_data.gfx.ships@(sd@st.look)
+        val st = sn0.type[i]
+        val img = ui_data.gfx.ships[sd[st].look]
         lbxgfx.set_frame(img, 0)
         lbxgfx.draw_frame(227, y, img)
         lbxfont.select(0, 0xd, 0, 0)
-        lbxfont.print_num_right(258, y + 18, d.oo.ships@st)
+        lbxfont.print_num_right(258, y + 18, d.oo.ships[st])
         if o.extra_enabled {
             lbxfont.select(0, 0x7, 0, 0)
-            lbxfont.print_num_right(258, y + 2, sn0.ships@i)
+            lbxfont.print_num_right(258, y + 2, sn0.ships[i])
             lbxfont.select(0, 0xd, 0, 0)
         }
         lbxfont.select_set_12_1(2, 0, 0, 0)
-        lbxfont.print_str_center(287, y + 3, sd@st.name)
+        lbxfont.print_str_center(287, y + 3, sd[st].name)
     }
     lbxgfx.set_new_frame(smg.reloc_bu_accept, 1)
     lbxgfx.draw_frame(271, 180, smg.reloc_bu_accept)
@@ -143,7 +143,7 @@ func draw_cb (d) {
 
 ;; the next planet of the player with ships in orbit (or the previous), or nil
 func orbit_next (g, api, from, next) {
-    val e = g.eto@api
+    val e = g.eto[api]
     var i = from
     loop {
         if next {
@@ -154,7 +154,7 @@ func orbit_next (g, api, from, next) {
                 set i = g.galaxy_stars - 1
             }
         }
-        if common.first(0, e.shipdesigns_num, \(j) { e.orbit@i.ships@j != 0 }) != nil {
+        if common.first(0, e.shipdesigns_num, \(j) { e.orbit[i].ships[j] != 0 }) != nil {
             return i
         }
         until i == from
@@ -174,16 +174,16 @@ func own_next (g, api, from, next) {
                 set i = g.galaxy_stars - 1
             }
         }
-        until g.planet@i.owner == api
+        until g.planet[i].owner == api
     }
     i
 }
 
 task OrbitOwn (g, active_player) {
     val d = common.new_data(g, active_player, :orbit_own_sel)
-    set d.from = g.planet_focus_i@active_player
+    set d.from = g.planet_focus_i[active_player]
     set d.controllable = true
-    val r = g.eto@active_player.orbit@(d.from)
+    val r = g.eto[active_player].orbit[d.from]
     if boolvec.IS_CLEAR(r.visible, types.PLAYER_NUM) {
         set d.next = :starmap
         return d.next
@@ -192,7 +192,7 @@ task OrbitOwn (g, active_player) {
     val os = r.ships
     set d.oo = [ships = ctypes.carray(NUM), shiptypenon0numsel = 0, sn0 = common.sn0_new()]
     loop i in NUM {
-        set d.oo.ships@i = os@i
+        set d.oo.ships[i] = os[i]
     }
     common.sn0_setup(d.oo.sn0, NUM, d.oo.ships)
     val scrollship = [v = 0]
@@ -203,7 +203,7 @@ task OrbitOwn (g, active_player) {
     val accept = func (taken) {
         uisound.play_sfx_24()
         if in_frange(d) {
-            fleet.send_fleet_from_orbit(g, active_player, d.from, g.planet_focus_i@active_player, d.oo.ships, shiptypes, 6)
+            fleet.send_fleet_from_orbit(g, active_player, d.from, g.planet_focus_i[active_player], d.oo.ships, shiptypes, 6)
             misc.update_visibility(g)
         }
         if !uiobj.has_mod(taken, kbd.MOD_SHIFT) || boolvec.IS_CLEAR(r.visible, types.PLAYER_NUM) {
@@ -213,16 +213,16 @@ task OrbitOwn (g, active_player) {
         ;; with shift, the rest of the ships stay chosen
         common.sn0_setup(d.oo.sn0, NUM, os)
         loop i in NUM {
-            if d.oo.ships@i > os@i {
-                set d.oo.ships@i = os@i
+            if d.oo.ships[i] > os[i] {
+                set d.oo.ships[i] = os[i]
             }
         }
-        set g.planet_focus_i@active_player = d.from
+        set g.planet_focus_i[active_player] = d.from
         false
     }
     ;; the focus to planet i, from it, back to the star map
     val refocus = func (i) {
-        set g.planet_focus_i@active_player = i
+        set g.planet_focus_i[active_player] = i
         common.set_pos_focus(g, active_player)
         set d.from = i
     }
@@ -250,9 +250,9 @@ task OrbitOwn (g, active_player) {
                 set d.next = :starmap
                 break
             }
-            ((v == :f8) || (v == :f9)) && g.eto@active_player.have_ia_scanner => {
+            ((v == :f8) || (v == :f9)) && g.eto[active_player].have_ia_scanner => {
                 uisound.play_sfx_24()
-                val pi = g.planet_focus_i@active_player
+                val pi = g.planet_focus_i[active_player]
                 val i = common.enemy_incoming(g, active_player, pi, v == :f8)
                 if i != pi {
                     refocus(i)
@@ -274,7 +274,7 @@ task OrbitOwn (g, active_player) {
                 val i = if v == :f6 => common.newship_next(g, active_player, d.from) => common.newship_prev(g, active_player, d.from)
                 refocus(i)
                 uisound.play_sfx_24()
-                if boolvec.IS1(g.eto@active_player.orbit@i.visible, active_player) {
+                if boolvec.IS1(g.eto[active_player].orbit[i].visible, active_player) {
                     set sm.orbit_player = active_player
                 } else {
                     set d.next = :starmap
@@ -296,7 +296,7 @@ task OrbitOwn (g, active_player) {
                 break
             }
             :orbit => {
-                set g.planet_focus_i@active_player = v.i     ;; not done on MOO1!
+                set g.planet_focus_i[active_player] = v.i     ;; not done on MOO1!
                 set d.from = v.i
                 set sm.orbit_player = v.j
                 set d.next = if v.j == active_player => :orbit_own_sel => :orbit_en_sel
@@ -318,24 +318,24 @@ task OrbitOwn (g, active_player) {
         }
         common.handle_ctrl(d, v)
         if v ?? :star {
-            if o.extra_enabled && acceptable() && (g.planet_focus_i@active_player == v.i) {
+            if o.extra_enabled && acceptable() && (g.planet_focus_i[active_player] == v.i) {
                 ;; a click on the destination again: accept (an extra)
                 if accept(inp) {
                     break
                 }
             } else {
-                set g.planet_focus_i@active_player = v.i
+                set g.planet_focus_i[active_player] = v.i
                 uisound.play_sfx_24()
             }
         }
         do {
             ;; the ships of a type: one more or less (or a tenth of them; one
             ;; with ctrl), all, none; the wheel over the line
-            val si = (v ?? :ship) && d.oo.sn0.type@(v.i)
-            val per10num = \{ math.max(if uiobj.has_mod(inp, kbd.MOD_CTRL) => 1 => (os@si // 10), 1) }
+            val si = (v ?? :ship) && d.oo.sn0.type[v.i]
+            val per10num = \{ math.max(if uiobj.has_mod(inp, kbd.MOD_CTRL) => 1 => (os[si] // 10), 1) }
             val plus = func () {
-                val t = d.oo.ships@si + per10num()
-                set d.oo.ships@si = if t > os@si => os@si => t
+                val t = d.oo.ships[si] + per10num()
+                set d.oo.ships[si] = if t > os[si] => os[si] => t
                 if scrollship.v != 0 {
                     set scrollship.v = 0
                 } else {
@@ -343,9 +343,9 @@ task OrbitOwn (g, active_player) {
                 }
             }
             val minus = func () {
-                val t = d.oo.ships@si
+                val t = d.oo.ships[si]
                 val n = per10num()
-                set d.oo.ships@si = if t < n => 0 => t - n
+                set d.oo.ships[si] = if t < n => 0 => t - n
                 uisound.play_sfx_24()
                 if scrollship.v != 0 {
                     set scrollship.v = 0
@@ -357,11 +357,11 @@ task OrbitOwn (g, active_player) {
                 :ship.plus => plus()
                 :ship.minus => minus()
                 :ship.all => {
-                    set d.oo.ships@si = os@si
+                    set d.oo.ships[si] = os[si]
                     uisound.play_sfx_24()
                 }
                 :ship.none => {
-                    set d.oo.ships@si = 0
+                    set d.oo.ships[si] = 0
                     uisound.play_sfx_24()
                 }
                 :ship.wheel => ifs {
@@ -372,7 +372,7 @@ task OrbitOwn (g, active_player) {
         }
         set d.oo.shiptypenon0numsel = 0
         loop i in NUM {
-            if d.oo.ships@i != 0 {
+            if d.oo.ships[i] != 0 {
                 set d.oo.shiptypenon0numsel = d.oo.shiptypenon0numsel + 1
             }
         }
@@ -381,7 +381,7 @@ task OrbitOwn (g, active_player) {
         ;; the objects of this frame, in the order of C
         pin objs = tasks()
         loop i, x in fx {
-            spawn @objs uiwidget.Key(fx_keys@i, x)
+            spawn @objs uiwidget.Key(fx_keys[i], x)
         }
         if !o.sm_explicit_cursor_context || uiobj.has_mod(inp, kbd.MOD_ALT) {
             common.add_fleets(d, objs)
@@ -415,7 +415,7 @@ task OrbitOwn (g, active_player) {
     }
     uiobj.unset_callback()
     uiobj.set_help_id(-1)
-    set g.planet_focus_i@active_player = d.from
+    set g.planet_focus_i[active_player] = d.from
     ;; the next screen of the turn
     d.next
 }

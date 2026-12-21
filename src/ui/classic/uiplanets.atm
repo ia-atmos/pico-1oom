@@ -33,13 +33,13 @@ val PLANETS_ON_SCREEN = 12
 
 func item (i) {
     val img, offs = lbx.item_get(lbx.LBXFILE_BACKGRND, i)
-    [img = img, offs = offs, gfx = img@(offs, #)]
+    [img = img, offs = offs, gfx = img[offs, #]]
 }
 
 ;; the notes of a planet: an event, or (normal) its special, growth and
 ;; stargate
 func notes_str (g, pli) {
-    val p = g.planet@pli
+    val p = g.planet[pli]
     val evn = g.evn
     ifs {
         (evn.have_plague != 0) && (evn.plague_planet_i == pli) => [str = strings.pl_plague, normal = false]
@@ -51,8 +51,8 @@ func notes_str (g, pli) {
         (evn.have_accident != 0) && (evn.accident_planet_i == pli) => [str = strings.pl_accident, normal = false]
         else => {
             val s = ifs {
-                p.special != planets.PLANET_SPECIAL_NORMAL => strings.tbl_sm_pspecial@(p.special)
-                p.growth != planets.PLANET_GROWTH_NORMAL => strings.tbl_sm_pgrowth@(p.growth)
+                p.special != planets.PLANET_SPECIAL_NORMAL => strings.tbl_sm_pspecial[p.special]
+                p.growth != planets.PLANET_GROWTH_NORMAL => strings.tbl_sm_pgrowth[p.growth]
                 else => nil
             }
             val str = ifs {
@@ -69,18 +69,18 @@ func dock_str (g, p) {
     if p.buildship == types.BUILDSHIP_STARGATE {
         strings.sm_stargate
     } else {
-        g.srd@(p.owner).design@(p.buildship).name
+        g.srd[p.owner].design[p.buildship].name
     }
 }
 
 ;; the planet of the list at position k
 func planet_at (d, k) {
-    d.value@(d.index@k)
+    d.value[d.index[k]]
 }
 
 func draw_cb (d) {
     val g = d.g
-    val e = g.eto@(d.api)
+    val e = g.eto[d.api]
     uidraw.color_buf(0x5d)
     loop i in PLANETS_ON_SCREEN {
         val k = d.pos + i
@@ -108,9 +108,9 @@ func draw_cb (d) {
         if (k >= 0) && (k < d.num) {
             val pli = planet_at(d, k)
             val y = 21 + (i * 11) + 1
-            val p = g.planet@pli
+            val p = g.planet[pli]
             lbxfont.select(2, 0xb, 0, 0)
-            lbxfont.print_num_right(17, y, d.index@k + 1)
+            lbxfont.print_num_right(17, y, d.index[k] + 1)
             lbxfont.select(2, 0xd, 0, 0)
             lbxfont.print_str_normal(25, y, p.name)
             lbxfont.select(2, 6, 0, 0)
@@ -140,7 +140,7 @@ func draw_cb (d) {
                 lbxfont.select(2, 1, 0, 0)
                 lbxfont.print_str_right(149, y, "neb")
             } else {
-                lbxfont.print_str_right(149, y, strings.tbl_roman@(p.shield))
+                lbxfont.print_str_right(149, y, strings.tbl_roman[p.shield])
             }
             lbxfont.select(2, 6, 0, 0)
             lbxfont.print_num_right(132, y, p.factories)
@@ -161,7 +161,7 @@ func draw_cb (d) {
             if o.extra_enabled {
                 lbxfont.select(2, 6, 0, 0)
             }
-            if p.slider@(planets.PLANET_SLIDER_SHIP) > 0 {
+            if p.slider[planets.PLANET_SLIDER_SHIP] > 0 {
                 lbxfont.print_str_normal(221, y, dock_str(g, p))
             }
         }
@@ -175,7 +175,7 @@ func draw_cb (d) {
     var spy = 0
     loop pi in types.PLAYER_NUM {
         if pi != d.api {
-            set spy = spy + e.spying@pi
+            set spy = spy + e.spying[pi]
         }
     }
     lbxfont.print_str_right(116, 174, to.stringf("%i.%i%%", spy // 10, spy % 10))
@@ -194,8 +194,8 @@ val TY = 50
 
 func transfer_draw_cb (d) {
     val g = d.g
-    val p = g.planet@(d.planet_i)
-    val e = g.eto@(d.api)
+    val p = g.planet[d.planet_i]
+    val e = g.eto[d.api]
     video.copy_back_from_page2()
     lbxgfx.draw_frame(TX, TY, d.gfx_transfer.gfx)
     uidraw.filled_rect(TX + 14, TY + 35, TX + 64, TY + 38, 0x2f)
@@ -214,8 +214,8 @@ func transfer_draw_cb (d) {
 ;; made once, before its first input, as C
 task Transfer (d) {
     val g = d.g
-    val p = g.planet@(d.planet_i)
-    val e = g.eto@(d.api)
+    val p = g.planet[d.planet_i]
+    val e = g.eto[d.api]
     val smg = ui_data.gfx.starmap
     set d.amount_trans = 0
     uidraw.copy_buf()
@@ -293,11 +293,11 @@ func cmp_str (s0, s1, i0, i1) {
 ;; the comparisons of the sorts up, one per header
 func cmp_inc (d, si, i0, i1) {
     val g = d.g
-    val pli0 = d.value@i0
-    val pli1 = d.value@i1
-    val p0 = g.planet@pli0
-    val p1 = g.planet@pli1
-    val var_ = \(k) { cmp_value(p0@k, p1@k, i0, i1) }
+    val pli0 = d.value[i0]
+    val pli1 = d.value[i1]
+    val p0 = g.planet[pli0]
+    val p1 = g.planet[pli1]
+    val var_ = \(k) { cmp_value(p0[k], p1[k], i0, i1) }
     match si {
         0 => i0 - i1
         1 => uisorted.strcmp(p0.name, p1.name)
@@ -313,7 +313,7 @@ func cmp_inc (d, si, i0, i1) {
             cmp_value(prod(p0), prod(p1), i0, i1)
         }
         10 => {
-            val dock = \(q) { if q.slider@(planets.PLANET_SLIDER_SHIP) > 0 => dock_str(g, q) => "\xff" }
+            val dock = \(q) { if q.slider[planets.PLANET_SLIDER_SHIP] > 0 => dock_str(g, q) => "\xff" }
             cmp_str(dock(p0), dock(p1), i0, i1)
         }
         11 => {
@@ -334,7 +334,7 @@ func cmp_inc (d, si, i0, i1) {
 ;; ui_planets_sort: the order is total, so any sort gives the one of qsort
 func sort (d) {
     uisorted.sort(d.index, d.num, uisorted.comparator(d.order_i, 2, \(si, i0, i1) { cmp_inc(d, si, i0, i1) }))
-    set uisorted.planets_order@(d.api) = d.order_i
+    set uisorted.planets_order[d.api] = d.order_i
     loop k in d.num {
         if planet_at(d, k) == d.focus_i {
             set d.pos = k - 5
@@ -365,7 +365,7 @@ func cursor (trans) {
 func handle (d, v, scroll, trans) {
     val g = d.g
     val api = d.api
-    val e = g.eto@api
+    val e = g.eto[api]
     uidelay.start()
     ifs {
         (v == :ok) || (v == :esc) => {
@@ -392,7 +392,7 @@ func handle (d, v, scroll, trans) {
             if trans {
                 return v.pli
             } else {
-                set g.planet_focus_i@api = v.pli
+                set g.planet_focus_i[api] = v.pli
                 cursor(trans)
                 return :done
             }
@@ -427,7 +427,7 @@ func handle (d, v, scroll, trans) {
 
 ;; the objects of one frame of the list, in the order of C, and its input
 task Frame (d, keep, scroll, trans) {
-    val e = d.g.eto@(d.api)
+    val e = d.g.eto[d.api]
     cursor(trans)
     pin objs = tasks()
     val smg = ui_data.gfx.starmap
@@ -443,7 +443,7 @@ task Frame (d, keep, scroll, trans) {
     }
     if o.extra_enabled {
         loop i in 12 {
-            spawn @objs uiwidget.Area(SORT_X0@i, 8, SORT_X1@i, 16, kbd.KEY_UNKNOWN, :sort [i = i])
+            spawn @objs uiwidget.Area(SORT_X0[i], 8, SORT_X1[i], 16, kbd.KEY_UNKNOWN, :sort [i = i])
         }
     }
     spawn @objs uiwidget.Wheel(0, 0, 319, 159, uiobj.ref(scroll, :v), :wheel)
@@ -465,7 +465,7 @@ task Frame (d, keep, scroll, trans) {
 ;; planet chosen for a transfer opens its dialog, then the list again
 task Planets (g, api) {
     val d = [
-        g = g, api = api, focus_i = g.planet_focus_i@api, order_i = 0, pos = 0, num = 0,
+        g = g, api = api, focus_i = g.planet_focus_i[api], order_i = 0, pos = 0, num = 0,
         index = [], value = [], amount_trans = 0, planet_i = 0,
         gfx_report = item(1), gfx_but_trans = item(0x1c), gfx_but_ok = item(0x1d), gfx_transfer = item(0x1e),
     ]
@@ -478,20 +478,20 @@ task Planets (g, api) {
     }
     uiobj.set_help_id(37)
     loop pli in g.galaxy_stars {
-        if g.planet@pli.owner == api {
+        if g.planet[pli].owner == api {
             if pli == d.focus_i {
                 set d.pos = d.num - 5   ;; WASBUG MOO1 uses i - 5
             }
-            set d.index@+ = d.num
-            set d.value@+ = pli
+            set d.index[+] = d.num
+            set d.value[+] = pli
             set d.num = d.num + 1
         }
     }
     if o.extra_enabled {
-        set d.order_i = uisorted.planets_order@api
+        set d.order_i = uisorted.planets_order[api]
         sort(d)
     }
-    val e = g.eto@api
+    val e = g.eto[api]
     val scroll = [v = 0]
     loop {
         misc.update_production(g)    ;; for the production shown after transfers

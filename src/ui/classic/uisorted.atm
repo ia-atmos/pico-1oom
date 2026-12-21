@@ -19,8 +19,8 @@ func strcmp (a, b) {
     val s0 = lib.cstr(a)
     val s1 = lib.cstr(b)
     loop k in math.min(#s0, #s1) {
-        if s0@k != s1@k {
-            return s0@k - s1@k
+        if s0[k] != s1[k] {
+            return s0[k] - s1[k]
         }
     }
     #s0 - #s1
@@ -45,10 +45,10 @@ func sort (index, num, cmp) {
     loop a in num {
         var b = a
         loop {
-            while (b > 0) && (cmp(index@(b - 1), index@b) > 0)
-            val t = index@b
-            set index@b = index@(b - 1)
-            set index@(b - 1) = t
+            while (b > 0) && (cmp(index[b - 1], index[b]) > 0)
+            val t = index[b]
+            set index[b] = index[b - 1]
+            set index[b - 1] = t
             set b = b - 1
         }
     }

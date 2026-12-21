@@ -23,24 +23,24 @@ pin palette = vector.repeat([0], 256 * 3)
 
 func blit (dst, src) {
     loop i in W * H {
-        set dst@i = src@i
+        set dst[i] = src[i]
     }
 }
 
 func refresh (front) {
-    video.show(bufs@(bit.xor(bufi, front)), palette, if front != 0 => "front" => "frame")
+    video.show(bufs[bit.xor(bufi, front)], palette, if front != 0 => "front" => "frame")
 }
 
 func set_palette (pal, first, num) {
     loop i in num * 3 {
-        set palette@((first * 3) + i) = pal@i
+        set palette[(first * 3) + i] = pal[i]
     }
 }
 
 func set_palette_color (i, r, g, b) {
-    set palette@(i * 3) = bit.and(r, 0x3f)
-    set palette@((i * 3) + 1) = bit.and(g, 0x3f)
-    set palette@((i * 3) + 2) = bit.and(b, 0x3f)
+    set palette[i * 3] = bit.and(r, 0x3f)
+    set palette[(i * 3) + 1] = bit.and(g, 0x3f)
+    set palette[(i * 3) + 2] = bit.and(b, 0x3f)
 }
 
 set video ++= [
@@ -52,19 +52,19 @@ set video ++= [
     set_palette = set_palette,
     set_palette_color = set_palette_color,
     refresh_palette = \{ nil },
-    get_buf = \{ bufs@bufi },
-    get_buf_front = \{ bufs@(bit.xor(bufi, 1)) },
+    get_buf = \{ bufs[bufi] },
+    get_buf_front = \{ bufs[bit.xor(bufi, 1)] },
     draw_buf = func () {
         refresh(0)
         set bufi = bit.xor(bufi, 1)
-        bufs@bufi
+        bufs[bufi]
     },
     redraw_front = \{ refresh(1) },
-    copy_buf = \{ blit(bufs@bufi, bufs@(bit.xor(bufi, 1))) },
-    copy_buf_out = \{ blit(it, bufs@bufi) },
-    copy_back_to_page2 = \{ blit(bufs@2, bufs@bufi) },
-    copy_back_from_page2 = \{ blit(bufs@bufi, bufs@2) },
-    copy_back_to_page3 = \{ blit(bufs@3, bufs@bufi) },
-    copy_back_from_page3 = \{ blit(bufs@bufi, bufs@3) },
+    copy_buf = \{ blit(bufs[bufi], bufs[bit.xor(bufi, 1)]) },
+    copy_buf_out = \{ blit(it, bufs[bufi]) },
+    copy_back_to_page2 = \{ blit(bufs[2], bufs[bufi]) },
+    copy_back_from_page2 = \{ blit(bufs[bufi], bufs[2]) },
+    copy_back_to_page3 = \{ blit(bufs[3], bufs[bufi]) },
+    copy_back_from_page3 = \{ blit(bufs[bufi], bufs[3]) },
 ]
 video

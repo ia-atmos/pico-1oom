@@ -36,19 +36,19 @@ pin field_keys = &[kbd.KEY_1, kbd.KEY_2, kbd.KEY_3, kbd.KEY_4, kbd.KEY_5, kbd.KE
 ;; weapons), the project last
 func build_completed (d) {
     val g = d.g
-    val t = g.eto@(d.api).tech
+    val t = g.eto[d.api].tech
     val field = d.field
-    val q = g.srd@(d.api).researchcompleted@field
+    val q = g.srd[d.api].researchcompleted[field]
     val c = []
     if field == types.TECH_FIELD_WEAPON {
-        set c@+ = -2
-        set c@+ = -1
+        set c[+] = -2
+        set c[+] = -1
     }
-    loop i in t.completed@field {
-        set c@+ = q@i
+    loop i in t.completed[field] {
+        set c[+] = q[i]
     }
-    if t.project@field != 0 {
-        set c@+ = t.project@field
+    if t.project[field] != 0 {
+        set c[+] = t.project[field]
     }
     set d.completed = c
     set d.num = #c
@@ -63,18 +63,18 @@ func show_field (d, i) {
 }
 
 func slider_cb (d, i, value) {
-    val t = d.g.eto@(d.api).tech
-    if t.slider_lock@i == 0 {
-        techs.adjust_slider_group(t.slider, i, t.slider@i, NUM, t.slider_lock)
+    val t = d.g.eto[d.api].tech
+    if t.slider_lock[i] == 0 {
+        techs.adjust_slider_group(t.slider, i, t.slider[i], NUM, t.slider_lock)
     }
 }
 
 ;; the ground combat bonus of the techs of a group of a field, by tier
 func ground_bonus (g, api, field, group, mul) {
-    val t = g.eto@api.tech
+    val t = g.eto[api].tech
     var bonus = 0
-    loop i in t.completed@field {
-        val c = g.srd@api.researchcompleted@field@i
+    loop i in t.completed[field] {
+        val c = g.srd[api].researchcompleted[field][i]
         if techs.get_group(g.gaux, field, c) == group {
             set bonus = techs.get_tier(g.gaux, field, c) * mul
         }
@@ -85,18 +85,18 @@ func ground_bonus (g, api, field, group, mul) {
 func draw_cb (d) {
     val g = d.g
     val api = d.api
-    val e = g.eto@api
+    val e = g.eto[api]
     val t = e.tech
     val scr = ui_data.gfx.screens
     val buf = ui.get_strbuf()
     uidraw.color_buf(0x3a)
     uidraw.filled_rect(3, 150, 275, 196, 0x5b)
     loop i, r in field_rects {
-        uidraw.filled_rect(r@0, r@1, r@2, r@3, if d.field == i => 0x89 => 0xc0)
+        uidraw.filled_rect(r[0], r[1], r[2], r[3], if d.field == i => 0x89 => 0xc0)
     }
     loop i in NUM {
         val y = (21 * i) + 22
-        uidraw.filled_rect(168, y, 218, y + 8, if t.slider_lock@i != 0 => 0x24 => 0xbc)
+        uidraw.filled_rect(168, y, 218, y + 8, if t.slider_lock[i] != 0 => 0x24 => 0xbc)
     }
     uidraw.filled_rect(7, 36, 154, 147, 0)
     lbxgfx.draw_frame(7, 36, scr.techback)
@@ -107,15 +107,15 @@ func draw_cb (d) {
         if (i + d.pos) < d.num {
             val a2 = ifs {
                 i == d.selected => 0
-                ((i + d.pos) == (d.num - 1)) && (t.project@(d.field) != 0) => 5
+                ((i + d.pos) == (d.num - 1)) && (t.project[d.field] != 0) => 5
                 else => 1
             }
             lbxfont.select(2, a2, 0, 0)
-            techs.get_name(g.gaux, d.field, d.completed@(i + d.pos), buf, ui.STRBUF_SIZE)
+            techs.get_name(g.gaux, d.field, d.completed[i + d.pos], buf, ui.STRBUF_SIZE)
             lbxfont.print_str_normal(9, 37 + (i * 7), lib.cstr(buf))
         }
     }
-    techs.get_descr(g.gaux, d.field, d.completed@(d.selected + d.pos), buf, ui.STRBUF_SIZE)
+    techs.get_descr(g.gaux, d.field, d.completed[d.selected + d.pos], buf, ui.STRBUF_SIZE)
     lbxfont.select(5, 6, 0, 0)
     lbxfont.set_gap_h(1)
     lbxfont.print_str_split(10, 155, 260, lib.cstr(buf), 0, video.H)
@@ -126,12 +126,12 @@ func draw_cb (d) {
     loop i in NUM {
         val y = (21 * i) + 24
         uidraw.filled_rect(227, y, 277, y + 3, 0x2f)
-        if t.slider@i != 0 {
-            uidraw.slider(227, y + 1, t.slider@i, 2, -1, if t.slider_lock@i != 0 => 0x22 => 0x73)
+        if t.slider[i] != 0 {
+            uidraw.slider(227, y + 1, t.slider[i], 2, -1, if t.slider_lock[i] != 0 => 0x22 => 0x73)
         }
         lbxfont.select(0, 6, 0, 0)
         lbxfont.set_color_c_n(if g.gaux.flag_cheat_tech_hint && techs.current_research_has_max_bonus(g, api, i) => 0x41 => 0x26, 5)
-        lbxfont.print_num_right(307, y, t.percent@i)
+        lbxfont.print_num_right(307, y, t.percent[i])
     }
     lbxfont.select(2, 6, 0, 0)
     lbxfont.print_str_normal(168, 33, to.stringf("%s %i, %s %i/%s", strings.te_scrange, e.scanner_range, strings.te_rctrl, e.colonist_oper_factories, strings.te_col))
@@ -147,7 +147,7 @@ func draw_cb (d) {
     loop i in NUM {
         val y = (21 * i) + 21
         ;; WASBUG MOO1 has no project check and shows MAX early
-        if (t.percent@i < 99) || (t.project@i != 0) {
+        if (t.percent[i] < 99) || (t.project[i] != 0) {
             val p2 = techs.current_research_percent2(g, api, i)
             if p2 > 0 {
                 lbxfont.select_set_12_1(2, 0xd, 0, 0)
@@ -166,12 +166,12 @@ func draw_cb (d) {
 }
 
 task Tech (g, active_player) {
-    val t = g.eto@active_player.tech
+    val t = g.eto[active_player].tech
     val img, offs = lbx.item_get(lbx.LBXFILE_BACKGRND, 4)
     defer {
         lbx.item_release(lbx.LBXFILE_BACKGRND, img, offs)
     }
-    val d = [g = g, api = active_player, gfx = img@(offs, #), completed = [], field = 0, num = 0, pos = 0, selected = 0]
+    val d = [g = g, api = active_player, gfx = img[offs, #], completed = [], field = 0, num = 0, pos = 0, selected = 0]
     misc.update_production(g)
     misc.update_total_research(g)
     show_field(d, types.TECH_FIELD_COMPUTER)
@@ -202,10 +202,10 @@ task Tech (g, active_player) {
             uisound.play_sfx_24()
             val x = ifs {
                 uiobj.has_mod(inp, kbd.MOD_ALT) => if sign > 0 => 100 => 0
-                uiobj.has_mod(inp, kbd.MOD_CTRL) => math.min(math.max(t.slider@i + (sign * 10), 0), 100)
-                else => math.min(math.max(t.slider@i + (sign * 2), 0), 100)
+                uiobj.has_mod(inp, kbd.MOD_CTRL) => math.min(math.max(t.slider[i] + (sign * 10), 0), 100)
+                else => math.min(math.max(t.slider[i] + (sign * 2), 0), 100)
             }
-            set t.slider@i = x
+            set t.slider[i] = x
             techs.adjust_slider_group(t.slider, i, x, NUM, t.slider_lock)
         }
         match v {
@@ -215,7 +215,7 @@ task Tech (g, active_player) {
             }
             :lock => {
                 uisound.play_sfx_24()
-                set t.slider_lock@(v.i) = bit.xor(t.slider_lock@(v.i), 1)
+                set t.slider_lock[v.i] = bit.xor(t.slider_lock[v.i], 1)
             }
             :minus => slide(v.i, -1)
             :plus => slide(v.i, 1)
@@ -235,7 +235,7 @@ task Tech (g, active_player) {
             } else {
                 pin eq = &[16, 17, 17, 16, 17, 17]
                 loop i in NUM {
-                    set t.slider@i = eq@i
+                    set t.slider[i] = eq[i]
                 }
             }
         }
@@ -262,7 +262,7 @@ task Tech (g, active_player) {
         }
         spawn @objs uiwidget.Button(277, 181, "", scr.tech_but_ok, kbd.KEY_SPACE, :ok)
         loop i, r in field_rects {
-            area(r@0, r@1, r@2, r@3, field_keys@i, :field [i = i])
+            area(r[0], r[1], r[2], r[3], field_keys[i], :field [i = i])
         }
         spawn @objs uiwidget.Key(kbd.KEY_EQUALS, :equals)
         spawn @objs uiwidget.Key(kbd.KEY_HASH, :hash)
@@ -273,7 +273,7 @@ task Tech (g, active_player) {
             if g.gaux.flag_cheat_tech_hint {
                 area(298, y, 309, y + 8, kbd.KEY_UNKNOWN, :bonus [i = i])
             }
-            if t.slider_lock@i == 0 {
+            if t.slider_lock[i] == 0 {
                 area(223, y, 226, y + 8, if mine => kbd.KEY_MINUS => kbd.KEY_UNKNOWN, :minus [i = i])
                 area(279, y, 283, y + 8, if mine => kbd.KEY_PLUS => kbd.KEY_UNKNOWN, :plus [i = i])
                 spawn @objs uiwidget.Slider(227, y, 0, 100, 50, 9, uiobj.ref(t.slider, i), slider_cb, d, i, :slider [i = i])

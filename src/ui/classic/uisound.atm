@@ -32,7 +32,7 @@ func play_music (musici) {
         hw.audio_music_release(0)
         lbx.item_release(lbx.LBXFILE_MUSIC, d.mus, d.mus_offs)
     }
-    hw.audio_music_init(0, p@(offs, #), len)
+    hw.audio_music_init(0, p[offs, #], len)
     set d.mus = p
     set d.mus_offs = offs
     set d.music_i = musici

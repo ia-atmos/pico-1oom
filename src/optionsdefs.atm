@@ -39,65 +39,65 @@ pin opt = [
 func atoi (s) {
     var i = 0
     loop {
-        while (i < #s) && ((s@i == 32) || ((s@i >= 9) && (s@i <= 13)))
+        while (i < #s) && ((s[i] == 32) || ((s[i] >= 9) && (s[i] <= 13)))
         set i = i + 1
     }
     var neg = false
-    if (i < #s) && ((s@i == 43) || (s@i == 45)) {
-        set neg = s@i == 45
+    if (i < #s) && ((s[i] == 43) || (s[i] == 45)) {
+        set neg = s[i] == 45
         set i = i + 1
     }
     var v = 0
     loop {
-        while (i < #s) && (s@i >= 48) && (s@i <= 57)
-        set v = (v * 10) + (s@i - 48)
+        while (i < #s) && (s[i] >= 48) && (s[i] <= 57)
+        set v = (v * 10) + (s[i] - 48)
         set i = i + 1
     }
     ctypes.i32(if neg => -v => v)
 }
 
 func enable_int_var (argv, var_) {
-    set var_.tbl@(var_.key) = 1
+    set var_.tbl[var_.key] = 1
     0
 }
 
 func disable_int_var (argv, var_) {
-    set var_.tbl@(var_.key) = 0
+    set var_.tbl[var_.key] = 0
     0
 }
 
 func set_int_var (argv, var_) {
-    set var_.tbl@(var_.key) = atoi(argv@1)
+    set var_.tbl[var_.key] = atoi(argv[1])
     0
 }
 
 func set_str_var (argv, var_) {
-    set var_.tbl@(var_.key) = argv@1
+    set var_.tbl[var_.key] = argv[1]
     0
 }
 
 func unset_str_var (argv, var_) {
-    set var_.tbl@(var_.key) = nil
+    set var_.tbl[var_.key] = nil
     0
 }
 
 func empty_str_var (argv, var_) {
-    set var_.tbl@(var_.key) = ""
+    set var_.tbl[var_.key] = ""
     0
 }
 
 func enable_bool_var (argv, var_) {
-    set var_.tbl@(var_.key) = true
+    set var_.tbl[var_.key] = true
     0
 }
 
 func disable_bool_var (argv, var_) {
-    set var_.tbl@(var_.key) = false
+    set var_.tbl[var_.key] = false
     0
 }
 
 func notimpl (argv, var_) {
-    log.log_error("option '%s' is not implemented (yet)", argv@0)
+    log.log_error("option '%s' is not implemented (yet)", argv[0])
     return -1
 }
 

@@ -31,9 +31,9 @@ func nearest (r, g, b) {
     var min_error_i = 0
     var min_error_v = 0x2710
     loop j in 256 {
-        val dr = math.abs(pal@(j * 3) - r)
-        val dg = math.abs(pal@((j * 3) + 1) - g)
-        val db = math.abs(pal@((j * 3) + 2) - b)
+        val dr = math.abs(pal[j * 3] - r)
+        val dg = math.abs(pal[(j * 3) + 1] - g)
+        val db = math.abs(pal[(j * 3) + 2] - b)
         if (dr < 0x15) && (dg < 0x15) && (db < 0x15) {
             val col_error = (dr * dr) + (dg * dg) + (db * db)
             if col_error < min_error_v {
@@ -46,18 +46,18 @@ func nearest (r, g, b) {
 }
 
 func build_colortable (ctablei, pr, pg, pb, percent) {
-    val tbl = colortable@ctablei
+    val tbl = colortable[ctablei]
     val v = 100 - percent
     ifs {
         v <= 0 => {
             val c = nearest(pr, pg, pb)
             loop i in 256 {
-                set tbl@i = c
+                set tbl[i] = c
             }
         }
         v >= 100 => {
             loop i in 256 {
-                set tbl@i = i
+                set tbl[i] = i
             }
         }
         else => {
@@ -68,10 +68,10 @@ func build_colortable (ctablei, pr, pg, pb, percent) {
             val g_add = bit.shr(pg * temp_mul, 8)
             val b_add = bit.shr(pb * temp_mul, 8)
             loop k in 256 {
-                val r = bit.and(bit.shr(pal@(k * 3) * temp_scale, 8) + r_add, 0xff)
-                val g = bit.and(bit.shr(pal@((k * 3) + 1) * temp_scale, 8) + g_add, 0xff)
-                val b = bit.and(bit.shr(pal@((k * 3) + 2) * temp_scale, 8) + b_add, 0xff)
-                set tbl@k = nearest(r, g, b)
+                val r = bit.and(bit.shr(pal[k * 3] * temp_scale, 8) + r_add, 0xff)
+                val g = bit.and(bit.shr(pal[(k * 3) + 1] * temp_scale, 8) + g_add, 0xff)
+                val b = bit.and(bit.shr(pal[(k * 3) + 2] * temp_scale, 8) + b_add, 0xff)
+                set tbl[k] = nearest(r, g, b)
             }
         }
     }
@@ -79,7 +79,7 @@ func build_colortable (ctablei, pr, pg, pb, percent) {
 
 func set_update_range (from, last) {
     loop i in (from, last + 1) {
-        set update_flag@i = 1
+        set update_flag[i] = 1
     }
 }
 
@@ -91,19 +91,19 @@ func select (pal_index, first, last) {
     }
     set inlbx = p
     set inlbx_offs = offs
-    val pal = p@(offs, #)
+    val pal = p[offs, #]
     set lbxpal.palette_inlbx = pal
-    set lbxpal.fontcolors = p@(offs + 0x300, #)
-    set lbxpal.cursors = p@(offs + 0x500, #)
-    set lbxpal.ctableparam = p@(offs + 0x1500, #)
+    set lbxpal.fontcolors = p[offs + 0x300, #]
+    set lbxpal.cursors = p[offs + 0x500, #]
+    set lbxpal.ctableparam = p[offs + 0x1500, #]
     val i0, n = if first < 0 => (0, 256) => (first, (last - first) + 1)
     loop j in (i0, i0 + n) {
         loop c in 3 {
             val i = (j * 3) + c
-            if pal@i != palette@i {
-                set update_flag@j = 1
+            if pal[i] != palette[i] {
+                set update_flag[j] = 1
             }
-            set palette@i = pal@i
+            set palette[i] = pal[i]
         }
     }
     ;; not done in MOO: hw_video_set_palette
@@ -112,14 +112,14 @@ func select (pal_index, first, last) {
 
 func set_palette (pal, first, num) {
     loop i in num * 3 {
-        set palette@((first * 3) + i) = pal@i
+        set palette[(first * 3) + i] = pal[i]
     }
     set_update_range(first, (first + num) - 1)
 }
 
 func update () {
     loop i in 256 {
-        set update_flag@i = 0
+        set update_flag[i] = 0
     }
     video.set_palette(palette, 0, 256)
 }
@@ -127,8 +127,8 @@ func update () {
 func build_colortables () {
     build_colortable(0, 0, 0, 0, 0x32)
     loop i in (1, 0x18) {
-        val p = lbxpal.ctableparam@((i * 4), #)
-        build_colortable(i, p@0, p@1, p@2, p@3)
+        val p = lbxpal.ctableparam[(i * 4), #]
+        build_colortable(i, p[0], p[1], p[2], p[3])
     }
 }
 
@@ -136,7 +136,7 @@ func find_closest (r, g, b) {
     var min_c = 0
     var min_dist = 10000
     loop i in 256 {
-        val dist = math.abs(r - palette@(i * 3)) + math.abs(g - palette@((i * 3) + 1)) + math.abs(b - palette@((i * 3) + 2))
+        val dist = math.abs(r - palette[i * 3]) + math.abs(g - palette[(i * 3) + 1]) + math.abs(b - palette[(i * 3) + 2])
         if dist < min_dist {
             set min_dist = dist
             set min_c = i
@@ -150,7 +150,7 @@ func find_closest (r, g, b) {
 
 func init () {
     loop i in 256 * 3 {
-        set palette@i = 0
+        set palette[i] = 0
     }
     update()
     0

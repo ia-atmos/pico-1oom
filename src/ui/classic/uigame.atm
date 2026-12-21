@@ -61,8 +61,8 @@ var items = []
 ;; the image i of the LBX file f, released by `end`
 func item (f, i) {
     val p, offs = lbx.item_get(f, i)
-    set items@+ = [f, p, offs]
-    p@(offs, #)
+    set items[+] = [f, p, offs]
+    p[offs, #]
 }
 
 task Turn (g, load_game_i, pi) {
@@ -73,15 +73,15 @@ task Turn (g, load_game_i, pi) {
         loop {
             while uiswitch.switch_1_opts(g, pi)
             val r = await gameopts.GameOpts(g)
-            match r@0 {
-                :load => return [ui.TURN_ACT_LOAD_GAME, r@1]
+            match r[0] {
+                :load => return [ui.TURN_ACT_LOAD_GAME, r[1]]
                 :quit => return [ui.TURN_ACT_QUIT_GAME, load_game_i]
             }
         }
         set act = :starmap
         common.set_pos_focus(g, pi)
     }
-    set ui_data.start_planet_focus_i = g.planet_focus_i@pi
+    set ui_data.start_planet_focus_i = g.planet_focus_i[pi]
     turn_start.messages(g, pi)
     boolvec.CLEAR(sm.select_prio_fleet, types.FLEET_ENROUTE_MAX)
     boolvec.CLEAR(sm.select_prio_trans, types.TRANSPORT_MAX)
@@ -89,18 +89,18 @@ task Turn (g, load_game_i, pi) {
         uicursor.setup_area(1, uicursor.area_tbl, 0)
         set sm.xhold = 0
         set sm.yhold = 0
-        if g.evn.build_finished_num@pi > 0 {
+        if g.evn.build_finished_num[pi] > 0 {
             var pli = 0
             loop {
-                while (pli < g.galaxy_stars) && (bit.and(g.planet@pli.finished@0, bit.not(bit.shl(1, planets.FINISHED_SHIP))) == 0)
+                while (pli < g.galaxy_stars) && (bit.and(g.planet[pli].finished[0], bit.not(bit.shl(1, planets.FINISHED_SHIP))) == 0)
                 set pli = pli + 1
             }
             if pli < g.galaxy_stars {
-                set g.planet_focus_i@pi = pli
+                set g.planet_focus_i[pi] = pli
             } else {
-                set g.evn.build_finished_num@pi = 0
+                set g.evn.build_finished_num[pi] = 0
                 if uidefs.opt.extra_enabled {
-                    set g.planet_focus_i@pi = ui_data.start_planet_focus_i
+                    set g.planet_focus_i[pi] = ui_data.start_planet_focus_i
                 }
             }
             if act != :planet_ships {
@@ -187,7 +187,7 @@ task Turn (g, load_game_i, pi) {
                 match act {
                     :orbit_own_sel => common.set_pos_focus(g, pi)
                     :enroute_sel => {
-                        val r = g.enroute@(sm.fleet_selected)
+                        val r = g.enroute[sm.fleet_selected]
                         common.set_pos(g, r.x, r.y)
                     }
                 }
@@ -203,13 +203,13 @@ task Turn (g, load_game_i, pi) {
             }
             :design => {
                 val gd = design.game_design_s()
-                val sd_num = g.eto@pi.shipdesigns_num
-                design.prepare(g, gd, pi, g.current_design@pi)
+                val sd_num = g.eto[pi].shipdesigns_num
+                design.prepare(g, gd, pi, g.current_design[pi])
                 var ok = await uidesign.Design(g, gd, pi)
                 if ok && (sd_num == types.NUM_SHIPDESIGNS) {
                     await specs.Before(g, pi)
                     await specs.Specs(g, pi, false, true)
-                    set ok = g.eto@pi.shipdesigns_num < types.NUM_SHIPDESIGNS
+                    set ok = g.eto[pi].shipdesigns_num < types.NUM_SHIPDESIGNS
                     if ok {
                         design.look_fix(g, pi, gd.sd)
                     }
@@ -217,7 +217,7 @@ task Turn (g, load_game_i, pi) {
                 if ok {
                     design.add(g, pi, gd.sd, true)
                 }
-                set g.current_design@pi = data.copy(gd.sd)
+                set g.current_design[pi] = data.copy(gd.sd)
                 set act = :starmap
             }
             :scrap_bases => {
@@ -230,9 +230,9 @@ task Turn (g, load_game_i, pi) {
             }
             :gameopts => {
                 val r = await gameopts.GameOpts(g)
-                match r@0 {
+                match r[0] {
                     :done => set act = :starmap
-                    :load => return [ui.TURN_ACT_LOAD_GAME, r@1]
+                    :load => return [ui.TURN_ACT_LOAD_GAME, r[1]]
                     :quit => return [ui.TURN_ACT_QUIT_GAME, load_game_i]
                 }
             }
@@ -265,8 +265,8 @@ task Turn (g, load_game_i, pi) {
 func start (g) {
     val smg = ui_data.gfx.starmap
     loop i in g.nebula_num {
-        set smg.nebula@i = item(lbx.LBXFILE_STARMAP, 0xf + g.nebula_type@i)
-        set smg.smnebula@i = smg.smneb@(g.nebula_type@i + (g.galaxy_size * 10))
+        set smg.nebula[i] = item(lbx.LBXFILE_STARMAP, 0xf + g.nebula_type[i])
+        set smg.smnebula[i] = smg.smneb[g.nebula_type[i] + (g.galaxy_size * 10)]
     }
     set smg.bmap = item(lbx.LBXFILE_V11, 1 + g.galaxy_size)
     ;; HACK remove visual glitch on load game
@@ -290,7 +290,7 @@ func start (g) {
     }
     boolvec.CLEAR(ui_data.players_viewing, types.PLAYER_NUM)
     loop pli in g.galaxy_stars {
-        set ui_data.star_frame@pli = g.planet@pli.frame
+        set ui_data.star_frame[pli] = g.planet[pli].frame
     }
     set ui_data.seed = g.seed
 }
@@ -298,12 +298,12 @@ func start (g) {
 func end (g) {
     val smg = ui_data.gfx.starmap
     loop i in #smg.nebula {
-        set smg.nebula@i = false
-        set smg.smnebula@i = false
+        set smg.nebula[i] = false
+        set smg.smnebula[i] = false
     }
     set smg.bmap = nil
     loop _, it in items {
-        lbx.item_release(it@0, it@1, it@2)
+        lbx.item_release(it[0], it[1], it[2])
     }
     set items = []
 }
@@ -312,7 +312,7 @@ set ui.game_start = start
 set ui.game_turn = func (g, load_game_i, pi) {
     pin t = spawn Turn(g, load_game_i, pi)
     val r = uiobj.run(t)
-    (r@0, r@1)
+    (r[0], r[1])
 }
 set ui.game_end = end
 set uigame ++= [

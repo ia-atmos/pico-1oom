@@ -60,13 +60,13 @@ func get_msg (g, ns, buf, buf_size) {
     pin strbuild = lib.strbuild_init(buf, buf_size)
     var i = 0
     loop {
-        while (i < aux.EVENTMSG_LEN) && (msg@(m0 + i) != 0)
-        val c = msg@(m0 + i)
+        while (i < aux.EVENTMSG_LEN) && (msg[m0 + i] != 0)
+        val c = msg[m0 + i]
         ;; Fill in placeholders.
         if bit.and(c, 0x80) != 0 {
             pin techname = ctypes.carray(64)   ;; char[]
             match bit.and(c, 0x7f) {
-                0 => lib.strbuild_catf(strbuild, "%s", lib.cstr(g.planet@(ns.planet_i).name))
+                0 => lib.strbuild_catf(strbuild, "%s", lib.cstr(g.planet[ns.planet_i].name))
                 1 => lib.strbuild_catf(strbuild, "%i", ns.num1)
                 2 => lib.strbuild_catf(strbuild, "%i", ns.num2)
                 3 => {
@@ -85,16 +85,16 @@ func get_msg (g, ns, buf, buf_size) {
                         lib.strbuild_append_char(strbuild, 's')
                     }
                 }
-                4 => lib.strbuild_catf(strbuild, "%s", strings.tbl_race@(ns.race))
-                5 => lib.strbuild_catf(strbuild, "%s", strings.tbl_race@(g.eto@(ns.num2).race))
-                6 => lib.strbuild_catf(strbuild, "%s", strings.tbl_te_field@(ns.num1))
+                4 => lib.strbuild_catf(strbuild, "%s", strings.tbl_race[ns.race])
+                5 => lib.strbuild_catf(strbuild, "%s", strings.tbl_race[g.eto[ns.num2].race])
+                6 => lib.strbuild_catf(strbuild, "%s", strings.tbl_te_field[ns.num1])
                 7 => {
                     techs.get_name(g.gaux, ns.num2 // 50, ns.num2 % 50, techname, 64)
                     lib.strbuild_catf(strbuild, "%s", lib.cstr(techname))
                 }
-                8 => lib.strbuild_catf(strbuild, "%s", strings.tbl_trait1@(ns.num1))
-                9 => lib.strbuild_catf(strbuild, "%s", strings.tbl_trait2@(ns.num2))
-                0xc => lib.strbuild_catf(strbuild, "%s", lib.cstr(g.emperor_names@(ns.num1)))
+                8 => lib.strbuild_catf(strbuild, "%s", strings.tbl_trait1[ns.num1])
+                9 => lib.strbuild_catf(strbuild, "%s", strings.tbl_trait2[ns.num2])
+                0xc => lib.strbuild_catf(strbuild, "%s", lib.cstr(g.emperor_names[ns.num1]))
                 else => lib.strbuild_append_char(strbuild, c)
             }
         } else {
@@ -107,11 +107,11 @@ func get_msg (g, ns, buf, buf_size) {
         pin tbl_player = ctypes.carray(types.PLAYER_NUM)     ;; int[]
         pin tbl_stat = ctypes.carray(types.PLAYER_NUM)       ;; int[]
         loop k in types.PLAYER_NUM {
-            set ns.stats@k = false
+            set ns.stats[k] = false
         }
         loop k in g.players {
-            if g.evn.home@k != planets.PLANET_NONE {
-                set tbl_player@num = k
+            if g.evn.home[k] != planets.PLANET_NONE {
+                set tbl_player[num] = k
                 val v = match ns.subtype {
                     0 => cmp.SETMAX(stat.game_stat_prod(g, k), 1)
                     1 => cmp.SETMAX(stat.pop(g, k), 1)
@@ -119,7 +119,7 @@ func get_msg (g, ns, buf, buf_size) {
                     3 => cmp.SETMAX(stat.fleet(g, k), 1)
                     else => 0
                 }
-                set tbl_stat@num = v
+                set tbl_stat[num] = v
                 if v != 0 {
                     set num = num + 1
                 }
@@ -128,19 +128,19 @@ func get_msg (g, ns, buf, buf_size) {
         set ns.statsnum = num
         loop in num {
             loop k in num - 1 {
-                val v0 = tbl_stat@k
-                val v1 = tbl_stat@(k + 1)
+                val v0 = tbl_stat[k]
+                val v1 = tbl_stat[k + 1]
                 if v0 < v1 {
-                    set tbl_stat@k = v1
-                    set tbl_stat@(k + 1) = v0
-                    val p0 = tbl_player@k
-                    set tbl_player@k = tbl_player@(k + 1)
-                    set tbl_player@(k + 1) = p0
+                    set tbl_stat[k] = v1
+                    set tbl_stat[k + 1] = v0
+                    val p0 = tbl_player[k]
+                    set tbl_player[k] = tbl_player[k + 1]
+                    set tbl_player[k + 1] = p0
                 }
             }
         }
         loop k in num {
-            set ns.stats@k = strings.tbl_race@(g.eto@(tbl_player@k).race)
+            set ns.stats[k] = strings.tbl_race[g.eto[tbl_player[k]].race]
         }
     } else {
         set ns.statsnum = 0

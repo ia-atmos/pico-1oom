@@ -30,7 +30,7 @@ val H = video.H
 
 func item (i) {
     val img, offs = lbx.item_get(WL, i)
-    [img = img, offs = offs, gfx = img@(offs, #)]
+    [img = img, offs = offs, gfx = img[offs, #]]
 }
 
 func release (it) {
@@ -162,7 +162,7 @@ task Anim (objs, p, cb, last, delay, fadein) {
         cb(p)
         uiwidget.finish_frame([objs])
         if (p.frame == 1) && (fadein != nil) {
-            await uipal.Fadein(fadein@0, fadein@1, fadein@2)
+            await uipal.Fadein(fadein[0], fadein[1], fadein[2])
         }
         await uidelay.Delay(delay)
     }

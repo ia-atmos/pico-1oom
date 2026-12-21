@@ -31,13 +31,13 @@ val ui_data = uidefs.ui_data
 ;; the image i of the LBX file, kept in d.items to release
 func item (d, file, i) {
     val p, offs = lbx.item_get(file, i)
-    set d.items@+ = [file, p, offs]
-    p@(offs, #)
+    set d.items[+] = [file, p, offs]
+    p[offs, #]
 }
 
 ;; the growth and the special of the planet, below its image
 func draw_planetinfo (g, planet) {
-    val p = g.planet@planet
+    val p = g.planet[planet]
     if p.type == planets.PLANET_TYPE_NOT_HABITABLE {
         return nil
     }
@@ -47,11 +47,11 @@ func draw_planetinfo (g, planet) {
         val i = if p.growth > planets.PLANET_GROWTH_NORMAL => (p.growth - 1) => p.growth
         set y = 33
         lbxfont.select_set_12_4(3, 0, 0, 0)
-        center(92, strings.ex_pg1@i)
-        center(101, strings.ex_pg2@i)
+        center(92, strings.ex_pg1[i])
+        center(101, strings.ex_pg2[i])
         lbxfont.select_set_12_4(2, 0xa, 0, 0)
         center(111, strings.ex_popgr)
-        center(118, strings.ex_pg3@i)
+        center(118, strings.ex_pg3[i])
     }
     if p.special != planets.PLANET_SPECIAL_NORMAL {
         val sp = p.special
@@ -61,11 +61,11 @@ func draw_planetinfo (g, planet) {
             else => sp
         }
         lbxfont.select_set_12_4(3, 0, 0, 0)
-        center(96 + y, strings.ex_ps1@i1)
+        center(96 + y, strings.ex_ps1[i1])
         lbxfont.select_set_12_4(2, 0xa, 0, 0)
         val s1, s2, s3 = if (sp != planets.PLANET_SPECIAL_ARTIFACTS) && (sp != planets.PLANET_SPECIAL_4XTECH) {
             val i2 = if sp > planets.PLANET_SPECIAL_NORMAL => (sp - 2) => sp
-            (strings.ex_resopnt, strings.ex_fromind, strings.ex_ps2@i2)
+            (strings.ex_resopnt, strings.ex_fromind, strings.ex_ps2[i2])
         } else {
             (strings.ex_techpnt, strings.ex_fromres, if sp == planets.PLANET_SPECIAL_ARTIFACTS => strings.ex_aredbl => strings.ex_arequad)
         }
@@ -113,7 +113,7 @@ func draw_cb (d) {
 ;; whether the colony ship lands (false for a scout or the scanner)
 task Explore (g, pi, planet_i, by_scanner, colony_ship) {
     uiswitch.switch_1(g, pi)
-    val p = g.planet@planet_i
+    val p = g.planet[planet_i]
     val d = [
         g = g, api = pi, planet = planet_i, by_scanner = by_scanner, colony_ship = colony_ship,
         gmap = uigmap.basic_init(g, true), items = [],
@@ -125,7 +125,7 @@ task Explore (g, pi, planet_i, by_scanner, colony_ship) {
     defer {
         uiobj.unset_callback()
         loop _, it in d.items {
-            lbx.item_release(it@0, it@1, it@2)
+            lbx.item_release(it[0], it[1], it[2])
         }
     }
     uiobj.set_callback_and_delay(draw_cb, d, 4)

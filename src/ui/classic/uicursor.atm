@@ -4,7 +4,7 @@
 ;; A cursor area is a table [cursor_i, mouseoff, cursor_scale_mode, x0, y0,
 ;; x1, y1]: over x0..x1, y0..y1 the cursor is the image cursor_i of the
 ;; palette item (0: none). A screen sets a vector of areas, the last ones
-;; first: `setup_area(num, areas, i)` takes num areas from areas@i (the
+;; first: `setup_area(num, areas, i)` takes num areas from areas[i] (the
 ;; pointer of C into a table). The cursors are 16x16 images in the item of
 ;; the palette (lbxpal.cursors), by columns.
 
@@ -77,7 +77,7 @@ func store_bg (mx0, my0, p, b) {
     var q = 0
     loop y in h {
         loop x in w {
-            set b.data@q = p@((((my + y) * W) + mx) + x)
+            set b.data[q] = p[(((my + y) * W) + mx) + x]
             set q = q + 1
         }
     }
@@ -93,9 +93,9 @@ func draw (mx0, my0, p) {
     val w, h = size(mx, my)
     loop y in h {
         loop x in w {
-            val b = cur@(q + y + (x * CURSOR_W))
+            val b = cur[q + y + (x * CURSOR_W)]
             if b != 0 {
-                set p@((((my + y) * W) + mx) + x) = b
+                set p[(((my + y) * W) + mx) + x] = b
             }
         }
     }
@@ -107,7 +107,7 @@ func erase (p, b) {
     var q = 0
     loop y in h {
         loop x in w {
-            set p@((((my + y) * W) + mx) + x) = b.data@q
+            set p[(((my + y) * W) + mx) + x] = b.data[q]
             set q = q + 1
         }
     }
@@ -128,12 +128,12 @@ func setup_area (num, areas, i0) {
     if n > 0 {
         set i = i + n
         loop {
-            while (n != 0) && ((areas@i.x0 != 0) || (areas@i.y0 != 0))
+            while (n != 0) && ((areas[i].x0 != 0) || (areas[i].y0 != 0))
             set n = n - 1
             set i = i - 1
         }
     }
-    set_area(areas@i)
+    set_area(areas[i])
 }
 
 func update_gfx_i (mx, my) {
@@ -148,12 +148,12 @@ func update_gfx_i (mx, my) {
         set i = i + n
         ;; C would go past the first area (none in the game: it covers all)
         loop {
-            while (n > 0) && ((mx < areas@i.x0) || (mx > areas@i.x1) || (my < areas@i.y0) || (my > areas@i.y1))
+            while (n > 0) && ((mx < areas[i].x0) || (mx > areas[i].x1) || (my < areas[i].y0) || (my > areas[i].y1))
             set n = n - 1
             set i = i - 1
         }
     }
-    set_area(areas@i)
+    set_area(areas[i])
 }
 
 func store_bg1 (mx, my) {

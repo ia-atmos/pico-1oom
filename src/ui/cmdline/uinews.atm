@@ -20,7 +20,7 @@ set ui.news = func (g, ns) {
             if i > 0 {
                 io.write(",")
             }
-            io.write(to.stringf(" %i. %s", i + 1, lib.cstr(ns.stats@i)))
+            io.write(to.stringf(" %i. %s", i + 1, lib.cstr(ns.stats[i])))
         }
     }
     io.write("\n")

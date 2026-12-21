@@ -62,11 +62,11 @@ func draw_galaxy (d) {
     uidraw.filled_rect(6, 6, 221, 177, 0)
     draw_offs(0, 0, smg.sky)
     loop i in g.nebula_num {
-        draw_offs(gx(g, g.nebula_x@i, 6), gy(g, g.nebula_y@i, 6), smg.smnebula@i)
+        draw_offs(gx(g, g.nebula_x[i], 6), gy(g, g.nebula_y[i], 6), smg.smnebula[i])
     }
     loop i in g.galaxy_stars {
-        val p = g.planet@i
-        val img = smg.smstars@(p.star_type)
+        val p = g.planet[i]
+        val img = smg.smstars[p.star_type]
         if (d.b.planet_i == i) && (d.b.countdown > 0) {
             lbxgfx.set_new_frame(img, d.b.countdown)
         } else {
@@ -78,11 +78,11 @@ func draw_galaxy (d) {
 
 ;; the ships in orbit of planet i (all drawn at the same place, as C)
 func draw_orbits (g, i) {
-    val p = g.planet@i
+    val p = g.planet[i]
     loop j in g.players {
-        val r = g.eto@j.orbit@i
-        if common.first(0, g.eto@j.shipdesigns_num, \(k) { r.ships@k != 0 }) != nil {
-            draw_offs(gx(g, p.x, 13), gy(g, p.y, 7), ui_data.gfx.starmap.tinyship@(g.eto@j.banner))
+        val r = g.eto[j].orbit[i]
+        if common.first(0, g.eto[j].shipdesigns_num, \(k) { r.ships[k] != 0 }) != nil {
+            draw_offs(gx(g, p.x, 13), gy(g, p.y, 7), ui_data.gfx.starmap.tinyship[g.eto[j].banner])
         }
     }
 }
@@ -94,16 +94,16 @@ func draw_frame (d, pi) {
     if pi >= 0 {
         val fleets = func (rs, num, imgs) {
             loop i in num {
-                val r = rs@i
+                val r = rs[i]
                 if boolvec.IS1(r.visible, pi) {
-                    draw_offs(gx(g, r.x, 6), gy(g, r.y, 6), imgs@(g.eto@(r.owner).banner))
+                    draw_offs(gx(g, r.x, 6), gy(g, r.y, 6), imgs[g.eto[r.owner].banner])
                 }
             }
         }
         fleets(g.enroute, g.enroute_num, smg.tinyship)
         fleets(g.transport, g.transport_num, smg.tinytran)
         loop i in g.galaxy_stars {
-            if boolvec.IS1(g.planet@i.within_srange, pi) {
+            if boolvec.IS1(g.planet[i].within_srange, pi) {
                 draw_orbits(g, i)
             }
         }
@@ -122,7 +122,7 @@ func draw_frame (d, pi) {
 ;; (hide_other)
 func draw_only (d, pi) {
     val g = d.g
-    val p = g.planet@pi
+    val p = g.planet[pi]
     draw_galaxy(d)
     draw_orbits(g, pi)
     loop _, r in [g.evn.crystal, g.evn.amoeba] {
@@ -152,7 +152,7 @@ func basic_init (g, show_player_switch) {
 
 ;; the border around planet_i on the small map
 func draw_planet_border (g, planet_i) {
-    val p = g.planet@planet_i
+    val p = g.planet[planet_i]
     draw_offs(gx(g, p.x, 5), gy(g, p.y, 5), ui_data.gfx.starmap.slanbord)
 }
 
@@ -197,7 +197,7 @@ func gmap_draw_cb (d) {
     val races = [api]
     loop i in g.players {
         if (i != api) && game.IS_ALIVE(g, i) {
-            set races@+ = i
+            set races[+] = i
         }
     }
     uiobj.set_limits(7, 7, 230, 191)
@@ -205,18 +205,18 @@ func gmap_draw_cb (d) {
     lbxgfx.draw_frame(0, 0, smg.sky)
     lbxgfx.draw_frame(0, 0, d.gfx.mapview)
     loop i in g.nebula_num {
-        gmap_offs(mx(g, g.nebula_x@i, 7), my(g, g.nebula_y@i, 7), smg.smnebula@i)
+        gmap_offs(mx(g, g.nebula_x[i], 7), my(g, g.nebula_y[i], 7), smg.smnebula[i])
     }
     loop i in g.enroute_num {
-        val r = g.enroute@i
+        val r = g.enroute[i]
         if boolvec.IS1(r.visible, api) {
-            gmap_offs(mx(g, r.x, 7), my(g, r.y, 7), smg.tinyship@(g.eto@(r.owner).banner))
+            gmap_offs(mx(g, r.x, 7), my(g, r.y, 7), smg.tinyship[g.eto[r.owner].banner])
         }
     }
     loop i in g.transport_num {
-        val r = g.transport@i
+        val r = g.transport[i]
         if boolvec.IS1(r.visible, api) {
-            gmap_offs(mx(g, r.x, 7), my(g, r.y, 7), smg.tinytran@(g.eto@(r.owner).banner))
+            gmap_offs(mx(g, r.x, 7), my(g, r.y, 7), smg.tinytran[g.eto[r.owner].banner])
         }
     }
     if uidefs.opt.extra_enabled {
@@ -228,23 +228,23 @@ func gmap_draw_cb (d) {
         lbxfont.print_str_normal(8, 8, buf)
     }
     loop i in g.galaxy_stars {
-        val p = g.planet@i
+        val p = g.planet[i]
         if boolvec.IS1(p.within_srange, api) {
             loop j in g.players {
-                val e = g.eto@j
-                if common.first(0, e.shipdesigns_num, \(k) { e.orbit@i.ships@k != 0 }) != nil {
+                val e = g.eto[j]
+                if common.first(0, e.shipdesigns_num, \(k) { e.orbit[i].ships[k] != 0 }) != nil {
                     ;; FIXME (C) all drawn to same position?
-                    gmap_offs(mx(g, p.x, 14), my(g, p.y, 8), smg.tinyship@(e.banner))
+                    gmap_offs(mx(g, p.x, 14), my(g, p.y, 8), smg.tinyship[e.banner])
                 }
             }
         }
     }
     loop i in g.galaxy_stars {
-        val p = g.planet@i
+        val p = g.planet[i]
         val x = mx(g, p.x, 7)
         val y = my(g, p.y, 7)
         if boolvec.IS1(p.explored, api) || (d.mode == 0) {
-            val img = smg.smstars@(p.star_type)
+            val img = smg.smstars[p.star_type]
             if (d.b.planet_i == i) && (d.b.countdown > 0) {
                 lbxgfx.set_new_frame(img, d.b.countdown)
             } else {
@@ -256,21 +256,21 @@ func gmap_draw_cb (d) {
             lbxgfx.draw_frame(x + 1, y + 1, smg.smallstr)
         }
     }
-    val have_colony_for = \(t) { t < g.eto@api.have_colony_for }
+    val have_colony_for = \(t) { t < g.eto[api].have_colony_for }
     loop i in g.galaxy_stars {
-        val p = g.planet@i
+        val p = g.planet[i]
         val x = mx(g, p.x, 7)
         val y = my(g, p.y, 7)
-        val owner = if boolvec.IS1(p.within_srange, api) => p.owner => g.seen@api@i.owner
+        val owner = if boolvec.IS1(p.within_srange, api) => p.owner => g.seen[api][i].owner
         if owner != types.PLAYER_NONE {
-            lbxgfx.draw_frame(x + 2, y - 3, smg.smalflag@(g.eto@owner.banner))
+            lbxgfx.draw_frame(x + 2, y - 3, smg.smalflag[g.eto[owner].banner])
         }
         ifs {
             (d.mode == 1) && boolvec.IS1(p.explored, api) => {
                 ;; WASBUG? (C) the colonies of the player 0, not the active one
-                lbxfont.select_set_12_1(2, if p.type < g.eto@0.have_colony_for => 5 => 0xe, 0, 0)
+                lbxfont.select_set_12_1(2, if p.type < g.eto[0].have_colony_for => 5 => 0xe, 0, 0)
                 val pt = math.max(planets.PLANET_TYPE_TERRAN - p.type, 0)
-                lbxfont.print_str_normal_limit(x + 7, y, to.bytes([strings.gm_tchar@pt]), 7, 7, 230, 191)
+                lbxfont.print_str_normal_limit(x + 7, y, to.bytes([strings.gm_tchar[pt]]), 7, 7, 230, 191)
             }
             (d.mode == 2) && boolvec.IS1(p.explored, api) && (p.special != planets.PLANET_SPECIAL_NORMAL) => {
                 if p.special > planets.PLANET_SPECIAL_ARTIFACTS {
@@ -281,7 +281,7 @@ func gmap_draw_cb (d) {
                 if p.special == planets.PLANET_SPECIAL_4XTECH {
                     lbxfont.select(2, 0xe, 0, 0)
                 }
-                lbxfont.print_str_center_limit(x + 2, y + 7, strings.tbl_gm_spec@(p.special), 7, 7, 230, 191)
+                lbxfont.print_str_center_limit(x + 2, y + 7, strings.tbl_gm_spec[p.special], 7, 7, 230, 191)
             }
         }
     }
@@ -289,25 +289,25 @@ func gmap_draw_cb (d) {
         0 => {
             lbxfont.select(0, 6, 0, 0)
             loop i, ri in races {
-                val e = g.eto@ri
-                lbxgfx.draw_frame(245, 105 + (10 * i), smg.smalflag@(e.banner))
-                lbxfont.print_str_normal(260, 105 + (10 * i), strings.tbl_race@(e.race))
+                val e = g.eto[ri]
+                lbxgfx.draw_frame(245, 105 + (10 * i), smg.smalflag[e.banner])
+                lbxfont.print_str_normal(260, 105 + (10 * i), strings.tbl_race[e.race])
             }
         }
         1 => {
             val tchar = \(i, x, y) {
                 lbxfont.select(2, if have_colony_for(planets.PLANET_TYPE_TERRAN - i) => 5 => 0xe, 0, 0)
-                lbxfont.print_str_normal(x, y, to.bytes([strings.gm_tchar@i]))
+                lbxfont.print_str_normal(x, y, to.bytes([strings.gm_tchar[i]]))
                 lbxfont.select(2, 6, 0, 0)
             }
             loop i in 7 {
                 tchar(i, 241, 105 + (7 * i))
-                lbxfont.print_str_normal(247, 105 + (7 * i), strings.tbl_sm_pltype@(13 - i))
+                lbxfont.print_str_normal(247, 105 + (7 * i), strings.tbl_sm_pltype[13 - i])
             }
             loop k in 7 {
                 val i = k + 7
                 tchar(i, 276, 105 + (7 * k))
-                lbxfont.print_str_normal(282, 105 + (7 * k), if i == 13 => strings.st_none2 => strings.tbl_sm_pltype@(13 - i))
+                lbxfont.print_str_normal(282, 105 + (7 * k), if i == 13 => strings.st_none2 => strings.tbl_sm_pltype[13 - i])
             }
             lbxfont.print_str_normal(247, 160, strings.gm_unable)
             uidraw.filled_rect(241, 161, 243, 163, 0x44)
@@ -315,14 +315,14 @@ func gmap_draw_cb (d) {
         2 => {
             val sp = strings.tbl_sm_pspecial
             lbxfont.select_set_12_1(2, 5, 0, 0)
-            lbxfont.print_str_normal(240, 103, sp@0)
-            lbxfont.print_str_normal(240, 111, sp@1)
+            lbxfont.print_str_normal(240, 103, sp[0])
+            lbxfont.print_str_normal(240, 111, sp[1])
             lbxfont.select_set_12_1(2, 1, 0, 0)
-            lbxfont.print_str_normal(240, 119, sp@4)
-            lbxfont.print_str_normal(240, 127, sp@5)
+            lbxfont.print_str_normal(240, 119, sp[4])
+            lbxfont.print_str_normal(240, 127, sp[5])
             lbxfont.select_set_12_1(2, 0xe, 0, 0)
-            lbxfont.print_str_normal(240, 135, sp@3)
-            lbxfont.print_str_normal(240, 143, strings.tbl_gm_spec@6)
+            lbxfont.print_str_normal(240, 135, sp[3])
+            lbxfont.print_str_normal(240, 143, strings.tbl_gm_spec[6])
             lbxfont.select(2, 6, 0, 0)
             loop k, s in &[strings.gm_prod, strings.gm_prod, strings.gm_prod, strings.gm_prod, strings.gm_tech, strings.gm_tech] {
                 lbxfont.print_str_normal(295, 103 + (8 * k), s)
@@ -356,14 +356,14 @@ func gmap_draw_cb (d) {
 task Gmap (g, api) {
     val items = [0x30, 0x31, 0x32, 0x33, 0x34] -> iter.v -> map \{
         val img, offs = lbx.item_get(lbx.LBXFILE_STARMAP, it)
-        [img = img, offs = offs, gfx = img@(offs, #)]
+        [img = img, offs = offs, gfx = img[offs, #]]
     } -> to.vector
     defer {
         loop _, it in items {
             lbx.item_release(lbx.LBXFILE_STARMAP, it.img, it.offs)
         }
     }
-    val gfx = [mapview = items@0.gfx, but_col = items@1.gfx, but_env = items@2.gfx, but_min = items@3.gfx, but_ok = items@4.gfx]
+    val gfx = [mapview = items[0].gfx, but_col = items[1].gfx, but_env = items[2].gfx, but_min = items[3].gfx, but_ok = items[4].gfx]
     val d = [g = g, api = api, mode = 0, gfx = gfx, b = [countdown = -1, planet_i = 0]]
     ;; before the objects: a reference to d.mode pins d to them (#91)
     uiobj.set_help_id(9)
@@ -375,7 +375,7 @@ task Gmap (g, api) {
     spawn @objs uiwidget.SetVal(246, 47, "", gfx.but_env, mode, 1, kbd.KEY_e, :mode)
     spawn @objs uiwidget.SetVal(246, 67, "", gfx.but_min, mode, 2, kbd.KEY_m, :mode)
     loop i in g.galaxy_stars {
-        val p = g.planet@i
+        val p = g.planet[i]
         val x = mx(g, p.x, 7)
         val y = my(g, p.y, 7)
         ;; FIXME (C) limits not set! ... but no need to limit anyway
@@ -395,7 +395,7 @@ task Gmap (g, api) {
         }
         match v {
             :planet => {
-                set g.planet_focus_i@api = v.i
+                set g.planet_focus_i[api] = v.i
                 break(true)
             }
             :map => {

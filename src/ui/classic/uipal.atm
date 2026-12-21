@@ -10,7 +10,7 @@ pin uipal = []
 
 func update () {
     loop i in 256 {
-        set lbxpal.update_flag@i = 0
+        set lbxpal.update_flag[i] = 0
     }
     video.refresh_palette()
 }
@@ -19,8 +19,8 @@ func set_n () {
     val p = lbxpal.palette
     var got_update = false
     loop j in 256 {
-        if lbxpal.update_flag@j != 0 {
-            video.set_palette_color(j, p@(j * 3), p@((j * 3) + 1), p@((j * 3) + 2))
+        if lbxpal.update_flag[j] != 0 {
+            video.set_palette_color(j, p[j * 3], p[(j * 3) + 1], p[(j * 3) + 2])
             set got_update = true
         }
     }
@@ -34,7 +34,7 @@ func fade_n (fadepercent) {
     ifs {
         v <= 0 => {
             loop j in 256 {
-                if lbxpal.update_flag@j != 0 {
+                if lbxpal.update_flag[j] != 0 {
                     video.set_palette_color(j, 0, 0, 0)
                 }
             }
@@ -47,8 +47,8 @@ func fade_n (fadepercent) {
             val p = lbxpal.palette
             val f = bit.and((v * 0x100) // 100, 0xff)
             loop j in 256 {
-                if lbxpal.update_flag@j != 0 {
-                    video.set_palette_color(j, bit.shr(p@(j * 3) * f, 8), bit.shr(p@((j * 3) + 1) * f, 8), bit.shr(p@((j * 3) + 2) * f, 8))
+                if lbxpal.update_flag[j] != 0 {
+                    video.set_palette_color(j, bit.shr(p[j * 3] * f, 8), bit.shr(p[(j * 3) + 1] * f, 8), bit.shr(p[(j * 3) + 2] * f, 8))
                 }
             }
         }

@@ -36,7 +36,7 @@ val H = video.H
 
 func item (i) {
     val img, offs = lbx.item_get(lbx.LBXFILE_LANDING, i)
-    [img = img, offs = offs, gfx = img@(offs, #)]
+    [img = img, offs = offs, gfx = img[offs, #]]
 }
 
 ;; the landing ship over the planet, on the page 3 (ground_prepare of C)
@@ -51,7 +51,7 @@ task Prepare (d) {
     uidelay.start()
     await uidelay.Delay(1)
     uisound.stop_music()
-    set d.gfx_s = [item(0x1b + g.eto@(d.gr.s@0.player).race), item(0x1b + g.eto@(d.gr.s@1.player).race)]
+    set d.gfx_s = [item(0x1b + g.eto[d.gr.s[0].player].race), item(0x1b + g.eto[d.gr.s[1].player].race)]
     set d.gfx_death = item(0x14)
 }
 
@@ -76,26 +76,26 @@ func draw_item (popi, popnum, img, is_right, xoff) {
 func draw_cb (d) {
     val g = d.g
     val gr = d.gr
-    val strrace = [strings.tbl_race@(g.eto@(gr.s@0.player).race), strings.tbl_race@(g.eto@(gr.s@1.player).race)]
-    val pname = lib.cstr(g.planet@(gr.planet_i).name)
+    val strrace = [strings.tbl_race[g.eto[gr.s[0].player].race], strings.tbl_race[g.eto[gr.s[1].player].race]]
+    val pname = lib.cstr(g.planet[gr.planet_i].name)
     video.copy_back_from_page3()
     if d.l.frame < 50 {
         val a = ui_data.aux.screen
         gfxaux.draw_frame_to(d.l.gfx_transprt, a)
         gfxaux.draw_frame_from_limit(0, (d.l.frame * 4) - 100, a, 0, 0, W - 1, H - 1)
         val buf = if !gr.flag_rebel {
-            to.stringf("%i %s %i %s %s", gr.inbound, strings.gr_outof, gr.total_inbound, strrace@(if gr.flag_swap => 1 => 0), strings.gr_transs)
+            to.stringf("%i %s %i %s %s", gr.inbound, strings.gr_outof, gr.total_inbound, strrace[if gr.flag_swap => 1 => 0], strings.gr_transs)
         } else {
             to.stringf("%i %s", gr.inbound, strings.gr_reclaim)
         }
         lbxfont.select_set_12_4(4, 5, 0, 0)
         lbxfont.print_str_center(160, 5, buf)
         if !gr.flag_rebel {
-            lbxfont.print_str_center(160, 17, to.stringf("%s %s %s", strings.gr_penetr, strrace@(if gr.flag_swap => 0 => 1), strings.gr_defenss))
+            lbxfont.print_str_center(160, 17, to.stringf("%s %s %s", strings.gr_penetr, strrace[if gr.flag_swap => 0 => 1], strings.gr_defenss))
         }
     } else {
         val side = \(i, x, numx, linex0, textx, is_right, name) {
-            val s = gr.s@i
+            val s = gr.s[i]
             lbxfont.select_set_12_4(4, 5, 0, 0)
             lbxfont.print_str_normal(x, 146, name ++ " " ++ strings.gr_troops)
             lbxfont.print_num_normal(numx, 146, s.pop1)
@@ -103,32 +103,32 @@ func draw_cb (d) {
             uidraw.line1(linex0, 156, linex0 + 115, 156, 4)
             lbxfont.select_set_12_4(0, 1, 0, 0)
             loop k in s.strnum {
-                lbxfont.print_str_normal(textx, 160 + (10 * k), lib.cstr(s.str@k))
+                lbxfont.print_str_normal(textx, 160 + (10 * k), lib.cstr(s.str[k]))
             }
             loop k in s.pop1 {
-                draw_item(k, s.pop2, d.gfx_s@i.gfx, is_right, 0)
+                draw_item(k, s.pop2, d.gfx_s[i].gfx, is_right, 0)
             }
         }
-        side(1, 30, 10, 165, 10, false, strrace@1)
-        side(0, 190, 170, 5, 170, true, if gr.flag_rebel => strings.gr_rebel => strrace@0)
+        side(1, 30, 10, 165, 10, false, strrace[1])
+        side(0, 190, 170, 5, 170, true, if gr.flag_rebel => strings.gr_rebel => strrace[0])
         lbxfont.select_set_12_4(4, 5, 0, 0)
         ifs {
-            (gr.s@0.pop1 != 0) && (gr.s@1.pop1 != 0) => {
+            (gr.s[0].pop1 != 0) && (gr.s[1].pop1 != 0) => {
                 lbxfont.print_str_center(160, 5, to.stringf("%s %s", strings.gr_gcon, pname))
             }
             d.flag_over => {
-                val pop = gr.s@(if gr.flag_swap => 1 => 0).pop1
+                val pop = gr.s[if gr.flag_swap => 1 => 0].pop1
                 val head = if pop != 0 {
                     ifs {
-                        !gr.flag_swap => strrace@0 ++ strings.gr_scapt ++ " "
+                        !gr.flag_swap => strrace[0] ++ strings.gr_scapt ++ " "
                         gr.flag_rebel => strings.gr_itroops ++ " "
-                        else => strrace@1 ++ strings.gr_scapt ++ " "
+                        else => strrace[1] ++ strings.gr_scapt ++ " "
                     }
                 } else {
                     val s = ifs {
-                        !gr.flag_swap => strrace@1
+                        !gr.flag_swap => strrace[1]
                         gr.flag_rebel => strings.gr_rebel
-                        else => strrace@0
+                        else => strrace[0]
                     }
                     s ++ strings.gr_succd ++ " "
                 }
@@ -138,11 +138,11 @@ func draw_cb (d) {
                         lbxfont.print_str_center(160, 25, to.stringf("%i %s", gr.fact, strings.gr_fcapt))
                     }
                     if gr.techchance > 0 {
-                        if gr.flag_swap == gr.s@0.human {
+                        if gr.flag_swap == gr.s[0].human {
                             lbxfont.print_str_center(160, 40, strings.gr_tsteal)
                             val buf = vector_n(0x80)
                             loop k in gr.techchance {
-                                techs.get_name(g.gaux, gr.got@k.field, gr.got@k.tech, buf, 0x80)
+                                techs.get_name(g.gaux, gr.got[k].field, gr.got[k].tech, buf, 0x80)
                                 lbxfont.print_str_center(160, 60 + (15 * k), lib.cstr(buf))
                             }
                         } else {
@@ -152,8 +152,8 @@ func draw_cb (d) {
                 }
             }
         }
-        if (gr.s@0.pop1 != 0) && (gr.s@1.pop1 != 0) && (gr.death != -1) {
-            val s = gr.s@(gr.death)
+        if (gr.s[0].pop1 != 0) && (gr.s[1].pop1 != 0) && (gr.death != -1) {
+            val s = gr.s[gr.death]
             draw_item(s.pop1, s.pop2, d.gfx_death.gfx, gr.death == 0, 5)
         }
     }
@@ -166,20 +166,20 @@ func draw_cb (d) {
 func vector_n (n) {
     val v = []
     loop _ in n {
-        set v@+ = 0
+        set v[+] = 0
     }
     v
 }
 
 task Ground (g, gr) {
-    uiswitch.switch_2(g, gr.s@0.player, gr.s@1.player)
+    uiswitch.switch_2(g, gr.s[0].player, gr.s[1].player)
     ;; the data of the landing, for its images (api: for the walk, unused)
     val l = [g = g, api = types.PLAYER_0, planet = gr.planet_i, colonize = false, frame = 0, items = []]
     val d = [g = g, gr = gr, l = l, gfx_s = [], gfx_death = nil, flag_over = false]
     defer {
         uiobj.unset_callback()
         loop _, it in l.items {
-            lbx.item_release(lbx.LBXFILE_LANDING, it@0, it@1)
+            lbx.item_release(lbx.LBXFILE_LANDING, it[0], it[1])
         }
         loop _, it in d.gfx_s {
             lbx.item_release(lbx.LBXFILE_LANDING, it.img, it.offs)
@@ -219,7 +219,7 @@ task Ground (g, gr) {
     ;; the combat, until a side is gone (or a key or a click: to the end)
     var downcount = 4
     loop {
-        while (gr.s@0.pop1 != 0) && (gr.s@1.pop1 != 0)
+        while (gr.s[0].pop1 != 0) && (gr.s[1].pop1 != 0)
         if l.frame < 60 {
             set gr.death = -1
         } else {
@@ -242,10 +242,10 @@ task Ground (g, gr) {
         until v != nil
     }
     loop {
-        while (gr.s@0.pop1 != 0) && (gr.s@1.pop1 != 0)
+        while (gr.s[0].pop1 != 0) && (gr.s[1].pop1 != 0)
         ground.kill(gr)
     }
-    uisound.play_music(if gr.s@0.pop1 != 0 => 0xc => 0xb)
+    uisound.play_music(if gr.s[0].pop1 != 0 => 0xc => 0xb)
     set d.flag_over = true
     loop {
         uidelay.start()

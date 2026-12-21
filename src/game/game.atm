@@ -366,7 +366,7 @@ func IS_HUMAN (g, i) {
 }
 
 func IS_ALIVE (g, i) {
-    g.evn.home@i != planets.PLANET_NONE
+    g.evn.home[i] != planets.PLANET_NONE
 }
 
 func IS_AI (g, i) {

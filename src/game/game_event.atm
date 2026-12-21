@@ -30,36 +30,36 @@ func new_get_victim (g) {
     var min_planets = 10000
     var sum = 0
     loop pli in g.galaxy_stars {
-        val p = g.planet@pli
+        val p = g.planet[pli]
         if p.owner != types.PLAYER_NONE {
-            set tbl_planets@(p.owner) = tbl_planets@(p.owner) + 1
+            set tbl_planets[p.owner] = tbl_planets[p.owner] + 1
         }
     }
     loop i in g.players {
-        if tbl_planets@i < 4 {
-            set tbl_planets@i = 0
+        if tbl_planets[i] < 4 {
+            set tbl_planets[i] = 0
         } else {
             if game.IS_HUMAN(g, i) {
-                set tbl_planets@i = tbl_planets@i * 5
+                set tbl_planets[i] = tbl_planets[i] * 5
             }
         }
     }
     loop i in types.PLAYER_NUM {  ;; FIXME BUG? on < 6 players min is always 0
-        set min_planets = cmp.SETMIN(min_planets, tbl_planets@i)
+        set min_planets = cmp.SETMIN(min_planets, tbl_planets[i])
     }
     set min_planets = cmp.SETMAX(min_planets, 5)
     loop i in types.PLAYER_NUM {
-        set tbl_planets@i = tbl_planets@i // min_planets
+        set tbl_planets[i] = tbl_planets[i] // min_planets
         if i < g.players {
-            set tbl_planets@i = cmp.SETMAX(tbl_planets@i, 1)
-            set sum = sum + tbl_planets@i
+            set tbl_planets[i] = cmp.SETMAX(tbl_planets[i], 1)
+            set sum = sum + tbl_planets[i]
         }
     }
     var r = rnd.rnd_0_nm1(sum, g)
     var player = types.PLAYER_0
     loop {
         while (r >= 0) && (player < (g.players - 1))
-        set r = r - tbl_planets@player
+        set r = r - tbl_planets[player]
         if r >= 0 {
             set player = player + 1
         }
@@ -68,10 +68,10 @@ func new_get_victim (g) {
 }
 
 func new_get_trader (g, player) {
-    val e = g.eto@player
+    val e = g.eto[player]
     var trader = types.PLAYER_NONE
     loop i in g.players {
-        if (i != player) && boolvec.IS1(e.contact, i) && (e.trade_bc@i != 0) {
+        if (i != player) && boolvec.IS1(e.contact, i) && (e.trade_bc[i] != 0) {
             set trader = i
         }
     }
@@ -136,7 +136,7 @@ func monster_set_next_dest (g, m) {
             set dest = dest + (rnd.rnd_1_n(if ((w * h) - w - 1) < olddest => 2 => 3, g) * w) - (w * 2)
         }
         ;; 7dab3
-        if (dest < 0) || (dest >= g.galaxy_stars) || (g.planet@dest.type == planets.PLANET_TYPE_NOT_HABITABLE) || (dest == g.evn.planet_orion_i) {
+        if (dest < 0) || (dest >= g.galaxy_stars) || (g.planet[dest].type == planets.PLANET_TYPE_NOT_HABITABLE) || (dest == g.evn.planet_orion_i) {
             set dest = olddest
         }
     }
@@ -144,7 +144,7 @@ func monster_set_next_dest (g, m) {
 }
 
 func kill_player (g, pi) {
-    set g.evn.home@pi = planets.PLANET_NONE
+    set g.evn.home[pi] = planets.PLANET_NONE
     fleet.remove_player_fleets(g, pi)
     boolvec.SET0(g.refuse, pi)
 }
@@ -187,12 +187,12 @@ func game_event_new (g) {
     if (player < types.PLAYER_0) || (player >= g.players) {
         return nil
     }
-    val e = g.eto@player
+    val e = g.eto[player]
     val planet = techs.planet_get_random(g, player)
     if (planet == v.planet_orion_i) || (planet == planets.PLANET_NONE) {
         return nil
     }
-    val p = g.planet@planet
+    val p = g.planet[planet]
     var type_ = types.GAME_EVENT_NONE
     var loops = 0
     loop {
@@ -200,7 +200,7 @@ func game_event_new (g) {
         set type_ = rnd.rnd_1_n(types.GAME_EVENT_NUM - 1, g)
         val t = type_
         if boolvec.IS1(v.done, t)
-          || ((t == types.GAME_EVENT_REBELLION) && ((!game.IS_HUMAN(g, player)) || (v.home@player == planet)))
+          || ((t == types.GAME_EVENT_REBELLION) && ((!game.IS_HUMAN(g, player)) || (v.home[player] == planet)))
           || ((t == types.GAME_EVENT_QUAKE) && (p.pop < 50))
           || (((t == types.GAME_EVENT_CRYSTAL) || (t == types.GAME_EVENT_AMOEBA)) && (g.year < 200))
           || (((t == types.GAME_EVENT_CRYSTAL) || (t == types.GAME_EVENT_AMOEBA)) && ((v.crystal.exists != 0) || (v.amoeba.exists != 0)))
@@ -225,7 +225,7 @@ func game_event_new (g) {
         if type_ == types.GAME_EVENT_ASSASSIN {
             var found = false
             loop i in g.players {
-                if (i != player) && game.IS_AI(g, i) && (e.treaty@i >= types.TREATY_NONAGGRESSION) && (e.treaty@i <= types.TREATY_ALLIANCE) {
+                if (i != player) && game.IS_AI(g, i) && (e.treaty[i] >= types.TREATY_NONAGGRESSION) && (e.treaty[i] <= types.TREATY_ALLIANCE) {
                     set found = true
                 }
             }
@@ -271,7 +271,7 @@ func game_event_new (g) {
             set v.assassin_player = player
             var player2 = types.PLAYER_NONE
             loop i in g.players {
-                if (i != player) && game.IS_AI(g, i) && (e.treaty@i >= types.TREATY_NONAGGRESSION) && (e.treaty@i <= types.TREATY_ALLIANCE) {
+                if (i != player) && game.IS_AI(g, i) && (e.treaty[i] >= types.TREATY_NONAGGRESSION) && (e.treaty[i] <= types.TREATY_ALLIANCE) {
                     set player2 = i
                 }
             }
@@ -353,12 +353,12 @@ func run (g, ge) {
     ui.news_start()
     if v.have_plague != 0 {
         val pli = v.plague_planet_i
-        val p = g.planet@pli
+        val p = g.planet[pli]
         val player = v.plague_player
         if p.owner == player {
-            val e = g.eto@player
+            val e = g.eto[player]
             if v.have_plague != 1 {
-                var x = misc.get_tech_prod(p.prod_after_maint, p.slider@(planets.PLANET_SLIDER_TECH), e.race, p.special)
+                var x = misc.get_tech_prod(p.prod_after_maint, p.slider[planets.PLANET_SLIDER_TECH], e.race, p.special)
                 set v.plague_val = v.plague_val - x
                 set x = ((rnd.rnd_1_n(6, g) + 4) * p.pop) // 100
                 set x = cmp.SETMIN(x, p.pop)
@@ -401,7 +401,7 @@ func run (g, ge) {
     ;; f4ec
     if v.have_quake {
         val pli = v.quake_planet_i
-        val p = g.planet@pli
+        val p = g.planet[pli]
         val player = v.quake_player
         set ns.planet_i = pli
         var vp = ((rnd.rnd_1_n(10, g) + 20) * p.pop) // 100
@@ -412,7 +412,7 @@ func run (g, ge) {
         set ns.num2 = vf
         set ns.type = news.QUAKE
         set ns.planet_i = pli
-        set ns.race = g.eto@(p.owner).race
+        set ns.race = g.eto[p.owner].race
         set v.have_quake = false
         set p.pop = p.pop - vp
         set p.factories = p.factories - vf
@@ -423,11 +423,11 @@ func run (g, ge) {
     ;; f662
     if v.have_nova != 0 {
         val pli = v.nova_planet_i
-        val p = g.planet@pli
+        val p = g.planet[pli]
         val player = p.owner
         if (v.have_nova != 1) && (player != types.PLAYER_NONE) {
-            val e = g.eto@player
-            val x = misc.get_tech_prod(p.prod_after_maint, p.slider@(planets.PLANET_SLIDER_TECH), e.race, p.special)
+            val e = g.eto[player]
+            val x = misc.get_tech_prod(p.prod_after_maint, p.slider[planets.PLANET_SLIDER_TECH], e.race, p.special)
             set v.nova_val = v.nova_val - x
             if v.nova_val <= 0 {
                 set v.have_nova = 3
@@ -456,7 +456,7 @@ func run (g, ge) {
         set ns.num2 = v.nova_val
         set ns.type = news.NOVA
         set ns.planet_i = pli
-        set ns.race = if player != types.PLAYER_NONE => g.eto@player.race => types.RACE_HUMAN   ;; WASBUG MOO1 does not check for none, taking race from eto[-1]
+        set ns.race = if player != types.PLAYER_NONE => g.eto[player].race => types.RACE_HUMAN   ;; WASBUG MOO1 does not check for none, taking race from eto[-1]
         set ns.subtype = match v.have_nova {
             1 => if game.IS_HUMAN(g, player) => 0 => 4
             2 => if game.IS_HUMAN(g, player) && ((rnd.rnd_0_nm1(10, g) == 0) || (v.nova_years < 3) || g.gaux.flag_cheat_news) => 1 => -1
@@ -480,11 +480,11 @@ func run (g, ge) {
     ;; f986
     if v.have_accident != 0 {
         val pli = v.accident_planet_i
-        val p = g.planet@pli
+        val p = g.planet[pli]
         val player = v.accident_player
         set ns.planet_i = pli
         set ns.type = news.ACCIDENT
-        set ns.race = g.eto@player.race
+        set ns.race = g.eto[player].race
         if v.have_accident == 1 {
             set p.max_pop3 = p.max_pop3 // 2
             set p.max_pop2 = cmp.SETMIN(p.max_pop2, p.max_pop3)
@@ -509,14 +509,14 @@ func run (g, ge) {
     if v.have_assassin {
         val player = v.assassin_player
         val player2 = v.assassin_player2
-        val e = g.eto@player
+        val e = g.eto[player]
         set ns.type = news.ASSASSIN
         set ns.race = e.race
         set ns.num1 = player2
         diplo.start_war(g, player2, player)
         if game.IS_HUMAN(g, player) {
-            set e.diplo_type@player2 = 13
-            set e.diplo_val@player2 = 100
+            set e.diplo_type[player2] = 13
+            set e.diplo_val[player2] = 100
         }
         set v.have_assassin = false
         set ns.subtype = 0
@@ -526,13 +526,13 @@ func run (g, ge) {
     ;; fba9
     if v.have_virus {
         val player = v.virus_player
-        val e = g.eto@player
+        val e = g.eto[player]
         set ns.type = news.VIRUS
         set ns.race = e.race
         set ns.num1 = v.virus_field
-        set ns.num2 = e.tech.investment@(v.virus_field)
+        set ns.num2 = e.tech.investment[v.virus_field]
         ;; MOO1 limits the shown loss to 32000 and also sets it to 100 if 0
-        set e.tech.investment@(v.virus_field) = 0
+        set e.tech.investment[v.virus_field] = 0
         set v.have_virus = false
         set ns.subtype = 4
         ui.news(g, ns)
@@ -541,14 +541,14 @@ func run (g, ge) {
     ;; fc6e
     if v.have_comet != 0 {
         val pli = v.comet_planet_i
-        val p = g.planet@pli
+        val p = g.planet[pli]
         val player = p.owner
         var dmg = 0
         if player != types.PLAYER_NONE {  ;; BUG? only colonized planets can fight off comets
-            val e = g.eto@player
-            val sd = g.srd@player.design@0
+            val e = g.eto[player]
+            val sd = g.srd[player].design[0]
             loop i in e.shipdesigns_num {
-                set dmg = dmg + (rnd.rnd_1_n(numbers.tbl_hull_w@(sd.hull), g) * e.orbit@pli.ships@i)
+                set dmg = dmg + (rnd.rnd_1_n(numbers.tbl_hull_w[sd.hull], g) * e.orbit[pli].ships[i])
             }
             set ns.race = e.race
         } else {
@@ -598,7 +598,7 @@ func run (g, ge) {
     ;; ff19
     if v.have_pirates != 0 {
         val pli = v.pirates_planet_i
-        val p = g.planet@pli
+        val p = g.planet[pli]
         var dmg = 0
         loop i in (types.MONSTER_CRYSTAL, types.MONSTER_AMOEBA + 1) {
             val m = if i == types.MONSTER_CRYSTAL => v.crystal => v.amoeba
@@ -607,10 +607,10 @@ func run (g, ge) {
             }
         }
         loop player in g.players {
-            val e = g.eto@player
-            val sd = g.srd@player.design@0
+            val e = g.eto[player]
+            val sd = g.srd[player].design[0]
             loop i in e.shipdesigns_num {
-                set dmg = dmg + (rnd.rnd_1_n(numbers.tbl_hull_w@(sd.hull), g) * e.orbit@pli.ships@i)
+                set dmg = dmg + (rnd.rnd_1_n(numbers.tbl_hull_w[sd.hull], g) * e.orbit[pli].ships[i])
             }
             set dmg = cmp.SETMIN(dmg, 32000)
         }
@@ -622,17 +622,17 @@ func run (g, ge) {
             set v.have_pirates = 3
         }
         loop p1 in g.players {
-            val e1 = g.eto@p1
-            if p.within_frange@p1 != 1 {
+            val e1 = g.eto[p1]
+            if p.within_frange[p1] != 1 {
                 skip
             }
             loop p2 in g.players {
-                val e2 = g.eto@p2
+                val e2 = g.eto[p2]
                 if p1 == p2 {
                     skip
                 }
-                set e1.trade_percent@p2 = (e1.trade_percent@p2 * (100 - setback)) // 100
-                set e2.trade_percent@p1 = (e2.trade_percent@p1 * (100 - setback)) // 100
+                set e1.trade_percent[p2] = (e1.trade_percent[p2] * (100 - setback)) // 100
+                set e2.trade_percent[p1] = (e2.trade_percent[p1] * (100 - setback)) // 100
             }
         }
         set ns.type = news.PIRATES
@@ -657,18 +657,18 @@ func run (g, ge) {
     ;; 10244
     if v.have_derelict {
         val player = v.derelict_player
-        val e = g.eto@player
-        val rl = g.srd@player.researchlist
+        val e = g.eto[player]
+        val rl = g.srd[player].researchlist
         set ns.type = news.DERELICT
         set ns.race = e.race
         pin ftbl = [ types.TECH_FIELD_WEAPON, types.TECH_FIELD_FORCE_FIELD ]
         loop fi in 2 {
-            val field = ftbl@fi
-            val tier = e.tech.percent@field // 5
+            val field = ftbl[fi]
+            val tier = e.tech.percent[field] // 5
             var i = 0
             loop {
                 while (i < (tier + 2)) && (i < game.TECH_TIER_NUM)
-                techs.get_new(g, player, field, rl@field@i@0, types.TECHSOURCE_RESEARCH, 0, ns.race, false)   ;; BUG? ns.race makes no sense but is unused
+                techs.get_new(g, player, field, rl[field][i][0], types.TECHSOURCE_RESEARCH, 0, ns.race, false)   ;; BUG? ns.race makes no sense but is unused
                 set i = i + 1
             }
         }
@@ -679,13 +679,13 @@ func run (g, ge) {
     }
     ;; 10364,10470
     loop pli in g.galaxy_stars {
-        val p = g.planet@pli
+        val p = g.planet[pli]
         if (p.owner == types.PLAYER_NONE) || p.unrest_reported {
             skip
         }
         if p.unrest == planets.PLANET_UNREST_REBELLION {
             val player = p.owner
-            val e = g.eto@player
+            val e = g.eto[player]
             set ns.planet_i = pli
             set ns.race = e.race
             set ns.type = news.REBELLION
@@ -696,7 +696,7 @@ func run (g, ge) {
                 var i = 0
                 loop {
                     while (i < g.galaxy_stars) && (n < 2)  ;; WASBUG MOO1 loops while i < g->players
-                    val p2 = g.planet@i
+                    val p2 = g.planet[i]
                     if (p2.owner == player) && (p2.unrest == planets.PLANET_UNREST_REBELLION) {
                         set n = n + 1
                     }
@@ -715,7 +715,7 @@ func run (g, ge) {
         } else {
             if p.unrest == planets.PLANET_UNREST_RESOLVED {
                 val player = p.owner
-                val e = g.eto@player
+                val e = g.eto[player]
                 set ns.planet_i = pli
                 set ns.race = e.race
                 set ns.type = news.REBELLION
@@ -734,7 +734,7 @@ func run (g, ge) {
     loop i in (types.MONSTER_CRYSTAL, types.MONSTER_AMOEBA + 1) {
         val m = if i == types.MONSTER_CRYSTAL => v.crystal => v.amoeba
         if m.exists != 0 {
-            val p = g.planet@(m.dest)
+            val p = g.planet[m.dest]
             var flag_colony = false
             var flag_last_planet = false
             var flag_new_dest = false
@@ -743,10 +743,10 @@ func run (g, ge) {
                 set m.exists = 3
             }
             if m.killer != types.PLAYER_NONE {    ;; WASBUG MOO1 does not check for none, taking race from eto[-1]
-                set ns.race = g.eto@(m.killer).race
+                set ns.race = g.eto[m.killer].race
             } else {
                 if owner != types.PLAYER_NONE {
-                    set ns.race = g.eto@owner.race
+                    set ns.race = g.eto[owner].race
                 } else {
                     set ns.race = types.RACE_HUMAN
                 }
@@ -776,7 +776,7 @@ func run (g, ge) {
                     var pli = 0
                     loop {
                         while (pli < g.galaxy_stars) && flag_last_planet
-                        val p2 = g.planet@pli
+                        val p2 = g.planet[pli]
                         if (pli != ns.planet_i) && (p2.owner == owner) {
                             set flag_last_planet = false
                         }
@@ -821,14 +821,14 @@ func run (g, ge) {
     ;; 10c37
     if v.have_enviro {
         val pli = v.enviro_planet_i
-        val p = g.planet@pli
+        val p = g.planet[pli]
         val player = p.owner
         var terraf = 0
         if player != types.PLAYER_NONE {
-            set terraf = g.eto@player.have_terraform_n
+            set terraf = g.eto[player].have_terraform_n
         }
         set ns.planet_i = pli
-        set ns.race = if player != types.PLAYER_NONE => g.eto@player.race => types.RACE_HUMAN   ;; WASBUG MOO1 does not check for none, taking race from eto[-1]
+        set ns.race = if player != types.PLAYER_NONE => g.eto[player].race => types.RACE_HUMAN   ;; WASBUG MOO1 does not check for none, taking race from eto[-1]
         misc.turn_soil_enrich(p, terraf, false)
         set v.have_enviro = false
         set ns.type = news.ENVIRO
@@ -839,10 +839,10 @@ func run (g, ge) {
     ;; 10dfb
     if v.have_rich {
         val pli = v.rich_planet_i
-        val p = g.planet@pli
+        val p = g.planet[pli]
         val player = p.owner
         set ns.planet_i = pli
-        set ns.race = if player != types.PLAYER_NONE => g.eto@player.race => types.RACE_HUMAN   ;; WASBUG MOO1 does not check for none, taking race from eto[-1]
+        set ns.race = if player != types.PLAYER_NONE => g.eto[player].race => types.RACE_HUMAN   ;; WASBUG MOO1 does not check for none, taking race from eto[-1]
         set p.special = planets.PLANET_SPECIAL_RICH
         set v.have_rich = false
         set ns.type = news.RICH
@@ -853,7 +853,7 @@ func run (g, ge) {
     ;; 10e80
     if v.have_support {
         val player = v.support_player
-        val e = g.eto@player
+        val e = g.eto[player]
         set ns.race = e.race
         var x = ((g.year * 10) // 100) * 100
         set x = cmp.SETMAX(x, 500)
@@ -868,10 +868,10 @@ func run (g, ge) {
     ;; 10f1e
     if v.have_poor {
         val pli = v.poor_planet_i
-        val p = g.planet@pli
+        val p = g.planet[pli]
         val player = p.owner
         set ns.planet_i = pli
-        set ns.race = if player != types.PLAYER_NONE => g.eto@player.race => types.RACE_HUMAN   ;; WASBUG MOO1 does not check for none, taking race from eto[-1]
+        set ns.race = if player != types.PLAYER_NONE => g.eto[player].race => types.RACE_HUMAN   ;; WASBUG MOO1 does not check for none, taking race from eto[-1]
         set p.special = planets.PLANET_SPECIAL_POOR
         set v.have_poor = false
         set ns.type = news.POOR
@@ -886,9 +886,9 @@ func run (g, ge) {
         var num_humans = 0
         pin num_planets = ctypes.carray(types.PLAYER_NUM)    ;; uint8_t[]
         loop pli in g.galaxy_stars {
-            val p = g.planet@pli
+            val p = g.planet[pli]
             if p.owner != types.PLAYER_NONE {
-                set num_planets@(p.owner) = num_planets@(p.owner) + 1
+                set num_planets[p.owner] = num_planets[p.owner] + 1
             }
         }
         loop i in g.players {
@@ -897,18 +897,18 @@ func run (g, ge) {
             }
         }
         loop i in g.players {
-            if (num_planets@i == 0) && game.IS_ALIVE(g, i) && (game.IS_AI(g, i) || (num_humans > 1)) {
+            if (num_planets[i] == 0) && game.IS_ALIVE(g, i) && (game.IS_AI(g, i) || (num_humans > 1)) {
                 var killer = types.PLAYER_NONE
                 var j = types.PLAYER_0
                 loop {
                     while (j < g.players) && (killer == types.PLAYER_NONE)
-                    val e = g.eto@j
+                    val e = g.eto[j]
                     loop pli in g.galaxy_stars {
-                        val p = g.planet@pli
+                        val p = g.planet[pli]
                         if p.claim == i {
                             var any_ships = false
                             loop k in e.shipdesigns_num {
-                                if e.orbit@pli.ships@k > 0 {
+                                if e.orbit[pli].ships[k] > 0 {
                                     set any_ships = true
                                     break
                                 }
@@ -921,7 +921,7 @@ func run (g, ge) {
                     set j = j + 1
                 }
                 if killer != types.PLAYER_NONE {
-                    set ns.race = g.eto@i.race
+                    set ns.race = g.eto[i].race
                     set ns.num2 = killer
                     ui.news(g, ns)
                     set any_news = true
@@ -943,7 +943,7 @@ func run (g, ge) {
         if boolvec.IS0(v.coup, player) || (!game.IS_ALIVE(g, player)) {
             skip
         }
-        val e = g.eto@player
+        val e = g.eto[player]
         var num_humans = 0
         set ns.type = news.COUP
         set ns.race = e.race
@@ -960,7 +960,7 @@ func run (g, ge) {
             set ge.type = types.GAME_END_LOST_FUNERAL
             loop i in g.players {
                 if (i != player) && game.IS_ALIVE(g, i) {
-                    set ge.race = g.eto@i.banner
+                    set ge.race = g.eto[i].banner
                     break
                 }
             }
@@ -978,7 +978,7 @@ func run (g, ge) {
             var i = types.PLAYER_0
             loop {
                 while (i < g.players) && (!any_in_range)
-                val e2 = g.eto@i
+                val e2 = g.eto[i]
                 if game.IS_HUMAN(g, i) && boolvec.IS1(e2.contact, player) && game.IS_ALIVE(g, i) {
                     set any_in_range = true
                 }
@@ -999,14 +999,14 @@ func run (g, ge) {
         var max_pl = 0
         pin num_planets = ctypes.carray(types.PLAYER_NUM)    ;; uint8_t[]
         loop pli in g.galaxy_stars {
-            val p = g.planet@pli
+            val p = g.planet[pli]
             if p.owner != types.PLAYER_NONE {
-                set num_planets@(p.owner) = num_planets@(p.owner) + 1
+                set num_planets[p.owner] = num_planets[p.owner] + 1
             }
         }
         loop i in g.players {
-            if num_planets@i > max_pl {
-                set max_pl = num_planets@i
+            if num_planets[i] > max_pl {
+                set max_pl = num_planets[i]
                 set top_player = i
             }
         }
@@ -1016,7 +1016,7 @@ func run (g, ge) {
             set v.report_stars = v.report_stars + 1
             if ns.subtype < 4 {
                 set ns.num1 = max_pl
-                set ns.race = g.eto@top_player.race
+                set ns.race = g.eto[top_player].race
                 ui.news(g, ns)
                 set any_news = true
             }
@@ -1027,7 +1027,7 @@ func run (g, ge) {
         val player = g.guardian_killer
         set ns.type = news.GUARDIAN
         set ns.subtype = if game.IS_HUMAN(g, player) => 0 => 1
-        set ns.race = g.eto@player.race
+        set ns.race = g.eto[player].race
         ui.news(g, ns)
         set any_news = true
         techs.get_orion_loot(g, player)
@@ -1036,7 +1036,7 @@ func run (g, ge) {
     ;; MOO1 has the following way before the guardian news which gives a strange news order
     if (v.have_orion_conquer != 0) && boolvec.IS0(v.done, 17) {
         val player = v.have_orion_conquer - 1
-        val e = g.eto@player
+        val e = g.eto[player]
         boolvec.SET1(v.done, 17)
         set ns.race = e.race
         set ns.num1 = player

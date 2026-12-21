@@ -10,22 +10,22 @@ val strings = import "../../game/game_str.atm"
 pin uispecs = []
 
 func ui_specs_print (sp, shipcount, cost) {
-    io.write(to.stringf("- %s, %i, %s", lib.cstr(sp.name), shipcount, strings.tbl_st_hull@(sp.hull)))
+    io.write(to.stringf("- %s, %i, %s", lib.cstr(sp.name), shipcount, strings.tbl_st_hull[sp.hull]))
     if cost >= 0 {
         io.write(to.stringf(", %s %i %s", strings.sp_cost, cost, strings.bc))
     }
     io.write("\n")
     io.write(to.stringf("  bdef %i, mdef %i, att %i, hits %i, shield %i, warp %i, speed %i\n", sp.defense, sp.misdefense, sp.complevel, sp.hp, sp.absorb, sp.engine + 1, sp.man))
     loop wi in shipdesign.WEAPON_SLOT_NUM {
-        val wn = sp.wpnn@wi
+        val wn = sp.wpnn[wi]
         if wn != 0 {
-            val wt = sp.wpnt@wi
-            io.write(to.stringf("  %2i %s", wn, shiptech.tbl_shiptech_weap@wt.nameptr()))
+            val wt = sp.wpnt[wi]
+            io.write(to.stringf("  %2i %s", wn, shiptech.tbl_shiptech_weap[wt].nameptr()))
             ;; FIXME make plural form somehow modifiable
             if (wn != 1) && (wt != shiptech.WEAPON_DEATH_SPORES) {
                 io.write("S")
             }
-            val ns = shiptech.tbl_shiptech_weap@wt.numshots
+            val ns = shiptech.tbl_shiptech_weap[wt].numshots
             if ns > 0 {
                 io.write(to.stringf(" x%i", ns))
             }
@@ -33,20 +33,20 @@ func ui_specs_print (sp, shipcount, cost) {
         }
     }
     loop i in shipdesign.SPECIAL_SLOT_NUM {
-        if sp.special@i != 0 {
-            io.write(to.stringf(" %s\n", strings.tbl_st_specsh@(sp.special@i)))
+        if sp.special[i] != 0 {
+            io.write(to.stringf(" %s\n", strings.tbl_st_specsh[sp.special[i]]))
         }
     }
 }
 
 func fleet_specs (g, api, param, num_param, var_) {
-    val e = g.eto@api
-    val srd = g.srd@api
+    val e = g.eto[api]
+    val srd = g.srd[api]
     loop si in e.shipdesigns_num {
         pin sp = parsed.shipparsed_t()
-        val sd = srd.design@si
+        val sd = srd.design[si]
         parsed.from_design(sp, sd, 1)
-        ui_specs_print(sp, srd.shipcount@si, sd.cost)
+        ui_specs_print(sp, srd.shipcount[si], sd.cost)
     }
     0
 }

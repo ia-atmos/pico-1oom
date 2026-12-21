@@ -36,20 +36,20 @@ pin battlegfx = [
 ]
 
 func battlegfx_c (t, dy, dx) {
-    battlegfx@t@dy@dx
+    battlegfx[t][dy][dx]
 }
 
 ;; `lib_sprintf(&screen[l][pos], size, ...)`: the text at `pos` of row `l`.
 func screen_print (l, pos, s) {
-    val row = uidefs.data.battle.screen@l
+    val row = uidefs.data.battle.screen[l]
     val bufsize = uidefs.BATTLE_SCREEN_WIDTH - pos
     if #s >= bufsize {
         log.fatal_and_die("lib_sprintf: buffer too small, need %d, have %d", #s, bufsize)
     }
     loop i in #s {
-        set row@(pos + i) = s@i
+        set row[pos + i] = s[i]
     }
-    set row@(pos + #s) = 0
+    set row[pos + #s] = 0
 }
 
 func cmd_battle_look (g, api, param, num_param, var_) {
@@ -71,21 +71,21 @@ pin cmds_battle = [
     uidefs.input_cmd_s(nil, nil, nil, 0, 0, 0, nil, 0),
 ]
 pin cmdsptr_battle = [ cmds_battle, nil ]
-set cmds_battle@0.var_ = cmdsptr_battle
+set cmds_battle[0].var_ = cmdsptr_battle
 
 ;; ---------------------------------------------------------------------------
 
 func draw_reach (bt, itemi) {
     loop sy in battle.BATTLE_AREA_H {
         loop sx in battle.BATTLE_AREA_W {
-            val sv = bt.area@sy@sx
+            val sv = bt.area[sy][sx]
             if (sv == 1) || (sv >= 30) {
                 val tx = (sx * 4) + 3
                 val ty = sy * 3
                 loop dy in 3 {
                     loop dx in 4 {
-                        if uidefs.data.battle.screen@(ty + dy)@(tx + dx) == 32 {
-                            set uidefs.data.battle.screen@(ty + dy)@(tx + dx) = 46   ;; '.'
+                        if uidefs.data.battle.screen[ty + dy][tx + dx] == 32 {
+                            set uidefs.data.battle.screen[ty + dy][tx + dx] = 46   ;; '.'
                         }
                     }
                 }
@@ -98,24 +98,24 @@ func prepost (bt, winner) {
     pin force = ctypes.carray2(2, shiptech.SHIP_HULL_NUM)   ;; shipsum_t[][]
     battle.count_hulls(bt, force)
     loop i in shiptech.SHIP_HULL_NUM {
-        io.write(to.stringf("- %5u %s %u\n", force@(battle.SIDE_L)@i, strings.tbl_st_hull@i, force@(battle.SIDE_R)@i))
+        io.write(to.stringf("- %5u %s %u\n", force[battle.SIDE_L][i], strings.tbl_st_hull[i], force[battle.SIDE_R][i]))
     }
     if bt.bases != 0 {
         io.write(to.stringf("- %s %u\n", strings.sb_bases, bt.bases))
     }
     if winner != battle.SIDE_NONE {
-        val party_winner = bt.s@winner.party
-        val str = if party_winner >= types.PLAYER_NUM => strings.tbl_mon_names@(party_winner - types.PLAYER_NUM) => strings.tbl_races@(bt.g.eto@party_winner.race)
+        val party_winner = bt.s[winner].party
+        val str = if party_winner >= types.PLAYER_NUM => strings.tbl_mon_names[party_winner - types.PLAYER_NUM] => strings.tbl_races[bt.g.eto[party_winner].race]
         io.write(to.stringf("%s %s\n", str, strings.bp_won))
     }
 }
 
 func draw_scan_weap (b, wi) {
-    if b.wpn@wi.n != 0 {
-        val w = shiptech.tbl_shiptech_weap@(b.wpn@wi.t)
-        var s = to.stringf("%i x %s", b.wpn@wi.n, w.nameptr())
-        if b.wpn@wi.numshots >= 0 {
-            set s = s ++ to.stringf(" (x %i)", b.wpn@wi.numshots)
+    if b.wpn[wi].n != 0 {
+        val w = shiptech.tbl_shiptech_weap[b.wpn[wi].t]
+        var s = to.stringf("%i x %s", b.wpn[wi].n, w.nameptr())
+        if b.wpn[wi].numshots >= 0 {
+            set s = s ++ to.stringf(" (x %i)", b.wpn[wi].numshots)
         }
         if #s >= 40 {
             lib.strbuild_fatal_too_small([ buf = s, str_start = 0 ])
@@ -132,13 +132,13 @@ func draw_scan_weap (b, wi) {
 ;; battle of the logic (#109); here each ends at once
 set ui.battle_init = task (bt) {
     val g = bt.g
-    val p = g.planet@(bt.planet_i)
-    val party_u = bt.s@(battle.SIDE_L).party
-    val party_d = bt.s@(battle.SIDE_R).party
+    val p = g.planet[bt.planet_i]
+    val party_u = bt.s[battle.SIDE_L].party
+    val party_d = bt.s[battle.SIDE_R].party
     uiswitch.ui_switch_2(bt.g, party_u, party_d)
-    val s1 = if party_d >= types.PLAYER_NUM => strings.tbl_mon_names@(party_d - types.PLAYER_NUM) => strings.tbl_races@(g.eto@(if bt.flag_human_att => party_u => party_d).race)
+    val s1 = if party_d >= types.PLAYER_NUM => strings.tbl_mon_names[party_d - types.PLAYER_NUM] => strings.tbl_races[g.eto[if bt.flag_human_att => party_u => party_d].race]
     val s2 = if party_d >= types.PLAYER_NUM => strings.bp_attacks => strings.bp_attack
-    val s3 = strings.tbl_races@(g.eto@(if bt.flag_human_att => party_d => party_u).race)
+    val s3 = strings.tbl_races[g.eto[if bt.flag_human_att => party_d => party_u].race]
     io.write(to.stringf("%s | %s | %s %s %s\n", strings.bp_scombat, lib.cstr(p.name), s1, s2, s3))
     prepost(bt, battle.SIDE_NONE)
     pin cl_cont_auto = [
@@ -156,19 +156,19 @@ set ui.battle_shutdown = task (bt, colony_destroyed, winner) {
 }
 
 set ui.battle_draw_planetinfo = task (bt, side_r) {
-    val b = bt.item@0     ;; planet
+    val b = bt.item[0]     ;; planet
     if b.side == battle.SIDE_NONE {
         return nil
     }
     io.write(to.stringf("%s, %s %i, %s %i\n", lib.cstr(b.name), strings.bt_pop, bt.pop, strings.bt_ind, bt.fact))
-    if bt.s@(bt.item@(bt.cur_item).side).flag_have_scan || (side_r == (b.side == battle.SIDE_R)) {
+    if bt.s[bt.item[bt.cur_item].side].flag_have_scan || (side_r == (b.side == battle.SIDE_R)) {
         io.write(to.stringf("%s:\n", strings.bt_bases))
         if bt.have_subspace_int {
             io.write(to.stringf("- %s\n", strings.bt_subint))
         }
-        var w = shiptech.tbl_shiptech_weap@(b.wpn@0.t)
-        if (!bt.s@(b.side).flag_base_missile) && (w.nummiss == 1) {
-            set w = shiptech.tbl_shiptech_weap@(b.wpn@1.t)
+        var w = shiptech.tbl_shiptech_weap[b.wpn[0].t]
+        if (!bt.s[b.side].flag_base_missile) && (w.nummiss == 1) {
+            set w = shiptech.tbl_shiptech_weap[b.wpn[1].t]
         }
         io.write(to.stringf("- 3 %s %s\n", w.nameptr(), strings.bt_launch))
         io.write(to.stringf("- bdef %i, mdef %i, att %i, hits %i, dam %i, shield %i\n", b.defense, b.misdefense, b.complevel, b.hp1, b.hploss, b.absorb))
@@ -177,14 +177,14 @@ set ui.battle_draw_planetinfo = task (bt, side_r) {
 
 set ui.battle_draw_scan = task (bt, side_r) {
     val scan_side = if side_r => battle.SIDE_R => battle.SIDE_L
-    val itembase = if scan_side == battle.SIDE_L => 1 => (bt.s@(battle.SIDE_L).items + 1)
-    val itemnum = bt.s@scan_side.items
-    if !bt.s@scan_side.flag_have_scan {
+    val itembase = if scan_side == battle.SIDE_L => 1 => (bt.s[battle.SIDE_L].items + 1)
+    val itemnum = bt.s[scan_side].items
+    if !bt.s[scan_side].flag_have_scan {
         io.write("No scanners available.\n")
         return nil
     }
     loop i in itemnum {
-        val b = bt.item@(itembase + i)
+        val b = bt.item[itembase + i]
         pin gfx = ctypes.carray2(3, 5)
         var tgfx = b.gfx
         if b.side == battle.SIDE_R {
@@ -192,31 +192,31 @@ set ui.battle_draw_scan = task (bt, side_r) {
         }
         loop dy in 3 {
             loop dx in 4 {
-                set gfx@dy@dx = battlegfx_c(tgfx, dy, dx)
+                set gfx[dy][dx] = battlegfx_c(tgfx, dy, dx)
             }
-            set gfx@dy@4 = 0
+            set gfx[dy][4] = 0
         }
-        set gfx@0@(if b.side == battle.SIDE_R => 0 => 3) = 49 + b.shiptbli    ;; '1'
+        set gfx[0][if b.side == battle.SIDE_R => 0 => 3] = 49 + b.shiptbli    ;; '1'
         if b.num > 0 {
             val buf = if b.num >= 1000 => to.stringf("%ik", b.num // 1000) => to.stringf("%i", b.num)
             loop j in #buf {
-                set gfx@2@(j + 1) = buf@j
+                set gfx[2][j + 1] = buf[j]
             }
         }
         val specsh = func (k) {
-            if b.special@k != 0 => strings.tbl_st_specsh@(b.special@k) => ""
+            if b.special[k] != 0 => strings.tbl_st_specsh[b.special[k]] => ""
         }
-        io.write(to.stringf("%-30s %-30s %s\n", lib.cstr(b.name), draw_scan_weap(b, 0), strings.tbl_st_specsh@(b.special@0)))
-        io.write(to.stringf("%-30s %-30s %s\n", to.stringf("%s  bdef %i, mdef %i, att %i", lib.cstr(gfx@0), b.defense, b.misdefense, b.complevel), draw_scan_weap(b, 1), specsh(1)))
-        io.write(to.stringf("%-30s %-30s %s\n", to.stringf("%s  hits %i, dmg %i", lib.cstr(gfx@1), b.hp1, b.hploss), draw_scan_weap(b, 2), specsh(2)))
-        io.write(to.stringf("%-30s %-30s\n", to.stringf("%s  shield %i, speed %i", lib.cstr(gfx@2), b.absorb, b.man - b.unman), draw_scan_weap(b, 3)))
+        io.write(to.stringf("%-30s %-30s %s\n", lib.cstr(b.name), draw_scan_weap(b, 0), strings.tbl_st_specsh[b.special[0]]))
+        io.write(to.stringf("%-30s %-30s %s\n", to.stringf("%s  bdef %i, mdef %i, att %i", lib.cstr(gfx[0]), b.defense, b.misdefense, b.complevel), draw_scan_weap(b, 1), specsh(1)))
+        io.write(to.stringf("%-30s %-30s %s\n", to.stringf("%s  hits %i, dmg %i", lib.cstr(gfx[1]), b.hp1, b.hploss), draw_scan_weap(b, 2), specsh(2)))
+        io.write(to.stringf("%-30s %-30s\n", to.stringf("%s  shield %i, speed %i", lib.cstr(gfx[2]), b.absorb, b.man - b.unman), draw_scan_weap(b, 3)))
     }
 }
 
 set ui.battle_draw_misshield = task (bt, target_i, target_x, target_y, missile_i) { nil }
 
 set ui.battle_draw_damage = task (bt, target_i, target_x, target_y, damage) {
-    val loc = to.bytes([bt.item@target_i.sx + 97, bt.item@target_i.sy + 49])
+    val loc = to.bytes([bt.item[target_i].sx + 97, bt.item[target_i].sy + 49])
     io.write(to.stringf("%s: Hit, %d damage\n", loc, damage))
 }
 
@@ -234,7 +234,7 @@ set ui.battle_draw_missile = func (bt, missilei, x, y, tx0, ty0) {
     ;; incoming tx, ty unused
     val tx = ((x * 4) // 32) + 3
     val ty = (y * 3) // 24
-    set uidefs.data.battle.screen@ty@tx = 88   ;; 'X'
+    set uidefs.data.battle.screen[ty][tx] = 88   ;; 'X'
 }
 
 set ui.battle_draw_cloaking = task (bt, from, dest, sx, sy) { nil }
@@ -242,22 +242,22 @@ set ui.battle_draw_cloaking = task (bt, from, dest, sx, sy) { nil }
 set ui.battle_draw_arena = func (bt, itemi, dmode) {
     loop l in uidefs.BATTLE_SCREEN_HEIGHT {
         loop k in uidefs.BATTLE_SCREEN_WIDTH {
-            set uidefs.data.battle.screen@l@k = 32
+            set uidefs.data.battle.screen[l][k] = 32
         }
     }
     loop l in 8 * 3 {
-        val row = uidefs.data.battle.screen@l
-        set row@2 = 124   ;; '|'
-        set row@(3 + (battle.BATTLE_AREA_W * 4) + 1) = 124
-        set row@(3 + (battle.BATTLE_AREA_W * 4) + 2) = 10
-        set row@(3 + (battle.BATTLE_AREA_W * 4) + 3) = 0
+        val row = uidefs.data.battle.screen[l]
+        set row[2] = 124   ;; '|'
+        set row[3 + (battle.BATTLE_AREA_W * 4) + 1] = 124
+        set row[3 + (battle.BATTLE_AREA_W * 4) + 2] = 10
+        set row[3 + (battle.BATTLE_AREA_W * 4) + 3] = 0
         if (l % 3) == 1 {
-            set row@1 = 49 + (l // 3)
+            set row[1] = 49 + (l // 3)
         }
     }
     loop i in (1, bt.items_num + 1) {
         val pos = 3 + (battle.BATTLE_AREA_W * 4) + 2
-        val b = bt.item@i
+        val b = bt.item[i]
         var l = if b.side == battle.SIDE_L => 0 => 12
         set l = l + (b.shiptbli * 2)
         screen_print(l, pos, to.stringf(" %i%c %i/%i\n", b.shiptbli + 1, if b.side == battle.SIDE_L => 62 => 60, b.hp1 - b.hploss, b.hp1))
@@ -266,34 +266,34 @@ set ui.battle_draw_arena = func (bt, itemi, dmode) {
     }
     loop i in (0, bt.items_num + 1) {
         if (i != itemi) || (dmode == 0) {   ;; normal
-            val b = bt.item@i
+            val b = bt.item[i]
             if b.side != battle.SIDE_NONE {
                 ui.battle_draw_item(bt, i, b.sx * 32, b.sy * 24)
             }
         }
     }
     loop i in bt.num_rocks {
-        val r = bt.rock@i
+        val r = bt.rock[i]
         val tx = (r.sx * 4) + 3
         val ty = r.sy * 3
         loop dy in 3 {
             loop dx in 4 {
-                set uidefs.data.battle.screen@(ty + dy)@(tx + dx) = battlegfx_c(10, dy, dx)
+                set uidefs.data.battle.screen[ty + dy][tx + dx] = battlegfx_c(10, dy, dx)
             }
         }
     }
     loop i in bt.num_missile {
-        val m = bt.missile@i
+        val m = bt.missile[i]
         val target = m.target
         if (target != battle.MISSILE_TARGET_NONE) && ((target != itemi) || (dmode != 2)) {   ;; hide target missile
-            val b = bt.item@target
+            val b = bt.item[target]
             ui.battle_draw_missile(bt, i, m.x, m.y, (b.sx * 32) + 16, (b.sy * 24) + 12)
         }
     }
 }
 
 set ui.battle_draw_item = func (bt, itemi, x, y) {
-    val b = bt.item@itemi
+    val b = bt.item[itemi]
     val tx = ((x * 4) // 32) + 3
     val ty = (y * 3) // 24
     var tgfx = b.gfx
@@ -302,28 +302,28 @@ set ui.battle_draw_item = func (bt, itemi, x, y) {
     }
     loop dy in 3 {
         loop dx in 4 {
-            set uidefs.data.battle.screen@(ty + dy)@(tx + dx) = battlegfx_c(tgfx, dy, dx)
+            set uidefs.data.battle.screen[ty + dy][tx + dx] = battlegfx_c(tgfx, dy, dx)
         }
     }
-    if (b.selected != 0) && (bt.s@(b.side).flag_auto == 0) {
+    if (b.selected != 0) && (bt.s[b.side].flag_auto == 0) {
         if b.selected != 2 {    ;; moving
             loop dy in 3 {
                 loop dx in 4 {
                     val c = battlegfx_c(9, dy, dx)
                     if c != 32 {
-                        set uidefs.data.battle.screen@(ty + dy)@(tx + dx) = c
+                        set uidefs.data.battle.screen[ty + dy][tx + dx] = c
                     }
                 }
             }
         }
     }
     if itemi != 0 {
-        set uidefs.data.battle.screen@ty@(tx + (if b.side == battle.SIDE_R => 0 => 3)) = 49 + b.shiptbli
+        set uidefs.data.battle.screen[ty][tx + (if b.side == battle.SIDE_R => 0 => 3)] = 49 + b.shiptbli
     }
     if b.num > 0 {
         val buf = if b.num >= 1000 => to.stringf("%ik", b.num // 1000) => to.stringf("%i", b.num)
         loop i in #buf {
-            set uidefs.data.battle.screen@(ty + 2)@(tx + i + 1) = buf@i
+            set uidefs.data.battle.screen[ty + 2][tx + i + 1] = buf[i]
         }
     }
 }
@@ -340,14 +340,14 @@ set ui.battle_draw_repulse = task (bt, attacker_i, target_i, sx, sy) { nil }
 
 set ui.battle_draw_retreat = task (bt) {
     val itemi = bt.cur_item
-    val b = bt.item@itemi
+    val b = bt.item[itemi]
     val tx = (b.sx * 4) + 3
     val ty = b.sy * 3
     ui.battle_draw_arena(bt, itemi, 1)
     ui.battle_draw_bottom(bt)
     loop dy in 3 {
         loop dx in 4 {
-            set uidefs.data.battle.screen@(ty + dy)@(tx + dx) = 82  ;; 'R'
+            set uidefs.data.battle.screen[ty + dy][tx + dx] = 82  ;; 'R'
         }
     }
     ui.battle_draw_finish(bt)
@@ -358,7 +358,7 @@ set ui.battle_draw_bottom = func (bt) { nil }
 set ui.battle_draw_finish = func (bt) {
     io.write("  +-A---B---C---D---E---F---G---H---I---J---+\n")
     loop l in 8 * 3 {
-        io.write(lib.cstr(uidefs.data.battle.screen@l))
+        io.write(lib.cstr(uidefs.data.battle.screen[l]))
     }
     io.write("  +-A---B---C---D---E---F---G---H---I---J---+\n")
 }
@@ -369,7 +369,7 @@ set ui.battle_turn_post = task (bt) { nil }
 
 set ui.battle_turn = task (bt) {
     val itemi = bt.cur_item
-    val b = bt.item@itemi
+    val b = bt.item[itemi]
     ui.battle_draw_arena(bt, 0, 0)
     ui.battle_draw_finish(bt)
     if false
@@ -379,15 +379,15 @@ set ui.battle_turn = task (bt) {
       || ((b.missile != 0) && (b.maxrange == 0) && bt.has_attacked) {
         return ui.BATTLE_ACT_DONE
     }
-    val prompt = to.stringf("%s: %d %s > ", lib.cstr(bt.g.emperor_names@(bt.s@(b.side).party)), b.num, lib.cstr(b.name))
+    val prompt = to.stringf("%s: %d %s > ", lib.cstr(bt.g.emperor_names[bt.s[b.side].party]), b.num, lib.cstr(b.name))
     if #prompt >= (game.EMPEROR_NAME_LEN + shipdesign.SHIP_NAME_LEN + 20) {
         log.fatal_and_die("lib_sprintf: buffer too small, need %d, have %d", #prompt, game.EMPEROR_NAME_LEN + shipdesign.SHIP_NAME_LEN + 20)
     }
     loop {
         val input = uiinput.ui_input_line(prompt)
         if (uiinput.tokenize(input, cmdsptr_battle) == 0) && (uidefs.data.input.num > 0) {
-            if uidefs.data.input.tok@0.type == uidefs.INPUT_TOKEN_COMMAND {
-                val cmd = uidefs.data.input.tok@0.data
+            if uidefs.data.input.tok[0].type == uidefs.INPUT_TOKEN_COMMAND {
+                val cmd = uidefs.data.input.tok[0].data
                 val v = cmd.handle(bt.g, 0, uiinput.params(), uidefs.data.input.num - 1, cmd.var_)
                 if v >= 0 {
                     if cmd.handle == uicmds.dummy_ret {
@@ -403,9 +403,9 @@ set ui.battle_turn = task (bt) {
             } else {
                 var x = -1
                 var y = -1
-                val p = uidefs.data.input.tok@0.str
+                val p = uidefs.data.input.tok[0].str
                 val func at (k) {
-                    if k < #p => p@k => 0
+                    if k < #p => p[k] => 0
                 }
                 val c0 = at(0)
                 ifs {

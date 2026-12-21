@@ -19,7 +19,7 @@ if save.do_load_do(fin, g, -1, savename) != 0 {
 val name = data.copy("")
 loop _,b in savename {
     while b != 0
-    set name@+ = b
+    set name[+] = b
 }
 if save.do_save_do(fout, name, g, -1, save.VERSION) != 0 {
     os.exit(1)

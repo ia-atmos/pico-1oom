@@ -12,20 +12,20 @@ func DECLARE (fnum) {
 
 func CLEAR (v, fnum) {
     loop i in #v {
-        set v@i = 0
+        set v[i] = 0
     }
 }
 
 func COPY (vd, vs, fnum) {
     loop i in #vd {
-        set vd@i = vs@i
+        set vd[i] = vs[i]
     }
 }
 
 func COMP (v1, v2, fnum) {
     val n = (fnum + 7) // 8
     loop i in n {
-        if v1@i != v2@i {
+        if v1[i] != v2[i] {
             return false
         }
     }
@@ -33,11 +33,11 @@ func COMP (v1, v2, fnum) {
 }
 
 func SET0 (v, i) {
-    set v@(i // 8) = bit.and(v@(i // 8), bit.and(bit.not(bit.shl(1, bit.and(i, 7))), 0xff))
+    set v[i // 8] = bit.and(v[i // 8], bit.and(bit.not(bit.shl(1, bit.and(i, 7))), 0xff))
 }
 
 func SET1 (v, i) {
-    set v@(i // 8) = bit.or(v@(i // 8), bit.shl(1, bit.and(i, 7)))
+    set v[i // 8] = bit.or(v[i // 8], bit.shl(1, bit.and(i, 7)))
 }
 
 func SET (v, i, b) {
@@ -49,20 +49,20 @@ func SET (v, i, b) {
 }
 
 func IS0 (v, i) {
-    bit.and(v@(i // 8), bit.shl(1, bit.and(i, 7))) == 0
+    bit.and(v[i // 8], bit.shl(1, bit.and(i, 7))) == 0
 }
 
 func IS1 (v, i) {
-    bit.and(v@(i // 8), bit.shl(1, bit.and(i, 7))) != 0
+    bit.and(v[i // 8], bit.shl(1, bit.and(i, 7))) != 0
 }
 
 ;; As in C, only defined for up to 8 flags (`FIXME` there).
 func IS_CLEAR (v, fnum) {
-    if fnum <= 8 => (v@0 == 0) => false
+    if fnum <= 8 => (v[0] == 0) => false
 }
 
 func ONLY1 (v, fnum) {
-    if fnum <= 8 => ((v@0 != 0) && (bit.and(v@0, v@0 - 1) == 0)) => false
+    if fnum <= 8 => ((v[0] != 0) && (bit.and(v[0], v[0] - 1) == 0)) => false
 }
 
 func TBL_DECLARE (tnum, fnum) {
@@ -71,28 +71,28 @@ func TBL_DECLARE (tnum, fnum) {
 
 func TBL_CLEAR (v, tnum, fnum) {
     loop t in #v {
-        CLEAR(v@t, fnum)
+        CLEAR(v[t], fnum)
     }
 }
 
 func TBL_COPY1 (vd, vs, tnum, fnum) {
-    COPY(vd@tnum, vs, fnum)
+    COPY(vd[tnum], vs, fnum)
 }
 
 func TBL_SET0 (v, tnum, i) {
-    SET0(v@tnum, i)
+    SET0(v[tnum], i)
 }
 
 func TBL_SET1 (v, tnum, i) {
-    SET1(v@tnum, i)
+    SET1(v[tnum], i)
 }
 
 func TBL_IS0 (v, tnum, i) {
-    IS0(v@tnum, i)
+    IS0(v[tnum], i)
 }
 
 func TBL_IS1 (v, tnum, i) {
-    IS1(v@tnum, i)
+    IS1(v[tnum], i)
 }
 
 set boolvec ++= [

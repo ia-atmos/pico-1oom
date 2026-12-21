@@ -50,23 +50,23 @@ func box_fill_sub1 (num, colorptr, color0) {
     var p = 0
     if colorptr {
         loop k in num {
-            set box_fill_tbl@p = colorptr@k
+            set box_fill_tbl[p] = colorptr[k]
             set p = p + 1
         }
         loop k in num {
-            set box_fill_tbl@p = colorptr@((num - 1) - k)
+            set box_fill_tbl[p] = colorptr[(num - 1) - k]
             set p = p + 1
         }
     } else {
         var c = color0
         loop in num {
-            set box_fill_tbl@p = bit.and(c, 0xff)
+            set box_fill_tbl[p] = bit.and(c, 0xff)
             set p = p + 1
             set c = c + 1
         }
         loop in num {
             set c = c - 1
-            set box_fill_tbl@p = bit.and(c, 0xff)
+            set box_fill_tbl[p] = bit.and(c, 0xff)
             set p = p + 1
         }
     }
@@ -79,12 +79,12 @@ func erase_buf () {
 func color_buf (color) {
     val buf = video.get_buf()
     loop i in W * H {
-        set buf@i = color
+        set buf[i] = color
     }
 }
 
 func pixel (x, y, color) {
-    set video.get_buf()@((y * W) + x) = color
+    set video.get_buf()[(y * W) + x] = color
 }
 
 func filled_rect (x0, y0, x1, y1, color) {
@@ -94,7 +94,7 @@ func filled_rect (x0, y0, x1, y1, color) {
     val buf = video.get_buf()
     loop y in (y0, y1 + 1) {
         loop x in (x0, x1 + 1) {
-            set buf@((y * W) + x) = color
+            set buf[(y * W) + x] = color
         }
     }
 }
@@ -133,7 +133,7 @@ func line_do (x0i, y0i, x1i, y1i, color, skip0) {
     loop i in numpixels {
         val c = color(i)
         if (c != 0) || !skip0 {
-            set buf@p = c
+            set buf[p] = c
         }
         set xerr = xerr + xslope
         if bit.and(xerr, 0xff00) != 0 {
@@ -156,7 +156,7 @@ func line1 (x0, y0, x1, y1, color) {
 func line_ctbl (x0, y0, x1, y1, colortbl, colornum, pos0) {
     var pos = pos0
     line_do(x0, y0, x1, y1, func (i) {
-        val c = colortbl@pos
+        val c = colortbl[pos]
         set pos = pos + 1
         if pos >= colornum {
             set pos = 0
@@ -277,13 +277,13 @@ func box_fill (x0, y0, x1, y1, colorptr, color0, colorhalf, ac, colorpos0) {
         set s = s + 1
         loop in h {
             set vy = bit.and(vy + ystep, 0xffff)
-            var c = bit.and(bit.shr(bit.shl(tbl_color_grain@colorpos, 1) + vy, 8), 0x3f)
+            var c = bit.and(bit.shr(bit.shl(tbl_color_grain[colorpos], 1) + vy, 8), 0x3f)
             set colorpos = bit.and(colorpos + 1, 0xff)
             loop {
                 while c >= colornum
                 set c = c - colornum
             }
-            set buf@p = box_fill_tbl@c
+            set buf[p] = box_fill_tbl[c]
             set p = p + W
         }
         set w = bit.and(w - 1, 0xffff)
@@ -303,7 +303,7 @@ func text_overlay (x, y, str) {
 func put4 (buf, p, m, color) {
     loop xa in 4 {
         if bit.and(bit.shr(m, xa), 1) != 0 {
-            set buf@(p + xa) = color
+            set buf[p + xa] = color
         }
     }
 }
@@ -322,12 +322,12 @@ func box_grain (x0, y0, x1, y1, color0, color1, ae) {
     val h = bit.and((y1 - y0) + 1, 0xffff)
     var v6 = rnd.bitfiddle(ae)
     loop k in 2 {
-        val xx, ah = if k == 0 => (x0, mask_x0@(bit.and(x0, 3))) => (x1, mask_x1@(bit.and(x1, 3)))
+        val xx, ah = if k == 0 => (x0, mask_x0[bit.and(x0, 3)]) => (x1, mask_x1[bit.and(x1, 3)])
         var q = s + bit.and(xx, bit.not(3))
         var bl = bit.and(v6, 0xff)
         loop in h {
             put4(buf, q, ah, color0)
-            put4(buf, q, bit.and(tbl_color_grain@bl, ah), color1)
+            put4(buf, q, bit.and(tbl_color_grain[bl], ah), color1)
             set bl = bit.and(bl + 1, 0xff)
             set q = q + W
         }
@@ -342,7 +342,7 @@ func box_grain (x0, y0, x1, y1, color0, color1, ae) {
         var bl = bit.and(v6, 0xff)
         loop in wp4 {
             put4(buf, p, 0xf, color0)
-            put4(buf, p, bit.and(tbl_color_grain@bl, 0xf), color1)
+            put4(buf, p, bit.and(tbl_color_grain[bl], 0xf), color1)
             set bl = bit.and(bl + 1, 0xff)
             set p = p + 4
         }
@@ -360,7 +360,7 @@ func copy_line (x0, y0, x1, y1) {
     val p = video.get_buf_front()
     var i = (y0 * W) + x0
     loop in numpixels {
-        set p@i = q@i
+        set p[i] = q[i]
         set i = i + step
     }
 }
@@ -417,19 +417,19 @@ func stars_layer (x, y, sxs, sys, xo, xoff2, col) {
         val tx = xo + xoff2
         loop i, sx in sxs {
             if (sx >= xo) && (sx < tx) {
-                pixel((sx - xo) + x, sys@i + y, col)
+                pixel((sx - xo) + x, sys[i] + y, col)
             }
         }
     } else {
         loop i, sx in sxs {
             if sx >= xo {
-                pixel((sx - xo) + x, sys@i + y, col)
+                pixel((sx - xo) + x, sys[i] + y, col)
             }
         }
         val tx = (xo + xoff2) % 160
         loop i, sx in sxs {
             if sx < tx {
-                pixel((sx - xo) + x + 160, sys@i + y, col)
+                pixel((sx - xo) + x + 160, sys[i] + y, col)
             }
         }
     }

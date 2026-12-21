@@ -16,7 +16,7 @@ func galaxy (g, pi) {
     misc.update_within_range(g)
     misc.update_visibility(g)
     loop i in g.galaxy_stars {
-        boolvec.SET1(g.planet@i.explored, pi)
+        boolvec.SET1(g.planet[i].explored, pi)
     }
     true
 }
@@ -47,7 +47,7 @@ func tech_hint (g, pi) {
 }
 
 func moola (g, pi) {
-    val e = g.eto@pi
+    val e = g.eto[pi]
     set e.reserve_bc = e.reserve_bc + 100
     misc.update_production(g)
     true
@@ -55,8 +55,8 @@ func moola (g, pi) {
 
 func traits (g, pi) {
     loop i in g.players {
-        set g.eto@i.trait2 = rnd.rnd_0_nm1(types.TRAIT2_NUM, g)
-        set g.eto@i.trait1 = rnd.rnd_0_nm1(types.TRAIT1_NUM, g)
+        set g.eto[i].trait2 = rnd.rnd_0_nm1(types.TRAIT2_NUM, g)
+        set g.eto[i].trait1 = rnd.rnd_0_nm1(types.TRAIT1_NUM, g)
     }
     true
 }

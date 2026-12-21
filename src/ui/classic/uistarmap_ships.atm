@@ -32,19 +32,19 @@ func sy (i) { 83 + (26 * (i % 3)) }
 
 func draw_cb (d) {
     val g = d.g
-    val p = g.planet@(g.planet_focus_i@(d.api))
+    val p = g.planet[g.planet_focus_i[d.api]]
     common.draw_basic(d)
     lbxgfx.draw_frame(222, 80, ui_data.gfx.starmap.relocate)
     uidraw.filled_rect(225, 81, 312, 160, 0)
-    val n = g.eto@(d.api).shipdesigns_num
+    val n = g.eto[d.api].shipdesigns_num
     set sm.stars_xoff1 = 0
     set sm.stars_xoff2 = 0
     loop i in types.NUM_SHIPDESIGNS {
         uidraw.stars(sx(i), sy(i), i * 5, 32)
     }
     loop i in n {
-        val sd = g.srd@(d.api).design@i
-        val img = ui_data.gfx.ships@(sd.look)
+        val sd = g.srd[d.api].design[i]
+        val img = ui_data.gfx.ships[sd.look]
         lbxgfx.set_frame(img, 0)
         lbxgfx.draw_frame(sx(i), sy(i), img)
         lbxfont.select(2, 0xd, 0, 0)
@@ -62,7 +62,7 @@ func draw_cb (d) {
         }
         kbd.is_modifier(kbd.MOD_ALT) => {
             lbxfont.select_set_12_1(2, 0xd, 0, 0)
-            val name = if p.buildship != types.BUILDSHIP_STARGATE => g.srd@(d.api).design@(p.buildship).name => strings.sm_stargate
+            val name = if p.buildship != types.BUILDSHIP_STARGATE => g.srd[d.api].design[p.buildship].name => strings.sm_stargate
             lbxfont.print_str_center(272, 84, strings.sm_ship_replace ++ " " ++ lib.cstr(name))
         }
     }
@@ -70,7 +70,7 @@ func draw_cb (d) {
 
 task Ships (g, active_player) {
     val d = common.new_data(g, active_player, :planet_ships)
-    val p = g.planet@(g.planet_focus_i@active_player)
+    val p = g.planet[g.planet_focus_i[active_player]]
     uiobj.set_callback_and_delay(draw_cb, d, common.delay())
     var inp = await uiwidget.Input([])
     loop {
@@ -87,11 +87,11 @@ task Ships (g, active_player) {
                 uisound.play_sfx_24()
                 await uisearch.SetPos(g, active_player)
             }
-            v == :s => set p.buildship = (p.buildship + 1) % g.eto@active_player.shipdesigns_num
+            v == :s => set p.buildship = (p.buildship + 1) % g.eto[active_player].shipdesigns_num
             v == :finished => {
                 if uistarmap.remove_build_finished(g, active_player, p) {
                     if o.extra_enabled {
-                        set g.planet_focus_i@active_player = ui_data.start_planet_focus_i
+                        set g.planet_focus_i[active_player] = ui_data.start_planet_focus_i
                         common.set_pos_focus(g, active_player)
                     }
                 }
@@ -116,8 +116,8 @@ task Ships (g, active_player) {
             break
         }
         common.handle_ctrl(d, v1)
-        if (v1 ?? :star) && (g.evn.build_finished_num@active_player == 0) {
-            set g.planet_focus_i@active_player = v1.i
+        if (v1 ?? :star) && (g.evn.build_finished_num[active_player] == 0) {
+            set g.planet_focus_i[active_player] = v1.i
             uisound.play_sfx_24()
             break
         }
@@ -126,7 +126,7 @@ task Ships (g, active_player) {
         ;; the objects of this frame, in the order of C
         pin objs = tasks()
         val smg = ui_data.gfx.starmap
-        if g.evn.build_finished_num@active_player != 0 {
+        if g.evn.build_finished_num[active_player] != 0 {
             spawn @objs uiwidget.Area(6, 6, 225, 180, kbd.KEY_SPACE, :finished)
         }
         common.add_fleets(d, objs)
@@ -134,7 +134,7 @@ task Ships (g, active_player) {
         spawn @objs uiwidget.Button(227, 163, "", smg.reloc_bu_cancel, kbd.KEY_ESCAPE, :cancel)
         spawn @objs uiwidget.Button(271, 163, "", smg.reloc_bu_accept, kbd.KEY_SPACE, :accept)
         spawn @objs uiwidget.Key(kbd.KEY_s, :s)
-        loop i in g.eto@active_player.shipdesigns_num {
+        loop i in g.eto[active_player].shipdesigns_num {
             spawn @objs uiwidget.Area(sx(i) - 3, sy(i) - 1, sx(i) + 40, sy(i) + 24, kbd.KEY_1 + i, :design [i = i])
         }
         spawn @objs uiwidget.Key(kbd.KEY_SLASH, :search)

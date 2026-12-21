@@ -6,22 +6,22 @@ val strings = import "../src/game/game_str.atm"
 
 pin out = []
 func p (n, i, s) {
-    set out@+ = to.stringf("%s[%i] = %s\n", n, i, if s == nil => "(null)" => s)
+    set out[+] = to.stringf("%s[%i] = %s\n", n, i, if s == nil => "(null)" => s)
 }
 
 p("game_str_mm_continue", 0, strings.mm_continue)
 p("game_str_mm_load", 0, strings.mm_load)
 p("game_str_mm_new", 0, strings.mm_new)
 p("game_str_mm_quit", 0, strings.mm_quit)
-loop i in #strings.tbl_race { p("game_str_tbl_race", i, strings.tbl_race@i) }
-loop i in #strings.tbl_races { p("game_str_tbl_races", i, strings.tbl_races@i) }
-loop i in #strings.tbl_banner { p("game_str_tbl_banner", i, strings.tbl_banner@i) }
-loop i in #strings.tbl_gsize { p("game_str_tbl_gsize", i, strings.tbl_gsize@i) }
-loop i in #strings.tbl_diffic { p("game_str_tbl_diffic", i, strings.tbl_diffic@i) }
-loop i in #strings.tbl_oppon { p("game_str_tbl_oppon", i, strings.tbl_oppon@i) }
-loop i in #strings.tbl_traits { p("game_str_tbl_traits", i, strings.tbl_traits@i) }
-loop i in #strings.tbl_trait1 { p("game_str_tbl_trait1", i, strings.tbl_trait1@i) }
-loop i in #strings.tbl_trait2 { p("game_str_tbl_trait2", i, strings.tbl_trait2@i) }
+loop i in #strings.tbl_race { p("game_str_tbl_race", i, strings.tbl_race[i]) }
+loop i in #strings.tbl_races { p("game_str_tbl_races", i, strings.tbl_races[i]) }
+loop i in #strings.tbl_banner { p("game_str_tbl_banner", i, strings.tbl_banner[i]) }
+loop i in #strings.tbl_gsize { p("game_str_tbl_gsize", i, strings.tbl_gsize[i]) }
+loop i in #strings.tbl_diffic { p("game_str_tbl_diffic", i, strings.tbl_diffic[i]) }
+loop i in #strings.tbl_oppon { p("game_str_tbl_oppon", i, strings.tbl_oppon[i]) }
+loop i in #strings.tbl_traits { p("game_str_tbl_traits", i, strings.tbl_traits[i]) }
+loop i in #strings.tbl_trait1 { p("game_str_tbl_trait1", i, strings.tbl_trait1[i]) }
+loop i in #strings.tbl_trait2 { p("game_str_tbl_trait2", i, strings.tbl_trait2[i]) }
 p("game_str_ng_choose_race", 0, strings.ng_choose_race)
 p("game_str_ng_choose_banner", 0, strings.ng_choose_banner)
 p("game_str_ng_your_name", 0, strings.ng_your_name)
@@ -32,28 +32,28 @@ p("game_str_ng_player", 0, strings.ng_player)
 p("game_str_ng_cancel", 0, strings.ng_cancel)
 p("game_str_ng_ok", 0, strings.ng_ok)
 p("game_str_ng_allai", 0, strings.ng_allai)
-loop i in #strings.tbl_planet_names { p("game_str_tbl_planet_names", i, strings.tbl_planet_names@i) }
-loop i in #strings.tbl_home_names { p("game_str_tbl_home_names", i, strings.tbl_home_names@i) }
+loop i in #strings.tbl_planet_names { p("game_str_tbl_planet_names", i, strings.tbl_planet_names[i]) }
+loop i in #strings.tbl_home_names { p("game_str_tbl_home_names", i, strings.tbl_home_names[i]) }
 p("game_str_rndempname", 0, strings.rndempname)
 p("game_str_planet_name_orion", 0, strings.planet_name_orion)
-loop i in #strings.tbl_stship_names { p("game_str_tbl_stship_names", i, strings.tbl_stship_names@i) }
-loop i in #strings.tbl_copyprotection_ship_names { p("game_str_tbl_copyprotection_ship_names", i, strings.tbl_copyprotection_ship_names@i) }
-loop i in #strings.tbl_monsh_names { p("game_str_tbl_monsh_names", i, strings.tbl_monsh_names@i) }
-loop i in #strings.tbl_mon_names { p("game_str_tbl_mon_names", i, strings.tbl_mon_names@i) }
+loop i in #strings.tbl_stship_names { p("game_str_tbl_stship_names", i, strings.tbl_stship_names[i]) }
+loop i in #strings.tbl_copyprotection_ship_names { p("game_str_tbl_copyprotection_ship_names", i, strings.tbl_copyprotection_ship_names[i]) }
+loop i in #strings.tbl_monsh_names { p("game_str_tbl_monsh_names", i, strings.tbl_monsh_names[i]) }
+loop i in #strings.tbl_mon_names { p("game_str_tbl_mon_names", i, strings.tbl_mon_names[i]) }
 p("game_str_ai_colonyship", 0, strings.ai_colonyship)
 p("game_str_st_none", 0, strings.st_none)
 p("game_str_st_none2", 0, strings.st_none2)
-loop i in #strings.tbl_st_weap { p("game_str_tbl_st_weap", i, strings.tbl_st_weap@i) }
-loop i in #strings.tbl_st_weapx { p("game_str_tbl_st_weapx", i, strings.tbl_st_weapx@i) }
-loop i in #strings.tbl_st_comp { p("game_str_tbl_st_comp", i, strings.tbl_st_comp@i) }
-loop i in #strings.tbl_st_engine { p("game_str_tbl_st_engine", i, strings.tbl_st_engine@i) }
-loop i in #strings.tbl_st_armor { p("game_str_tbl_st_armor", i, strings.tbl_st_armor@i) }
-loop i in #strings.tbl_st_shield { p("game_str_tbl_st_shield", i, strings.tbl_st_shield@i) }
-loop i in #strings.tbl_st_jammer { p("game_str_tbl_st_jammer", i, strings.tbl_st_jammer@i) }
-loop i in #strings.tbl_st_specsh { p("game_str_tbl_st_specsh", i, strings.tbl_st_specsh@i) }
-loop i in #strings.tbl_st_special { p("game_str_tbl_st_special", i, strings.tbl_st_special@i) }
-loop i in #strings.tbl_st_specialx { p("game_str_tbl_st_specialx", i, strings.tbl_st_specialx@i) }
-loop i in #strings.tbl_st_hull { p("game_str_tbl_st_hull", i, strings.tbl_st_hull@i) }
+loop i in #strings.tbl_st_weap { p("game_str_tbl_st_weap", i, strings.tbl_st_weap[i]) }
+loop i in #strings.tbl_st_weapx { p("game_str_tbl_st_weapx", i, strings.tbl_st_weapx[i]) }
+loop i in #strings.tbl_st_comp { p("game_str_tbl_st_comp", i, strings.tbl_st_comp[i]) }
+loop i in #strings.tbl_st_engine { p("game_str_tbl_st_engine", i, strings.tbl_st_engine[i]) }
+loop i in #strings.tbl_st_armor { p("game_str_tbl_st_armor", i, strings.tbl_st_armor[i]) }
+loop i in #strings.tbl_st_shield { p("game_str_tbl_st_shield", i, strings.tbl_st_shield[i]) }
+loop i in #strings.tbl_st_jammer { p("game_str_tbl_st_jammer", i, strings.tbl_st_jammer[i]) }
+loop i in #strings.tbl_st_specsh { p("game_str_tbl_st_specsh", i, strings.tbl_st_specsh[i]) }
+loop i in #strings.tbl_st_special { p("game_str_tbl_st_special", i, strings.tbl_st_special[i]) }
+loop i in #strings.tbl_st_specialx { p("game_str_tbl_st_specialx", i, strings.tbl_st_specialx[i]) }
+loop i in #strings.tbl_st_hull { p("game_str_tbl_st_hull", i, strings.tbl_st_hull[i]) }
 p("game_str_sm_crystal", 0, strings.sm_crystal)
 p("game_str_sm_amoeba", 0, strings.sm_amoeba)
 p("game_str_sm_game", 0, strings.sm_game)
@@ -64,7 +64,7 @@ p("game_str_sm_races", 0, strings.sm_races)
 p("game_str_sm_planets", 0, strings.sm_planets)
 p("game_str_sm_tech", 0, strings.sm_tech)
 p("game_str_sm_next_turn", 0, strings.sm_next_turn)
-loop i in #strings.tbl_sm_stinfo { p("game_str_tbl_sm_stinfo", i, strings.tbl_sm_stinfo@i) }
+loop i in #strings.tbl_sm_stinfo { p("game_str_tbl_sm_stinfo", i, strings.tbl_sm_stinfo[i]) }
 p("game_str_sm_range", 0, strings.sm_range)
 p("game_str_sm_parsec", 0, strings.sm_parsec)
 p("game_str_sm_parsecs", 0, strings.sm_parsecs)
@@ -77,7 +77,7 @@ p("game_str_sm_prod_y", 0, strings.sm_prod_y)
 p("game_str_sm_defupg", 0, strings.sm_defupg)
 p("game_str_sm_defshld", 0, strings.sm_defshld)
 p("game_str_sm_refit", 0, strings.sm_refit)
-loop i in #strings.sm_irc { p("game_str_sm_irc", i, strings.sm_irc@i) }
+loop i in #strings.sm_irc { p("game_str_sm_irc", i, strings.sm_irc[i]) }
 p("game_str_sm_indmax", 0, strings.sm_indmax)
 p("game_str_sm_indres", 0, strings.sm_indres)
 p("game_str_sm_ecowaste", 0, strings.sm_ecowaste)
@@ -90,7 +90,7 @@ p("game_str_sm_ecopop", 0, strings.sm_ecopop)
 p("game_str_sm_unexplored", 0, strings.sm_unexplored)
 p("game_str_sm_nohabit", 0, strings.sm_nohabit)
 p("game_str_sm__planets", 0, strings.sm__planets)
-loop i in #strings.tbl_sm_pltype { p("game_str_tbl_sm_pltype", i, strings.tbl_sm_pltype@i) }
+loop i in #strings.tbl_sm_pltype { p("game_str_tbl_sm_pltype", i, strings.tbl_sm_pltype[i]) }
 p("game_str_sm_plague", 0, strings.sm_plague)
 p("game_str_sm_nova", 0, strings.sm_nova)
 p("game_str_sm_comet", 0, strings.sm_comet)
@@ -98,8 +98,8 @@ p("game_str_sm_pirates", 0, strings.sm_pirates)
 p("game_str_sm_rebellion", 0, strings.sm_rebellion)
 p("game_str_sm_unrest", 0, strings.sm_unrest)
 p("game_str_sm_accident", 0, strings.sm_accident)
-loop i in #strings.tbl_sm_pgrowth { p("game_str_tbl_sm_pgrowth", i, strings.tbl_sm_pgrowth@i) }
-loop i in #strings.tbl_sm_pspecial { p("game_str_tbl_sm_pspecial", i, strings.tbl_sm_pspecial@i) }
+loop i in #strings.tbl_sm_pgrowth { p("game_str_tbl_sm_pgrowth", i, strings.tbl_sm_pgrowth[i]) }
+loop i in #strings.tbl_sm_pspecial { p("game_str_tbl_sm_pspecial", i, strings.tbl_sm_pspecial[i]) }
 p("game_str_sm_pop", 0, strings.sm_pop)
 p("game_str_sm_max", 0, strings.sm_max)
 p("game_str_sm_hasreached", 0, strings.sm_hasreached)
@@ -109,9 +109,9 @@ p("game_str_sm_extrares", 0, strings.sm_extrares)
 p("game_str_sm_popmaxof", 0, strings.sm_popmaxof)
 p("game_str_sm_colonists", 0, strings.sm_colonists)
 p("game_str_sm_hasterraf", 0, strings.sm_hasterraf)
-loop i in #strings.tbl_sm_terraf { p("game_str_tbl_sm_terraf", i, strings.tbl_sm_terraf@i) }
+loop i in #strings.tbl_sm_terraf { p("game_str_tbl_sm_terraf", i, strings.tbl_sm_terraf[i]) }
 p("game_str_sm_envwith", 0, strings.sm_envwith)
-loop i in #strings.tbl_sm_envmore { p("game_str_tbl_sm_envmore", i, strings.tbl_sm_envmore@i) }
+loop i in #strings.tbl_sm_envmore { p("game_str_tbl_sm_envmore", i, strings.tbl_sm_envmore[i]) }
 p("game_str_sm_stdgrow", 0, strings.sm_stdgrow)
 p("game_str_sm_hasfsgate", 0, strings.sm_hasfsgate)
 p("game_str_sm_hasfshield", 0, strings.sm_hasfshield)
@@ -169,7 +169,7 @@ p("game_str_sm_trbdb2", 0, strings.sm_trbdb2)
 p("game_str_sm_inorbit", 0, strings.sm_inorbit)
 p("game_str_sm_ship_everywhere", 0, strings.sm_ship_everywhere)
 p("game_str_sm_ship_replace", 0, strings.sm_ship_replace)
-loop i in #strings.tbl_roman { p("game_str_tbl_roman", i, strings.tbl_roman@i) }
+loop i in #strings.tbl_roman { p("game_str_tbl_roman", i, strings.tbl_roman[i]) }
 p("game_str_no_events", 0, strings.no_events)
 p("game_str_no_elections", 0, strings.no_elections)
 p("game_str_bc", 0, strings.bc)
@@ -199,8 +199,8 @@ p("game_str_sd_ecm", 0, strings.sd_ecm)
 p("game_str_sd_armor", 0, strings.sd_armor)
 p("game_str_sd_engine", 0, strings.sd_engine)
 p("game_str_sd_man", 0, strings.sd_man)
-loop i in #strings.tbl_sd_spec { p("game_str_tbl_sd_spec", i, strings.tbl_sd_spec@i) }
-loop i in #strings.tbl_sd_weap { p("game_str_tbl_sd_weap", i, strings.tbl_sd_weap@i) }
+loop i in #strings.tbl_sd_spec { p("game_str_tbl_sd_spec", i, strings.tbl_sd_spec[i]) }
+loop i in #strings.tbl_sd_weap { p("game_str_tbl_sd_weap", i, strings.tbl_sd_weap[i]) }
 p("game_str_sd_count", 0, strings.sd_count)
 p("game_str_sd_sweap", 0, strings.sd_sweap)
 p("game_str_sd_damage", 0, strings.sd_damage)
@@ -241,7 +241,7 @@ p("game_str_sd_dmg", 0, strings.sd_dmg)
 p("game_str_sd_weaps", 0, strings.sd_weaps)
 p("game_str_sd_specname", 0, strings.sd_specname)
 p("game_str_sd_specs", 0, strings.sd_specs)
-loop i in #strings.sd_wgroup_names { p("game_str_sd_wgroup_names", i, strings.sd_wgroup_names@i) }
+loop i in #strings.sd_wgroup_names { p("game_str_sd_wgroup_names", i, strings.sd_wgroup_names[i]) }
 p("game_str_sp_only6", 0, strings.sp_only6)
 p("game_str_sp_wantscrap", 0, strings.sp_wantscrap)
 p("game_str_sp_before", 0, strings.sp_before)
@@ -252,7 +252,7 @@ p("game_str_fl_moving", 0, strings.fl_moving)
 p("game_str_fl_unknown", 0, strings.fl_unknown)
 p("game_str_fl_system", 0, strings.fl_system)
 p("game_str_gm_tchar", 0, strings.gm_tchar)
-loop i in #strings.tbl_gm_spec { p("game_str_tbl_gm_spec", i, strings.tbl_gm_spec@i) }
+loop i in #strings.tbl_gm_spec { p("game_str_tbl_gm_spec", i, strings.tbl_gm_spec[i]) }
 p("game_str_gm_unable", 0, strings.gm_unable)
 p("game_str_gm_prod", 0, strings.gm_prod)
 p("game_str_gm_tech", 0, strings.gm_tech)
@@ -269,7 +269,7 @@ p("game_str_gm_mapkey", 0, strings.gm_mapkey)
 p("game_str_bs_line1", 0, strings.bs_line1)
 p("game_str_bs_line2", 0, strings.bs_line2)
 p("game_str_bs_bases", 0, strings.bs_bases)
-loop i in #strings.tbl_te_field { p("game_str_tbl_te_field", i, strings.tbl_te_field@i) }
+loop i in #strings.tbl_te_field { p("game_str_tbl_te_field", i, strings.tbl_te_field[i]) }
 p("game_str_te_adv", 0, strings.te_adv)
 p("game_str_te_tech", 0, strings.te_tech)
 p("game_str_te_techno", 0, strings.te_techno)
@@ -308,15 +308,15 @@ p("game_str_nt_terra", 0, strings.nt_terra)
 p("game_str_nt_def", 0, strings.nt_def)
 p("game_str_nt_ecostd", 0, strings.nt_ecostd)
 p("game_str_nt_ecohost", 0, strings.nt_ecohost)
-loop i in #strings.tbl_nt_adj { p("game_str_tbl_nt_adj", i, strings.tbl_nt_adj@i) }
+loop i in #strings.tbl_nt_adj { p("game_str_tbl_nt_adj", i, strings.tbl_nt_adj[i]) }
 p("game_str_adj_set", 0, strings.adj_set)
 p("game_str_adj_ratios", 0, strings.adj_ratios)
 p("game_str_adj_max", 0, strings.adj_max)
-loop i in #strings.adj_slider { p("game_str_adj_slider", i, strings.adj_slider@i) }
+loop i in #strings.adj_slider { p("game_str_adj_slider", i, strings.adj_slider[i]) }
 p("game_str_adj_colonies", 0, strings.adj_colonies)
 p("game_str_adj_lock", 0, strings.adj_lock)
 p("game_str_adj_lock2", 0, strings.adj_lock2)
-loop i in #strings.adj_special { p("game_str_adj_special", i, strings.adj_special@i) }
+loop i in #strings.adj_special { p("game_str_adj_special", i, strings.adj_special[i]) }
 p("game_str_ra_nocont", 0, strings.ra_nocont)
 p("game_str_ra_notpres", 0, strings.ra_notpres)
 p("game_str_ra_secline1", 0, strings.ra_secline1)
@@ -328,10 +328,10 @@ p("game_str_ra_gone", 0, strings.ra_gone)
 p("game_str_ra_nospies", 0, strings.ra_nospies)
 p("game_str_ra_spy", 0, strings.ra_spy)
 p("game_str_ra_spies", 0, strings.ra_spies)
-loop i in #strings.tbl_ra_treaty { p("game_str_tbl_ra_treaty", i, strings.tbl_ra_treaty@i) }
+loop i in #strings.tbl_ra_treaty { p("game_str_tbl_ra_treaty", i, strings.tbl_ra_treaty[i]) }
 p("game_str_ra_trade", 0, strings.ra_trade)
 p("game_str_ra_notrade", 0, strings.ra_notrade)
-loop i in #strings.tbl_ra_relat { p("game_str_tbl_ra_relat", i, strings.tbl_ra_relat@i) }
+loop i in #strings.tbl_ra_relat { p("game_str_tbl_ra_relat", i, strings.tbl_ra_relat[i]) }
 p("game_str_ra_stats", 0, strings.ra_stats)
 p("game_str_re_reportis", 0, strings.re_reportis)
 p("game_str_re_current", 0, strings.re_current)
@@ -392,11 +392,11 @@ p("game_str_ex_techpnt", 0, strings.ex_techpnt)
 p("game_str_ex_fromres", 0, strings.ex_fromres)
 p("game_str_ex_aredbl", 0, strings.ex_aredbl)
 p("game_str_ex_arequad", 0, strings.ex_arequad)
-loop i in #strings.ex_pg1 { p("game_str_ex_pg1", i, strings.ex_pg1@i) }
-loop i in #strings.ex_pg2 { p("game_str_ex_pg2", i, strings.ex_pg2@i) }
-loop i in #strings.ex_pg3 { p("game_str_ex_pg3", i, strings.ex_pg3@i) }
-loop i in #strings.ex_ps1 { p("game_str_ex_ps1", i, strings.ex_ps1@i) }
-loop i in #strings.ex_ps2 { p("game_str_ex_ps2", i, strings.ex_ps2@i) }
+loop i in #strings.ex_pg1 { p("game_str_ex_pg1", i, strings.ex_pg1[i]) }
+loop i in #strings.ex_pg2 { p("game_str_ex_pg2", i, strings.ex_pg2[i]) }
+loop i in #strings.ex_pg3 { p("game_str_ex_pg3", i, strings.ex_pg3[i]) }
+loop i in #strings.ex_ps1 { p("game_str_ex_ps1", i, strings.ex_ps1[i]) }
+loop i in #strings.ex_ps2 { p("game_str_ex_ps2", i, strings.ex_ps2[i]) }
 p("game_str_la_colony", 0, strings.la_colony)
 p("game_str_la_inyear", 0, strings.la_inyear)
 p("game_str_la_the", 0, strings.la_the)
@@ -475,12 +475,12 @@ p("game_str_au_whattr", 0, strings.au_whattr)
 p("game_str_au_techn", 0, strings.au_techn)
 p("game_str_au_nextp", 0, strings.au_nextp)
 p("game_str_au_back", 0, strings.au_back)
-loop i in #strings.au_opts_main { p("game_str_au_opts_main", i, strings.au_opts_main@i) }
-loop i in #strings.au_opts_treaty { p("game_str_au_opts_treaty", i, strings.au_opts_treaty@i) }
-loop i in #strings.au_opts_agree { p("game_str_au_opts_agree", i, strings.au_opts_agree@i) }
-loop i in #strings.au_opts_accept { p("game_str_au_opts_accept", i, strings.au_opts_accept@i) }
-loop i in #strings.au_opts_threaten { p("game_str_au_opts_threaten", i, strings.au_opts_threaten@i) }
-loop i in #strings.au_optsmp1 { p("game_str_au_optsmp1", i, strings.au_optsmp1@i) }
+loop i in #strings.au_opts_main { p("game_str_au_opts_main", i, strings.au_opts_main[i]) }
+loop i in #strings.au_opts_treaty { p("game_str_au_opts_treaty", i, strings.au_opts_treaty[i]) }
+loop i in #strings.au_opts_agree { p("game_str_au_opts_agree", i, strings.au_opts_agree[i]) }
+loop i in #strings.au_opts_accept { p("game_str_au_opts_accept", i, strings.au_opts_accept[i]) }
+loop i in #strings.au_opts_threaten { p("game_str_au_opts_threaten", i, strings.au_opts_threaten[i]) }
+loop i in #strings.au_optsmp1 { p("game_str_au_optsmp1", i, strings.au_optsmp1[i]) }
 p("game_str_tr_cont1", 0, strings.tr_cont1)
 p("game_str_tr_cont2", 0, strings.tr_cont2)
 p("game_str_tr_fuel1", 0, strings.tr_fuel1)
@@ -502,8 +502,8 @@ p("game_str_sv_2x", 0, strings.sv_2x)
 p("game_str_sv_3x", 0, strings.sv_3x)
 p("game_str_sv_4x", 0, strings.sv_4x)
 p("game_str_sv_popgr", 0, strings.sv_popgr)
-loop i in #strings.sv_pg1 { p("game_str_sv_pg1", i, strings.sv_pg1@i) }
-loop i in #strings.sv_pg2 { p("game_str_sv_pg2", i, strings.sv_pg2@i) }
+loop i in #strings.sv_pg1 { p("game_str_sv_pg1", i, strings.sv_pg1[i]) }
+loop i in #strings.sv_pg2 { p("game_str_sv_pg2", i, strings.sv_pg2[i]) }
 p("game_str_in_loading", 0, strings.in_loading)
 p("game_str_wl_won_1", 0, strings.wl_won_1)
 p("game_str_wl_won_2", 0, strings.wl_won_2)

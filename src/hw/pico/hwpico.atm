@@ -57,10 +57,10 @@ func c8 (v) {
 func show (buf, pal) {
     val cols = (256 -> iter.range -> map \{
         val i = it * 3
-        to.bytes([c8(pal@i), c8(pal@(i + 1)), c8(pal@(i + 2)), 255])
+        to.bytes([c8(pal[i]), c8(pal[i + 1]), c8(pal[i + 2]), 255])
     } -> to.vector)
-    val rgba = vector.join(buf -> iter.v -> map \{ cols@it } -> to.vector)
-    pin l = pico.layer.pixmap [ pixels=[w=W, h=H, data=rgba] ]
+    val rgba = vector.join(buf -> iter.v -> map \{ cols[it] } -> to.vector)
+    pin l = pico.layer.pixmap([ pixels=[w=W, h=H, data=rgba] ])
     pico.output.clear()
     pico.output.draw.layer(l, ['!', x=0, y=0, w=W, h=H, anchor=:NW])
     pico.output.present()
@@ -87,7 +87,7 @@ func mod_of (e) {
 ;; the key of the game and the character of a key event of pico (the
 ;; unknown key if none): its tag first (Enter has the character 10)
 func key_of (e) {
-    val k = keys -> iter.v -> filter \{ it@0 == e.key } -> map \{ it@1 } -> iter.min -> run
+    val k = keys -> iter.v -> filter \{ it[0] == e.key } -> map \{ it[1] } -> iter.min -> run
     ifs {
         k != nil => return k, if is_char_key(k) => k => 0
         e.char == nil => return kbd.KEY_UNKNOWN, 0
@@ -107,7 +107,7 @@ val SHIFT_TO   = "!@#$%^&*()_+{}|:\"<>?~"
 
 func shifted (ch) {
     val i = vector.find(SHIFT_FROM, to.bytes([ch]))
-    if i == nil => ch => SHIFT_TO@i
+    if i == nil => ch => SHIFT_TO[i]
 }
 
 func is_char_key (k) {
@@ -188,10 +188,10 @@ set video.show = func (buf, pal, what) {
 
 set hw.idstr_hw = "pico"
 set hw.init = func () {
-    pico.open [ title="1oom", dim=['!', w=W * SCALE, h=H * SCALE] ]
+    pico.open([ title="1oom", dim=['!', w=W * SCALE, h=H * SCALE] ])
     pico.set.expert(true)
     pico.set.layer(pico.layer.world)
-    pico.set.scene [ dim=['!', w=W, h=H] ]
+    pico.set.scene([ dim=['!', w=W, h=H] ])
     0
 }
 set hw.shutdown = func () {

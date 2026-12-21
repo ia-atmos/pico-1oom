@@ -70,7 +70,7 @@ func show_switch (bt) {
 }
 
 func side_of (bt, side) {
-    if side < 2 => bt.s@side => NONE_SIDE
+    if side < 2 => bt.s[side] => NONE_SIDE
 }
 
 func is_auto (s) {
@@ -79,7 +79,7 @@ func is_auto (s) {
 
 ;; both sides on auto
 func quick (bt) {
-    is_auto(bt.s@SIDE_L) && is_auto(bt.s@SIDE_R)
+    is_auto(bt.s[SIDE_L]) && is_auto(bt.s[SIDE_R])
 }
 
 func table_clear () {
@@ -103,7 +103,7 @@ func rnd_ui (n) {
 }
 
 func firing (bt, look) {
-    bt.g.gaux.firing@look
+    bt.g.gaux.firing[look]
 }
 
 ;; ---------------------------------------------------------------------------
@@ -111,12 +111,12 @@ func firing (bt, look) {
 
 func draw_scan_cb (sc) {
     val bt = sc.bt
-    val itembase = if sc.side == SIDE_L => 1 => (bt.s@SIDE_L.items + 1)
-    val itemnum = bt.s@(sc.side).items
+    val itembase = if sc.side == SIDE_L => 1 => (bt.s[SIDE_L].items + 1)
+    val itemnum = bt.s[sc.side].items
     uidraw.color_buf(0x3a)
     lbxgfx.draw_frame(0, 0, ui_data.gfx.starmap.viewship)
     loop i in itemnum {
-        val b = bt.item@(itembase + i)
+        val b = bt.item[itembase + i]
         val y = (i * 32) + 5
         lbxgfx.draw_frame(46, y - 1, space().vs2)
         uidraw.filled_rect(6, y, 38, y + 29, 0)
@@ -138,9 +138,9 @@ func draw_scan_cb (sc) {
         lbxfont.print_num_right(161, y + 23, b.man - b.unman)
         lbxfont.select(2, 0xa, 0, 0)
         loop wi in 4 {
-            val wp = b.wpn@wi
+            val wp = b.wpn[wi]
             if wp.n != 0 {
-                val w = shiptech.tbl_shiptech_weap@(wp.t)
+                val w = shiptech.tbl_shiptech_weap[wp.t]
                 val wy = y + 3 + (wi * 7)
                 lbxfont.print_num_right(176, wy, wp.n)
                 lbxfont.print_str_normal(181, wy, w.nameptr())
@@ -155,17 +155,17 @@ func draw_scan_cb (sc) {
                 }
             }
         }
-        if b.special@0 == 0 {
+        if b.special[0] == 0 {
             lbxfont.select(2, 0xa, 0, 0)
         } else {
             lbxfont.set_color_c_n(0xb5, 5)
         }
-        lbxfont.print_str_center(286, y + 2, strings.tbl_st_specsh@(b.special@0))
-        if b.special@1 != 0 {
-            lbxfont.print_str_center(286, y + 11, strings.tbl_st_specsh@(b.special@1))
+        lbxfont.print_str_center(286, y + 2, strings.tbl_st_specsh[b.special[0]])
+        if b.special[1] != 0 {
+            lbxfont.print_str_center(286, y + 11, strings.tbl_st_specsh[b.special[1]])
         }
-        if b.special@2 != 0 {
-            lbxfont.print_str_center(286, y + 20, strings.tbl_st_specsh@(b.special@2))
+        if b.special[2] != 0 {
+            lbxfont.print_str_center(286, y + 20, strings.tbl_st_specsh[b.special[2]])
         }
     }
     finish()
@@ -179,8 +179,8 @@ func draw_focusinfo (bt) {
     ;; uiobj_at_cursor() - 1: the areas are the first objects of the table
     val at = uiwidget.at_cursor([objs])
     var v = ifs {
-        at ?? :area => bt.area@(at.sy)@(at.sx)
-        at == :ai => bt.area@0@0
+        at ?? :area => bt.area[at.sy][at.sx]
+        at == :ai => bt.area[0][0]
         else => 100
     }
     if (v == 1) || (v == 0) {
@@ -196,7 +196,7 @@ func draw_focusinfo (bt) {
         set v = v - 30
     }
     uidraw.filled_rect(0, 193, 94, H - 1, 0xe9)
-    val b = if v == 70 => bt.item@(bt.cur_item) => bt.item@v
+    val b = if v == 70 => bt.item[bt.cur_item] => bt.item[v]
     lbxfont.select(2, 0xa, 5, 0)
     lbxfont.print_str_normal(2, 194, b.name)
     if (v != 70) && (b.num > 0) {
@@ -209,7 +209,7 @@ func draw_focusinfo (bt) {
 
 func draw_bottom_no_ois (bt) {
     val sp = space()
-    val b = bt.item@(bt.cur_item)
+    val b = bt.item[bt.cur_item]
     val side = side_of(bt, b.side)
     uidraw.filled_rect(0, 193, 319, 199, 0xe9)
     uidraw.line1(120, 192, 120, 199, 0xeb)
@@ -225,7 +225,7 @@ func draw_bottom_no_ois (bt) {
         lbxgfx.set_frame(img, 0)
         img
     }
-    lbxgfx.draw_frame(123, 193, if bt.item@0.side != SIDE_NONE => frame0(sp.planet) => sp.planet_off)
+    lbxgfx.draw_frame(123, 193, if bt.item[0].side != SIDE_NONE => frame0(sp.planet) => sp.planet_off)
     val retr = ((bt.cur_item != 0) || (b.num > 0) || !is_auto(side)) && (((b.man - b.unman) != 0) || (bt.cur_item == 0) || !side.flag_human)
     lbxgfx.draw_frame(241, 193, if retr => frame0(sp.retreat) => sp.retr_off)
     if is_auto(side) {
@@ -234,7 +234,7 @@ func draw_bottom_no_ois (bt) {
     val mis = ifs {
         (b.missile == -1) || is_auto(side) => sp.misl_off
         bt.cur_item == 0 => {
-            if shiptech.tbl_shiptech_weap@(b.wpn@0.t).nummiss == 1 {
+            if shiptech.tbl_shiptech_weap[b.wpn[0].t].nummiss == 1 {
                 lbxgfx.set_frame(sp.base_btn, 0)
             } else {
                 lbxgfx.set_new_frame(sp.base_btn, 1)
@@ -283,7 +283,7 @@ func draw_bottom_add_ois (bt) {
         val y0 = sy * 24
         loop sx in AW {
             val x0 = sx * 32
-            val cr = ctx.cursor@(1 + (sy * AW) + sx)
+            val cr = ctx.cursor[1 + (sy * AW) + sx]
             set cr.x0 = x0
             set cr.y0 = y0
             set cr.x1 = x0 + 31
@@ -295,12 +295,12 @@ func draw_bottom_add_ois (bt) {
     uidraw.line1(120, 192, 120, 199, 0xeb)
     uidraw.line1(96, 192, 96, 199, 0xeb)
     uidraw.line1(0, 192, 319, 192, 0xeb)
-    if bt.item@0.side != SIDE_NONE {
+    if bt.item[0].side != SIDE_NONE {
         spawn @objs uiwidget.Button(123, 193, "", sp.planet, kbd.KEY_p, :planet)
     } else {
         lbxgfx.draw_frame(123, 193, sp.planet_off)
     }
-    val b = bt.item@(bt.cur_item)
+    val b = bt.item[bt.cur_item]
     val side = side_of(bt, b.side)
     if ((b.side != SIDE_NONE) && (side.items <= 0)) || ((bt.cur_item != 0) && (b.num <= 0)) || (((b.man - b.unman) != 0) && (bt.cur_item == 0)) {
         lbxgfx.draw_frame(241, 193, sp.retr_off)
@@ -314,7 +314,7 @@ func draw_bottom_add_ois (bt) {
     spawn @objs uiwidget.Toggle(99, 193, "", sp.autob, uiobj.ref(side, :flag_auto), kbd.KEY_a, :auto)
     val mis = if (b.missile == 0) || (b.missile == 1) {
         if bt.cur_item == 0 {
-            if b.wpn@0.t != b.wpn@1.t {
+            if b.wpn[0].t != b.wpn[1].t {
                 spawn @objs uiwidget.Area(175, 193, 208, 199, kbd.KEY_m, :missile)
                 if side.flag_base_missile {
                     lbxgfx.set_frame(sp.base_btn, 0)
@@ -375,7 +375,7 @@ task TransitionTo (px, py, steps) {
     uidraw.copy_buf()
     val saved = ui_data.gfx.vgafileh
     loop k in W * H {
-        set saved@k = a.data@k
+        set saved[k] = a.data[k]
     }
     loop j in steps {
         val i = j + 1
@@ -383,7 +383,7 @@ task TransitionTo (px, py, steps) {
         set a.w = W
         set a.h = H
         loop k in W * H {
-            set a.data@k = saved@k
+            set a.data[k] = saved[k]
         }
         val percent = (i * 100) // steps
         var x = px - ((i * px) // steps)
@@ -409,7 +409,7 @@ task TransitionTo (px, py, steps) {
 
 func pre_draw_cb (d) {
     val g = d.g
-    val p = g.planet@(d.planet_i)
+    val p = g.planet[d.planet_i]
     video.copy_back_from_page2()
     uidraw.filled_rect(222, 4, 314, 179, 0)
     lbxgfx.draw_frame(227, 57, d.gfx_ufleet.gfx)
@@ -425,15 +425,15 @@ func pre_draw_cb (d) {
     if p.owner != types.PLAYER_NONE {
         val x = ((p.x * 215) // g.galaxy_maxx) + 5
         val y = ((p.y * 171) // g.galaxy_maxy) + 5
-        lbxgfx.draw_frame(x + 3, y - 2, ui_data.gfx.starmap.smalflag@(g.eto@(p.owner).banner))
+        lbxgfx.draw_frame(x + 3, y - 2, ui_data.gfx.starmap.smalflag[g.eto[p.owner].banner])
     }
     lbxfont.select_set_12_4(3, 0, 0, 0)
     lbxfont.print_str_center(267, 64, strings.bp_scombat)
     val ar = o.space_combat_autoresolve
     val name_d = if d.party_d >= types.PLAYER_NUM {
-        strings.tbl_mon_names@(d.party_d - types.PLAYER_NUM)
+        strings.tbl_mon_names[d.party_d - types.PLAYER_NUM]
     } else {
-        strings.tbl_races@(g.eto@(if d.flag_human_att => d.party_u => d.party_d).race)
+        strings.tbl_races[g.eto[if d.flag_human_att => d.party_u => d.party_d].race]
     }
     ifs {
         !ar => lbxfont.print_str_center(267, 100, name_d)
@@ -441,7 +441,7 @@ func pre_draw_cb (d) {
         else => lbxfont.print_str_right(308, 80, name_d)
     }
     lbxfont.print_str_center(267, if ar => 90 => 115, if d.party_d >= types.PLAYER_NUM => strings.bp_attacks => strings.bp_attack)
-    val name_u = strings.tbl_races@(g.eto@(if d.flag_human_att => d.party_d => d.party_u).race)
+    val name_u = strings.tbl_races[g.eto[if d.flag_human_att => d.party_d => d.party_u].race]
     ifs {
         !ar => lbxfont.print_str_center(267, 130, name_u)
         d.flag_human_att => lbxfont.print_str_right(308, 100, name_u)
@@ -452,9 +452,9 @@ func pre_draw_cb (d) {
         lbxfont.set_temp_color(0)
         lbxfont.select_set_12_4(0, 2, 0, 0)
         loop i in shiptech.SHIP_HULL_NUM {
-            lbxfont.print_num_normal(230, y, d.force@SIDE_L@i)
-            lbxfont.print_num_right(308, y, d.force@SIDE_R@i)
-            lbxfont.print_str_center(269, y, strings.tbl_st_hull@i)
+            lbxfont.print_num_normal(230, y, d.force[SIDE_L][i])
+            lbxfont.print_num_right(308, y, d.force[SIDE_R][i])
+            lbxfont.print_str_center(269, y, strings.tbl_st_hull[i])
             set y = y + 8
         }
         if d.bases != 0 {
@@ -468,12 +468,12 @@ func pre_draw_cb (d) {
         }
         if d.party_winner >= 0 {
             val str = if d.party_winner >= types.PLAYER_NUM {
-                strings.tbl_mon_names@(d.party_winner - types.PLAYER_NUM)
+                strings.tbl_mon_names[d.party_winner - types.PLAYER_NUM]
             } else {
-                val e = g.eto@(d.party_winner)
-                lbxfont.set_color0(uidraw.tbl_banner_color@(e.banner))
-                lbxfont.select_set_12_4(0, uidraw.tbl_banner_fontparam@(e.banner), 0, 0)
-                strings.tbl_races@(e.race)
+                val e = g.eto[d.party_winner]
+                lbxfont.set_color0(uidraw.tbl_banner_color[e.banner])
+                lbxfont.select_set_12_4(0, uidraw.tbl_banner_fontparam[e.banner], 0, 0)
+                strings.tbl_races[e.race]
             }
             lbxfont.print_str_center(267, y + 8, str ++ " " ++ strings.bp_won)
         }
@@ -482,19 +482,19 @@ func pre_draw_cb (d) {
 
 func item (i) {
     val img, offs = lbx.item_get(lbx.LBXFILE_BACKGRND, i)
-    [img = img, offs = offs, gfx = img@(offs, #)]
+    [img = img, offs = offs, gfx = img[offs, #]]
 }
 
 ;; ui_battle_pre: an autoresolve (ui.BATTLE_AUTORESOLVE_*)
 task Pre (g, bt, hide_other, winner) {
-    val party_u = bt.s@SIDE_L.party
-    val party_d = bt.s@SIDE_R.party
-    val bd = if party_d < types.PLAYER_NUM => g.eto@party_d.banner => 6
-    val bu = if party_u < types.PLAYER_NUM => g.eto@party_u.banner => 6
+    val party_u = bt.s[SIDE_L].party
+    val party_d = bt.s[SIDE_R].party
+    val bd = if party_d < types.PLAYER_NUM => g.eto[party_d].banner => 6
+    val bu = if party_u < types.PLAYER_NUM => g.eto[party_u].banner => 6
     val id, iu = if bt.flag_human_att => (bd, bu) => (bu, bd)
     val d = [
         g = g, party_u = party_u, party_d = party_d,
-        party_winner = if winner != SIDE_NONE => bt.s@winner.party => -1,
+        party_winner = if winner != SIDE_NONE => bt.s[winner].party => -1,
         planet_i = bt.planet_i, flag_human_att = bt.flag_human_att, hide_other = hide_other,
         force = [[0, 0, 0, 0], [0, 0, 0, 0]], bases = 0,
         gfx_contbutt = item(0x0c), gfx_fleet = item(0x15),
@@ -507,10 +507,10 @@ task Pre (g, bt, hide_other, winner) {
         }
     }
     if game.IS_HUMAN(g, party_u) {
-        set g.planet_focus_i@party_u = bt.planet_i
+        set g.planet_focus_i[party_u] = bt.planet_i
     }
     if game.IS_HUMAN(g, party_d) {
-        set g.planet_focus_i@party_d = bt.planet_i
+        set g.planet_focus_i[party_d] = bt.planet_i
     }
     val ar = o.space_combat_autoresolve
     if ar {
@@ -558,10 +558,10 @@ task Init (bt) {
     set ctx.frame_missile = 0
     set ctx.cursor = [uicursor.area(1, 0, uicursor.SCALE_MODE_NORMAL, 0, 0, W - 1, H - 1)]
     loop _ in AW * AH {
-        set ctx.cursor@+ = uicursor.area(0, 0, uicursor.SCALE_MODE_NORMAL, 0, 0, 0, 0)
+        set ctx.cursor[+] = uicursor.area(0, 0, uicursor.SCALE_MODE_NORMAL, 0, 0, 0, 0)
     }
     if show_switch(bt) {
-        uiswitch.switch_2(bt.g, bt.s@SIDE_L.party, bt.s@SIDE_R.party)
+        uiswitch.switch_2(bt.g, bt.s[SIDE_L].party, bt.s[SIDE_R].party)
     }
     uisound.play_music(8)
     val ar = await Pre(bt.g, bt, show_switch(bt), SIDE_NONE)
@@ -576,10 +576,10 @@ task Init (bt) {
 task Start (bt) {
     uiobj.set_callback_and_delay(draw_cb, bt, 2)
     set ctx.objs_live = false
-    set ctx.gfx_bg = space().bg@(bt.g.planet@(bt.planet_i).battlebg)
+    set ctx.gfx_bg = space().bg[bt.g.planet[bt.planet_i].battlebg]
     draw_arena(bt, 0, 0)
     draw_bottom_no_ois(bt)
-    val p = bt.g.planet@(bt.planet_i)
+    val p = bt.g.planet[bt.planet_i]
     await TransitionTo(p.x, p.y, 10 * 3)     ;; FIXME (C) BUG? x,y not in screen coords
 }
 
@@ -623,7 +623,7 @@ task Shutdown (bt, colony_destroyed, winner) {
 
 ;; scanning: drawn in the scan of a side
 func draw_item (bt, itemi, x, y, scanning) {
-    val b = bt.item@itemi
+    val b = bt.item[itemi]
     val aux = ui_data.aux
     val sp = space()
     if (b.selected != 0) && !is_auto(side_of(bt, b.side)) {
@@ -674,7 +674,7 @@ func draw_item (bt, itemi, x, y, scanning) {
         gfxaux.color_non0(aux.ship_overlay, 0xc4)
         ;; BUG? (C) 1,0 twice, no 2,0
         loop _, xy in &[[0, 0], [0, 1], [0, 2], [1, 0], [1, 2], [2, 1], [2, 2]] {
-            gfxaux.overlay(xy@0, xy@1, aux.btemp, aux.ship_overlay)
+            gfxaux.overlay(xy[0], xy[1], aux.btemp, aux.ship_overlay)
         }
     }
     gfxaux.overlay(1, 1, aux.btemp, aux.ship_p1)
@@ -714,28 +714,28 @@ func draw_arena (bt, itemi, dmode) {
     }
     loop i in bt.items_num + 1 {
         if (i != itemi) || (dmode == 0) {
-            val b = bt.item@i
+            val b = bt.item[i]
             if b.side != SIDE_NONE {
                 draw_item(bt, i, b.sx * 32, b.sy * 24, false)
             }
         }
     }
     loop i in bt.num_rocks {
-        val r = bt.rock@i
+        val r = bt.rock[i]
         lbxgfx.draw_frame(r.sx * 32, r.sy * 24, r.gfx)
     }
     loop i in bt.num_missile {
-        val m = bt.missile@i
+        val m = bt.missile[i]
         val target = m.target
         if (target != battle.MISSILE_TARGET_NONE) && ((target != itemi) || (dmode != 2)) {
-            val b = bt.item@target
+            val b = bt.item[target]
             draw_missile(bt, i, m.x, m.y, (b.sx * 32) + 16, (b.sy * 24) + 12)
         }
     }
 }
 
 func draw_bottom (bt) {
-    if is_auto(side_of(bt, bt.item@(bt.cur_item).side)) {
+    if is_auto(side_of(bt, bt.item[bt.cur_item].side)) {
         draw_bottom_no_ois(bt)
     } else {
         draw_bottom_add_ois(bt)
@@ -764,8 +764,8 @@ pin tbl_missile_off = &[
 ]
 
 func draw_missile (bt, missilei, x, y, tx, ty) {
-    val m = bt.missile@missilei
-    val w = shiptech.tbl_shiptech_weap@(m.wpnt)
+    val m = bt.missile[missilei]
+    val w = shiptech.tbl_shiptech_weap[m.wpnt]
     val btemp = ui_data.aux.btemp
     val mg = ui_data.gfx.missile
     val a = util_math.calc_angle(tx - x, ty - y)
@@ -784,23 +784,23 @@ func draw_missile (bt, missilei, x, y, tx, ty) {
     var axoff = 0
     var ayoff = 0
     val img = match w.misstype {
-        1 => mg.antimatr@dir
+        1 => mg.antimatr[dir]
         2 => {
             set extradiv = 2
             set nummissiles = nummissiles // 4
-            mg.hellfire@dir
+            mg.hellfire[dir]
         }
         3 => {
             set extradiv = 2
             set nummissiles = nummissiles // 4
-            mg.proton@dir
+            mg.proton[dir]
         }
         4 => {
-            val pq = mg.plasmaqt@dir
+            val pq = mg.plasmaqt[dir]
             lbxgfx.set_new_frame(pq, ctx.frame_missile)
             gfxaux.draw_frame_to(pq, btemp)
             ;; FIXME (C) check this calc
-            var v = w.damagemax - ((((w.v24 - m.fuel) * w.dtbl@0) + (w.dtbl@0 - m.speed)) // 2)
+            var v = w.damagemax - ((((w.v24 - m.fuel) * w.dtbl[0]) + (w.dtbl[0] - m.speed)) // 2)
             if v < 0 {
                 set v = 0
             }
@@ -811,7 +811,7 @@ func draw_missile (bt, missilei, x, y, tx, ty) {
             set ayoff = -1
             nil
         }
-        else => mg.missiles@dir
+        else => mg.missiles[dir]
     }
     if img != nil {
         lbxgfx.set_new_frame(img, ctx.frame_missile)
@@ -824,11 +824,11 @@ func draw_missile (bt, missilei, x, y, tx, ty) {
     set nummissiles = math.max(nummissiles, 1)
     ;; FIXME (C) set the correct angle in the if chain, it is not used between
     val angle = (angle0 + 90) % 360
-    val offs = tbl_missile_off@(nummissiles - 1)
+    val offs = tbl_missile_off[nummissiles - 1]
     loop i in nummissiles {
         if !((extradiv > 0) && (extradiv != 10000) && (bit.and(i, 1) != 0)) {
-            val ox = offs@(i * 2)
-            val oy = offs@((i * 2) + 1)
+            val ox = offs[i * 2]
+            val oy = offs[(i * 2) + 1]
             val xoff = ((util_math.angle_dist_cos(angle, ox) - util_math.angle_dist_sin(angle, oy)) + axoff) - 3
             val yoff = ((util_math.angle_dist_cos(angle, oy) + util_math.angle_dist_sin(angle, ox)) + ayoff) - 3
             gfxaux.draw_frame_from_limit(x + xoff, y + yoff, btemp, 0, 0, W - 1, H - 1)
@@ -841,10 +841,10 @@ func draw_missile (bt, missilei, x, y, tx, ty) {
 ;; the delay, the drawing, the end of the frame, the delay)
 
 task MisShield (bt, target_i, target_x, target_y, missile_i) {
-    val m = bt.missile@missile_i
+    val m = bt.missile[missile_i]
     val mx = m.x
     val my = m.y
-    val b = bt.item@target_i
+    val b = bt.item[target_i]
     val aux = ui_data.aux
     val hx, hy = hit_xy(bt, b, target_x, target_y)
     if b.misshield < 45 {
@@ -858,7 +858,7 @@ task MisShield (bt, target_i, target_x, target_y, missile_i) {
             draw_item(bt, target_i, target_x, target_y, false)
             uidraw.line_ctbl(hx, hy, mx, my, &[0x1d, 0x42, 0x41, 0, 0, 0, 0x46, 0], 8, 0)
             if f > 1 {
-                gfxaux.draw_frame_to(space().explos@(f - 2), aux.btemp)
+                gfxaux.draw_frame_to(space().explos[f - 2], aux.btemp)
                 gfxaux.scale(aux.btemp, 30, 30)
                 gfxaux.draw_frame_from(mx - 4, my - 4, aux.btemp)
             }
@@ -880,7 +880,7 @@ task MisShield (bt, target_i, target_x, target_y, missile_i) {
                 gfxaux.copy(aux.ship_p1, aux.ship_overlay)
                 gfxaux.color_non0(aux.ship_p1, col)
                 loop _, xy in xys {
-                    gfxaux.overlay(xy@0, xy@1, aux.btemp, aux.ship_p1)
+                    gfxaux.overlay(xy[0], xy[1], aux.btemp, aux.ship_p1)
                 }
             }
             val a = 3 - (f + 1)
@@ -902,7 +902,7 @@ task MisShield (bt, target_i, target_x, target_y, missile_i) {
 }
 
 task Damage (bt, target_i, target_x, target_y, damage) {
-    val b = bt.item@target_i
+    val b = bt.item[target_i]
     val aux = ui_data.aux
     val si = if b.hp1 > 0 => (b.hp1 * 3) => 1
     var v4 = if (b.num <= 0) || (si < damage) => si => damage
@@ -921,7 +921,7 @@ task Damage (bt, target_i, target_x, target_y, damage) {
         draw_bottom_no_ois(bt)
         draw_item(bt, target_i, target_x, target_y, false)
         val f = if fast => ((i * 2) + 4) => i
-        gfxaux.draw_frame_to(space().explos@f, aux.btemp)
+        gfxaux.draw_frame_to(space().explos[f], aux.btemp)
         gfxaux.scale(aux.btemp, sc, sc)
         gfxaux.draw_frame_from_limit(ax, ay, aux.btemp, 0, 0, W - 1, H - 1)
         lbxfont.select(2, 0xd, 0, 0)
@@ -937,10 +937,10 @@ func draw_beam_line (fx, fy, tx, ty, d0, d1, v24, ctbl) {
     val x0, y0 = util_math.go_line_dist(fx, fy, tx, ty, (d0 * dist) // 100)
     val x1, y1 = util_math.go_line_dist(x0, y0, tx, ty, (d1 * dist) // 100)
     if (v24 == 1) || (v24 == 3) || (v24 == 5) {
-        uidraw.line1(x0, y0, x1, y1, ctbl@0)
+        uidraw.line1(x0, y0, x1, y1, ctbl[0])
     } else {
         val c = if x0 <= x1 {
-            [ctbl@6, ctbl@5, ctbl@4, ctbl@3, ctbl@2, ctbl@1, ctbl@0]
+            [ctbl[6], ctbl[5], ctbl[4], ctbl[3], ctbl[2], ctbl[1], ctbl[0]]
         } else {
             ctbl
         }
@@ -960,8 +960,8 @@ func beams (v16, f) {
 }
 
 task BeamDo1 (bt, fx, fy, tx, ty, wpnt, attacker_i, v16, btype) {
-    val b = bt.item@attacker_i
-    val w = shiptech.tbl_shiptech_weap@wpnt
+    val b = bt.item[attacker_i]
+    val w = shiptech.tbl_shiptech_weap[wpnt]
     val frames = 2
     var xo = 0
     var yo = 0
@@ -970,7 +970,7 @@ task BeamDo1 (bt, fx, fy, tx, ty, wpnt, attacker_i, v16, btype) {
         uidelay.start()
         draw_arena(bt, attacker_i, 1)
         draw_bottom(bt)
-        beams(v16, \(i) { draw_beam_line(fx@i, fy@i, tx, ty, 0, (100 // frames) + ((100 // frames) * f), w.v24, w.dtbl) })
+        beams(v16, \(i) { draw_beam_line(fx[i], fy[i], tx, ty, 0, (100 // frames) + ((100 // frames) * f), w.v24, w.dtbl) })
         draw_item(bt, attacker_i, b.sx * 32, b.sy * 24, false)
         finish()
         await uidelay.Delay(1)
@@ -990,10 +990,10 @@ task BeamDo1 (bt, fx, fy, tx, ty, wpnt, attacker_i, v16, btype) {
                 set yo = 0
             }
             if btype == 1 {
-                beams(v16, \(i) { uidraw.line1(fx@i, fy@i, tx + xo, ty + yo, w.dtbl@f) })
+                beams(v16, \(i) { uidraw.line1(fx[i], fy[i], tx + xo, ty + yo, w.dtbl[f]) })
             }
             if btype == 0 {
-                beams(v16, \(i) { uidraw.line_ctbl(fx@i, fy@i, tx + xo, ty + yo, w.dtbl, 7, 0) })
+                beams(v16, \(i) { uidraw.line_ctbl(fx[i], fy[i], tx + xo, ty + yo, w.dtbl, 7, 0) })
             }
             draw_item(bt, attacker_i, b.sx * 32, b.sy * 24, false)
             finish()
@@ -1005,7 +1005,7 @@ task BeamDo1 (bt, fx, fy, tx, ty, wpnt, attacker_i, v16, btype) {
             uidelay.start()
             draw_arena(bt, attacker_i, 0)
             draw_bottom(bt)
-            beams(v16, \(i) { draw_beam_line(fx@i, fy@i, tx + xo, ty + yo, (f * 25) + 25, 100, w.v24, w.dtbl) })
+            beams(v16, \(i) { draw_beam_line(fx[i], fy[i], tx + xo, ty + yo, (f * 25) + 25, 100, w.v24, w.dtbl) })
             draw_item(bt, attacker_i, b.sx * 32, b.sy * 24, false)
             finish()
             await uidelay.Delay(1)
@@ -1020,7 +1020,7 @@ func beams2 (v16, y_ns, x_ns, line) {
     val diag = if (y_ns == 1) && (x_ns == 1) => [[0, - x_ns], [- x_ns, 0]] => []
     val each = \(src, offs) {
         loop _, xy in offs {
-            line(src, xy@0, xy@1)
+            line(src, xy[0], xy[1])
         }
     }
     if v16 > 1 {
@@ -1039,15 +1039,15 @@ func beams2 (v16, y_ns, x_ns, line) {
 }
 
 task BeamDo2 (bt, fx, fy, tx, ty, wpnt, attacker_i, target_i, v16) {
-    val b = bt.item@attacker_i
-    val w = shiptech.tbl_shiptech_weap@wpnt
+    val b = bt.item[attacker_i]
+    val w = shiptech.tbl_shiptech_weap[wpnt]
     val frames = 4
     val y_ns, x_ns = battle.get_xy_notsame(bt, attacker_i, target_i)
     loop f in frames {
         uidelay.start()
         draw_arena(bt, attacker_i, 1)
         draw_bottom(bt)
-        beams2(v16, y_ns, x_ns, \(i, dx, dy) { draw_beam_line(fx@i, fy@i, tx + dx, ty + dy, 0, (f * 25) + 25, w.v24, w.dtbl) })
+        beams2(v16, y_ns, x_ns, \(i, dx, dy) { draw_beam_line(fx[i], fy[i], tx + dx, ty + dy, 0, (f * 25) + 25, w.v24, w.dtbl) })
         draw_item(bt, attacker_i, b.sx * 32, b.sy * 24, false)
         finish()
         await uidelay.Delay(1)
@@ -1055,9 +1055,9 @@ task BeamDo2 (bt, fx, fy, tx, ty, wpnt, attacker_i, target_i, v16) {
     loop f in 7 {
         uidelay.start()
         if (w.v24 == 2) || (w.v24 == 4) {
-            beams2(v16, y_ns, x_ns, \(i, dx, dy) { uidraw.line_ctbl(fx@i, fy@i, tx + dx, ty + dy, w.dtbl, 7, 6 - f) })
+            beams2(v16, y_ns, x_ns, \(i, dx, dy) { uidraw.line_ctbl(fx[i], fy[i], tx + dx, ty + dy, w.dtbl, 7, 6 - f) })
         } else {
-            beams2(v16, y_ns, x_ns, \(i, dx, dy) { uidraw.line1(fx@i, fy@i, tx + dx, ty + dy, w.dtbl@0) })
+            beams2(v16, y_ns, x_ns, \(i, dx, dy) { uidraw.line1(fx[i], fy[i], tx + dx, ty + dy, w.dtbl[0]) })
         }
         draw_item(bt, attacker_i, b.sx * 32, b.sy * 24, false)
         finish()
@@ -1068,7 +1068,7 @@ task BeamDo2 (bt, fx, fy, tx, ty, wpnt, attacker_i, target_i, v16) {
             uidelay.start()
             draw_arena(bt, attacker_i, 0)
             draw_bottom(bt)
-            beams2(v16, y_ns, x_ns, \(i, dx, dy) { draw_beam_line(fx@i, fy@i, tx + dx, ty + dy, (f * 25) + 25, 100, w.v24, w.dtbl) })
+            beams2(v16, y_ns, x_ns, \(i, dx, dy) { draw_beam_line(fx[i], fy[i], tx + dx, ty + dy, (f * 25) + 25, 100, w.v24, w.dtbl) })
             finish()
             await uidelay.Delay(1)
         }
@@ -1076,19 +1076,19 @@ task BeamDo2 (bt, fx, fy, tx, ty, wpnt, attacker_i, target_i, v16) {
 }
 
 task BeamAttack (bt, attacker_i, target_i, wpni) {
-    val b = bt.item@attacker_i
-    val b2 = bt.item@target_i
+    val b = bt.item[attacker_i]
+    val b2 = bt.item[target_i]
     val g = bt.g
-    val wpnt = b.wpn@wpni.t
-    var btype = shiptech.tbl_shiptech_weap@wpnt.v24
-    val v16 = math.min((b.wpn@wpni.n + 1) // 2, 3)
+    val wpnt = b.wpn[wpni].t
+    var btype = shiptech.tbl_shiptech_weap[wpnt].v24
+    val v16 = math.min((b.wpn[wpni].n + 1) // 2, 3)
     val fx = [0, 0, 0]
     val fy = [0, 0, 0]
     val dir = if b.side == SIDE_R => (b.sx < b2.sx) => (b.sx > b2.sx)
     loop i in 3 {
         val px = gaux.get_firing_param_x(g.gaux, b.look, i + 1, dir)
-        set fx@i = if b.side == SIDE_R => (((b.sx * 32) + 31) - px) => ((b.sx * 32) + px)
-        set fy@i = (b.sy * 24) + gaux.get_firing_param_y(g.gaux, b.look, i + 1, dir)
+        set fx[i] = if b.side == SIDE_R => (((b.sx * 32) + 31) - px) => ((b.sx * 32) + px)
+        set fy[i] = (b.sy * 24) + gaux.get_firing_param_y(g.gaux, b.look, i + 1, dir)
     }
     val fr2 = firing(bt, b2.look)
     val tx = if b.side == SIDE_R => ((b2.sx * 32) + fr2.target_x) => (((b2.sx * 32) + 31) - fr2.target_x)
@@ -1118,9 +1118,9 @@ task BombAttack (bt, attacker_i, target_i, bombtype) {
         else => sp.bombs
     }
     lbxgfx.set_frame(img, 0)
-    val b = bt.item@attacker_i
+    val b = bt.item[attacker_i]
     val x0, y0 = target_point(bt, b)
-    val x1, y1 = target_point(bt, bt.item@target_i)
+    val x1, y1 = target_point(bt, bt.item[target_i])
     loop _ in 10 {
         uidelay.start()
         draw_arena(bt, attacker_i, 1)
@@ -1134,7 +1134,7 @@ task BombAttack (bt, attacker_i, target_i, bombtype) {
 }
 
 func draw_stasis_sub1 (bt, target_i, frame) {
-    val b = bt.item@target_i
+    val b = bt.item[target_i]
     val aux = ui_data.aux
     val x = b.sx * 32
     val y = b.sy * 24
@@ -1152,7 +1152,7 @@ func draw_stasis_sub1 (bt, target_i, frame) {
     gfxaux.color_non0(aux.ship_p1, 0xc4)
     ;; FIXME (C) 1,0 should be 2,0?
     loop _, xy in &[[0, 0], [0, 1], [0, 2], [1, 0], [1, 2], [2, 1], [2, 2]] {
-        gfxaux.overlay(xy@0, xy@1, aux.btemp, aux.ship_p1)
+        gfxaux.overlay(xy[0], xy[1], aux.btemp, aux.ship_p1)
     }
     ship()
     gfxaux.recolor_ctbl(aux.ship_p1, &[0x18, 0x16, 0x14, 0x13, 0x12], 5)
@@ -1176,8 +1176,8 @@ func draw_stasis_sub1 (bt, target_i, frame) {
 task Stasis (bt, attacker_i, target_i) {
     val img = space().stasis2
     lbxgfx.set_frame(img, 0)
-    val x0, y0 = target_point(bt, bt.item@attacker_i)
-    val bd = bt.item@target_i
+    val x0, y0 = target_point(bt, bt.item[attacker_i])
+    val bd = bt.item[target_i]
     val x1, y1 = target_point(bt, bd)
     loop f in 10 {
         uidelay.start()
@@ -1199,7 +1199,7 @@ task Pulsar (bt, attacker_i, ptype, dmgtbl) {
     val img = space().sphere2
     val btemp = ui_data.aux.btemp
     lbxgfx.set_frame(img, 0)
-    val b = bt.item@attacker_i
+    val b = bt.item[attacker_i]
     val x = b.sx * 32
     val y = b.sy * 24
     loop f in 13 {
@@ -1215,16 +1215,16 @@ task Pulsar (bt, attacker_i, ptype, dmgtbl) {
             gfxaux.draw_frame_from_limit(x - ((f + 1) * 5), y - ((f + 1) * 4), btemp, 0, 0, W - 1, H - 1)
         }
         if f > 2 {
-            gfxaux.draw_frame_to(space().explos@(f - 3), btemp)
+            gfxaux.draw_frame_to(space().explos[f - 3], btemp)
             gfxaux.scale(btemp, 80, 80)
             loop i in bt.items_num + 1 {
-                if dmgtbl@i > 0 {
-                    val bi = bt.item@i
+                if dmgtbl[i] > 0 {
+                    val bi = bt.item[i]
                     ;; FIXME (C) usually + 31 -
                     val x1, y1 = hit_xy(bt, bi, bi.sx * 32, bi.sy * 24)
                     gfxaux.draw_frame_from_limit(x1 - 13, y1 - 12, btemp, 0, 0, W - 1, H - 1)
                     lbxfont.select(2, 0xd, 0, 0)
-                    lbxfont.print_num_center(x1, y1 - 2, dmgtbl@i)
+                    lbxfont.print_num_center(x1, y1 - 2, dmgtbl[i])
                 }
             }
         }
@@ -1236,9 +1236,9 @@ task Pulsar (bt, attacker_i, ptype, dmgtbl) {
 task Stream1 (bt, attacker_i, target_i) {
     val img = space().dis_bem2
     lbxgfx.set_frame(img, 0)
-    val b = bt.item@attacker_i
+    val b = bt.item[attacker_i]
     val x0, y0 = target_point(bt, b)
-    val x1, y1 = target_point(bt, bt.item@target_i)
+    val x1, y1 = target_point(bt, bt.item[target_i])
     loop _ in 10 {
         uidelay.start()
         draw_arena(bt, attacker_i, 1)
@@ -1256,10 +1256,10 @@ task Stream2 (bt, attacker_i, target_i) {
     val img = space().enviro
     val btemp = ui_data.aux.btemp
     lbxgfx.set_frame(img, 0)
-    val b = bt.item@attacker_i
+    val b = bt.item[attacker_i]
     val x0, y0 = target_point(bt, b)
     ;; as C, b is the target from here
-    val bd = bt.item@target_i
+    val bd = bt.item[target_i]
     val x1, y1 = target_point(bt, bd)
     loop f in 15 {
         uidelay.start()
@@ -1290,7 +1290,7 @@ task Stream2 (bt, attacker_i, target_i) {
 
 task Retreat (bt) {
     val itemi = bt.cur_item
-    val b = bt.item@itemi
+    val b = bt.item[itemi]
     val img = space().warpout
     val btemp = ui_data.aux.btemp
     val x = b.sx * 32
@@ -1351,8 +1351,8 @@ task Retreat (bt) {
 
 task Blackhole (bt, attacker_i, target_i) {
     val ctbl = &[0xd8, 0xd4, 0xd3, 0xd2, 0xd1]
-    val b = bt.item@attacker_i
-    val bd = bt.item@target_i
+    val b = bt.item[attacker_i]
+    val bd = bt.item[target_i]
     val img = space().blk_hole
     lbxgfx.set_frame(img, 0)
     val x = b.sx * 32
@@ -1387,8 +1387,8 @@ task Blackhole (bt, attacker_i, target_i) {
 task Technull (bt, attacker_i, target_i) {
     val img = space().technull
     val btemp = ui_data.aux.btemp
-    var x0, y0 = target_point(bt, bt.item@attacker_i)
-    val bd = bt.item@target_i
+    var x0, y0 = target_point(bt, bt.item[attacker_i])
+    val bd = bt.item[target_i]
     val x1, y1 = target_point(bt, bd)
     val dist = (util_math.dist_fast(x0, y0, x1, y1) + 3) // 4
     loop f in dist {
@@ -1418,8 +1418,8 @@ task Technull (bt, attacker_i, target_i) {
 
 task Repulse (bt, attacker_i, target_i, sx, sy) {
     val ctbl = &[0x71, 0x70, 0x6f, 0x6e, 0x6d]
-    val b = bt.item@attacker_i
-    val bd = bt.item@target_i
+    val b = bt.item[attacker_i]
+    val bd = bt.item[target_i]
     val numsteps = if quick(bt) => 2 => 8
     var tx = bd.sx * 32
     var ty = bd.sy * 24
@@ -1484,7 +1484,7 @@ task Repulse (bt, attacker_i, target_i, sx, sy) {
 
 task Cloaking (bt, from, to_, sx, sy) {
     val step = if from <= to_ => 10 => -10
-    val b = bt.item@(bt.cur_item)
+    val b = bt.item[bt.cur_item]
     val btemp = ui_data.aux.btemp
     val cloak = \(percent, x, y) {
         lbxgfx.set_frame(b.gfx, 0)
@@ -1515,7 +1515,7 @@ task Cloaking (bt, from, to_, sx, sy) {
 ;; the screens over the battle: the planet, the scan
 
 task PlanetInfo (bt, side_r) {
-    val b = bt.item@0      ;; planet
+    val b = bt.item[0]      ;; planet
     val sp = space()
     val x = 100
     val y = 50
@@ -1536,7 +1536,7 @@ task PlanetInfo (bt, side_r) {
     lbxfont.print_num_right(x + 80, y + 21, bt.pop)
     lbxfont.print_str_normal(x + 60, y + 30, ":")
     lbxfont.print_num_right(x + 80, y + 30, bt.fact)
-    if side_of(bt, bt.item@(bt.cur_item).side).flag_have_scan || (side_r == (b.side == SIDE_R)) {
+    if side_of(bt, bt.item[bt.cur_item].side).flag_have_scan || (side_r == (b.side == SIDE_R)) {
         uidraw.filled_rect(x, y + 39, x + 131, y + 79, 0x3a)
         lbxgfx.draw_frame(x, y + 38, sp.vp2_data)
         lbxfont.print_str_normal(x + 68, y + 42, strings.bt_bases)
@@ -1551,9 +1551,9 @@ task PlanetInfo (bt, side_r) {
         }
         lbxgfx.draw_frame(x, y1, sp.vp2_bottom)
         lbxfont.select(2, 6, 0, 0)
-        var w = shiptech.tbl_shiptech_weap@(b.wpn@0.t)
+        var w = shiptech.tbl_shiptech_weap[b.wpn[0].t]
         if !side_of(bt, b.side).flag_base_missile && (w.nummiss == 1) {
-            set w = shiptech.tbl_shiptech_weap@(b.wpn@1.t)
+            set w = shiptech.tbl_shiptech_weap[b.wpn[1].t]
         }
         lbxfont.print_str_normal(x + 10, y + 71, to.stringf("3 %s %s", w.nameptr(), strings.bt_launch))
         lbxfont.select(2, 0xb, 0, 0)
@@ -1589,18 +1589,18 @@ task Scan (bt, side_r) {
 ;; the input of the battle
 
 func area_setup (bt) {
-    val b = bt.item@(bt.cur_item)
+    val b = bt.item[bt.cur_item]
     val all_auto = is_auto(side_of(bt, b.side))
     if all_auto {
-        set ctx.cursor@0.cursor_i = 1
+        set ctx.cursor[0].cursor_i = 1
     }
     loop sy in AH {
         loop sx in AW {
-            val cr = ctx.cursor@(1 + (sy * AW) + sx)
+            val cr = ctx.cursor[1 + (sy * AW) + sx]
             if all_auto {
                 set cr.cursor_i = 1
             } else {
-                val v = bt.area@sy@sx
+                val v = bt.area[sy][sx]
                 set cr.cursor_i = ifs {
                     v <= 0 => 2
                     v == 1 => 3
@@ -1617,7 +1617,7 @@ func area_setup (bt) {
 ;; ui_battle_turn: an action (ui.BATTLE_ACT_*) or a click on the arena
 task Turn (bt) {
     val itemi = bt.cur_item
-    val b = bt.item@itemi
+    val b = bt.item[itemi]
     val chosen = await uiwidget.Choice([objs])
     ;; a ship in stasis, or a planet with no bases, is done; with no
     ;; objects, only Escape counts
@@ -1683,7 +1683,7 @@ set ui.battle_shutdown = Shutdown
 set ui.battle_draw_misshield = MisShield
 set ui.battle_draw_damage = Damage
 set ui.battle_draw_explos_small = func (bt, x, y) {
-    gfxaux.draw_frame_to(space().explos@5, ui_data.aux.btemp)
+    gfxaux.draw_frame_to(space().explos[5], ui_data.aux.btemp)
     gfxaux.scale(ui_data.aux.btemp, 30, 30)
     gfxaux.draw_frame_from(x, y, ui_data.aux.btemp)
 }

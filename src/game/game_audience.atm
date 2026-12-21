@@ -67,7 +67,7 @@ val AU_C1 = to.bytes([1])
 
 func clear_strtbl (au) {
     loop i in AUDIENCE_STR_MAX {
-        set au.strtbl@i = false
+        set au.strtbl[i] = false
     }
 }
 
@@ -80,9 +80,9 @@ func choice (au, query, options, condtbl, num_entries) {
         log.fatal_and_die("Too many strings in au->strtbl\n")
     }
     loop i in num_entries {
-        set au.strtbl@i = options@i
+        set au.strtbl[i] = options[i]
     }
-    set au.strtbl@num_entries = false
+    set au.strtbl[num_entries] = false
     set au.condtbl = condtbl
 }
 
@@ -97,16 +97,16 @@ func tech_choice (au, query, fields, tbl_tech, num_techs, forget_it_opt) {
     var i = 0
     loop {
         while i < num_techs
-        techs.get_name(au.g.gaux, fields@i, tbl_tech@i, tech_name, 64)
+        techs.get_name(au.g.gaux, fields[i], tbl_tech[i], tech_name, 64)
         lib.strbuild_catf(strbuild, "%s %s", strings.au_bull, lib.cstr(tech_name))
-        set au.strtbl@i = lib.cstr(au.strtbl_buf, lib.strbuild_finish(strbuild))
+        set au.strtbl[i] = lib.cstr(au.strtbl_buf, lib.strbuild_finish(strbuild))
         set i = i + 1
     }
     if forget_it_opt {
-        set au.strtbl@i = strings.au_opts_agree@1  ;; "Forget It"
+        set au.strtbl[i] = strings.au_opts_agree[1]  ;; "Forget It"
         set i = i + 1
     }
-    set au.strtbl@i = false
+    set au.strtbl[i] = false
     set au.condtbl = nil
 }
 
@@ -154,12 +154,12 @@ func audience_build_diplo_msg (au, framed) {
     val dtype = au.dtype
     val ph = au.ph
     val pa = au.pa
-    val eh = g.eto@ph
-    val ea = g.eto@pa
+    val eh = g.eto[ph]
+    val ea = g.eto[pa]
     pin strbuild = lib.strbuild_init(au.diplo_msg, AUDIENCE_DIPLO_MSG_SIZE)
 
     ;; Randomly select a varation of the message type.
-    var v = rnd.rnd_0_nm1(g.gaux.diplomat.d0@dtype, g)
+    var v = rnd.rnd_0_nm1(g.gaux.diplomat.d0[dtype], g)
     if g.players == 2 {
         set v = v - 1
         set v = cmp.SETMAX(v, 0)
@@ -171,64 +171,64 @@ func audience_build_diplo_msg (au, framed) {
     ;; Fill in placeholders in the message.
     var i = 0
     loop {
-        while (i < aux.DIPLOMAT_MSG_LEN) && (msg@(m0 + i) != 0)
-        val c = msg@(m0 + i)
+        while (i < aux.DIPLOMAT_MSG_LEN) && (msg[m0 + i] != 0)
+        val c = msg[m0 + i]
         if bit.and(c, 0x80) != 0 {
             var s = nil
             match bit.and(c, 0x7f) {
-                0 => { set s = strings.tbl_race@(eh.race) }   ;; Player race
-                1 => { set s = strings.tbl_race@(ea.race) }   ;; AI race
+                0 => { set s = strings.tbl_race[eh.race] }   ;; Player race
+                1 => { set s = strings.tbl_race[ea.race] }   ;; AI race
                 0x16 => {   ;; "a" or "an"
-                    val c0 = au_tolower(strings.tbl_race@(ea.race)@0)
+                    val c0 = au_tolower(strings.tbl_race[ea.race][0])
                     set s = if (c0 == 97) || (c0 == 101) || (c0 == 105) || (c0 == 111) || (c0 == 117) => "n" => ""
                 }
-                2 => { set s = if eh.diplo_p2@pa == 0 => strings.au_facts => strings.au_bases }     ;; "factories" or "bases" (sabotage)
+                2 => { set s = if eh.diplo_p2[pa] == 0 => strings.au_facts => strings.au_bases }     ;; "factories" or "bases" (sabotage)
                 0xb => {    ;; Current treaty
                     ifs {
-                        eh.treaty@pa == types.TREATY_ALLIANCE => { set s = strings.au_allian }
-                        eh.treaty@pa == types.TREATY_NONAGGRESSION => { set s = strings.au_nonagg }
-                        eh.trade_bc@pa != 0 => { set s = strings.au_tradea }
+                        eh.treaty[pa] == types.TREATY_ALLIANCE => { set s = strings.au_allian }
+                        eh.treaty[pa] == types.TREATY_NONAGGRESSION => { set s = strings.au_nonagg }
+                        eh.trade_bc[pa] != 0 => { set s = strings.au_tradea }
                         else => { set s = strings.au_treaty }
                     }
                 }
                 0x17 => {   ;; Broken treaty (by AI)
                     ifs {
-                        ea.broken_treaty@ph == types.TREATY_ALLIANCE => { set s = strings.au_allian }
-                        ea.broken_treaty@ph == types.TREATY_NONAGGRESSION => { set s = strings.au_nonagg }
-                        ea.broken_treaty@ph == types.TREATY_NONE => { set s = strings.au_tradea }
+                        ea.broken_treaty[ph] == types.TREATY_ALLIANCE => { set s = strings.au_allian }
+                        ea.broken_treaty[ph] == types.TREATY_NONAGGRESSION => { set s = strings.au_nonagg }
+                        ea.broken_treaty[ph] == types.TREATY_NONE => { set s = strings.au_tradea }
                         else => { set s = strings.au_treaty }
                     }
                 }
-                3 => { set s = lib.cstr(g.emperor_names@ph) }    ;; Player name
-                9 => { set s = lib.cstr(g.emperor_names@pa) }    ;; AI leader name
+                3 => { set s = lib.cstr(g.emperor_names[ph]) }    ;; Player name
+                9 => { set s = lib.cstr(g.emperor_names[pa]) }    ;; AI leader name
                 4 => {
-                    val field = strings.tbl_te_field@(eh.diplo_p2@pa)
+                    val field = strings.tbl_te_field[eh.diplo_p2[pa]]
                     loop k in #field {
-                        lib.strbuild_append_char(strbuild, au_tolower(field@k))
+                        lib.strbuild_append_char(strbuild, au_tolower(field[k]))
                     }
                     ;; WASBUG MOO1 printed "force Field"
                 }
-                5 => { set s = lib.cstr(g.planet@(eh.diplo_p1@pa).name) }
-                6 => { set s = strings.tbl_race@(g.eto@(eh.diplo_p2@pa).race) }
-                8 => { set s = strings.tbl_race@(g.eto@(eh.attack_bounty@pa).race) }
-                0xc => { set s = strings.tbl_race@(g.eto@(eh.au_ask_break_treaty@pa).race) }
+                5 => { set s = lib.cstr(g.planet[eh.diplo_p1[pa]].name) }
+                6 => { set s = strings.tbl_race[g.eto[eh.diplo_p2[pa]].race] }
+                8 => { set s = strings.tbl_race[g.eto[eh.attack_bounty[pa]].race] }
+                0xc => { set s = strings.tbl_race[g.eto[eh.au_ask_break_treaty[pa]].race] }
                 0xf => lib.strbuild_catf(strbuild, "%i", g.year + game.YEAR_BASE)
                 0x13 => lib.strbuild_catf(strbuild, "%i", au.tribute_bc)
-                7 => lib.strbuild_catf(strbuild, "%u", eh.au_want_trade@pa)
-                0x15 => lib.strbuild_catf(strbuild, "%u", eh.trade_bc@pa)
+                7 => lib.strbuild_catf(strbuild, "%u", eh.au_want_trade[pa])
+                0x15 => lib.strbuild_catf(strbuild, "%u", eh.trade_bc[pa])
                 0xa => lib.strbuild_catf(strbuild, AU_C2 ++ " %s" ++ AU_C1, strings.au_amreca)
-                0x11 => { set s = strings.tbl_race@(g.eto@(au.pstartwar).race) }
-                0x12 => { set s = strings.tbl_race@(g.eto@(au.pwar).race) }
+                0x11 => { set s = strings.tbl_race[g.eto[au.pstartwar].race] }
+                0x12 => { set s = strings.tbl_race[g.eto[au.pwar].race] }
                 0xd => {
-                    if eh.attack_gift_bc@pa != 0 {
-                        lib.strbuild_catf(strbuild, "%i %s.", eh.attack_gift_bc@pa, strings.bc)
+                    if eh.attack_gift_bc[pa] != 0 {
+                        lib.strbuild_catf(strbuild, "%i %s.", eh.attack_gift_bc[pa], strings.bc)
                     } else {
-                        append_tech(strbuild, g, eh.attack_gift_field@pa, eh.attack_gift_tech@pa)
+                        append_tech(strbuild, g, eh.attack_gift_field[pa], eh.attack_gift_tech[pa])
                         lib.strbuild_catf(strbuild, " %s.", strings.au_tech)
                     }
                 }
                 0xe => {
-                    append_tech(strbuild, g, eh.au_want_field@pa, eh.au_want_tech@pa)
+                    append_tech(strbuild, g, eh.au_want_field[pa], eh.au_want_tech[pa])
                     lib.strbuild_catf(strbuild, " %s.", strings.au_tech)
                 }
                 0x10 => append_tech(strbuild, g, au.tribute_field, au.tribute_tech)
@@ -276,12 +276,12 @@ task AiPaysBounty (au) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
-    val eh = g.eto@ph
+    val eh = g.eto[ph]
     await ui.audience_show2(au)
     if numbers.aud_bounty_give {   ;; WASBUG MOO1 never gives the bounty
-        set eh.reserve_bc = eh.reserve_bc + eh.attack_gift_bc@pa
-        if eh.attack_gift_tech@pa != 0 {
-            techs.get_new(g, ph, eh.attack_gift_field@pa, eh.attack_gift_tech@pa, types.TECHSOURCE_TRADE, pa, types.PLAYER_NONE, false)
+        set eh.reserve_bc = eh.reserve_bc + eh.attack_gift_bc[pa]
+        if eh.attack_gift_tech[pa] != 0 {
+            techs.get_new(g, ph, eh.attack_gift_field[pa], eh.attack_gift_tech[pa], types.TECHSOURCE_TRADE, pa, types.PLAYER_NONE, false)
         }
     }
 }
@@ -298,18 +298,18 @@ task AiOffersTechTrade (au) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
-    val eh = g.eto@ph
-    val num_techs = cmp.SETMIN(eh.au_tech_trade_num@pa, 4)
+    val eh = g.eto[ph]
+    val num_techs = cmp.SETMIN(eh.au_tech_trade_num[pa], 4)
     var selected = -1
     val default_selected = num_techs + 1
     await ui.audience_show2(au)
-    tech_choice(au, strings.au_inxchng, eh.au_tech_trade_field@pa, eh.au_tech_trade_tech@pa, num_techs, true)
+    tech_choice(au, strings.au_inxchng, eh.au_tech_trade_field[pa], eh.au_tech_trade_tech[pa], num_techs, true)
     set selected = await ui.audience_ask2a(au)
     set selected = if selected != -1 => selected => default_selected
-    techs.get_new(g, ph, eh.au_tech_trade_field@pa@selected, eh.au_tech_trade_tech@pa@selected, types.TECHSOURCE_TRADE, pa, types.PLAYER_NONE, false)
+    techs.get_new(g, ph, eh.au_tech_trade_field[pa][selected], eh.au_tech_trade_tech[pa][selected], types.TECHSOURCE_TRADE, pa, types.PLAYER_NONE, false)
     ;; WASBUG? 1oom v1.0 did not give a tech to the AI. Not sure if this bug
     ;; was present in MOO1 or introduced in 1oom.
-    techs.get_new(g, pa, eh.au_want_field@pa, eh.au_want_tech@pa, types.TECHSOURCE_TRADE, pa, types.PLAYER_NONE, false)
+    techs.get_new(g, pa, eh.au_want_field[pa], eh.au_want_tech[pa], types.TECHSOURCE_TRADE, pa, types.PLAYER_NONE, false)
 }
 
 task AiBreaksAlliance (au) {
@@ -323,8 +323,8 @@ task AiOffersTreaty (au) {
     val ph = au.ph
     val pa = au.pa
     val dtype = au.dtype
-    val eh = g.eto@ph
-    val ea = g.eto@pa
+    val eh = g.eto[ph]
+    val ea = g.eto[pa]
     var selected = -1
     clear_strtbl(au)
     if dtype == 27 {
@@ -334,11 +334,11 @@ task AiOffersTreaty (au) {
     }
     set selected = await ui.audience_ask2b(au)
     ;; If the player refuses, the AI may offer to sweeten the deal.
-    if ((selected == 1) || (selected == -1)) && ((eh.offer_tech@pa != 0) || (eh.offer_bc@pa != 0)) {
+    if ((selected == 1) || (selected == -1)) && ((eh.offer_tech[pa] != 0) || (eh.offer_bc[pa] != 0)) {
         pin strbuild = lib.strbuild_init(au.diplo_msg, AUDIENCE_DIPLO_MSG_SIZE)
         val flag_qtype = rnd.rnd_0_nm1(2, g) == 0
         lib.strbuild_catf(strbuild, "%s", if flag_qtype => strings.au_whatif1 => strings.au_perrec1)
-        str_append_offer(strbuild, g, eh.offer_field@pa, eh.offer_tech@pa, eh.offer_bc@pa)
+        str_append_offer(strbuild, g, eh.offer_field[pa], eh.offer_tech[pa], eh.offer_bc[pa])
         if flag_qtype {
             lib.strbuild_catf(strbuild, " %s", strings.au_whatif2)
         }
@@ -351,13 +351,13 @@ task AiOffersTreaty (au) {
         match au.dtype {
             24 => diplo.set_treaty(g, ph, pa, types.TREATY_NONAGGRESSION)
             25 => diplo.set_treaty(g, ph, pa, types.TREATY_ALLIANCE)
-            26 => diplo.set_trade(g, ph, pa, eh.au_want_trade@pa)
-            27 => diplo.break_treaty(g, ph, eh.au_ask_break_treaty@pa)   ;; Player breaks alliance with the AI's enemy.
+            26 => diplo.set_trade(g, ph, pa, eh.au_want_trade[pa])
+            27 => diplo.break_treaty(g, ph, eh.au_ask_break_treaty[pa])   ;; Player breaks alliance with the AI's enemy.
             30 => {
                 diplo.stop_war(g, ph, pa)
-                if eh.relation1@pa < 80 {
-                    set eh.relation1@pa = eh.relation1@pa + 20
-                    set ea.relation1@ph = eh.relation1@pa
+                if eh.relation1[pa] < 80 {
+                    set eh.relation1[pa] = eh.relation1[pa] + 20
+                    set ea.relation1[ph] = eh.relation1[pa]
                 }
                 diplo.annoy(g, ph, pa, 2)
             }
@@ -376,18 +376,18 @@ task AiOffersTreaty (au) {
         ;; That makes some sense, but can it ever happen that the AI offers
         ;; a sweetener and doesn't give it?
         if dtype != 76 {
-            set eh.reserve_bc = eh.reserve_bc + eh.offer_bc@pa
+            set eh.reserve_bc = eh.reserve_bc + eh.offer_bc[pa]
             ;; BUG? AI doesn't lose money?
-            if eh.offer_tech@pa != 0 {
-                techs.get_new(g, ph, eh.offer_field@pa, eh.offer_tech@pa, types.TECHSOURCE_TRADE, pa, types.PLAYER_NONE, false)
+            if eh.offer_tech[pa] != 0 {
+                techs.get_new(g, ph, eh.offer_field[pa], eh.offer_tech[pa], types.TECHSOURCE_TRADE, pa, types.PLAYER_NONE, false)
             }
         }
     } else {    ;; Player refused.
         match dtype {
             27 => {     ;; Player didn't break alliance with the AI's enemy.
                 ;; ea->relation1[ph] -= rnd_1_n(6, &g->seed) + 6; SETMAX(ea->relation1[ph], -100); BUG? useless
-                set ea.relation1@ph = -100
-                set eh.relation1@pa = -100
+                set ea.relation1[ph] = -100
+                set eh.relation1[pa] = -100
             }
             76 => await AiBreaksAlliance(au)  ;; Player did not honor their alliance.
             else => nil
@@ -409,10 +409,10 @@ task CheckAlliances (au) {
     val ph = au.ph
     val pa = au.pa
     var pf = types.PLAYER_NONE
-    val eh = g.eto@ph
-    val ea = g.eto@pa
+    val eh = g.eto[ph]
+    val ea = g.eto[pa]
     loop i in g.players {
-        if (i != ph) && (i != pa) && (ea.treaty@i >= types.TREATY_WAR) && (eh.treaty@i == types.TREATY_ALLIANCE) {
+        if (i != ph) && (i != pa) && (ea.treaty[i] >= types.TREATY_WAR) && (eh.treaty[i] == types.TREATY_ALLIANCE) {
             set pf = i
         }
     }
@@ -420,7 +420,7 @@ task CheckAlliances (au) {
         return true
     }
     set au.dtype = 27
-    set eh.au_ask_break_treaty@pa = pf
+    set eh.au_ask_break_treaty[pa] = pf
     set g.evn.diplo_msg_subtype = -1
     get_diplo_msg(au)
     ;; Note: The below game_audience_ai_offers_treaty call is for asking the
@@ -442,8 +442,8 @@ task Sweeten (au, a0) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
-    val eh = g.eto@ph
-    val ea = g.eto@pa
+    val eh = g.eto[ph]
+    val ea = g.eto[pa]
     var selected = 0
     pin query = ctypes.carray(320)     ;; char[]
     val ok, bc, field, tech0 = ai.game_ai.aud_sweeten(au)
@@ -490,17 +490,17 @@ task AudienceMenuRace (au, rtbl, rnum, titlestr) {
     pin strtbl_build = lib.strbuild_init(au.strtbl_buf, AUDIENCE_STRTBL_BUFSIZE)
     var selected = 0
     loop i in rnum {
-        val e = g.eto@(rtbl@i)
-        lib.strbuild_catf(strtbl_build, "%s %s", strings.au_bull, strings.tbl_races@(e.race))
-        set au.strtbl@i = lib.cstr(au.strtbl_buf, lib.strbuild_finish(strtbl_build))
+        val e = g.eto[rtbl[i]]
+        lib.strbuild_catf(strtbl_build, "%s %s", strings.au_bull, strings.tbl_races[e.race])
+        set au.strtbl[i] = lib.cstr(au.strtbl_buf, lib.strbuild_finish(strtbl_build))
     }
-    set au.strtbl@rnum = strings.au_opts_agree@1   ;; "Forget It"
-    set au.strtbl@(rnum + 1) = false
+    set au.strtbl[rnum] = strings.au_opts_agree[1]   ;; "Forget It"
+    set au.strtbl[rnum + 1] = false
     set au.buf = titlestr
     set au.condtbl = nil
     set selected = await ui.audience_ask4(au)
     if (selected >= 0) && (selected < rnum) {
-        return rtbl@selected
+        return rtbl[selected]
     }
     types.PLAYER_NONE
 }
@@ -518,45 +518,45 @@ task AudienceMenuTreaty (au) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
-    val eh = g.eto@ph
-    val ea = g.eto@pa
+    val eh = g.eto[ph]
+    val ea = g.eto[pa]
     var selected = 0
     val condtbl = ctypes.carray(6, true)   ;; bool[] (given to au->condtbl)
     pin war_tbl = ctypes.carray(types.PLAYER_NUM)    ;; player_id_t[]
     pin all_tbl = ctypes.carray(types.PLAYER_NUM)    ;; player_id_t[]
     var dtype
     var si
-    if eh.treaty@pa != types.TREATY_NONE {
-        set condtbl@0 = false
+    if eh.treaty[pa] != types.TREATY_NONE {
+        set condtbl[0] = false
     }
-    if eh.treaty@pa >= types.TREATY_ALLIANCE {
-        set condtbl@1 = false
+    if eh.treaty[pa] >= types.TREATY_ALLIANCE {
+        set condtbl[1] = false
     }
-    if eh.treaty@pa < types.TREATY_WAR {
-        set condtbl@2 = false
+    if eh.treaty[pa] < types.TREATY_WAR {
+        set condtbl[2] = false
     }
-    if eh.treaty@pa >= types.TREATY_WAR {
-        set condtbl@3 = false
+    if eh.treaty[pa] >= types.TREATY_WAR {
+        set condtbl[3] = false
     }
     var war_num = 0
     loop i in g.players {
-        if (i != ph) && (i != pa) && (ea.treaty@i < types.TREATY_WAR) {
-            set war_tbl@war_num = i
+        if (i != ph) && (i != pa) && (ea.treaty[i] < types.TREATY_WAR) {
+            set war_tbl[war_num] = i
             set war_num = war_num + 1
         }
     }
     if war_num == 0 {
-        set condtbl@3 = false
+        set condtbl[3] = false
     }
     var all_num = 0
     loop i in g.players {
-        if (i != ph) && (i != pa) && boolvec.IS1(ea.contact, i) && ((ea.treaty@i == types.TREATY_ALLIANCE) || (numbers.aud_ask_break_nap && (ea.treaty@i == types.TREATY_NONAGGRESSION))) {
-            set all_tbl@all_num = i
+        if (i != ph) && (i != pa) && boolvec.IS1(ea.contact, i) && ((ea.treaty[i] == types.TREATY_ALLIANCE) || (numbers.aud_ask_break_nap && (ea.treaty[i] == types.TREATY_NONAGGRESSION))) {
+            set all_tbl[all_num] = i
             set all_num = all_num + 1
         }
     }
     if all_num == 0 {
-        set condtbl@4 = false
+        set condtbl[4] = false
     }
     choice(au, strings.au_youprte, strings.au_opts_treaty, condtbl, 6)
     set selected = await ui.audience_ask4(au)
@@ -622,22 +622,22 @@ task AudienceMenuTrade (au) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
-    val eh = g.eto@ph
+    val eh = g.eto[ph]
     var selected = 0
     pin str = lib.strbuild_init(au.strtbl_buf, AUDIENCE_STRTBL_BUFSIZE)
     set au.buf = strings.au_youprta
     loop i in AUDIENCE_BC_MAX {
-        lib.strbuild_catf(str, "%s %i %s", strings.au_bull, au.bctbl@i, strings.au_bcpery)
-        set au.strtbl@i = lib.cstr(au.strtbl_buf, lib.strbuild_finish(str))
+        lib.strbuild_catf(str, "%s %i %s", strings.au_bull, au.bctbl[i], strings.au_bcpery)
+        set au.strtbl[i] = lib.cstr(au.strtbl_buf, lib.strbuild_finish(str))
     }
-    set au.strtbl@(au.num_bc) = strings.au_opts_agree@1  ;; "Forget It"
-    set au.strtbl@(au.num_bc + 1) = false
+    set au.strtbl[au.num_bc] = strings.au_opts_agree[1]  ;; "Forget It"
+    set au.strtbl[au.num_bc + 1] = false
     set au.condtbl = nil
     set selected = await ui.audience_ask4(au)
     diplo.annoy(g, ph, pa, 1)
-    set eh.mood_trade@pa = eh.mood_trade@pa - rnd.rnd_1_n(30, g)
+    set eh.mood_trade[pa] = eh.mood_trade[pa] - rnd.rnd_1_n(30, g)
     if (selected != -1) && (selected != au.num_bc) {
-        set au.new_trade_bc = au.bctbl@selected
+        set au.new_trade_bc = au.bctbl[selected]
         var si = ai.game_ai.aud_trade(au)
         if si < 3 {
             set si = 0
@@ -652,18 +652,18 @@ task AudienceMenuThreat (au) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
-    val eh = g.eto@ph
+    val eh = g.eto[ph]
     var selected = 0
     val condtbl = ctypes.carray(5, true)   ;; bool[] (given to au->condtbl)
     var dtype = 0
-    if eh.treaty@pa != types.TREATY_NONAGGRESSION {
-        set condtbl@0 = false
+    if eh.treaty[pa] != types.TREATY_NONAGGRESSION {
+        set condtbl[0] = false
     }
-    if eh.treaty@pa != types.TREATY_ALLIANCE {
-        set condtbl@1 = false
+    if eh.treaty[pa] != types.TREATY_ALLIANCE {
+        set condtbl[1] = false
     }
-    if eh.trade_bc@pa == 0 {
-        set condtbl@2 = false
+    if eh.trade_bc[pa] == 0 {
+        set condtbl[2] = false
     }
     choice(au, strings.au_youract, strings.au_opts_threaten, condtbl, 5)
     set au.condtbl = condtbl
@@ -702,8 +702,8 @@ task AudienceMenuTribute (au) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
-    val eh = g.eto@ph
-    val ea = g.eto@pa
+    val eh = g.eto[ph]
+    val ea = g.eto[pa]
     var selected = 0
     var bcnum
     var reserve = eh.reserve_bc
@@ -714,32 +714,32 @@ task AudienceMenuTribute (au) {
     set reserve = (reserve // 25) * 25
     if reserve < 100 {
         set bcnum = reserve // 25
-        set bctbl@0 = 25
-        set bctbl@1 = 50
-        set bctbl@2 = 75
-        set bctbl@3 = 100
+        set bctbl[0] = 25
+        set bctbl[1] = 50
+        set bctbl[2] = 75
+        set bctbl[3] = 100
     } else {
         set bcnum = 4
-        set bctbl@0 = ((reserve // 4) // 25) * 25
-        set bctbl@1 = ((reserve // 2) // 25) * 25
-        set bctbl@2 = (((3 * reserve) // 4) // 25) * 25
-        set bctbl@3 = reserve
+        set bctbl[0] = ((reserve // 4) // 25) * 25
+        set bctbl[1] = ((reserve // 2) // 25) * 25
+        set bctbl[2] = (((3 * reserve) // 4) // 25) * 25
+        set bctbl[3] = reserve
     }
     loop i in bcnum {
-        lib.strbuild_catf(strtbl_build, "%s %i %s", strings.au_bull, bctbl@i, strings.bc)
-        set au.strtbl@i = lib.cstr(au.strtbl_buf, lib.strbuild_finish(strtbl_build))
+        lib.strbuild_catf(strtbl_build, "%s %i %s", strings.au_bull, bctbl[i], strings.bc)
+        set au.strtbl[i] = lib.cstr(au.strtbl_buf, lib.strbuild_finish(strtbl_build))
     }
-    set au.strtbl@bcnum = strings.au_techn
-    set au.strtbl@(bcnum + 1) = false
+    set au.strtbl[bcnum] = strings.au_techn
+    set au.strtbl[bcnum + 1] = false
     set au.condtbl = nil
     set selected = await ui.audience_ask4(au)
     if selected == -1 {
         return nil
     }
     if selected < bcnum {
-        set eh.reserve_bc = eh.reserve_bc - bctbl@selected
-        set ea.reserve_bc = ea.reserve_bc + bctbl@selected
-        ai.game_ai.aud_tribute_bc(au, selected, bctbl@selected)
+        set eh.reserve_bc = eh.reserve_bc - bctbl[selected]
+        set ea.reserve_bc = ea.reserve_bc + bctbl[selected]
+        ai.game_ai.aud_tribute_bc(au, selected, bctbl[selected])
         await SetDtype(au, 1, 3)
     } else {
         pin s = spies.spy_esp_s()
@@ -754,10 +754,10 @@ task AudienceMenuTribute (au) {
             tech_choice(au, strings.au_whattr, s.tbl_field, s.tbl_tech2, num_techs, true)
             set selected = await ui.audience_ask4(au)
             if (selected != -1) && (selected < s.tnum) && (selected < 4) {
-                techs.get_new(g, pa, s.tbl_field@selected, s.tbl_tech2@selected, types.TECHSOURCE_TRADE, ph, types.PLAYER_NONE, false)
-                ai.game_ai.aud_tribute_tech(au, selected, s.tbl_field@selected, s.tbl_tech2@selected)
-                set eh.tribute_field@pa = s.tbl_field@selected
-                set eh.tribute_tech@pa = s.tbl_tech2@selected
+                techs.get_new(g, pa, s.tbl_field[selected], s.tbl_tech2[selected], types.TECHSOURCE_TRADE, ph, types.PLAYER_NONE, false)
+                ai.game_ai.aud_tribute_tech(au, selected, s.tbl_field[selected], s.tbl_tech2[selected])
+                set eh.tribute_field[pa] = s.tbl_field[selected]
+                set eh.tribute_tech[pa] = s.tbl_tech2[selected]
                 await SetDtype(au, 1, 3)
             }
         } else {
@@ -770,7 +770,7 @@ task AudienceMenuTech (au) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
-    val eh = g.eto@ph
+    val eh = g.eto[ph]
     val v = ai.game_ai.aud_tech_scale(au)
     do {
         pin s = spies.spy_esp_s()
@@ -787,23 +787,23 @@ task AudienceMenuTech (au) {
         if spies.esp_sub1(g, s, 0, 1) > 0 {
             val tanum = s.tnum
             loop i in tanum {
-                set taf@i = s.tbl_field@i
-                set tat@i = s.tbl_tech2@i
-                set tav@i = (s.tbl_value@i * v) // 100
+                set taf[i] = s.tbl_field[i]
+                set tat[i] = s.tbl_tech2[i]
+                set tav[i] = (s.tbl_value[i] * v) // 100
             }
             set s.spy = pa
             set s.target = ph
             var total_thnum = 0
             loop i in tanum {
-                if spies.esp_sub1(g, s, tav@i, 0) > 0 {
+                if spies.esp_sub1(g, s, tav[i], 0) > 0 {
                     val n = s.tnum
-                    set thnum@total_thnum = n
+                    set thnum[total_thnum] = n
                     loop j in n {
-                        set thf@total_thnum@j = s.tbl_field@j
-                        set tht@total_thnum@j = s.tbl_tech2@j
+                        set thf[total_thnum][j] = s.tbl_field[j]
+                        set tht[total_thnum][j] = s.tbl_tech2[j]
                     }
-                    set thaf@total_thnum = taf@i
-                    set that@total_thnum = tat@i
+                    set thaf[total_thnum] = taf[i]
+                    set that[total_thnum] = tat[i]
                     set total_thnum = total_thnum + 1
                 }
             }
@@ -812,24 +812,24 @@ task AudienceMenuTech (au) {
                 var selected = 0
                 val num_techs = cmp.SETMIN(total_thnum, 5)
                 diplo.annoy(g, ph, pa, 1)
-                set eh.mood_tech@pa = eh.mood_tech@pa - (rnd.rnd_1_n(50, g) + 20)
+                set eh.mood_tech[pa] = eh.mood_tech[pa] - (rnd.rnd_1_n(50, g) + 20)
                 tech_choice(au, strings.au_whatech, thaf, that, num_techs, false)
                 set selected = await ui.audience_ask4(au)
                 ;; 65724
                 if selected != -1 {
-                    val gotf = thaf@selected
-                    val gott = that@selected
+                    val gotf = thaf[selected]
+                    val gott = that[selected]
                     val selected2 = selected
-                    val num_techs2 = cmp.SETMIN(thnum@selected2, 4)
-                    tech_choice(au, strings.au_whatrad, thf@selected2, tht@selected2, num_techs2, true)
+                    val num_techs2 = cmp.SETMIN(thnum[selected2], 4)
+                    tech_choice(au, strings.au_whatrad, thf[selected2], tht[selected2], num_techs2, true)
                     set selected = await ui.audience_ask4(au)
                     if (selected != -1) && (selected < num_techs2) {
-                        set g.evn.newtech@ph.num = 0
-                        set g.evn.newtech@pa.num = 0
+                        set g.evn.newtech[ph].num = 0
+                        set g.evn.newtech[pa].num = 0
                         techs.get_new(g, ph, gotf, gott, types.TECHSOURCE_TRADE, pa, types.PLAYER_NONE, false)
-                        techs.get_new(g, pa, thf@selected2@selected, tht@selected2@selected, types.TECHSOURCE_TRADE, ph, types.PLAYER_NONE, false)   ;; WASBUG last ph was pa
-                        if g.evn.newtech@ph.num != 0 {
-                            if game.IS_HUMAN(g, pa) && (g.evn.newtech@pa.num != 0) {
+                        techs.get_new(g, pa, thf[selected2][selected], tht[selected2][selected], types.TECHSOURCE_TRADE, ph, types.PLAYER_NONE, false)   ;; WASBUG last ph was pa
+                        if g.evn.newtech[ph].num != 0 {
+                            if game.IS_HUMAN(g, pa) && (g.evn.newtech[pa].num != 0) {
                                 techs.finish_new(au.g, pa)
                                 techs.finish_new(au.g, ph)
                                 await ui.audience_newtech(au, types.PLAYER_NONE)
@@ -838,7 +838,7 @@ task AudienceMenuTech (au) {
                                 await ui.audience_newtech(au, ph)
                             }
                         } else {
-                            if game.IS_HUMAN(g, pa) && (g.evn.newtech@pa.num != 0) {
+                            if game.IS_HUMAN(g, pa) && (g.evn.newtech[pa].num != 0) {
                                 techs.finish_new(au.g, pa)
                                 await ui.audience_newtech(au, pa)
                             }
@@ -853,55 +853,55 @@ task AudienceMenuTech (au) {
         }
     }
     diplo.annoy(g, ph, pa, 3)
-    set eh.mood_tech@pa = cmp.SETMIN(eh.mood_tech@pa, 50)
+    set eh.mood_tech[pa] = cmp.SETMIN(eh.mood_tech[pa], 50)
 }
 
 task AudienceMenuMain (au) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
-    val eh = g.eto@ph
+    val eh = g.eto[ph]
     var flag_done = false
     val condtbl = ctypes.carray(6, true)   ;; bool[] (given to au->condtbl)
     loop {
         while !flag_done
         loop i in 6 {
-            set condtbl@i = true
+            set condtbl[i] = true
         }
-        if eh.treaty@pa >= types.TREATY_WAR {
-            set condtbl@1 = false
-            set condtbl@2 = false
-            set condtbl@4 = false
+        if eh.treaty[pa] >= types.TREATY_WAR {
+            set condtbl[1] = false
+            set condtbl[2] = false
+            set condtbl[4] = false
         }
         do {
             pin s = spies.spy_esp_s()
             set s.spy = pa
             set s.target = ph
             if (eh.reserve_bc < 25) && (spies.esp_sub1(g, s, 0, 0) == 0) {
-                set condtbl@3 = false
+                set condtbl[3] = false
             }
         }
         do {
-            val cur_trade = eh.trade_bc@pa
-            var prod = cmp.SETMIN(eh.total_production_bc, g.eto@pa.total_production_bc) // 4
+            val cur_trade = eh.trade_bc[pa]
+            var prod = cmp.SETMIN(eh.total_production_bc, g.eto[pa].total_production_bc) // 4
             set prod = cmp.SETMIN(prod, 32000)
             val want_trade = ((prod // 25) * 25) - cur_trade
             if want_trade <= 0 {
-                set condtbl@1 = false
+                set condtbl[1] = false
             } else {
                 if want_trade < 125 {
                     set au.num_bc = want_trade // 25
-                    set au.bctbl@0 = cur_trade + 25
-                    set au.bctbl@1 = cur_trade + 50
-                    set au.bctbl@2 = cur_trade + 75
-                    set au.bctbl@3 = cur_trade + 100
+                    set au.bctbl[0] = cur_trade + 25
+                    set au.bctbl[1] = cur_trade + 50
+                    set au.bctbl[2] = cur_trade + 75
+                    set au.bctbl[3] = cur_trade + 100
                 } else {
                     set au.num_bc = AUDIENCE_BC_MAX
-                    set au.bctbl@0 = (want_trade // 5) + cur_trade
-                    set au.bctbl@1 = ((((want_trade * 2) // 5) // 25) * 25) + cur_trade
-                    set au.bctbl@2 = ((((want_trade * 3) // 5) // 25) * 25) + cur_trade
-                    set au.bctbl@3 = ((((want_trade * 4) // 5) // 25) * 25) + cur_trade
-                    set au.bctbl@4 = want_trade + cur_trade
+                    set au.bctbl[0] = (want_trade // 5) + cur_trade
+                    set au.bctbl[1] = ((((want_trade * 2) // 5) // 25) * 25) + cur_trade
+                    set au.bctbl[2] = ((((want_trade * 3) // 5) // 25) * 25) + cur_trade
+                    set au.bctbl[3] = ((((want_trade * 4) // 5) // 25) * 25) + cur_trade
+                    set au.bctbl[4] = want_trade + cur_trade
                 }
             }
         }
@@ -926,7 +926,7 @@ task GameAudienceDo (au) {
     val g = au.g
     val ph = au.ph
     val pa = au.pa
-    val eh = g.eto@ph
+    val eh = g.eto[ph]
     if (au.mode >= 0) && (au.mode <= 2) {
         ;; Greeting
         set g.evn.diplo_msg_subtype = -1
@@ -956,16 +956,16 @@ task GameAudienceDo (au) {
             ;; functions.
             diplo.annoy(g, ph, pa, 1)
             if (au.dtype == 24) || (au.dtype == 25) {
-                set eh.mood_treaty@pa = eh.mood_treaty@pa - (rnd.rnd_1_n(30, g) + 20)
+                set eh.mood_treaty[pa] = eh.mood_treaty[pa] - (rnd.rnd_1_n(30, g) + 20)
             }
             if au.dtype == 26 {
-                set eh.mood_trade@pa = eh.mood_trade@pa - (rnd.rnd_1_n(30, g) + 20)
+                set eh.mood_trade[pa] = eh.mood_trade[pa] - (rnd.rnd_1_n(30, g) + 20)
             }
             if au.dtype == 30 {
-                set eh.mood_peace@pa = eh.mood_peace@pa - (rnd.rnd_1_n(50, g) + 50)
+                set eh.mood_peace[pa] = eh.mood_peace[pa] - (rnd.rnd_1_n(50, g) + 50)
             }
             if au.dtype == 29 {
-                set eh.mood_tech@pa = eh.mood_tech@pa - (rnd.rnd_1_n(30, g) + 20)
+                set eh.mood_tech[pa] = eh.mood_tech[pa] - (rnd.rnd_1_n(30, g) + 20)
             }
         }
         6 => await SetDtype(au, au.dtype, 3)   ;; Single message from the AI, no player response.
@@ -978,13 +978,13 @@ task GameAudienceDo (au) {
 
 task GameAudience (g, ph, pa) {
     pin au = audience_s()
-    val eh = g.eto@ph
+    val eh = g.eto[ph]
     set au.g = g
     diplo.limit_mood_treaty(g)
     prepare(au, ph, pa)
     await ui.audience_start(au)
     set au.mode = 6
-    set au.dtype = eh.diplo_type@pa
+    set au.dtype = eh.diplo_type[pa]
     if (au.dtype == 66) || (au.dtype == 1) {
         ;; FIXME BUG? no ui_audience_end call after _start
         await ui.audience_end(au)
@@ -998,7 +998,7 @@ task GameAudience (g, ph, pa) {
         set au.dtype_next = au.dtype
         set au.dtype = 22
         set au.mode = 2
-        set au.pwar = eh.au_ally_attacker@pa
+        set au.pwar = eh.au_ally_attacker[pa]
     }
     await GameAudienceDo(au)
     await ui.audience_end(au)

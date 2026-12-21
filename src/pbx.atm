@@ -103,7 +103,7 @@ func fread (fd, pos, n) {
     if (pos < 0) || ((pos + n) > #fd) {
         return nil
     }
-    to.vector(fd@(pos, pos + n))
+    to.vector(fd[pos, pos + n])
 }
 
 ;; `cbs_in`: `[name=, desc=, lbxp=, strp=, nump=, lbxo=]` or nil (the tools
@@ -204,7 +204,7 @@ func add_file (filename, cbs_in, ctx) {
                 val numnum = len // 4
                 val nums = []
                 loop j in numnum {
-                    set nums@+ = ctypes.i32(bits.GET_LE_32(data, j * 4))
+                    set nums[+] = ctypes.i32(bits.GET_LE_32(data, j * 4))
                 }
                 if !cbs.nump(ctx, filename, i, id, nums, itemi, numnum) {
                     return -1
@@ -221,7 +221,7 @@ func add_file (filename, cbs_in, ctx) {
 
 func queue_file (filename) {
     if num_patchfiles < MAX_PATCHFILES {
-        set patchfiles@num_patchfiles = filename
+        set patchfiles[num_patchfiles] = filename
         set num_patchfiles = num_patchfiles + 1
         return 0
     }
@@ -230,7 +230,7 @@ func queue_file (filename) {
 
 func apply_queued_files () {
     loop i in num_patchfiles {
-        if add_file(patchfiles@i, nil, nil) < 0 {
+        if add_file(patchfiles[i], nil, nil) < 0 {
             return -1
         }
     }

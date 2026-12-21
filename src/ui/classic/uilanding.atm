@@ -47,7 +47,7 @@ func draw_cb (d) {
         lbxfont.select(5, 0xf, 0, 0)
         lbxfont.print_str_normal(124, 84, strings.la_colony)
     }
-    val buf = to.stringf("%s %i %s %s%s", strings.la_inyear, g.year + game.YEAR_BASE, strings.la_the, strings.tbl_race@(g.eto@(d.api).race), strings.la_formnew)
+    val buf = to.stringf("%s %i %s %s%s", strings.la_inyear, g.year + game.YEAR_BASE, strings.la_the, strings.tbl_race[g.eto[d.api].race], strings.la_formnew)
     lbxfont.select_set_12_4(4, 0x5, 0, 0)
     lbxfont.print_str_center(160, 5, buf)
     emit @:global :landing.drawn
@@ -76,14 +76,14 @@ task Descent (d) {
 ;; of the colonists
 task Prepare (d) {
     val g = d.g
-    val p = g.planet@(d.planet)
+    val p = g.planet[d.planet]
     uidelay.start()
     uidraw.erase_buf()
     await uidelay.Delay(1)
     uisound.stop_music()
     do {
         val img, offs = lbx.item_get(lbx.LBXFILE_LANDING, p.type + (if d.colonize => 6 => 0x24))
-        val gfx = img@(offs, #)
+        val gfx = img[offs, #]
         lbxgfx.draw_frame(0, 0, gfx)
         lbxgfx.apply_palette(gfx)
         lbx.item_release(lbx.LBXFILE_LANDING, img, offs)
@@ -91,11 +91,11 @@ task Prepare (d) {
     video.copy_back_to_page3()
     val item = \(i) {
         val img, offs = lbx.item_get(lbx.LBXFILE_LANDING, i)
-        set d.items@+ = [img, offs]
-        img@(offs, #)
+        set d.items[+] = [img, offs]
+        img[offs, #]
     }
     set d.gfx_transprt = item(0)
-    set d.gfx_walk = item(0x15 + g.eto@(d.api).banner)
+    set d.gfx_walk = item(0x15 + g.eto[d.api].banner)
     lbxgfx.set_frame_0(d.gfx_walk)
     set d.music_i = if d.colonize => 0xa => 8
 }
@@ -103,13 +103,13 @@ task Prepare (d) {
 task Landing (g, pi, planet_i) {
     uiswitch.switch_1(g, pi)
     val d = [
-        g = g, api = pi, planet = planet_i, colonize = g.planet@planet_i.owner == types.PLAYER_NONE,
+        g = g, api = pi, planet = planet_i, colonize = g.planet[planet_i].owner == types.PLAYER_NONE,
         y = 0, landed = false, walk = false, items = [],
     ]
     defer {
         uiobj.unset_callback()
         loop _, it in d.items {
-            lbx.item_release(lbx.LBXFILE_LANDING, it@0, it@1)
+            lbx.item_release(lbx.LBXFILE_LANDING, it[0], it[1])
         }
     }
     if uidraw.finish_mode != 2 {
@@ -138,13 +138,13 @@ task Landing (g, pi, planet_i) {
     if planet_i != g.evn.planet_orion_i {
         pin ctbl = &[0x34, 0x34, 0x34, 0x34, 0x34, 0x34, 0x34, 0x34]
         ;; not pinned: the text input keeps it
-        val buf = data.copy(lib.cstr(g.planet@planet_i.name))
+        val buf = data.copy(lib.cstr(g.planet[planet_i].name))
         lbxfont.select(5, 0xf, 0xf, 0)
         val typed = await uiwidget.ReadStr(125, 97, 65, buf, planets.PLANET_NAME_LEN - 1, 0, false, ctbl)
         if typed {
             val s = util.trim(buf)
             if #s != 0 {
-                lib.strcpy(g.planet@planet_i.name, s, planets.PLANET_NAME_LEN)
+                lib.strcpy(g.planet[planet_i].name, s, planets.PLANET_NAME_LEN)
             }
         }
     }

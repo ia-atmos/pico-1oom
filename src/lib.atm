@@ -26,9 +26,9 @@ func strcpy (dst, src, dst_bufsize) {
         log.fatal_and_die("lib_strcpy: destination buffer too small, need %d, have %d\n", #s + 1, dst_bufsize)
     }
     loop i in #s {
-        set dst@i = s@i
+        set dst[i] = s[i]
     }
-    set dst@(#s) = 0
+    set dst[#s] = 0
     dst
 }
 
@@ -38,8 +38,8 @@ func strcasecmp (a, b) {
     val y = string.lower(cstr(b))
     var i = 0
     loop {
-        val ca = if i < #x => x@i => 0
-        val cb = if i < #y => y@i => 0
+        val ca = if i < #x => x[i] => 0
+        val cb = if i < #y => y[i] => 0
         if (ca != cb) || (ca == 0) {
             return ca - cb
         }
@@ -54,9 +54,9 @@ func sprintf (buf, bufsize, fmt, ...) {
         log.fatal_and_die("lib_sprintf: buffer too small, need %d, have %d", #s, bufsize)
     }
     loop i in #s {
-        set buf@i = s@i
+        set buf[i] = s[i]
     }
-    set buf@(#s) = 0
+    set buf[#s] = 0
     #s
 }
 
@@ -69,9 +69,9 @@ func strcat (dst, src, dst_bufsize) {
         log.fatal_and_die("lib_strcat: destination buffer too small, need %d, have %d\n", combined_len + 1, dst_bufsize)
     }
     loop i in #s {
-        set dst@(#d + i) = s@i
+        set dst[#d + i] = s[i]
     }
-    set dst@combined_len = 0
+    set dst[combined_len] = 0
     dst
 }
 
@@ -86,7 +86,7 @@ func strbuild_fatal_too_small (str) {
 
 func strbuild_init (buf, bufsize) {
     if bufsize > 0 {
-        set buf@0 = 0
+        set buf[0] = 0
     }
     [ buf = buf, str_start = 0, str_end = 0, remaining = bufsize ]
 }
@@ -97,7 +97,7 @@ func strbuild_finish (str) {
     val old_str = str.str_start
     if str.remaining > 0 {
         set str.str_end = str.str_end + 1
-        set str.buf@(str.str_end) = 0
+        set str.buf[str.str_end] = 0
         set str.remaining = str.remaining - 1
     }
     set str.str_start = str.str_end
@@ -108,9 +108,9 @@ func strbuild_finish (str) {
 
 func strbuild_append_char (str, c) {
     if str.remaining > 0 {
-        set str.buf@(str.str_end) = c
+        set str.buf[str.str_end] = c
         set str.str_end = str.str_end + 1
-        set str.buf@(str.str_end) = 0
+        set str.buf[str.str_end] = 0
         set str.remaining = str.remaining - 1
     } else {
         strbuild_fatal_too_small(str)
@@ -126,9 +126,9 @@ func strbuild_catf (str, fmt, ...) {
         strbuild_fatal_too_small(str)
     }
     loop i in bytes_added {
-        set str.buf@(str.str_end + i) = s@i
+        set str.buf[str.str_end + i] = s[i]
     }
-    set str.buf@(str.str_end + bytes_added) = 0
+    set str.buf[str.str_end + bytes_added] = 0
     set str.str_end = str.str_end + bytes_added
     set str.remaining = str.remaining - bytes_added
 }

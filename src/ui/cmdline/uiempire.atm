@@ -14,17 +14,17 @@ pin uiempire = []
 func slider (param, base) {
     var v
     ifs {
-        param@0.type == uidefs.INPUT_TOKEN_NUMBER => { set v = param@0.data }
-        param@0.type == uidefs.INPUT_TOKEN_RELNUMBER => { set v = base + param@0.data }
+        param[0].type == uidefs.INPUT_TOKEN_NUMBER => { set v = param[0].data }
+        param[0].type == uidefs.INPUT_TOKEN_RELNUMBER => { set v = base + param[0].data }
         else => { return -1 }
     }
     cmp.SETRANGE(v, 0, 200)
 }
 
 func look (g, api, param, num_param, var_) {
-    val e = g.eto@api
+    val e = g.eto[api]
     pin buf = ctypes.carray(64)
-    io.write(to.stringf("%s, %s\n", strings.tbl_races@(e.race), lib.cstr(g.emperor_names@api)))
+    io.write(to.stringf("%s, %s\n", strings.tbl_races[e.race], lib.cstr(g.emperor_names[api])))
     io.write(to.stringf("- %s: ", strings.pl_spending))
     misc.print_prod_of_total(g, api, e.ship_maint_bc, buf, #buf)
     io.write(to.stringf("Ships %s", lib.cstr(buf)))
@@ -34,7 +34,7 @@ func look (g, api, param, num_param, var_) {
         var v = 0
         loop i in types.PLAYER_NUM {
             if i != api {
-                set v = v + e.spying@i
+                set v = v + e.spying[i]
             }
         }
         io.write(to.stringf(", Spying %i.%i%%", v // 10, v % 10))
@@ -61,7 +61,7 @@ func look (g, api, param, num_param, var_) {
 }
 
 func ui_cmd_empire_tax (g, api, param, num_param, var_) {
-    val e = g.eto@api
+    val e = g.eto[api]
     val v = slider(param, e.tax)
     if v < 0 {
         return -1
@@ -71,7 +71,7 @@ func ui_cmd_empire_tax (g, api, param, num_param, var_) {
 }
 
 func security (g, api, param, num_param, var_) {
-    val e = g.eto@api
+    val e = g.eto[api]
     val v = slider(param, e.security)
     if v < 0 {
         return -1

@@ -13,36 +13,36 @@ val types = import "../src/game/game_types.atm"
 val unix = import "../src/os/unix/os.atm"
 
 val args = [...]
-unix.set_path_data(args@0)
+unix.set_path_data(args[0])
 lbx.init()
 pin gaux = aux.game_aux_s()
 pin g = game.s()
 aux.init(gaux, g)
 
 pin opt = newgame.options_s()
-val o = to.number(args@1)
-val races = to.number(args@2)
-val banners = to.number(args@3)
-val humans = to.number(args@5)
+val o = to.number(args[1])
+val races = to.number(args[2])
+val banners = to.number(args[3])
+val humans = to.number(args[5])
 set opt.players = o // 100
 set opt.galaxy_size = (o // 10) % 10
 set opt.difficulty = o % 10
-set opt.galaxy_seed = to.number(args@4)
-set opt.improved_galaxy_generator = to.number(args@6) != 0
-set opt.nebulae = to.number(args@7) != 0
+set opt.galaxy_seed = to.number(args[4])
+set opt.improved_galaxy_generator = to.number(args[6]) != 0
+set opt.nebulae = to.number(args[7]) != 0
 loop i in types.PLAYER_NUM {
     val r = bit.and(bit.shr(races, 4 * i), 0xf)
-    set opt.pdata@i.race = if r != 0 => (r - 1) => types.RACE_RANDOM
-    set opt.pdata@i.is_ai = true
+    set opt.pdata[i].race = if r != 0 => (r - 1) => types.RACE_RANDOM
+    set opt.pdata[i].is_ai = true
 }
 var m = 1
 loop i in types.PLAYER_NUM {
     val b = (banners // m) % 10
-    set opt.pdata@i.banner = if b != 0 => (b - 1) => types.BANNER_RANDOM
-    set opt.pdata@i.is_ai = ((humans // m) % 10) == 0
+    set opt.pdata[i].banner = if b != 0 => (b - 1) => types.BANNER_RANDOM
+    set opt.pdata[i].is_ai = ((humans // m) % 10) == 0
     set m = m * 10
 }
 newgame.game_new(g, gaux, opt)
-if save.do_save_fname(args@8, "new", g, 0) != 0 {
+if save.do_save_fname(args[8], "new", g, 0) != 0 {
     os.exit(1)
 }

@@ -50,7 +50,7 @@ task Screen (d, draw_cb, help_id) {
 
 func item (i) {
     val img, offs = lbx.item_get(lbx.LBXFILE_BACKGRND, i)
-    [img = img, offs = offs, gfx = img@(offs, #)]
+    [img = img, offs = offs, gfx = img[offs, #]]
 }
 
 func status_draw_cb (d) {
@@ -68,11 +68,11 @@ func status_draw_cb (d) {
         loop i in st.num {
             val x = ((s // 3) * 156) + 11
             val y = ((s % 3) * 57) + (i * 7) + 38
-            val e = g.eto@(st.p@i)
-            lbxfont.print_str_normal(x, y, strings.tbl_race@(e.race))
-            val v = st.v@s@i
+            val e = g.eto[st.p[i]]
+            lbxfont.print_str_normal(x, y, strings.tbl_race[e.race])
+            val v = st.v[s][i]
             if v != 0 {
-                uidraw.filled_rect(x + 35, y + 1, x + 34 + v, y + 2, uidraw.tbl_banner_color2@(e.banner))
+                uidraw.filled_rect(x + 35, y + 1, x + 34 + v, y + 2, uidraw.tbl_banner_color2[e.banner])
                 if v > 1 {
                     uidraw.line1(x + 35, y + 3, x + 33 + v, y + 3, 0)
                 }
@@ -96,27 +96,27 @@ func list_race (g, y, n, i) {
     uidraw.pixel(9, y + 1 + (6 * n), 0)
     uidraw.pixel(10, y + (6 * n), 0)
     uidraw.pixel(10, y + 1 + (6 * n), 0)
-    lbxfont.print_str_normal(13, (y - 1) + (6 * n), strings.tbl_races@(g.eto@i.race))
+    lbxfont.print_str_normal(13, (y - 1) + (6 * n), strings.tbl_races[g.eto[i].race])
 }
 
 func report_draw_cb (d) {
     val g = d.g
-    val e = g.eto@(d.pi)
-    val srd = g.srd@(d.pi)
+    val e = g.eto[d.pi]
+    val srd = g.srd[d.pi]
     val buf = ui.get_strbuf()
     uidraw.color_buf(0x3e)
     lbxgfx.draw_frame(0, 0, d.gfx.gfx)
     uidraw.filled_rect(21, 15, 60, 48, 0)
-    lbxgfx.draw_frame(21, 15, ui_data.gfx.planets.race@(e.race))
-    uidraw.filled_rect(17, 58, 64, 68, uidraw.tbl_banner_color2@(e.banner))
+    lbxgfx.draw_frame(21, 15, ui_data.gfx.planets.race[e.race])
+    uidraw.filled_rect(17, 58, 64, 68, uidraw.tbl_banner_color2[e.banner])
     lbxfont.select(5, 6, 0, 0)
-    lbxfont.print_str_center(40, 60, if o.extra_enabled => lib.cstr(g.emperor_names@(d.pi)) => strings.tbl_races@(e.race))
+    lbxfont.print_str_center(40, 60, if o.extra_enabled => lib.cstr(g.emperor_names[d.pi]) => strings.tbl_races[e.race])
     lbxfont.select(0, 6, 0, 0)
-    lbxfont.print_str_center(40, 74, strings.tbl_trait1@(e.trait1))
-    lbxfont.print_str_center(40, 81, strings.tbl_trait2@(e.trait2))
+    lbxfont.print_str_center(40, 74, strings.tbl_trait1[e.trait1])
+    lbxfont.print_str_center(40, 81, strings.tbl_trait2[e.trait2])
     lbxfont.print_str_center(40, 101, strings.re_reportis)
     do {
-        val age = (g.year - g.eto@(d.api).spyreportyear@(d.pi)) - 1
+        val age = (g.year - g.eto[d.api].spyreportyear[d.pi]) - 1
         lbxfont.print_str_center(40, 108, if age < 2 => strings.re_current => to.stringf("%i %s", age, strings.re_yearsold))
     }
     ;; the races of a list (alliances, wars), at most three
@@ -129,7 +129,7 @@ func report_draw_cb (d) {
         var n = 0
         loop i in g.players {
             while n < 3
-            if (i != d.pi) && ok(e.treaty@i) && game.IS_ALIVE(g, i) {
+            if (i != d.pi) && ok(e.treaty[i]) && game.IS_ALIVE(g, i) {
                 list_race(g, y, n, i)
                 set n = n + 1
             }
@@ -138,19 +138,19 @@ func report_draw_cb (d) {
     races(strings.re_alliance, 128, 140, \(t) { t == types.TREATY_ALLIANCE })
     races(strings.re_wars, 165, 177, \(t) { t >= types.TREATY_WAR })
     loop f in types.TECH_FIELD_NUM {
-        val rct = srd.researchcompleted@f
-        val tc = e.tech.completed@f
-        val rf = g.eto@(d.api).spyreportfield@(d.pi)@f
+        val rct = srd.researchcompleted[f]
+        val tc = e.tech.completed[f]
+        val rf = g.eto[d.api].spyreportfield[d.pi][f]
         var num = 0
         loop i in tc {
-            if rct@i <= rf {
+            if rct[i] <= rf {
                 set num = i + 1
             }
         }
         val first = if num > 8 => (num - 8) => 0
         set num = math.min(num, 8)
         loop i in num {
-            val rc = rct@(first + i)
+            val rc = rct[first + i]
             techs.get_name(g.gaux, f, rc, buf, 0x40)
             lbxfont.select(2, if techs.player_has_tech(g, f, rc, d.api) != 0 => 0xa => 0, 0, 0)
             var s = lib.cstr(buf)
@@ -158,11 +158,11 @@ func report_draw_cb (d) {
                 ;; the last word becomes ENVIRON
                 var pos_space = 0
                 loop j in #s {
-                    if s@j == 0x20 {
+                    if s[j] == 0x20 {
                         set pos_space = j
                     }
                 }
-                set s = s@(0, pos_space) ++ " " ++ strings.re_environ
+                set s = s[0, pos_space] ++ " " ++ strings.re_environ
             }
             lbxfont.print_str_normal(85 + (bit.and(f, 1) * 120), 16 + ((f // 2) * 65) + (i * 6), s)
         }

@@ -20,7 +20,7 @@ func say (s) {
 func sum_bytes (p, n) {
     var sum = 0
     loop i in n {
-        set sum = bit.and((sum * 31) + p@i, 0xffffff)
+        set sum = bit.and((sum * 31) + p[i], 0xffffff)
     }
     sum
 }
@@ -36,12 +36,12 @@ func sum_screen () {
 func fill (n) {
     val buf = video.get_buf()
     loop i in W * H {
-        set buf@i = bit.and((i * 7) + n, 0xff)
+        set buf[i] = bit.and((i * 7) + n, 0xff)
     }
 }
 
 func le16 (p, i) {
-    bit.or(p@i, bit.shl(p@(i + 1), 8))
+    bit.or(p[i], bit.shl(p[i + 1], 8))
 }
 
 ;; the same test of tst/gfx.atm, for an image that fits the screen
@@ -101,7 +101,7 @@ loop f in lbx.LBXFILE_NUM {
     }
     loop i in lbx.num_items(f) {
         val ptr, offs, len = lbx.item_get_with_len(f, i)
-        val p = ptr@(offs, #)
+        val p = ptr[offs, #]
         if !is_image(p, len) || ((lbxgfx.get_w(p) * lbxgfx.get_h(p)) > 3000) {
             lbx.item_release(f, ptr, offs)
             skip
@@ -111,17 +111,17 @@ loop f in lbx.LBXFILE_NUM {
         val frames = lbxgfx.get_frames(p)
         lbxgfx.set_new_frame(p, (k * 3) % frames)
         gfxaux.draw_frame_to(p, a)
-        say(to.stringf("%s %d w %d h %d indep %d frame %d/%d: %d next %d\n", lbx.name(f), i, w, h, p@0x10, a.frame, frames, sum_aux(a), lbxgfx.get_frame(p)))
+        say(to.stringf("%s %d w %d h %d indep %d frame %d/%d: %d next %d\n", lbx.name(f), i, w, h, p[0x10], a.frame, frames, sum_aux(a), lbxgfx.get_frame(p)))
         gfxaux.copy(b, a)
         gfxaux.flipx(b)
         say(to.stringf("  flip %d\n", sum_aux(b)))
         loop _, s in scales {
             gfxaux.copy(b, a)
-            gfxaux.scale(b, s@0, s@1)
-            say(to.stringf("  scale %d %d: %dx%d %d\n", s@0, s@1, b.w, b.h, sum_aux(b)))
+            gfxaux.scale(b, s[0], s[1])
+            say(to.stringf("  scale %d %d: %dx%d %d\n", s[0], s[1], b.w, b.h, sum_aux(b)))
         }
         gfxaux.copy(b, a)
-        gfxaux.color_replace(b, b.data@((b.w * b.h) // 2), 0x77)
+        gfxaux.color_replace(b, b.data[(b.w * b.h) // 2], 0x77)
         say(to.stringf("  replace %d\n", sum_aux(b)))
         gfxaux.color_non0(b, 0x33)
         say(to.stringf("  non0 %d\n", sum_aux(b)))
@@ -150,10 +150,10 @@ loop f in lbx.LBXFILE_NUM {
         say(to.stringf("  limit corner %d\n", sum_screen()))
         if (h <= 30) && (w >= 20) && (w <= 60) {
             loop r, l in rot {
-                val x0 = 160 - (l@0 // 2)
-                val y0 = 100 - (l@1 // 2)
+                val x0 = 160 - (l[0] // 2)
+                val y0 = 100 - (l[1] // 2)
                 fill(k + r)
-                gfxaux.draw_frame_from_rotate_limit(x0, y0, x0 + l@0, y0 + l@1, a, 20, 20, 300, 180)
+                gfxaux.draw_frame_from_rotate_limit(x0, y0, x0 + l[0], y0 + l[1], a, 20, 20, 300, 180)
                 say(to.stringf("  rot %d %d\n", r, sum_screen()))
             }
         }

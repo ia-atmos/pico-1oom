@@ -25,11 +25,11 @@ func draw_cb (d) {
     video.copy_back_from_page2()
     lbxgfx.draw_frame(0, 0, d.gfx_loadgame)
     loop i in d.savenum {
-        val si = d.tbl_savei@i
+        val si = d.tbl_savei[i]
         val y = if si < save.NUM_SAVES => (33 + (18 * si)) => (110 + (10 * si))
         lbxgfx.draw_frame(134, y, if d.selected == i => d.gfx_lg_green => d.gfx_lg_gray)
         lbxfont.select(0, if d.selected == i => 2 => 1, 0, 0)
-        val name = if d.flag_moo13 => to.stringf("SAVE%d.GAM", si + 1) => save.tbl_name@si
+        val name = if d.flag_moo13 => to.stringf("SAVE%d.GAM", si + 1) => save.tbl_name[si]
         lbxfont.print_str_normal(149, y + 2, name)
     }
 }
@@ -39,8 +39,8 @@ task LoadGame (flag_moo13) {
     val d = [selected = 0, savenum = 0, tbl_savei = [], flag_moo13 = flag_moo13]
     val n = if uidefs.opt.load_opts_extra => save.NUM_ALL_SAVES => save.NUM_SAVES
     loop i in n {
-        if save.tbl_have_save@i {
-            set d.tbl_savei@+ = i
+        if save.tbl_have_save[i] {
+            set d.tbl_savei[+] = i
         }
     }
     set d.savenum = #d.tbl_savei
@@ -54,7 +54,7 @@ task LoadGame (flag_moo13) {
     }
     val items = [3, 7, 8] -> iter.v -> map \{
         val p, offs = lbx.item_get(lbx.LBXFILE_VORTEX, it)
-        [img = p@(offs, #), p = p, offs = offs]
+        [img = p[offs, #], p = p, offs = offs]
     } -> to.vector
     defer {
         uiobj.unset_callback()
@@ -62,9 +62,9 @@ task LoadGame (flag_moo13) {
             lbx.item_release(lbx.LBXFILE_VORTEX, it.p, it.offs)
         }
     }
-    set d.gfx_loadgame = items@0.img
-    set d.gfx_lg_gray = items@1.img
-    set d.gfx_lg_green = items@2.img
+    set d.gfx_loadgame = items[0].img
+    set d.gfx_lg_gray = items[1].img
+    set d.gfx_lg_green = items[2].img
     await uipal.Fadeout(0x19, 0x19, 1)
     lbxpal.select(2, -1, 0)
     ;; the buttons :cancel and :ok, the saves :save [i]
@@ -73,7 +73,7 @@ task LoadGame (flag_moo13) {
     val ok = spawn @objs uiwidget.Area(202, 145, 256, 161, kbd.KEY_SPACE, :ok)
     uiwidget.set_focus(ok)
     loop i in d.savenum {
-        val si = d.tbl_savei@i
+        val si = d.tbl_savei[i]
         val y0 = if si < save.NUM_SAVES => (31 + (18 * si)) => (110 + (10 * si))
         val y1 = y0 + (if si < save.NUM_SAVES => 14 => 8)
         val x1 = 130 + (if si < save.NUM_SAVES => 134 => 70)
@@ -115,7 +115,7 @@ task LoadGame (flag_moo13) {
         until done
         set done = await Frame()
     }
-    if d.selected >= 0 => d.tbl_savei@(d.selected) => -1
+    if d.selected >= 0 => d.tbl_savei[d.selected] => -1
 }
 
 ;; the screen until it ends, its result (uiobj.run)

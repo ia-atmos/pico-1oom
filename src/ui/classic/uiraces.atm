@@ -35,10 +35,10 @@ func xy (i) { ((i // 3) * 157, (i % 3) * 64) }
 
 func draw_cb (d) {
     val g = d.g
-    val e = g.eto@(d.api)
+    val e = g.eto[d.api]
     val bu = ui_data.gfx.screens.races_bu
     loop i in d.num {
-        set e.spymode@(d.tbl_ei@i) = d.tbl_spymode@i
+        set e.spymode[d.tbl_ei[i]] = d.tbl_spymode[i]
     }
     uidraw.color_buf(0x5b)
     lbxgfx.draw_frame(0, 0, d.gfx)
@@ -69,7 +69,7 @@ func draw_cb (d) {
     do {
         var sumalloc = e.security
         loop i in d.num {
-            set sumalloc = sumalloc + e.spying@(d.tbl_ei@i)
+            set sumalloc = sumalloc + e.spying[d.tbl_ei[i]]
         }
         val n = if sumalloc == 0 => "0" => to.stringf("%i.%i", sumalloc // 10, sumalloc % 10)
         lbxfont.select(2, 0, 0, 0)
@@ -77,26 +77,26 @@ func draw_cb (d) {
     }
     loop i in d.num {
         val x, y = xy(i)
-        val pi = d.tbl_ei@i
-        val ep = g.eto@pi
-        lbxgfx.draw_frame(x + 9, y + 10, ui_data.gfx.planets.race@(ep.race))
-        if d.tbl_gone@i {
+        val pi = d.tbl_ei[i]
+        val ep = g.eto[pi]
+        lbxgfx.draw_frame(x + 9, y + 10, ui_data.gfx.planets.race[ep.race])
+        if d.tbl_gone[i] {
             lbxfont.select_set_12_4(0, 0, 0, 0)
             lbxfont.print_str_center(x + 29, y + 23, strings.ra_diplo)
             lbxfont.print_str_center(x + 29, y + 31, strings.ra_gone)
         }
-        uidraw.filled_rect(x + 9, y + 48, x + 48, y + 61, colortbl_banner@(ep.banner))
+        uidraw.filled_rect(x + 9, y + 48, x + 48, y + 61, colortbl_banner[ep.banner])
         lbxfont.select(5, 6, 0, 0)
-        lbxfont.print_str_center(x + 29, y + 51, strings.tbl_races@(ep.race))
+        lbxfont.print_str_center(x + 29, y + 51, strings.tbl_races[ep.race])
         do {
-            val spying = e.spying@pi
+            val spying = e.spying[pi]
             uidraw.filled_rect(x + 103, y + 44, x + 128, y + 47, 0)
             lbxfont.select(2, 0, 0, 0)
             lbxfont.set_color_c_n(0x26, 5)
             val spyprod = (e.total_production_bc * spying) // 1000
-            var spyspend = spyprod + e.spyfund@pi
-            var spies = e.spies@pi
-            var spycost = (e.tech.percent@(types.TECH_FIELD_COMPUTER) * 2) + 25
+            var spyspend = spyprod + e.spyfund[pi]
+            var spies = e.spies[pi]
+            var spycost = (e.tech.percent[types.TECH_FIELD_COMPUTER] * 2) + 25
             if e.race == types.RACE_DARLOK {
                 set spycost = spycost // 2
             }
@@ -138,22 +138,22 @@ func draw_cb (d) {
             lbxfont.print_str_normal(x + 60, y + ty, s)
         }
         uidraw.filled_rect(x + 57, y + 8, x + 157, y + 22, 0x5b)
-        shadowed(9, strings.tbl_ra_treaty@(e.treaty@pi))
-        shadowed(16, if e.trade_bc@pi != 0 => to.stringf("%s: %i %s%s", strings.ra_trade, e.trade_bc@pi, strings.bc, strings.year0) => strings.ra_notrade)
+        shadowed(9, strings.tbl_ra_treaty[e.treaty[pi]])
+        shadowed(16, if e.trade_bc[pi] != 0 => to.stringf("%s: %i %s%s", strings.ra_trade, e.trade_bc[pi], strings.bc, strings.year0) => strings.ra_notrade)
         lbxfont.select_set_12_4(0, 6, 0, 0)
         lbxfont.select(2, 0xd, 0, 0)
-        val rel = math.min(math.max(e.relation1@pi // 2, -50), 50)
+        val rel = math.min(math.max(e.relation1[pi] // 2, -50), 50)
         lbxgfx.draw_frame(x + 107 + rel, y + 34, ui_data.gfx.screens.race_pnt)
-        val reli = math.min(math.max((e.relation1@pi // 12) + 8, 0), 16)
-        lbxfont.print_str_center(x + 107, y + 27, strings.tbl_ra_relat@reli)
+        val reli = math.min(math.max((e.relation1[pi] // 12) + 8, 0), 16)
+        lbxfont.print_str_center(x + 107, y + 27, strings.tbl_ra_relat[reli])
     }
     loop _, b in [[bu.status, 165], [bu.report, 205], [bu.audience, 245], [bu.ok, 290]] {
-        lbxgfx.set_new_frame(b@0, 1)
-        lbxgfx.draw_frame(b@1, 180, b@0)
+        lbxgfx.set_new_frame(b[0], 1)
+        lbxgfx.draw_frame(b[1], 180, b[0])
     }
     loop i in d.num {
         val x, y = xy(i)
-        val m = d.tbl_spymode@i
+        val m = d.tbl_spymode[i]
         lbxgfx.set_new_frame(bu.hiding, if m == types.SPYMODE_HIDE => 1 => 0)
         lbxgfx.draw_frame(x + 59, y + 55, bu.hiding)
         lbxgfx.set_new_frame(bu.sabotage, if m == types.SPYMODE_SABOTAGE => 1 => 0)
@@ -165,26 +165,26 @@ func draw_cb (d) {
 
 ;; the next screen of the turn (a report or an audience with its opponent)
 task Races (g, api) {
-    val e = g.eto@api
+    val e = g.eto[api]
     val img, offs = lbx.item_get(lbx.LBXFILE_BACKGRND, 0x34)
     defer {
         lbx.item_release(lbx.LBXFILE_BACKGRND, img, offs)
     }
-    val d = [g = g, api = api, gfx = img@(offs, #), num = 0, tbl_ei = [], tbl_gone = [], cursor_mode = 0, tbl_spymode = []]
+    val d = [g = g, api = api, gfx = img[offs, #], num = 0, tbl_ei = [], tbl_gone = [], cursor_mode = 0, tbl_spymode = []]
     lbxgfx.apply_palette(d.gfx)
     misc.update_production(g)
     misc.update_empire_contact(g)
     loop pi in g.players {
         if (pi != api) && boolvec.IS1(e.contact, pi) && game.IS_ALIVE(g, pi) {
-            set d.tbl_ei@+ = pi
+            set d.tbl_ei[+] = pi
         } else {
-            set e.spying@pi = 0
+            set e.spying[pi] = 0
         }
     }
     set d.num = #d.tbl_ei
     loop i in d.num {
-        set d.tbl_gone@+ = diplo.is_gone(g, api, d.tbl_ei@i)
-        set d.tbl_spymode@+ = 0
+        set d.tbl_gone[+] = diplo.is_gone(g, api, d.tbl_ei[i])
+        set d.tbl_spymode[+] = 0
     }
     uiobj.set_help_id(if d.num != 0 => 10 => 11)
     uiobj.set_callback_and_delay(draw_cb, d, 1)
@@ -231,20 +231,20 @@ task Races (g, api) {
             v == :sec_plus => set e.security = step(e.security, 10, 0, 200)
         }
         match v {
-            :spy_minus => set e.spying@(d.tbl_ei@(v.i)) = step(e.spying@(d.tbl_ei@(v.i)), -4, 0, 100)
-            :spy_plus => set e.spying@(d.tbl_ei@(v.i)) = step(e.spying@(d.tbl_ei@(v.i)), 4, 0, 100)
+            :spy_minus => set e.spying[d.tbl_ei[v.i]] = step(e.spying[d.tbl_ei[v.i]], -4, 0, 100)
+            :spy_plus => set e.spying[d.tbl_ei[v.i]] = step(e.spying[d.tbl_ei[v.i]], 4, 0, 100)
             :oppon => {
                 uisound.play_sfx_24()
                 val i = v.i
                 ifs {
                     (d.cursor_mode == 4) || (o.extra_enabled && (d.cursor_mode == 0)) => {
                         set d.cursor_mode = 0
-                        break(:empirereport [opp = d.tbl_ei@i])
+                        break(:empirereport [opp = d.tbl_ei[i]])
                     }
                     d.cursor_mode == 5 => {
-                        if !d.tbl_gone@i {
+                        if !d.tbl_gone[i] {
                             set d.cursor_mode = 0
-                            break(:audience [opp = d.tbl_ei@i])
+                            break(:audience [opp = d.tbl_ei[i]])
                         }
                     }
                     else => set d.cursor_mode = 0
@@ -252,11 +252,11 @@ task Races (g, api) {
             }
         }
         loop i in d.num {
-            set d.tbl_spymode@i = e.spymode@(d.tbl_ei@i)
+            set d.tbl_spymode[i] = e.spymode[d.tbl_ei[i]]
         }
         ;; FIXME (C) one of these copyings is redundant?
         loop i in d.num {
-            set e.spymode@(d.tbl_ei@i) = d.tbl_spymode@i
+            set e.spymode[d.tbl_ei[i]] = d.tbl_spymode[i]
         }
         draw_cb(d)
         ;; the objects of this frame, in the order of C
@@ -297,7 +297,7 @@ task Races (g, api) {
             }
             loop i in d.num {
                 val x, y = xy(i)
-                spawn @objs uiwidget.Slider(x + 103, y + 44, 0, 100, 25, 9, uiobj.ref(e.spying, d.tbl_ei@i), nil, nil, 0, :spying)
+                spawn @objs uiwidget.Slider(x + 103, y + 44, 0, 100, 25, 9, uiobj.ref(e.spying, d.tbl_ei[i]), nil, nil, 0, :spying)
                 spawn @objs uiwidget.Area(x + 97, y + 42, x + 100, y + 50, kbd.KEY_UNKNOWN, :spy_minus [i = i])
                 spawn @objs uiwidget.Area(x + 130, y + 42, x + 134, y + 50, kbd.KEY_UNKNOWN, :spy_plus [i = i])
             }
@@ -308,7 +308,7 @@ task Races (g, api) {
         set inp = await uiwidget.Input([objs])
     }
     loop i in d.num {
-        set e.spymode@(d.tbl_ei@i) = d.tbl_spymode@i
+        set e.spymode[d.tbl_ei[i]] = d.tbl_spymode[i]
     }
     uiobj.unset_callback()
     uiobj.set_help_id(-1)

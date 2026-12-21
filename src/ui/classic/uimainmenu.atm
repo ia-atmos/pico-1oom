@@ -94,7 +94,7 @@ func item_string (it) {
         d.type == menu.TYPE_STR => to.stringf("%s %s", d.text, d.get_text_value2())
         else => d.text
     }
-    s@(0, 63)
+    s[0, 63]
 }
 
 func set_item_wh (it) {
@@ -104,7 +104,7 @@ func set_item_wh (it) {
 }
 
 func set_item_dimensions_main (d, i) {
-    val it = d.items@i
+    val it = d.items[i]
     set it.font_i = 4
     set_item_wh(it)
     val step_y = 0x40 // d.item_count
@@ -113,7 +113,7 @@ func set_item_dimensions_main (d, i) {
 }
 
 func set_item_dimensions_game (d, i) {
-    val it = d.items@i
+    val it = d.items[i]
     set it.font_i = 4
     set_item_wh(it)
     val step_y = 0x40 // ((d.item_count + 1) // 2)
@@ -125,7 +125,7 @@ func set_item_dimensions_game (d, i) {
 }
 
 func set_item_dimensions_options (d, i) {
-    val it = d.items@i
+    val it = d.items[i]
     set it.font_i = 5
     set_item_wh(it)
     if d.item_count <= 6 {
@@ -141,7 +141,7 @@ func set_item_dimensions_options (d, i) {
 }
 
 func set_item_dimensions_custom (d, i) {
-    val it = d.items@i
+    val it = d.items[i]
     set it.font_i = 5
     set_item_wh(it)
     val step_y = 0x40 // ((d.item_count + 1) // 2)
@@ -175,7 +175,7 @@ func make_main_page (d) {
 func make_game_page (d) {
     set d.set_item_dimensions = set_item_dimensions_game
     menu.make_action(item(), "Tutor", ui.MAIN_MENU_ACT_TUTOR, kbd.KEY_t)
-    menu.make_action_conditional(item(), "Continue", ui.MAIN_MENU_ACT_CONTINUE_GAME, \{ save.tbl_have_save@(save.I_CONTINUE) }, kbd.KEY_c)
+    menu.make_action_conditional(item(), "Continue", ui.MAIN_MENU_ACT_CONTINUE_GAME, \{ save.tbl_have_save[save.I_CONTINUE] }, kbd.KEY_c)
     menu.make_action_conditional(item(), "Load Game", ui.MAIN_MENU_ACT_LOAD_GAME, have_save_any, kbd.KEY_l)
     menu.make_action(item(), "Load Game MOO", ui.MAIN_MENU_ACT_LOAD_GAME_MOO13, kbd.KEY_m)
     menu.make_action(item(), "New Game", ui.MAIN_MENU_ACT_NEW_GAME, kbd.KEY_n)
@@ -187,8 +187,8 @@ func make_game_page (d) {
 func make_game_custom_page (d) {
     val c = game_opt.custom
     set d.set_item_dimensions = set_item_dimensions_custom
-    menu.make_enum(item(), "Difficulty", \(i) { strings.tbl_diffic@i }, ref(c, :difficulty), 0, types.DIFFICULTY_NUM - 1, kbd.KEY_d)
-    menu.make_enum(item(), "AI ID", \(i) { ai.ais@i.name }, ref(c, :ai_id), 0, #ai.ais - 1, kbd.KEY_a)
+    menu.make_enum(item(), "Difficulty", \(i) { strings.tbl_diffic[i] }, ref(c, :difficulty), 0, types.DIFFICULTY_NUM - 1, kbd.KEY_d)
+    menu.make_enum(item(), "AI ID", \(i) { ai.ais[i].name }, ref(c, :ai_id), 0, #ai.ais - 1, kbd.KEY_a)
     menu.make_page(item(), "Galaxy", PAGE_GAME_CUSTOM_GALAXY, kbd.KEY_g)
     menu.make_page(item(), "Homeworlds", PAGE_GAME_CUSTOM_HOMEWORLDS, kbd.KEY_h)
     menu.make_back(item())
@@ -198,7 +198,7 @@ func make_game_custom_page (d) {
 func make_game_custom_galaxy_page (d) {
     val c = game_opt.custom
     set d.set_item_dimensions = set_item_dimensions_options
-    menu.make_enum(item(), "Size", \(i) { strings.tbl_gsize@i }, ref(c, :galaxy_size), 0, types.GALAXY_SIZE_HUGE, kbd.KEY_s)
+    menu.make_enum(item(), "Size", \(i) { strings.tbl_gsize[i] }, ref(c, :galaxy_size), 0, types.GALAXY_SIZE_HUGE, kbd.KEY_s)
     menu.make_str_func(item(), "Galaxy Seed", galaxy_seed_str, func () {
         set c.galaxy_seed = if c.galaxy_seed != 0 => 0 => rnd.get_new_seed()
         true
@@ -215,7 +215,7 @@ func make_game_custom_homeworlds_page (d) {
     val h = game_opt.custom.homeworlds
     set d.set_item_dimensions = set_item_dimensions_options
     menu.make_int(item(), "Max population", ref(h, :max_pop), 50, 120, kbd.KEY_p)
-    menu.make_enum(item(), "Special", \(i) { tbl_sm_pspecial_mm@i }, ref(h, :special), 0, planets.PLANET_SPECIAL_4XTECH, kbd.KEY_e)
+    menu.make_enum(item(), "Special", \(i) { tbl_sm_pspecial_mm[i] }, ref(h, :special), 0, planets.PLANET_SPECIAL_4XTECH, kbd.KEY_e)
     menu.make_int(item(), "Num scouts", ref(h, :num_scouts), 0, 5, kbd.KEY_s)
     menu.make_int(item(), "Num fighters", ref(h, :num_fighters), 0, 10, kbd.KEY_f)
     menu.make_int(item(), "Num colony ships", ref(h, :num_colony_ships), 0, 2, kbd.KEY_c)
@@ -339,7 +339,7 @@ func make_options_rules_page (d) {
 func rules_bools (d, items) {
     set d.set_item_dimensions = set_item_dimensions_options
     loop _, it in items {
-        menu.make_bool(item(), it@0, ref(numbers, it@1), kbd.KEY_UNKNOWN)
+        menu.make_bool(item(), it[0], ref(numbers, it[1]), kbd.KEY_UNKNOWN)
     }
     menu.make_back(item())
 }
@@ -440,7 +440,7 @@ func draw_cb (d) {
         lbxfont.print_str_center(160, 60, "Application restart required")
     }
     loop i in d.item_count {
-        val it = d.items@i
+        val it = d.items[i]
         if it.active {
             lbxfont.select(it.font_i, if d.highlight == i => 3 => 2, 0, 0)
         } else {
@@ -457,11 +457,11 @@ func load_page (d, page_i) {
     }
     set d.current_page_i = page_i
     menu.clear()
-    pages@page_i(d)
+    pages[page_i](d)
     set d.item_count = menu.get_item_count()
     set d.scrollmisc = 0
     loop i in d.item_count {
-        val it = d.items@i
+        val it = d.items[i]
         set it.data = menu.get_item(i)
         d.set_item_dimensions(d, i)
         set it.active = if it.data.is_active => it.data.is_active() => true
@@ -476,7 +476,7 @@ func push_page (d, page_i) {
     }
     if load_page(d, page_i) {
         set d.page_stack_i = d.page_stack_i + 1
-        set d.page_stack@(d.page_stack_i) = page_i
+        set d.page_stack[d.page_stack_i] = page_i
         return :page
     }
     nil
@@ -487,7 +487,7 @@ func pop_page (d) {
     if d.page_stack_i > 0 {
         uisound.play_sfx_06()
         set d.page_stack_i = d.page_stack_i - 1
-        if load_page(d, d.page_stack@(d.page_stack_i)) {
+        if load_page(d, d.page_stack[d.page_stack_i]) {
             return :page
         }
     }
@@ -502,7 +502,7 @@ func get_item (v, kind) {
 ;; the action of the item, :page when it loaded a page, or nil when the
 ;; menu goes on
 func item_do_plus (d, item_i, mod) {
-    val it = d.items@item_i
+    val it = d.items[item_i]
     val dt = it.data
     if dt.need_restart {
         set force_restart = true
@@ -526,7 +526,7 @@ func item_do_plus (d, item_i, mod) {
             if dt.func_ {
                 dt.func_()
             } else {
-                set dt.value_ptr.tbl@(dt.value_ptr.key) = !uiobj.rget(dt.value_ptr)
+                set dt.value_ptr.tbl[dt.value_ptr.key] = !uiobj.rget(dt.value_ptr)
             }
         }
         (dt.type == menu.TYPE_INT) || (dt.type == menu.TYPE_ENUM) => {
@@ -538,7 +538,7 @@ func item_do_plus (d, item_i, mod) {
                 set v = dt.value_max
             }
             set v = math.min(v, dt.value_max)
-            set r.tbl@(r.key) = v
+            set r.tbl[r.key] = v
             if dt.func_ && (old_value != v) {
                 dt.func_()
             }
@@ -554,7 +554,7 @@ func item_do_plus (d, item_i, mod) {
 
 ;; the action of the item, or nil
 func item_do_minus (d, item_i, mod) {
-    val it = d.items@item_i
+    val it = d.items[item_i]
     val dt = it.data
     if dt.need_restart {
         set force_restart = true
@@ -565,7 +565,7 @@ func item_do_minus (d, item_i, mod) {
         val step = if !(bit.and(mod, kbd.MOD_CTRL) != 0) => (((dt.value_max - dt.value_min) + 9) // 10) => 1
         ;; as C: unsigned, (v - min) < step
         val v = if (bit.and(old_value - dt.value_min, 0xffffffff) < step) || (bit.and(mod, kbd.MOD_ALT) != 0) => dt.value_min => (old_value - step)
-        set r.tbl@(r.key) = v
+        set r.tbl[r.key] = v
         if dt.func_ && (old_value != v) {
             dt.func_()
         }
@@ -636,7 +636,7 @@ task Page (d, after, fade) {
     spawn @objs uiwidget.Key(kbd.KEY_MINUS, :minus)
     spawn @objs uiwidget.Key(kbd.KEY_EQUALS, :equals)
     loop i in d.item_count {
-        val it = d.items@i
+        val it = d.items[i]
         if it.active {
             val x0 = it.x - (it.w // 2)
             val x1 = it.x + (it.w // 2)
@@ -714,8 +714,8 @@ func main_menu (newopts, customopts, challengeopts, load_game_i0) {
     uiobj.set_help_id(-1)
     val vp, voffs = lbx.item_get(lbx.LBXFILE_VORTEX, 0)
     val tp, toffs = lbx.item_get(lbx.LBXFILE_V11, 0)
-    set d.gfx_vortex = vp@(voffs, #)
-    set d.gfx_title = tp@(toffs, #)
+    set d.gfx_vortex = vp[voffs, #]
+    set d.gfx_title = tp[toffs, #]
     uisound.play_music(1)
     set uidraw.finish_mode = 1
     uicursor.setup_area(1, uicursor.area_all_i0, 0)

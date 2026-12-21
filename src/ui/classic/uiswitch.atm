@@ -35,11 +35,11 @@ func draw_cb (d) {
     lbxfont.select(3, 2, 0, 0)
     lbxfont.print_num_normal(230, 16, g.year + game.YEAR_BASE)
     loop i, pi in d.tbl_pi {
-        val color = uidraw.tbl_banner_fontparam@(g.eto@pi.banner)
+        val color = uidraw.tbl_banner_fontparam[g.eto[pi].banner]
         lbxfont.select(3, color, 0, 0)
         lbxfont.print_str_normal(230, (i * 24) + 32, to.stringf("%s %i", strings.player, pi + 1))
         lbxfont.select(0, color, 0, 0)
-        lbxfont.print_str_normal(230, (i * 24) + 32 + 10, lib.cstr(g.emperor_names@pi))
+        lbxfont.print_str_normal(230, (i * 24) + 32 + 10, lib.cstr(g.emperor_names[pi]))
     }
     if d.allow_opts {
         lbxfont.select_set_12_4(5, if d.bottom_highlight == 0 => 0 => 2, 0, 0)
@@ -129,14 +129,14 @@ func switch_2 (g, pi1, pi2) {
     } else {
         val tbl = []
         if game.IS_HUMAN(g, pi1) && game.IS_ALIVE(g, pi1) {
-            set tbl@+ = pi1
+            set tbl[+] = pi1
         }
         if game.IS_HUMAN(g, pi2) && game.IS_ALIVE(g, pi2) {
-            set tbl@+ = pi2
+            set tbl[+] = pi2
         }
         if (#tbl == 2) && (pi1 > pi2) {
-            set tbl@0 = pi2
-            set tbl@1 = pi1
+            set tbl[0] = pi2
+            set tbl[1] = pi1
         }
         if change(viewing_of(tbl)) {
             run(g, tbl, false)
@@ -152,7 +152,7 @@ func switch_all (g) {
         val tbl = []
         loop pi in g.players {
             if game.IS_HUMAN(g, pi) && game.IS_ALIVE(g, pi) {
-                set tbl@+ = pi
+                set tbl[+] = pi
             }
         }
         ;; as C: the players viewing become none

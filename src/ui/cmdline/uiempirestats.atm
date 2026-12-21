@@ -15,17 +15,17 @@ func empirestats (g, api, param, num_param, var_) {
     io.write(to.stringf("%s | %s: %i\n", strings.ra_stats, strings.year, g.year + game.YEAR_BASE))
     stat.stats_all(g, api, st)
     loop i in st.num {
-        val e = g.eto@(st.p@i)
-        set maxlen = cmp.SETMAX(maxlen, #strings.tbl_race@(e.race))
+        val e = g.eto[st.p[i]]
+        set maxlen = cmp.SETMAX(maxlen, #strings.tbl_race[e.race])
     }
     val fmt = to.stringf("%%-%is", maxlen)
     io.write(to.stringf(fmt, ""))
     io.write("   Fleet Tech  Prod  Pop Planets Total\n")
     loop i in st.num {
-        val e = g.eto@(st.p@i)
-        io.write(to.stringf(fmt, strings.tbl_race@(e.race)))
+        val e = g.eto[st.p[i]]
+        io.write(to.stringf(fmt, strings.tbl_race[e.race]))
         loop s in 6 {
-            io.write(to.stringf("   %3u", st.v@s@i))
+            io.write(to.stringf("   %3u", st.v[s][i]))
         }
         io.write("\n")
     }

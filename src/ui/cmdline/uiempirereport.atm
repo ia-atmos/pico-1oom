@@ -15,12 +15,12 @@ val uiinput = import "uiinput.atm"
 pin uiempirereport = []
 
 func show_empire_report (g, api, pi) {
-    val eapi = g.eto@api
-    val e = g.eto@pi
-    val srd = g.srd@pi
+    val eapi = g.eto[api]
+    val e = g.eto[pi]
+    val srd = g.srd[pi]
     val buf = uidefs.data.strbuf
-    io.write(to.stringf("Report: %s, %s, %s %s. %s ", strings.tbl_races@(e.race), lib.cstr(g.emperor_names@pi), strings.tbl_trait1@(e.trait1), strings.tbl_trait2@(e.trait2), strings.re_reportis))
-    val reportage = g.year - eapi.spyreportyear@pi - 1
+    io.write(to.stringf("Report: %s, %s, %s %s. %s ", strings.tbl_races[e.race], lib.cstr(g.emperor_names[pi]), strings.tbl_trait1[e.trait1], strings.tbl_trait2[e.trait2], strings.re_reportis))
+    val reportage = g.year - eapi.spyreportyear[pi] - 1
     if reportage < 2 {
         io.write(strings.re_current)
     } else {
@@ -31,25 +31,25 @@ func show_empire_report (g, api, pi) {
         var first = true
         io.write(to.stringf("%s:", if k == 0 => strings.re_alliance => strings.re_wars))
         loop i in g.players {
-            val in_ = if k == 0 => (e.treaty@i == types.TREATY_ALLIANCE) => (e.treaty@i >= types.TREATY_WAR)
+            val in_ = if k == 0 => (e.treaty[i] == types.TREATY_ALLIANCE) => (e.treaty[i] >= types.TREATY_WAR)
             if (i != pi) && in_ && game.IS_ALIVE(g, i) {
                 if !first {
                     io.write(",")
                 }
                 io.write(" ")
                 set first = false
-                io.write(strings.tbl_races@(g.eto@i.race))
+                io.write(strings.tbl_races[g.eto[i].race])
             }
         }
         io.write("\n")
     }
     loop f in types.TECH_FIELD_NUM {
-        val rct = srd.researchcompleted@f
-        val tc = e.tech.completed@f
-        val rf = eapi.spyreportfield@pi@f
+        val rct = srd.researchcompleted[f]
+        val tc = e.tech.completed[f]
+        val rf = eapi.spyreportfield[pi][f]
         var num = 0
         loop i in tc {
-            if rct@i <= rf {
+            if rct[i] <= rf {
                 set num = i + 1
             }
         }
@@ -60,9 +60,9 @@ func show_empire_report (g, api, pi) {
         } else {
             set first = 0
         }
-        io.write(strings.tbl_te_field@f ++ "\n")
+        io.write(strings.tbl_te_field[f] ++ "\n")
         loop i in num {
-            val rc = rct@(first + i)
+            val rc = rct[first + i]
             techs.get_name(g.gaux, f, rc, buf, ui.STRBUF_SIZE)
             io.write(if techs.player_has_tech(g, f, rc, api) != 0 => "-" => "!")
             io.write(" ")
@@ -81,25 +81,25 @@ func empirereport (g, api, param, num_param, var_) {
         [ value = 0, key = nil, str = nil, display = nil ],
         [ value = 0, key = nil, str = nil, display = nil ],
     ]
-    val e = g.eto@api
+    val e = g.eto[api]
     var num = 0
     loop pi in g.players {
         if (pi != api) && boolvec.IS1(e.contact, pi) && game.IS_ALIVE(g, pi) {
-            set rl_in@num.value = pi
-            set rl_in@num.display = strings.tbl_race@(g.eto@pi.race)
+            set rl_in[num].value = pi
+            set rl_in[num].display = strings.tbl_race[g.eto[pi].race]
             set num = num + 1
         }
     }
     if num > 0 {
-        set rl_in@num.value = -1
-        set rl_in@num.key = "Q"
-        set rl_in@num.str = "q"
-        set rl_in@num.display = "(quit)"
+        set rl_in[num].value = -1
+        set rl_in[num].key = "Q"
+        set rl_in[num].str = "q"
+        set rl_in[num].display = "(quit)"
         set num = num + 1
-        set rl_in@num.value = 0
-        set rl_in@num.key = nil
-        set rl_in@num.str = nil
-        set rl_in@num.display = nil
+        set rl_in[num].value = 0
+        set rl_in[num].key = nil
+        set rl_in[num].str = nil
+        set rl_in[num].display = nil
         val v = uiinput.ui_input_list("Choose race", "> ", rl_in)
         if v >= 0 {
             show_empire_report(g, api, v)

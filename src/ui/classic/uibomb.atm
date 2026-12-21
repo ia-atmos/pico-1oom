@@ -24,7 +24,7 @@ pin uibomb = []
 
 func item (i) {
     val img, offs = lbx.item_get(lbx.LBXFILE_BACKGRND, i)
-    [img = img, offs = offs, gfx = img@(offs, #)]
+    [img = img, offs = offs, gfx = img[offs, #]]
 }
 
 func load (d) {
@@ -57,15 +57,15 @@ func draw_anim (img, anim) {
 
 func ask_draw_cb (d) {
     val g = d.g
-    val p = g.planet@(d.planet)
-    val e = g.eto@(p.owner)
+    val p = g.planet[d.planet]
+    val e = g.eto[p.owner]
     video.copy_back_from_page2()
     uidraw.filled_rect(222, 4, 314, 179, 0)
     lbxgfx.draw_frame(222, 4, d.bombback.gfx)
     common.draw_planetinfo_2(g, d.api, d.api, d.planet)
     draw_anim(d.bombard.gfx, false)
-    lbxfont.select_set_12_4(5, uidraw.tbl_banner_fontparam@(e.banner), 0, 0)
-    lbxfont.print_str_center(270, 84, strings.tbl_race@(e.race) ++ " " ++ strings.sm_colony)
+    lbxfont.select_set_12_4(5, uidraw.tbl_banner_fontparam[e.banner], 0, 0)
+    lbxfont.print_str_center(270, 84, strings.tbl_race[e.race] ++ " " ++ strings.sm_colony)
     lbxfont.select_set_12_4(3, 0xa, 0, 0)
     lbxfont.print_str_center(268, 60, strings.sm_bomb1)
     lbxfont.print_str_center(268, 69, strings.sm_bomb2)
@@ -85,8 +85,8 @@ func ask_draw_cb (d) {
 
 func show_draw_cb (d) {
     val g = d.g
-    val p = g.planet@(d.planet)
-    val e = g.eto@(d.owner)
+    val p = g.planet[d.planet]
+    val e = g.eto[d.owner]
     video.copy_back_from_page2()
     uidraw.filled_rect(222, 4, 314, 179, 0)
     lbxgfx.draw_frame(222, 4, d.explobac.gfx)
@@ -104,8 +104,8 @@ func show_draw_cb (d) {
     lbxfont.select_set_12_4(3, 0xa, 0, 0)
     lbxfont.print_str_center(267, 60, strings.sm_obomb1)
     lbxfont.print_str_center(267, 69, strings.sm_obomb2)
-    lbxfont.select_set_12_4(5, uidraw.tbl_banner_fontparam@(e.banner), 0, 0)
-    val s = if (g.gaux.local_players == 1) && game.IS_HUMAN(g, d.owner) => strings.sb_your => strings.tbl_race@(e.race)
+    lbxfont.select_set_12_4(5, uidraw.tbl_banner_fontparam[e.banner], 0, 0)
+    val s = if (g.gaux.local_players == 1) && game.IS_HUMAN(g, d.owner) => strings.sb_your => strings.tbl_race[e.race]
     lbxfont.print_str_center(270, 84, s ++ " " ++ strings.sm_colony)
     ifs {
         p.owner == types.PLAYER_NONE => {
@@ -180,7 +180,7 @@ task Show (g, pi, attacker_i, owner_i, planet_i, popdmg, factdmg, play_music, hi
     spawn @objs uiwidget.Button(227, 164, "", d.contbutt.gfx, kbd.KEY_c, :cont)
     spawn @objs uiwidget.Key(kbd.KEY_SPACE, :cont)
     ifs {
-        g.planet@planet_i.owner == types.PLAYER_NONE => uisound.play_music(0xe)
+        g.planet[planet_i].owner == types.PLAYER_NONE => uisound.play_music(0xe)
         play_music => uisound.play_music(0xd)
     }
     loop {

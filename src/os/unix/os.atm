@@ -43,12 +43,12 @@ func get_paths_data () {
     if num_data_paths == 0 {
         var got_xdg = false
         if data_path {
-            set all_data_paths@+ = data_path
+            set all_data_paths[+] = data_path
         }
         do {
             val p = os.getenv("XDG_DATA_HOME")
             if p {
-                set all_data_paths@+ = util.concat(p, "/1oom")
+                set all_data_paths[+] = util.concat(p, "/1oom")
                 set got_xdg = true
             }
         }
@@ -59,8 +59,8 @@ func get_paths_data () {
                 ;; '/' at their end.
                 loop _, q in vector.slices(p, ":") {
                     until #q == 0
-                    val r = if q@# == '/' => q@(0, #q - 1) => q
-                    set all_data_paths@+ = util.concat(r, "/1oom")
+                    val r = if q[#] == '/' => q[0, #q - 1] => q
+                    set all_data_paths[+] = util.concat(r, "/1oom")
                 }
                 set got_xdg = true
             }
@@ -68,13 +68,13 @@ func get_paths_data () {
         if !got_xdg {
             val p = os.getenv("HOME")
             if p {
-                set all_data_paths@+ = util.concat(p, "/.local/share/1oom")
+                set all_data_paths[+] = util.concat(p, "/.local/share/1oom")
             }
         }
-        set all_data_paths@+ = "/usr/share/1oom"
-        set all_data_paths@+ = "/usr/local/share/1oom"
-        set all_data_paths@+ = "."
-        set all_data_paths@+ = "./data"
+        set all_data_paths[+] = "/usr/share/1oom"
+        set all_data_paths[+] = "/usr/local/share/1oom"
+        set all_data_paths[+] = "."
+        set all_data_paths[+] = "./data"
         set num_data_paths = #all_data_paths
     }
     all_data_paths

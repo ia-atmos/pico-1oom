@@ -18,20 +18,20 @@ val util = import "../../util.atm"
 pin uiplanet = []
 
 func print_orbit_if_visible (g, api, planet_i, owner) {
-    val e = g.eto@owner
-    val o = e.orbit@planet_i
+    val e = g.eto[owner]
+    val o = e.orbit[planet_i]
     if boolvec.IS1(o.visible, api) {
         var any_ships = false
         loop i in types.NUM_SHIPDESIGNS {
-            if o.ships@i != 0 {
+            if o.ships[i] != 0 {
                 set any_ships = true
                 break
             }
         }
         if any_ships {
-            io.write(to.stringf("  - %s fleet at orbit:", strings.tbl_race@(e.race)))
+            io.write(to.stringf("  - %s fleet at orbit:", strings.tbl_race[e.race]))
             loop i in types.NUM_SHIPDESIGNS {
-                io.write(to.stringf(" %5i", o.ships@i))
+                io.write(to.stringf(" %5i", o.ships[i]))
             }
             io.write("\n")
         }
@@ -39,15 +39,15 @@ func print_orbit_if_visible (g, api, planet_i, owner) {
 }
 
 func print_visible_fleets (g, api, planet_i) {
-    val e = g.eto@api
-    val p = g.planet@planet_i
+    val e = g.eto[api]
+    val p = g.planet[planet_i]
     loop i in g.enroute_num {
-        val r = g.enroute@i
+        val r = g.enroute[i]
         if boolvec.IS1(r.visible, api) && (r.dest == planet_i) && ((r.owner == api) || e.have_ia_scanner) {
             ;; (C prints the race of the viewer, not of the owner)
-            io.write(to.stringf("  - %s fleet ETA %i turns:", strings.tbl_race@(e.race), misc.calc_eta_ship(g, r.speed, p.x, p.y, r.x, r.y)))
+            io.write(to.stringf("  - %s fleet ETA %i turns:", strings.tbl_race[e.race], misc.calc_eta_ship(g, r.speed, p.x, p.y, r.x, r.y)))
             loop k in types.NUM_SHIPDESIGNS {
-                io.write(to.stringf(" %5i", r.ships@k))
+                io.write(to.stringf(" %5i", r.ships[k]))
             }
             io.write("\n")
         }
@@ -55,21 +55,21 @@ func print_visible_fleets (g, api, planet_i) {
 }
 
 func print_visible_transports (g, api, planet_i) {
-    val e = g.eto@api
-    val p = g.planet@planet_i
+    val e = g.eto[api]
+    val p = g.planet[planet_i]
     loop i in g.transport_num {
-        val r = g.transport@i
+        val r = g.transport[i]
         if boolvec.IS1(r.visible, api) && (r.dest == planet_i) && ((r.owner == api) || e.have_ia_scanner) {
-            io.write(to.stringf("  - %s transport %i ETA %i turns\n", strings.tbl_race@(e.race), r.pop, misc.calc_eta_trans(g, r.speed, p.x, p.y, r.x, r.y)))
+            io.write(to.stringf("  - %s transport %i ETA %i turns\n", strings.tbl_race[e.race], r.pop, misc.calc_eta_trans(g, r.speed, p.x, p.y, r.x, r.y)))
         }
     }
 }
 
 func slider_from_param (param) {
     val slchars = "sdiet"
-    val c = param.str@0
+    val c = param.str[0]
     loop i in #slchars {
-        if slchars@i == c {
+        if slchars[i] == c {
             return i
         }
     }
@@ -84,14 +84,14 @@ func slider_from_param (param) {
 
 ;; Gives a string: the name, or "#" and the star type and index.
 func ui_planet_str (g, api, planet_i) {
-    val p = g.planet@planet_i
+    val p = g.planet[planet_i]
     ifs {
         boolvec.IS1(p.explored, api) => lib.cstr(p.name)
         (p.owner != types.PLAYER_NONE) && (false
           || boolvec.IS1(p.within_srange, api)
-          || (p.within_frange@api == 1)
+          || (p.within_frange[api] == 1)
           || (planet_i == g.evn.planet_orion_i)) => lib.cstr(p.name)
-        else => to.stringf("#%c%i", strings.tbl_sm_stinfo@(p.star_type)@0, planet_i)   ;; HACK
+        else => to.stringf("#%c%i", strings.tbl_sm_stinfo[p.star_type][0], planet_i)   ;; HACK
     }
 }
 
@@ -100,7 +100,7 @@ func str_casecmp_eq (a, b) {
         return false
     }
     loop i in #a {
-        if uiinput.c_tolower(a@i) != uiinput.c_tolower(b@i) {
+        if uiinput.c_tolower(a[i]) != uiinput.c_tolower(b[i]) {
             return false
         }
     }
@@ -119,7 +119,7 @@ func from_param (g, api, param) {
     if param.type == uidefs.INPUT_TOKEN_RELNUMBER {
         var dir
         var num = param.data
-        set n = g.planet_focus_i@api
+        set n = g.planet_focus_i[api]
         if num < 0 {
             set dir = -1
             set num = -num
@@ -137,19 +137,19 @@ func from_param (g, api, param) {
                         set n = 0
                     }
                 }
-                while g.planet@n.owner != api
+                while g.planet[n].owner != api
             }
             set num = num - 1
         }
     } else {
         val s = param.str
-        if (#s >= 3) && (s@0 == 35) {   ;; '#'
-            val ok, x = util.parse_signed_number(s@(2, #))
+        if (#s >= 3) && (s[0] == 35) {   ;; '#'
+            val ok, x = util.parse_signed_number(s[2, #])
             set n = x
             if false
               || (!ok)
               || (n < 0) || (n >= g.galaxy_stars)
-              || (s@1 != strings.tbl_sm_stinfo@(g.planet@n.star_type)@0) {  ;; HACK
+              || (s[1] != strings.tbl_sm_stinfo[g.planet[n].star_type][0]) {  ;; HACK
                 set n = planets.PLANET_NONE
             }
         }
@@ -158,7 +158,7 @@ func from_param (g, api, param) {
         set n = 0
         loop {
             while n < g.galaxy_stars
-            val p = g.planet@n
+            val p = g.planet[n]
             if boolvec.IS1(p.explored, api) && str_casecmp_eq(lib.cstr(p.name), param.str) {
                 break
             }
@@ -172,8 +172,8 @@ func from_param (g, api, param) {
 }
 
 func ui_planet_look (g, api, planet_i, show_full) {
-    val p = g.planet@planet_i
-    val e = g.eto@api
+    val p = g.planet[planet_i]
+    val e = g.eto[api]
     val dist = misc.get_min_dist(g, api, planet_i)
     io.write(to.stringf("[%i] (%i,%i) %s: ", planet_i, p.x, p.y, ui_planet_str(g, api, planet_i)))
     if misc.xy_is_in_nebula(g, p.x, p.y) {
@@ -186,12 +186,12 @@ func ui_planet_look (g, api, planet_i, show_full) {
         } else {
             var owner = p.owner
             var str = nil
-            io.write(to.stringf("%s, %s %i %s", strings.tbl_sm_pltype@(p.type), strings.sm_pop, p.max_pop3, strings.sm_max))
+            io.write(to.stringf("%s, %s %i %s", strings.tbl_sm_pltype[p.type], strings.sm_pop, p.max_pop3, strings.sm_max))
             if p.special != planets.PLANET_SPECIAL_NORMAL {
-                io.write(to.stringf(", %s", strings.tbl_sm_pspecial@(p.special)))
+                io.write(to.stringf(", %s", strings.tbl_sm_pspecial[p.special]))
             }
             if p.growth != planets.PLANET_GROWTH_NORMAL {
-                io.write(to.stringf(", %s", strings.tbl_sm_pgrowth@(p.growth)))
+                io.write(to.stringf(", %s", strings.tbl_sm_pgrowth[p.growth]))
             }
             ifs {
                 g.evn.have_plague && (g.evn.plague_planet_i == planet_i) => { set str = strings.sm_plague }
@@ -207,7 +207,7 @@ func ui_planet_look (g, api, planet_i, show_full) {
                 io.write(to.stringf(", %s", str))
             }
             if boolvec.IS0(p.within_srange, api) && ((owner == types.PLAYER_NONE) || boolvec.IS0(e.contact, owner)) {
-                set owner = g.seen@api@planet_i.owner
+                set owner = g.seen[api][planet_i].owner
             }
             ifs {
                 owner == types.PLAYER_NONE => {
@@ -218,35 +218,35 @@ func ui_planet_look (g, api, planet_i, show_full) {
                     var bases
                     if boolvec.IS0(p.within_srange, api) {
                         io.write(to.stringf("%s ", strings.sm_lastrep))
-                        set pop = g.seen@api@planet_i.pop
-                        set bases = g.seen@api@planet_i.bases
+                        set pop = g.seen[api][planet_i].pop
+                        set bases = g.seen[api][planet_i].bases
                     } else {
                         set pop = p.pop
                         set bases = p.missile_bases
                     }
-                    io.write(to.stringf(". %s %s. Pop %i, bases %i. %s %i %s\n", strings.tbl_race@(g.eto@owner.race), strings.sm_colony, pop, bases, strings.sm_range, dist, parsecs))
+                    io.write(to.stringf(". %s %s. Pop %i, bases %i. %s %i %s\n", strings.tbl_race[g.eto[owner].race], strings.sm_colony, pop, bases, strings.sm_range, dist, parsecs))
                 }
                 else => {
                     io.write(to.stringf(", pop %i, bases %i, factories %i, prod %i (%i), waste %i\n", p.pop, p.missile_bases, p.factories, p.prod_after_maint, p.total_prod, p.waste))
                     if show_full {
                         pin buf = ctypes.carray(10)
                         val func lock_mark (si) {
-                            if p.slider_lock@si != 0 => 42 => 32     ;; '*' ' '
+                            if p.slider_lock[si] != 0 => 42 => 32     ;; '*' ' '
                         }
                         var v = planet_c.get_slider_text(g, p, planets.PLANET_SLIDER_SHIP, buf, #buf)
                         io.write("  - Build ")
                         if p.buildship == types.BUILDSHIP_STARGATE {
                             io.write(to.stringf("%s\n", strings.sm_stargate))
                         } else {
-                            io.write(to.stringf("%i %s\n", v, lib.cstr(g.srd@api.design@(p.buildship).name)))
+                            io.write(to.stringf("%i %s\n", v, lib.cstr(g.srd[api].design[p.buildship].name)))
                         }
-                        io.write(to.stringf("  - Slider %cSHIP %3i  %s\n", lock_mark(planets.PLANET_SLIDER_SHIP), p.slider@(planets.PLANET_SLIDER_SHIP), lib.cstr(buf)))
+                        io.write(to.stringf("  - Slider %cSHIP %3i  %s\n", lock_mark(planets.PLANET_SLIDER_SHIP), p.slider[planets.PLANET_SLIDER_SHIP], lib.cstr(buf)))
                         planet_c.get_slider_text(g, p, planets.PLANET_SLIDER_DEF, buf, #buf)
-                        io.write(to.stringf("  - Slider %c DEF %3i  %s\n", lock_mark(planets.PLANET_SLIDER_DEF), p.slider@(planets.PLANET_SLIDER_DEF), lib.cstr(buf)))
+                        io.write(to.stringf("  - Slider %c DEF %3i  %s\n", lock_mark(planets.PLANET_SLIDER_DEF), p.slider[planets.PLANET_SLIDER_DEF], lib.cstr(buf)))
                         planet_c.get_slider_text(g, p, planets.PLANET_SLIDER_IND, buf, #buf)
-                        io.write(to.stringf("  - Slider %c IND %3i  %s\n", lock_mark(planets.PLANET_SLIDER_IND), p.slider@(planets.PLANET_SLIDER_IND), lib.cstr(buf)))
+                        io.write(to.stringf("  - Slider %c IND %3i  %s\n", lock_mark(planets.PLANET_SLIDER_IND), p.slider[planets.PLANET_SLIDER_IND], lib.cstr(buf)))
                         set v = planet_c.get_slider_text_eco(g, p, true, buf, #buf)
-                        io.write(to.stringf("  - Slider %c ECO %3i  ", lock_mark(planets.PLANET_SLIDER_ECO), p.slider@(planets.PLANET_SLIDER_ECO)))
+                        io.write(to.stringf("  - Slider %c ECO %3i  ", lock_mark(planets.PLANET_SLIDER_ECO), p.slider[planets.PLANET_SLIDER_ECO]))
                         if v >= 0 {
                             if v < 100 {
                                 io.write(to.stringf("+%i.%i ", v // 10, v % 10))
@@ -256,12 +256,12 @@ func ui_planet_look (g, api, planet_i, show_full) {
                         }
                         io.write(to.stringf("%s\n", lib.cstr(buf)))
                         planet_c.get_slider_text(g, p, planets.PLANET_SLIDER_TECH, buf, #buf)
-                        io.write(to.stringf("  - Slider %cTECH %3i  %s RP\n", lock_mark(planets.PLANET_SLIDER_TECH), p.slider@(planets.PLANET_SLIDER_TECH), lib.cstr(buf)))
+                        io.write(to.stringf("  - Slider %cTECH %3i  %s RP\n", lock_mark(planets.PLANET_SLIDER_TECH), p.slider[planets.PLANET_SLIDER_TECH], lib.cstr(buf)))
                         if p.reloc != planet_i {
-                            io.write(to.stringf("  - Reloc to %s\n", lib.cstr(g.planet@(p.reloc).name)))
+                            io.write(to.stringf("  - Reloc to %s\n", lib.cstr(g.planet[p.reloc].name)))
                         }
                         if (p.trans_num != 0) && (p.trans_dest != planets.PLANET_NONE) {
-                            val pt = g.planet@(p.trans_dest)
+                            val pt = g.planet[p.trans_dest]
                             io.write(to.stringf("  - Transport %i to %s", p.trans_num, lib.cstr(pt.name)))
                             if p.have_stargate && pt.have_stargate && (p.owner == pt.owner) {
                                 io.write(to.stringf(" via %s.\n", strings.sm_stargate))
@@ -279,9 +279,9 @@ func ui_planet_look (g, api, planet_i, show_full) {
         io.write(to.stringf("%s. %s %i %s.", strings.sm_unexplored, strings.sm_range, dist, parsecs))
         if (p.owner != types.PLAYER_NONE) && (false
           || boolvec.IS1(p.within_srange, api)
-          || (p.within_frange@api == 1)
+          || (p.within_frange[api] == 1)
           || (planet_i == g.evn.planet_orion_i)) {
-            io.write(to.stringf(" %s %s", strings.tbl_race@(g.eto@(p.owner).race), strings.sm_colony))
+            io.write(to.stringf(" %s %s", strings.tbl_race[g.eto[p.owner].race], strings.sm_colony))
         }
         io.write("\n")
     }
@@ -298,11 +298,11 @@ func ui_planet_look (g, api, planet_i, show_full) {
 func ui_cmd_planet_look (g, api, param, num_param, var_) {
     var pi
     if num_param == 0 {
-        set pi = g.planet_focus_i@api
+        set pi = g.planet_focus_i[api]
     } else {
-        set pi = from_param(g, api, param@0)
+        set pi = from_param(g, api, param[0])
         if pi == planets.PLANET_NONE {
-            if param@0.str ?? ("*") {
+            if param[0].str ?? ("*") {
                 loop k in g.galaxy_stars {
                     ui_planet_look(g, api, k, true)
                 }
@@ -318,17 +318,17 @@ func ui_cmd_planet_look (g, api, param, num_param, var_) {
 }
 
 func go (g, api, param, num_param, var_) {
-    val planet_i = from_param(g, api, param@0)
+    val planet_i = from_param(g, api, param[0])
     if planet_i != planets.PLANET_NONE {
-        set g.planet_focus_i@api = planet_i
+        set g.planet_focus_i[api] = planet_i
         return 0
     }
     return -1
 }
 
 func slider (g, api, param, num_param, var_) {
-    val p = g.planet@(g.planet_focus_i@api)
-    val si = slider_from_param(param@0)
+    val p = g.planet[g.planet_focus_i[api]]
+    val si = slider_from_param(param[0])
     var v
     if si == planets.PLANET_SLIDER_NUM {
         return -1
@@ -337,31 +337,31 @@ func slider (g, api, param, num_param, var_) {
         return -1
     }
     ifs {
-        param@1.type == uidefs.INPUT_TOKEN_NUMBER => { set v = param@1.data }
-        param@1.type == uidefs.INPUT_TOKEN_RELNUMBER => { set v = p.slider@si + param@1.data }
+        param[1].type == uidefs.INPUT_TOKEN_NUMBER => { set v = param[1].data }
+        param[1].type == uidefs.INPUT_TOKEN_RELNUMBER => { set v = p.slider[si] + param[1].data }
         else => { return -1 }
     }
     set v = cmp.SETRANGE(v, 0, 100)
-    if p.slider_lock@si == 0 {
-        set p.slider@si = v
-        techs.adjust_slider_group(p.slider, si, p.slider@si, planets.PLANET_SLIDER_NUM, p.slider_lock)
+    if p.slider_lock[si] == 0 {
+        set p.slider[si] = v
+        techs.adjust_slider_group(p.slider, si, p.slider[si], planets.PLANET_SLIDER_NUM, p.slider_lock)
     }
     0
 }
 
 func slider_lock (g, api, param, num_param, var_) {
-    val p = g.planet@(g.planet_focus_i@api)
-    val si = slider_from_param(param@0)
+    val p = g.planet[g.planet_focus_i[api]]
+    val si = slider_from_param(param[0])
     if p.owner != api {
         return -1
     }
-    set p.slider_lock@si = if p.slider_lock@si != 0 => 0 => 1
+    set p.slider_lock[si] = if p.slider_lock[si] != 0 => 0 => 1
     0
 }
 
 func build (g, api, param, num_param, var_) {
-    val p = g.planet@(g.planet_focus_i@api)
-    val e = g.eto@api
+    val p = g.planet[g.planet_focus_i[api]]
+    val e = g.eto[api]
     if p.owner != api {
         return -1
     }
@@ -382,14 +382,14 @@ func build (g, api, param, num_param, var_) {
     if p.buildship == types.BUILDSHIP_STARGATE {
         io.write(to.stringf("Building %s\n", strings.sm_stargate))
     } else {
-        io.write(to.stringf("Building %s\n", lib.cstr(g.srd@api.design@(p.buildship).name)))
+        io.write(to.stringf("Building %s\n", lib.cstr(g.srd[api].design[p.buildship].name)))
     }
     0
 }
 
 func reloc (g, api, param, num_param, var_) {
-    val pfi = g.planet_focus_i@api
-    val pf = g.planet@pfi
+    val pfi = g.planet_focus_i[api]
+    val pf = g.planet[pfi]
     var pti
     if pf.owner != api {
         return -1
@@ -397,7 +397,7 @@ func reloc (g, api, param, num_param, var_) {
     if num_param == 0 {
         set pti = pfi
     } else {
-        set pti = from_param(g, api, param@0)
+        set pti = from_param(g, api, param[0])
         if (pti == planets.PLANET_NONE) || (!misc.reloc_dest_ok(g, pti, api)) {
             return -1
         }
@@ -407,8 +407,8 @@ func reloc (g, api, param, num_param, var_) {
 }
 
 func trans (g, api, param, num_param, var_) {
-    val pfi = g.planet_focus_i@api
-    val pf = g.planet@pfi
+    val pfi = g.planet_focus_i[api]
+    val pf = g.planet[pfi]
     var pti
     var v = 0
     if pf.owner != api {
@@ -418,23 +418,23 @@ func trans (g, api, param, num_param, var_) {
         num_param == 0 => { set pti = pfi }
         num_param == 1 => { return -1 }
         else => {
-            val e = g.eto@api
+            val e = g.eto[api]
             val trans_max = pf.pop // 2
-            set pti = from_param(g, api, param@0)
+            set pti = from_param(g, api, param[0])
             if pti == planets.PLANET_NONE {
                 return -1
             }
-            val pt = g.planet@pti
-            if param@1.type != uidefs.INPUT_TOKEN_NUMBER {
+            val pt = g.planet[pti]
+            if param[1].type != uidefs.INPUT_TOKEN_NUMBER {
                 return -1
             }
-            set v = param@1.data
+            set v = param[1].data
             if v > trans_max {
                 io.write(to.stringf("Can transport at most %i from %s.\n", trans_max, lib.cstr(pf.name)))
                 return -1
             }
             ifs {
-                pt.within_frange@api != 1 => {
+                pt.within_frange[api] != 1 => {
                     val mindist = misc.get_min_dist(g, api, pti)
                     io.write(to.stringf("%s %i %s %i %s\n", strings.sm_notrange1, mindist, strings.sm_notrange2, e.fuel_range, strings.sm_notrange3))
                     return -1
@@ -444,7 +444,7 @@ func trans (g, api, param, num_param, var_) {
                     return -1
                 }
                 pt.type < e.have_colony_for => {
-                    val buf = to.stringf("%s ", strings.sm_trcontr1) ++ uiinput.str_tolower(to.stringf("%s ", strings.tbl_sm_pltype@(pt.type)))
+                    val buf = to.stringf("%s ", strings.sm_trcontr1) ++ uiinput.str_tolower(to.stringf("%s ", strings.tbl_sm_pltype[pt.type]))
                     io.write(to.stringf("%s %s\n", buf, strings.sm_trcontr2))
                     return -1
                 }
@@ -472,8 +472,8 @@ func trans (g, api, param, num_param, var_) {
 }
 
 func reserve (g, api, param, num_param, var_) {
-    val p = g.planet@(g.planet_focus_i@api)
-    val e = g.eto@api
+    val p = g.planet[g.planet_focus_i[api]]
+    val e = g.eto[api]
     var v
     if p.owner != api {
         return -1
@@ -485,8 +485,8 @@ func reserve (g, api, param, num_param, var_) {
             set v = e.reserve_bc
             set v = cmp.SETMIN(v, prod)
         }
-        param@0.type == uidefs.INPUT_TOKEN_NUMBER => {
-            set v = param@0.data
+        param[0].type == uidefs.INPUT_TOKEN_NUMBER => {
+            set v = param[0].data
             if v > e.reserve_bc {
                 return -1
             }
@@ -500,13 +500,13 @@ func reserve (g, api, param, num_param, var_) {
 }
 
 func scrap_bases (g, api, param, num_param, var_) {
-    val p = g.planet@(g.planet_focus_i@api)
+    val p = g.planet[g.planet_focus_i[api]]
     var v
     if p.owner != api {
         return -1
     }
-    if param@0.type == uidefs.INPUT_TOKEN_NUMBER {
-        set v = param@0.data
+    if param[0].type == uidefs.INPUT_TOKEN_NUMBER {
+        set v = param[0].data
         if v > p.missile_bases {
             return -1
         }
@@ -514,7 +514,7 @@ func scrap_bases (g, api, param, num_param, var_) {
         return -1
     }
     set p.missile_bases = p.missile_bases - v
-    set g.eto@api.reserve_bc = g.eto@api.reserve_bc + ((v * techs.get_base_cost(g, api)) // 4)
+    set g.eto[api].reserve_bc = g.eto[api].reserve_bc + ((v * techs.get_base_cost(g, api)) // 4)
     0
 }
 

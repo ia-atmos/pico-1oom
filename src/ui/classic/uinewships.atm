@@ -35,9 +35,9 @@ func draw_cb (d) {
     lbxfont.set_color_c_n(0x49, 5)
     lbxfont.print_str_center(x + 76, y + 9, to.stringf("%s%i", strings.year, g.year + game.YEAR_BASE))
     loop i in types.NUM_SHIPDESIGNS {
-        val n = g.evn.new_ships@(d.api)@i
+        val n = g.evn.new_ships[d.api][i]
         if n != 0 {
-            val sd = g.srd@(d.api).design@i
+            val sd = g.srd[d.api].design[i]
             val x0 = x + 8 + ((i % 3) * 48)
             val y0 = y + 35 + ((i // 3) * 47)
             uidraw.filled_rect(x0, y0, x0 + 39, y0 + 39, 0)
@@ -46,7 +46,7 @@ func draw_cb (d) {
             lbxfont.select(2, 0, 0, 0)
             lbxfont.print_str_center(x0 + 20, y0 + 33, sd.name)
             uidraw.stars(x0, y0 + 2, i * 10, 40)
-            val img = ui_data.gfx.ships@(sd.look)
+            val img = ui_data.gfx.ships[sd.look]
             lbxgfx.set_frame(img, 0)
             lbxgfx.draw_frame(x0 + 4, y0 + 3, img)
             lbxfont.select(0, 0xd, 0, 0)
@@ -57,14 +57,14 @@ func draw_cb (d) {
 }
 
 task NewShips (g, pi) {
-    val tempnum = g.evn.build_finished_num@pi
-    set g.evn.build_finished_num@pi = 0
+    val tempnum = g.evn.build_finished_num[pi]
+    set g.evn.build_finished_num[pi] = 0
     uiswitch.switch_1(g, pi)
     val img, offs = lbx.item_get(lbx.LBXFILE_BACKGRND, 0x14)
     defer {
         lbx.item_release(lbx.LBXFILE_BACKGRND, img, offs)
     }
-    val d = [g = g, api = pi, sm = common.new_data(g, pi, :starmap), gfx = img@(offs, #)]
+    val d = [g = g, api = pi, sm = common.new_data(g, pi, :starmap), gfx = img[offs, #]]
     set d.sm.bottom_highlight = -1
     uiobj.set_callback_and_delay(draw_cb, d, 4)
     pin objs = tasks()
@@ -81,7 +81,7 @@ task NewShips (g, pi) {
     uidelay.start()
     await uidelay.Delay(1)
     uiobj.unset_callback()
-    set g.evn.build_finished_num@pi = tempnum
+    set g.evn.build_finished_num[pi] = tempnum
 }
 
 set ui.newships = func (g, pi) {

@@ -16,16 +16,16 @@ pin out = []
 func dump (name, p, len) {
     var sum = 0
     loop j in len {
-        set sum = bit.and((sum * 31) + p@j, 0xffffff)
+        set sum = bit.and((sum * 31) + p[j], 0xffffff)
     }
-    set out@+ = to.stringf("%s len %i sum %d first", name, len, sum)
+    set out[+] = to.stringf("%s len %i sum %d first", name, len, sum)
     loop j in math.min(16, len) {
-        set out@+ = to.stringf(" %i", p@j)
+        set out[+] = to.stringf(" %i", p[j])
     }
-    set out@+ = "\n"
+    set out[+] = "\n"
 }
 
-unix.set_path_data(args@0)
+unix.set_path_data(args[0])
 lbx.init()
 pin gaux = aux.game_aux_s()
 pin g = game.s()
@@ -37,31 +37,31 @@ dump("diplomat.msg", gaux.diplomat.msg, #gaux.diplomat.msg)
 dump("diplomat.d0", gaux.diplomat.d0, aux.DIPLOMAT_D0_NUM)
 dump("eventmsg", gaux.eventmsg, #gaux.eventmsg)
 loop j in aux.NUM_SHIPLOOKS {
-    set out@+ = to.stringf("firing[%i]", j)
+    set out[+] = to.stringf("firing[%i]", j)
     loop i in 12 {
-        set out@+ = to.stringf(" %i", gaux.firing@j.d0@i)
+        set out[+] = to.stringf(" %i", gaux.firing[j].d0[i])
     }
-    set out@+ = to.stringf(" target %i %i param", gaux.firing@j.target_x, gaux.firing@j.target_y)
+    set out[+] = to.stringf(" target %i %i param", gaux.firing[j].target_x, gaux.firing[j].target_y)
     loop a2 in (1, 4) {
         loop dir in 2 {
-            set out@+ = to.stringf(" %i,%i", aux.get_firing_param_x(gaux, j, a2, dir != 0), aux.get_firing_param_y(gaux, j, a2, dir != 0))
+            set out[+] = to.stringf(" %i,%i", aux.get_firing_param_x(gaux, j, a2, dir != 0), aux.get_firing_param_y(gaux, j, a2, dir != 0))
         }
     }
-    set out@+ = "\n"
+    set out[+] = "\n"
 }
 loop k in (1, #args) {
-    if save.do_load_fname(args@k, nil, g) != 0 {
-        set out@+ = "load failed\n"
+    if save.do_load_fname(args[k], nil, g) != 0 {
+        set out[+] = "load failed\n"
         skip
     }
     aux.start(gaux, g)
-    set out@+ = to.stringf("save %i local_players %i move_temp %i\n", k - 1, gaux.local_players, ctypes.cint(gaux.move_temp != nil))
+    set out[+] = to.stringf("save %i local_players %i move_temp %i\n", k - 1, gaux.local_players, ctypes.cint(gaux.move_temp != nil))
     loop i in g.galaxy_stars {
-        set out@+ = to.stringf("star_dist[%i]", i)
+        set out[+] = to.stringf("star_dist[%i]", i)
         loop j in g.galaxy_stars {
-            set out@+ = to.stringf(" %i", gaux.star_dist@i@j)
+            set out[+] = to.stringf(" %i", gaux.star_dist[i][j])
         }
-        set out@+ = "\n"
+        set out[+] = "\n"
     }
 }
 io.write(vector.join(out, ""))

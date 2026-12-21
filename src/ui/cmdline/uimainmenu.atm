@@ -18,17 +18,17 @@ pin uimainmenu = []
 
 func new_game_choose_race (newopts, pi) {
     pin ng_race_in = [
-        [ value = types.RACE_HUMAN, key = "1", str = nil, display = strings.tbl_race@(types.RACE_HUMAN) ],
-        [ value = types.RACE_MRRSHAN, key = "2", str = nil, display = strings.tbl_race@(types.RACE_MRRSHAN) ],
-        [ value = types.RACE_SILICOID, key = "3", str = nil, display = strings.tbl_race@(types.RACE_SILICOID) ],
-        [ value = types.RACE_SAKKRA, key = "4", str = nil, display = strings.tbl_race@(types.RACE_SAKKRA) ],
-        [ value = types.RACE_PSILON, key = "5", str = nil, display = strings.tbl_race@(types.RACE_PSILON) ],
-        [ value = types.RACE_ALKARI, key = "6", str = nil, display = strings.tbl_race@(types.RACE_ALKARI) ],
-        [ value = types.RACE_KLACKON, key = "7", str = nil, display = strings.tbl_race@(types.RACE_KLACKON) ],
-        [ value = types.RACE_BULRATHI, key = "8", str = nil, display = strings.tbl_race@(types.RACE_BULRATHI) ],
-        [ value = types.RACE_MEKLAR, key = "9", str = nil, display = strings.tbl_race@(types.RACE_MEKLAR) ],
-        [ value = types.RACE_DARLOK, key = "0", str = nil, display = strings.tbl_race@(types.RACE_DARLOK) ],
-        [ value = types.RACE_RANDOM, key = "R", str = nil, display = strings.tbl_race@(types.RACE_RANDOM) ],
+        [ value = types.RACE_HUMAN, key = "1", str = nil, display = strings.tbl_race[types.RACE_HUMAN] ],
+        [ value = types.RACE_MRRSHAN, key = "2", str = nil, display = strings.tbl_race[types.RACE_MRRSHAN] ],
+        [ value = types.RACE_SILICOID, key = "3", str = nil, display = strings.tbl_race[types.RACE_SILICOID] ],
+        [ value = types.RACE_SAKKRA, key = "4", str = nil, display = strings.tbl_race[types.RACE_SAKKRA] ],
+        [ value = types.RACE_PSILON, key = "5", str = nil, display = strings.tbl_race[types.RACE_PSILON] ],
+        [ value = types.RACE_ALKARI, key = "6", str = nil, display = strings.tbl_race[types.RACE_ALKARI] ],
+        [ value = types.RACE_KLACKON, key = "7", str = nil, display = strings.tbl_race[types.RACE_KLACKON] ],
+        [ value = types.RACE_BULRATHI, key = "8", str = nil, display = strings.tbl_race[types.RACE_BULRATHI] ],
+        [ value = types.RACE_MEKLAR, key = "9", str = nil, display = strings.tbl_race[types.RACE_MEKLAR] ],
+        [ value = types.RACE_DARLOK, key = "0", str = nil, display = strings.tbl_race[types.RACE_DARLOK] ],
+        [ value = types.RACE_RANDOM, key = "R", str = nil, display = strings.tbl_race[types.RACE_RANDOM] ],
         [ value = -1, key = "Q", str = nil, display = "(quit)" ],
         [ value = 0, key = nil, str = nil, display = nil ],
     ]
@@ -36,19 +36,19 @@ func new_game_choose_race (newopts, pi) {
     if v < 0 {
         return -1
     }
-    set newopts.pdata@pi.race = v
+    set newopts.pdata[pi].race = v
     v
 }
 
 func new_game_choose_banner (newopts, pi) {
     pin ng_banner_in = [
-        [ value = types.BANNER_BLUE, key = "1", str = nil, display = strings.tbl_banner@(types.BANNER_BLUE) ],
-        [ value = types.BANNER_GREEN, key = "2", str = nil, display = strings.tbl_banner@(types.BANNER_GREEN) ],
-        [ value = types.BANNER_PURPLE, key = "3", str = nil, display = strings.tbl_banner@(types.BANNER_PURPLE) ],
-        [ value = types.BANNER_RED, key = "4", str = nil, display = strings.tbl_banner@(types.BANNER_RED) ],
-        [ value = types.BANNER_WHITE, key = "5", str = nil, display = strings.tbl_banner@(types.BANNER_WHITE) ],
-        [ value = types.BANNER_YELLOW, key = "6", str = nil, display = strings.tbl_banner@(types.BANNER_YELLOW) ],
-        [ value = types.BANNER_RANDOM, key = "7", str = nil, display = strings.tbl_banner@(types.BANNER_RANDOM) ],
+        [ value = types.BANNER_BLUE, key = "1", str = nil, display = strings.tbl_banner[types.BANNER_BLUE] ],
+        [ value = types.BANNER_GREEN, key = "2", str = nil, display = strings.tbl_banner[types.BANNER_GREEN] ],
+        [ value = types.BANNER_PURPLE, key = "3", str = nil, display = strings.tbl_banner[types.BANNER_PURPLE] ],
+        [ value = types.BANNER_RED, key = "4", str = nil, display = strings.tbl_banner[types.BANNER_RED] ],
+        [ value = types.BANNER_WHITE, key = "5", str = nil, display = strings.tbl_banner[types.BANNER_WHITE] ],
+        [ value = types.BANNER_YELLOW, key = "6", str = nil, display = strings.tbl_banner[types.BANNER_YELLOW] ],
+        [ value = types.BANNER_RANDOM, key = "7", str = nil, display = strings.tbl_banner[types.BANNER_RANDOM] ],
         [ value = -1, key = "Q", str = nil, display = "(quit)" ],
         [ value = 0, key = nil, str = nil, display = nil ],
     ]
@@ -56,7 +56,7 @@ func new_game_choose_banner (newopts, pi) {
     if v < 0 {
         return -1
     }
-    set newopts.pdata@pi.banner = v
+    set newopts.pdata[pi].banner = v
     v
 }
 
@@ -64,14 +64,14 @@ func new_game_pname (newopts, pi) {
     io.write("Your name\n")
     val p = uiinput.line_len_trim("> ", game.EMPEROR_NAME_LEN)
     if #p == 0 {
-        val race = newopts.pdata@pi.race
+        val race = newopts.pdata[pi].race
         if race < types.RACE_NUM {
-            set newopts.pdata@pi.playername = newgame.generate_emperor_name(race, game.EMPEROR_NAME_LEN)
+            set newopts.pdata[pi].playername = newgame.generate_emperor_name(race, game.EMPEROR_NAME_LEN)
         } else {
-            set newopts.pdata@pi.playername = ""
+            set newopts.pdata[pi].playername = ""
         }
     } else {
-        set newopts.pdata@pi.playername = p
+        set newopts.pdata[pi].playername = p
     }
     0
 }
@@ -80,21 +80,21 @@ func new_game_hname (newopts, pi) {
     io.write("Home world\n")
     val p = uiinput.line_len_trim("> ", planets.PLANET_NAME_LEN)
     if #p == 0 {
-        val race = newopts.pdata@pi.race
+        val race = newopts.pdata[pi].race
         if race < types.RACE_NUM {
-            set newopts.pdata@pi.homename = strings.tbl_home_names@race
+            set newopts.pdata[pi].homename = strings.tbl_home_names[race]
         } else {
-            set newopts.pdata@pi.homename = ""
+            set newopts.pdata[pi].homename = ""
         }
     } else {
-        set newopts.pdata@pi.homename = p
+        set newopts.pdata[pi].homename = p
     }
     0
 }
 
 func have_human (newopts) {
     loop j in newopts.players {
-        if !newopts.pdata@j.is_ai {
+        if !newopts.pdata[j].is_ai {
             return true
         }
     }
@@ -103,8 +103,8 @@ func have_human (newopts) {
 
 func new_game_display (newopts) {
     loop i in newopts.players {
-        val d = newopts.pdata@i
-        io.write(to.stringf("%s %i: %s, %s", if d.is_ai => strings.ng_computer => strings.ng_player, i + 1, strings.tbl_race@(d.race), strings.tbl_banner@(d.banner)))
+        val d = newopts.pdata[i]
+        io.write(to.stringf("%s %i: %s, %s", if d.is_ai => strings.ng_computer => strings.ng_player, i + 1, strings.tbl_race[d.race], strings.tbl_banner[d.banner]))
         if #d.playername > 0 {
             io.write(to.stringf(", Emperor %s", d.playername))
         }
@@ -113,7 +113,7 @@ func new_game_display (newopts) {
         }
         io.write("\n")
     }
-    io.write(to.stringf("%s: %s\n", strings.ng_ai, ai.ais@(newopts.ai_id).name))
+    io.write(to.stringf("%s: %s\n", strings.ng_ai, ai.ais[newopts.ai_id].name))
     if !have_human(newopts) {
         io.write(strings.ng_allai ++ "\n")
     }
@@ -129,39 +129,39 @@ func cmd_exit (newopts, api, param, num_param, var_) {
 }
 
 func cmd_toggle_computer (newopts, api, param, num_param, var_) {
-    if param@0.type != uidefs.INPUT_TOKEN_NUMBER {
+    if param[0].type != uidefs.INPUT_TOKEN_NUMBER {
         return -1
     }
-    var n = param@0.data
+    var n = param[0].data
     if (n < 1) || (n > newopts.players) {
         return -1
     }
     set n = n - 1
-    set newopts.pdata@n.is_ai = !newopts.pdata@n.is_ai
+    set newopts.pdata[n].is_ai = !newopts.pdata[n].is_ai
     0
 }
 
 func cmd_race (newopts, api, param, num_param, var_) {
-    if param@0.type != uidefs.INPUT_TOKEN_NUMBER {
+    if param[0].type != uidefs.INPUT_TOKEN_NUMBER {
         return -1
     }
-    var n = param@0.data
+    var n = param[0].data
     if (n < 1) || (n > newopts.players) {
         return -1
     }
     set n = n - 1
-    val old_race = newopts.pdata@n.race
+    val old_race = newopts.pdata[n].race
     if new_game_choose_race(newopts, n) < 0 {
         return -1
     }
-    val new_race = newopts.pdata@n.race
+    val new_race = newopts.pdata[n].race
     if new_race != old_race {
         if new_race < types.RACE_NUM {
-            set newopts.pdata@n.playername = newgame.generate_emperor_name(new_race, game.EMPEROR_NAME_LEN)
-            set newopts.pdata@n.homename = strings.tbl_home_names@new_race
+            set newopts.pdata[n].playername = newgame.generate_emperor_name(new_race, game.EMPEROR_NAME_LEN)
+            set newopts.pdata[n].homename = strings.tbl_home_names[new_race]
         } else {
-            set newopts.pdata@n.playername = ""
-            set newopts.pdata@n.homename = ""
+            set newopts.pdata[n].playername = ""
+            set newopts.pdata[n].homename = ""
         }
     }
     0
@@ -169,10 +169,10 @@ func cmd_race (newopts, api, param, num_param, var_) {
 
 func cmd_choose (newopts, api, param, num_param, var_) {
     val f = var_
-    if param@0.type != uidefs.INPUT_TOKEN_NUMBER {
+    if param[0].type != uidefs.INPUT_TOKEN_NUMBER {
         return -1
     }
-    var n = param@0.data
+    var n = param[0].data
     if (n < 1) || (n > newopts.players) {
         return -1
     }
@@ -197,14 +197,14 @@ func cmd_ai (newopts, api, param, num_param, var_) {
     var num = 0
     loop {
         while num < ai.NUM
-        set rl_in@num.value = num
-        set rl_in@num.display = ai.ais@num.name
+        set rl_in[num].value = num
+        set rl_in[num].display = ai.ais[num].name
         set num = num + 1
     }
-    set rl_in@num.value = 0
-    set rl_in@num.key = nil
-    set rl_in@num.str = nil
-    set rl_in@num.display = nil
+    set rl_in[num].value = 0
+    set rl_in[num].key = nil
+    set rl_in[num].str = nil
+    set rl_in[num].display = nil
     set newopts.ai_id = uiinput.ui_input_list(strings.ng_ai, "> ", rl_in)
     0
 }
@@ -223,15 +223,15 @@ pin cmds_newgame = [
     uidefs.input_cmd_s(nil, nil, nil, 0, 0, 0, nil, 0),
 ]
 pin cmdsptr_newgame = [ cmds_newgame, nil ]
-set cmds_newgame@0.var_ = cmdsptr_newgame
+set cmds_newgame[0].var_ = cmdsptr_newgame
 
 func new_game_extra (newopts) {
     new_game_display(newopts)
     loop {
         val input = uiinput.ui_input_line("> ")
         if (uiinput.tokenize(input, cmdsptr_newgame) == 0) && (uidefs.data.input.num > 0) {
-            if uidefs.data.input.tok@0.type == uidefs.INPUT_TOKEN_COMMAND {
-                val cmd = uidefs.data.input.tok@0.data
+            if uidefs.data.input.tok[0].type == uidefs.INPUT_TOKEN_COMMAND {
+                val cmd = uidefs.data.input.tok[0].data
                 val v = cmd.handle(newopts, 0, uiinput.params(), uidefs.data.input.num - 1, cmd.var_)
                 if cmd.handle == cmd_exit {
                     if v == 1 {     ;; cancel
@@ -251,28 +251,28 @@ func new_game_extra (newopts) {
 
 func new_game (newopts) {
     pin ng_galaxy_in = [
-        [ value = 0, key = "1", str = nil, display = strings.tbl_gsize@0 ],
-        [ value = 1, key = "2", str = nil, display = strings.tbl_gsize@1 ],
-        [ value = 2, key = "3", str = nil, display = strings.tbl_gsize@2 ],
-        [ value = 3, key = "4", str = nil, display = strings.tbl_gsize@3 ],
+        [ value = 0, key = "1", str = nil, display = strings.tbl_gsize[0] ],
+        [ value = 1, key = "2", str = nil, display = strings.tbl_gsize[1] ],
+        [ value = 2, key = "3", str = nil, display = strings.tbl_gsize[2] ],
+        [ value = 3, key = "4", str = nil, display = strings.tbl_gsize[3] ],
         [ value = -1, key = "Q", str = nil, display = "(quit)" ],
         [ value = 0, key = nil, str = nil, display = nil ],
     ]
     pin ng_diffic_in = [
-        [ value = 0, key = "1", str = nil, display = strings.tbl_diffic@0 ],
-        [ value = 1, key = "2", str = nil, display = strings.tbl_diffic@1 ],
-        [ value = 2, key = "3", str = nil, display = strings.tbl_diffic@2 ],
-        [ value = 3, key = "4", str = nil, display = strings.tbl_diffic@3 ],
-        [ value = 4, key = "5", str = nil, display = strings.tbl_diffic@4 ],
+        [ value = 0, key = "1", str = nil, display = strings.tbl_diffic[0] ],
+        [ value = 1, key = "2", str = nil, display = strings.tbl_diffic[1] ],
+        [ value = 2, key = "3", str = nil, display = strings.tbl_diffic[2] ],
+        [ value = 3, key = "4", str = nil, display = strings.tbl_diffic[3] ],
+        [ value = 4, key = "5", str = nil, display = strings.tbl_diffic[4] ],
         [ value = -1, key = "Q", str = nil, display = "(quit)" ],
         [ value = 0, key = nil, str = nil, display = nil ],
     ]
     pin ng_oppon_in = [
-        [ value = 2, key = "1", str = nil, display = strings.tbl_oppon@0 ],
-        [ value = 3, key = "2", str = nil, display = strings.tbl_oppon@1 ],
-        [ value = 4, key = "3", str = nil, display = strings.tbl_oppon@2 ],
-        [ value = 5, key = "4", str = nil, display = strings.tbl_oppon@3 ],
-        [ value = 6, key = "5", str = nil, display = strings.tbl_oppon@4 ],
+        [ value = 2, key = "1", str = nil, display = strings.tbl_oppon[0] ],
+        [ value = 3, key = "2", str = nil, display = strings.tbl_oppon[1] ],
+        [ value = 4, key = "3", str = nil, display = strings.tbl_oppon[2] ],
+        [ value = 5, key = "4", str = nil, display = strings.tbl_oppon[3] ],
+        [ value = 6, key = "5", str = nil, display = strings.tbl_oppon[4] ],
         [ value = -1, key = "Q", str = nil, display = "(quit)" ],
         [ value = 0, key = nil, str = nil, display = nil ],
     ]

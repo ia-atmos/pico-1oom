@@ -49,17 +49,17 @@ func draw_cb1 (d) {
 
 func planet_slider_cb (d, i, value) {
     val g = d.g
-    val p = g.planet@(g.planet_focus_i@(d.api))
-    if p.slider_lock@i == 0 {
-        techs.adjust_slider_group(p.slider, i, p.slider@i, SLIDER_NUM, p.slider_lock)
+    val p = g.planet[g.planet_focus_i[d.api]]
+    if p.slider_lock[i] == 0 {
+        techs.adjust_slider_group(p.slider, i, p.slider[i], SLIDER_NUM, p.slider_lock)
     }
 }
 
 func remove_build_finished (g, api, p) {
-    var num = g.evn.build_finished_num@api
+    var num = g.evn.build_finished_num[api]
     if num != 0 {
         set num = num - 1
-        set g.evn.build_finished_num@api = num
+        set g.evn.build_finished_num[api] = num
         val i = common.first(0, planets.FINISHED_SHIP, \{ boolvec.IS1(p.finished, it) })
         if i != nil {
             boolvec.SET0(p.finished, i)
@@ -82,7 +82,7 @@ func add_sliders (d, objs, p) {
     if (p.owner == d.api) && (p.unrest != planets.PLANET_UNREST_REBELLION) {
         loop i in SLIDER_NUM {
             val y0 = 81 + (i * 11)
-            if p.slider_lock@i == 0 {
+            if p.slider_lock[i] == 0 {
                 spawn @objs uiwidget.Slider(253, y0 + 3, 0, 100, 25, 9, uiobj.ref(p.slider, i), planet_slider_cb, d, i, :slider [i = i])
                 spawn @objs uiwidget.Area(247, y0 + 1, 251, y0 + 8, kbd.KEY_UNKNOWN, :slider_minus [i = i])
                 spawn @objs uiwidget.Area(280, y0 + 1, 283, y0 + 8, kbd.KEY_UNKNOWN, :slider_plus [i = i])
@@ -94,7 +94,7 @@ func add_sliders (d, objs, p) {
         if p.buildship != types.BUILDSHIP_STARGATE {
             spawn @objs uiwidget.Button(282, 152, "", smg.col_butt_reloc, if o.illogical_hotkey_fix => kbd.KEY_r => kbd.KEY_l, :reloc)
         }
-        if (g.evn.have_plague != 0) && (g.evn.plague_planet_i == g.planet_focus_i@(d.api)) {
+        if (g.evn.have_plague != 0) && (g.evn.plague_planet_i == g.planet_focus_i[d.api]) {
             lbxgfx.set_frame(smg.col_butt_trans, 1)
             lbxgfx.draw_frame(282, 164, smg.col_butt_trans)
         } else {
@@ -104,10 +104,10 @@ func add_sliders (d, objs, p) {
 }
 
 task DoHelp (g, api) {
-    val e = g.eto@api
-    val srd = g.srd@api
-    val p = g.planet@(g.evn.home@api)
-    val hs = g.evn.help_shown@api
+    val e = g.eto[api]
+    val srd = g.srd[api]
+    val p = g.planet[g.evn.home[api]]
+    val hs = g.evn.help_shown[api]
     ;; the help i, once: marked as shown, then shown
     val Mark = task (i, help_i) {
         boolvec.SET1(hs, i)
@@ -120,7 +120,7 @@ task DoHelp (g, api) {
         await Mark(0, 0x00)
         return nil
     }
-    if boolvec.IS0(hs, 2) && (bit.and(e.contact@0, bit.not(bit.shl(1, api))) != 0) {
+    if boolvec.IS0(hs, 2) && (bit.and(e.contact[0], bit.not(bit.shl(1, api))) != 0) {
         await Mark(2, 0x13)
         return nil
     }
@@ -137,8 +137,8 @@ task DoHelp (g, api) {
         return nil
     }
     if boolvec.IS0(hs, 5) {
-        loop i in e.tech.completed@(types.TECH_FIELD_WEAPON) {
-            if (i >= 1) && (srd.researchcompleted@(types.TECH_FIELD_WEAPON)@i != 2) {
+        loop i in e.tech.completed[types.TECH_FIELD_WEAPON] {
+            if (i >= 1) && (srd.researchcompleted[types.TECH_FIELD_WEAPON][i] != 2) {
                 await Mark(5, 0x17)
                 return nil
             }
@@ -148,8 +148,8 @@ task DoHelp (g, api) {
         var have_explored = false
         var can_colonize = true
         loop i in g.galaxy_stars {
-            val p2 = g.planet@i
-            if (i != g.evn.home@api) && boolvec.IS1(p2.explored, api) {
+            val p2 = g.planet[i]
+            if (i != g.evn.home[api]) && boolvec.IS1(p2.explored, api) {
                 set have_explored = true
                 if (p2.type < e.have_colony_for) || (p2.owner == api) {
                     set can_colonize = false
@@ -201,7 +201,7 @@ task DoHelp (g, api) {
 
 ;; the next ship to build (wheel down or click), or the previous (wheel up)
 func buildship_next (g, api, p) {
-    val e = g.eto@api
+    val e = g.eto[api]
     var n = p.buildship + 1
     if n >= e.shipdesigns_num {
         set n = ifs {
@@ -214,7 +214,7 @@ func buildship_next (g, api, p) {
 }
 
 func buildship_prev (g, api, p) {
-    val e = g.eto@api
+    val e = g.eto[api]
     var n = p.buildship - 1
     ifs {
         n >= e.shipdesigns_num => set n = e.shipdesigns_num - 1
@@ -225,8 +225,8 @@ func buildship_prev (g, api, p) {
 
 ;; the next planet of api with ships in orbit (or previous), or nil
 func orbit_next (g, api, next) {
-    val pi = g.planet_focus_i@api
-    val e = g.eto@api
+    val pi = g.planet_focus_i[api]
+    val e = g.eto[api]
     var i = pi
     loop {
         if next {
@@ -237,7 +237,7 @@ func orbit_next (g, api, next) {
                 set i = g.galaxy_stars - 1
             }
         }
-        if common.first(0, e.shipdesigns_num, \(j) { e.orbit@i.ships@j != 0 }) != nil {
+        if common.first(0, e.shipdesigns_num, \(j) { e.orbit[i].ships[j] != 0 }) != nil {
             return i
         }
         until i == pi
@@ -263,7 +263,7 @@ task Do (g, active_player) {
     uiobj.set_callback_and_delay(draw_cb1, d, common.delay())
 
     val focus = \(i) {
-        set g.planet_focus_i@active_player = i
+        set g.planet_focus_i[active_player] = i
         common.set_pos_focus(g, active_player)
     }
     val action = func (a) {
@@ -271,9 +271,9 @@ task Do (g, active_player) {
         uisound.play_sfx_24()
     }
     ;; the box of what was built is shown (Escape closes it too)
-    val finished_shown = \{ g.evn.build_finished_num@active_player != 0 }
+    val finished_shown = \{ g.evn.build_finished_num[active_player] != 0 }
     ;; the planet in focus, the help and the wheel, then the input of a frame
-    var p = g.planet@(g.planet_focus_i@active_player)
+    var p = g.planet[g.planet_focus_i[active_player]]
     uiobj.set_help_id(if p.owner == active_player => 0 => 3)
     set scrollmisc.v = 0
     var inp = await uiwidget.Input([keep])
@@ -304,7 +304,7 @@ task Do (g, active_player) {
             }
             ;; the view of the star: its question mark, or a click on the star
             ;; in focus (the option of no question mark)
-            (((v == :starview1) || ((v ?? :star) && o.sm_no_question_mark_cursor && (v.i == g.planet_focus_i@active_player))) && boolvec.IS1(p.explored, active_player)) || (v == :starview2) => {
+            (((v == :starview1) || ((v ?? :star) && o.sm_no_question_mark_cursor && (v.i == g.planet_focus_i[active_player]))) && boolvec.IS1(p.explored, active_player)) || (v == :starview2) => {
                 action(:starview)
                 break
                 break
@@ -360,7 +360,7 @@ task Do (g, active_player) {
                 break
             }
             :orbit => {
-                set g.planet_focus_i@active_player = v.i
+                set g.planet_focus_i[active_player] = v.i
                 set sm.orbit_player = v.j
                 action(if v.j == active_player => :orbit_own_sel => :orbit_en_sel)
                 break
@@ -381,13 +381,13 @@ task Do (g, active_player) {
                 ifs {
                     uiobj.has_mod(inp, kbd.MOD_CTRL) => {
                         ;; the lock of the slider for all the colonies
-                        val q = strings.adj_set ++ strings.adj_slider@i ++ strings.adj_lock
+                        val q = strings.adj_set ++ strings.adj_slider[i] ++ strings.adj_lock
                         val yes = await uidialog.YesNo(g, active_player, q, 50, 30, 0)
                         if yes != 0 {
-                            val x = if p.slider_lock@i != 0 => 0 => 1
+                            val x = if p.slider_lock[i] != 0 => 0 => 1
                             loop pi in g.galaxy_stars {
-                                if g.planet@pi.owner == active_player {
-                                    set g.planet@pi.slider_lock@i = x
+                                if g.planet[pi].owner == active_player {
+                                    set g.planet[pi].slider_lock[i] = x
                                 }
                             }
                         }
@@ -395,42 +395,42 @@ task Do (g, active_player) {
                     }
                     uiobj.has_mod(inp, kbd.MOD_ALT) => {
                         ;; the lock of the slider for the colonies of the same special
-                        val q = strings.adj_set ++ strings.adj_slider@i ++ strings.adj_lock2 ++ strings.adj_special@(p.special) ++ strings.adj_colonies
+                        val q = strings.adj_set ++ strings.adj_slider[i] ++ strings.adj_lock2 ++ strings.adj_special[p.special] ++ strings.adj_colonies
                         val yes = await uidialog.YesNo(g, active_player, q, 50, 30, 0)
                         if yes != 0 {
-                            val x = if p.slider_lock@i != 0 => 0 => 1
+                            val x = if p.slider_lock[i] != 0 => 0 => 1
                             loop pi in g.galaxy_stars {
-                                val q2 = g.planet@pi
+                                val q2 = g.planet[pi]
                                 if (q2.owner == active_player) && (q2.special == p.special) {
-                                    set q2.slider_lock@i = x
+                                    set q2.slider_lock[i] = x
                                 }
                             }
                         }
                         break
                     }
                     else => {
-                        set p.slider_lock@i = if p.slider_lock@i != 0 => 0 => 1
+                        set p.slider_lock[i] = if p.slider_lock[i] != 0 => 0 => 1
                         uisound.play_sfx_24()
                     }
                 }
             }
-            ((v ?? :slider_minus) || (v ?? :slider_plus)) && (p.slider_lock@(v.i) == 0) => {
+            ((v ?? :slider_minus) || (v ?? :slider_plus)) && (p.slider_lock[v.i] == 0) => {
                 val i = v.i
                 uisound.play_sfx_24()
                 val step = if uiobj.has_mod(inp, kbd.MOD_CTRL) => 1 => 4
                 ifs {
                     v ?? :slider_minus => {
-                        val x = p.slider@i - step
-                        set p.slider@i = if x < 0 => 0 => x
-                        techs.adjust_slider_group(p.slider, i, p.slider@i, SLIDER_NUM, p.slider_lock)
+                        val x = p.slider[i] - step
+                        set p.slider[i] = if x < 0 => 0 => x
+                        techs.adjust_slider_group(p.slider, i, p.slider[i], SLIDER_NUM, p.slider_lock)
                     }
                     uiobj.has_mod(inp, kbd.MOD_ALT) => {
-                        planet_c.adjust_percent2(g, g.planet_focus_i@active_player, i, 100, true)
+                        planet_c.adjust_percent2(g, g.planet_focus_i[active_player], i, 100, true)
                     }
                     else => {
-                        val x = p.slider@i + step
-                        set p.slider@i = if x > 100 => 100 => x
-                        techs.adjust_slider_group(p.slider, i, p.slider@i, SLIDER_NUM, p.slider_lock)
+                        val x = p.slider[i] + step
+                        set p.slider[i] = if x > 100 => 100 => x
+                        techs.adjust_slider_group(p.slider, i, p.slider[i], SLIDER_NUM, p.slider_lock)
                     }
                 }
             }
@@ -438,28 +438,28 @@ task Do (g, active_player) {
         common.handle_ctrl(d, v)
         ifs {
             v == :f2 => {
-                var i = g.planet_focus_i@active_player
+                var i = g.planet_focus_i[active_player]
                 loop {
                     set i = i - 1
                     if i < 0 {
                         set i = g.galaxy_stars - 1
                     }
-                    until g.planet@i.owner == active_player
+                    until g.planet[i].owner == active_player
                 }
                 focus(i)
                 uisound.play_sfx_24()
             }
             v == :f3 => {
-                var i = g.planet_focus_i@active_player
+                var i = g.planet_focus_i[active_player]
                 loop {
                     set i = (i + 1) % g.galaxy_stars
-                    until g.planet@i.owner == active_player
+                    until g.planet[i].owner == active_player
                 }
                 focus(i)
                 uisound.play_sfx_24()
             }
             (v == :equals) || (v == :hash) => {
-                val e = g.eto@active_player
+                val e = g.eto[active_player]
                 val old_reserve = p.reserve
                 if o.extra_enabled {
                     set e.reserve_bc = e.reserve_bc + p.reserve
@@ -491,19 +491,19 @@ task Do (g, active_player) {
             }
             (v == :f6) || (v == :f7) => {
                 val i = if v == :f6
-                    => common.newship_next(g, active_player, g.planet_focus_i@active_player)
-                    => common.newship_prev(g, active_player, g.planet_focus_i@active_player)
+                    => common.newship_next(g, active_player, g.planet_focus_i[active_player])
+                    => common.newship_prev(g, active_player, g.planet_focus_i[active_player])
                 focus(i)
                 uisound.play_sfx_24()
-                if boolvec.IS1(g.eto@active_player.orbit@i.visible, active_player) {
+                if boolvec.IS1(g.eto[active_player].orbit[i].visible, active_player) {
                     set sm.orbit_player = active_player
                     set d.next = :orbit_own_sel
                     break
                 }
             }
-            ((v == :f8) || (v == :f9)) && g.eto@active_player.have_ia_scanner => {
+            ((v == :f8) || (v == :f9)) && g.eto[active_player].have_ia_scanner => {
                 uisound.play_sfx_24()
-                val pi = g.planet_focus_i@active_player
+                val pi = g.planet_focus_i[active_player]
                 val i = common.enemy_incoming(g, active_player, pi, v == :f8)
                 if i != pi {
                     focus(i)
@@ -520,12 +520,12 @@ task Do (g, active_player) {
                 }
             }
             v == :wheelname => {
-                var i = g.planet_focus_i@active_player + scrollmisc.v
+                var i = g.planet_focus_i[active_player] + scrollmisc.v
                 ifs {
                     i < 0 => set i = g.galaxy_stars - 1
                     i >= g.galaxy_stars => set i = 0
                 }
-                set g.planet_focus_i@active_player = i
+                set g.planet_focus_i[active_player] = i
             }
             v == :rename => {
                 pin ctbl = &[0x34, 0x34, 0x34, 0x34, 0x34, 0x34, 0x34, 0x34]
@@ -548,21 +548,21 @@ task Do (g, active_player) {
             ;; the ratio of a slider for all the colonies (the extra of 1oom)
             val i = v.i
             if uiobj.has_mod(inp, kbd.MOD_CTRL) {
-                val q = strings.nt_inc ++ strings.adj_slider@i ++ strings.adj_ratios
+                val q = strings.nt_inc ++ strings.adj_slider[i] ++ strings.adj_ratios
                 val button = await uidialog.Choose(g, active_player, q, 50, 30, 0)
                 if button != 0 {
                     loop pi in g.galaxy_stars {
-                        if g.planet@pi.owner == active_player {
-                            planet_c.adjust_percent2(g, pi, i, numbers.tbl_tech_autoadj@button, true)
+                        if g.planet[pi].owner == active_player {
+                            planet_c.adjust_percent2(g, pi, i, numbers.tbl_tech_autoadj[button], true)
                         }
                     }
                 }
             } else {
-                val q = strings.adj_set ++ strings.adj_slider@i ++ strings.adj_max
+                val q = strings.adj_set ++ strings.adj_slider[i] ++ strings.adj_max
                 val yes = await uidialog.YesNo(g, active_player, q, 50, 30, 0)
                 if yes != 0 {
                     loop pi in g.galaxy_stars {
-                        if g.planet@pi.owner == active_player {
+                        if g.planet[pi].owner == active_player {
                             planet_c.adjust_percent2(g, pi, i, 100, true)
                         }
                     }
@@ -570,11 +570,11 @@ task Do (g, active_player) {
             }
             break
         }
-        if (v ?? :star) && (g.evn.build_finished_num@active_player == 0) {
-            set g.planet_focus_i@active_player = v.i
+        if (v ?? :star) && (g.evn.build_finished_num[active_player] == 0) {
+            set g.planet_focus_i[active_player] = v.i
             uisound.play_sfx_24()
         }
-        set p = g.planet@(g.planet_focus_i@active_player)
+        set p = g.planet[g.planet_focus_i[active_player]]
         common.update_mouse_hover(d, inp.at)
         draw_cb1(d)
         ;; the objects of this frame, in the order of C: the first under the
@@ -587,7 +587,7 @@ task Do (g, active_player) {
             key(kbd.KEY_HASH, :hash)
         }
         loop i, x in fx {
-            key(fx_keys@i, x)
+            key(fx_keys[i], x)
         }
         if (p.owner == active_player) && (p.missile_bases != 0) {
             area(272, 59, 312, 67, kbd.KEY_b, :b)
@@ -625,7 +625,7 @@ task Do (g, active_player) {
         key(kbd.KEY_SLASH, :search)
         common.add_ctrl(d, objs)
         do {
-            val a7 = uicursor.area_tbl@7
+            val a7 = uicursor.area_tbl[7]
             set a7.x0 = x0
             set a7.x1 = x0 + 16
             set a7.y0 = y0
@@ -637,7 +637,7 @@ task Do (g, active_player) {
                 uicursor.setup_area(2, uicursor.area_tbl, 3)
             }
         }
-        if g.evn.build_finished_num@active_player != 0 {
+        if g.evn.build_finished_num[active_player] != 0 {
             uicursor.setup_area(2, uicursor.area_tbl, 0)
         }
         await uidraw.Finish([keep, objs])
@@ -646,7 +646,7 @@ task Do (g, active_player) {
         }
         misc.rng_step(g)
         await uidelay.Delay(common.delay())
-        set p = g.planet@(g.planet_focus_i@active_player)
+        set p = g.planet[g.planet_focus_i[active_player]]
         uiobj.set_help_id(if p.owner == active_player => 0 => 3)
         set scrollmisc.v = 0
         set inp = await uiwidget.Input([keep, objs])

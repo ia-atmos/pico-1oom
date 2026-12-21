@@ -33,7 +33,7 @@ func draw_cb (d) {
 task SaveGame (g) {
     val items = [4, 7, 8] -> iter.v -> map \{
         val img, offs = lbx.item_get(lbx.LBXFILE_VORTEX, it)
-        [img = img, offs = offs, gfx = img@(offs, #)]
+        [img = img, offs = offs, gfx = img[offs, #]]
     } -> to.vector
     defer {
         loop _, it in items {
@@ -43,9 +43,9 @@ task SaveGame (g) {
     ;; the names (strings of bytes), edited in place by their objects
     val names = []
     loop i in save.NUM_SAVES {
-        set names@+ = data.copy(lib.cstr(save.tbl_name@i))
+        set names[+] = data.copy(lib.cstr(save.tbl_name[i]))
     }
-    val d = [selected = -1, gfx_savegame = items@0.gfx, gfx_lg_gray = items@1.gfx, gfx_lg_green = items@2.gfx]
+    val d = [selected = -1, gfx_savegame = items[0].gfx, gfx_lg_gray = items[1].gfx, gfx_lg_green = items[2].gfx]
     uidraw.erase_buf()
     video.copy_back_to_page2()
     uiobj.set_callback_and_delay(draw_cb, d, 2)
@@ -65,7 +65,7 @@ task SaveGame (g) {
             }
             (v == :ok) && (d.selected != -1) => {
                 uisound.play_sfx_24()
-                save.do_save_i(d.selected, lib.cstr(names@(d.selected)), g)
+                save.do_save_i(d.selected, lib.cstr(names[d.selected]), g)
                 true
             }
             else => false
@@ -73,7 +73,7 @@ task SaveGame (g) {
         pin objs = tasks()
         loop i in save.NUM_SAVES {
             lbxfont.select(0, if i == d.selected => 2 => 1, 0, 0)
-            val t = spawn @objs uiwidget.TextInput(149, 35 + (i * 18), 106, names@i, save.SAVE_NAME_LEN - 1, 1, false, true, ctbl, kbd.KEY_UNKNOWN, :save [i = i])
+            val t = spawn @objs uiwidget.TextInput(149, 35 + (i * 18), 106, names[i], save.SAVE_NAME_LEN - 1, 1, false, true, ctbl, kbd.KEY_UNKNOWN, :save [i = i])
             set t.obj.y1 = t.obj.y1 - 1     ;; uiobj_dec_y1
         }
         spawn @objs uiwidget.Key(kbd.KEY_ESCAPE, :esc)

@@ -22,8 +22,8 @@ pin uidialog = []
 ;; the image i of BACKGRND.LBX, kept in d.items to release
 func item (d, i) {
     val p, offs = lbx.item_get(lbx.LBXFILE_BACKGRND, i)
-    set d.items@+ = [p, offs]
-    p@(offs, #)
+    set d.items[+] = [p, offs]
+    p[offs, #]
 }
 
 ;; the box and the question (the part common to both dialogs)
@@ -60,7 +60,7 @@ task Do (d) {
     set d.gfx_robo_but = item(d, 0x31)
     defer {
         loop _, it in d.items {
-            lbx.item_release(lbx.LBXFILE_BACKGRND, it@0, it@1)
+            lbx.item_release(lbx.LBXFILE_BACKGRND, it[0], it[1])
         }
     }
     val draw_cb = if d.dialog_type == 0 => yesno_draw_cb => choose_draw_cb
@@ -74,10 +74,10 @@ task Do (d) {
     } else {
         val adj = strings.tbl_nt_adj
         lbxfont.select(2, 6, 0, 0)
-        spawn @objs uiwidget.Button(x + 10, y + 60, adj@0, d.gfx_robo_but, kbd.KEY_n, :no)
+        spawn @objs uiwidget.Button(x + 10, y + 60, adj[0], d.gfx_robo_but, kbd.KEY_n, :no)
         pin keys = &[kbd.KEY_2, kbd.KEY_5, kbd.KEY_7]
         loop i in 3 {
-            spawn @objs uiwidget.Button(x + 42 + (i * 32), y + 60, adj@(i + 1), d.gfx_robo_but, keys@i, :amount [i = i])
+            spawn @objs uiwidget.Button(x + 42 + (i * 32), y + 60, adj[i + 1], d.gfx_robo_but, keys[i], :amount [i = i])
         }
     }
     ;; a frame: the answer, or nil and the frame drawn; then the delay

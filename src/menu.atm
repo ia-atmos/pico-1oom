@@ -30,7 +30,7 @@ func item () {
 ;; a new item at the end of the page (menu_allocate_item)
 func allocate_item () {
     val d = item()
-    set items@+ = d
+    set items[+] = d
     d
 }
 
@@ -49,10 +49,10 @@ set menu ++= [
     clear = func () {
         loop {
             while #items > 0
-            set items@# = nil
+            set items[#] = nil
         }
     },
-    get_item = \(i) { items@i },
+    get_item = \(i) { items[i] },
     get_item_count = \{ #items },
     item_force_restart = func (d) {
         set d.need_restart = true

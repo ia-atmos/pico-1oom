@@ -22,24 +22,24 @@ func game () {
     ]
     var num = 0
     loop i in save.NUM_ALL_SAVES {
-        if save.tbl_have_save@i {
-            set lg_in@num.value = i
-            set lg_in@num.display = save.tbl_name@i
+        if save.tbl_have_save[i] {
+            set lg_in[num].value = i
+            set lg_in[num].display = save.tbl_name[i]
             set num = num + 1
         }
     }
     if num == 0 {
         return -1
     }
-    set lg_in@num.value = -1
-    set lg_in@num.key = "Q"
-    set lg_in@num.str = "q"
-    set lg_in@num.display = "(quit)"
+    set lg_in[num].value = -1
+    set lg_in[num].key = "Q"
+    set lg_in[num].str = "q"
+    set lg_in[num].display = "(quit)"
     set num = num + 1
-    set lg_in@num.value = 0
-    set lg_in@num.key = nil
-    set lg_in@num.str = nil
-    set lg_in@num.display = nil
+    set lg_in[num].value = 0
+    set lg_in[num].key = nil
+    set lg_in[num].str = nil
+    set lg_in[num].display = nil
     uiinput.ui_input_list("Load game", "> ", lg_in)
 }
 
@@ -47,7 +47,7 @@ func ui_cmd_load (g, api, param, num_param, var_) {
     if num_param == 0 {
         return game()
     } else {
-        val ok, v = util.parse_signed_number(param@0.str)
+        val ok, v = util.parse_signed_number(param[0].str)
         if ok {
             if (v >= 1) && (v <= save.NUM_ALL_SAVES) {
                 return v - 1

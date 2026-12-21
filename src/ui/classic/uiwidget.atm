@@ -75,7 +75,7 @@ task Key (key, v) {
 ;; uiobj_add_t0: a button of an image (and a text), pressed while held
 task Button (x, y, str, img, key, v) {
     set pub.obj = rect(x, y, (x + lbxgfx.get_w(img)) - 1, (y + lbxgfx.get_h(img)) - 1, T.BUTTON, key, v) ++ [
-        str = str, lbxdata = img, indep = img@0x10 != 0,
+        str = str, lbxdata = img, indep = img[0x10] != 0,
         fontnum = lbxfont.get_current_fontnum(), fonta2 = lbxfont.get_current_fonta2(),
     ]
     par {
@@ -93,7 +93,7 @@ task Button (x, y, str, img, key, v) {
 ;; pressed while it is 1
 task Toggle (x, y, str, img, vptr, key, v) {
     set pub.obj = rect(x, y, (x + lbxgfx.get_w(img)) - 1, (y + lbxgfx.get_h(img)) - 1, T.TOGGLE, key, v) ++ [
-        str = str, lbxdata = img, indep = img@0x10 != 0,
+        str = str, lbxdata = img, indep = img[0x10] != 0,
         fontnum = lbxfont.get_current_fontnum(), fonta2 = lbxfont.get_current_fonta2(),
     ]
     set pub.obj.vptr = vptr
@@ -116,7 +116,7 @@ task Toggle (x, y, str, img, vptr, key, v) {
 ;; while it is 1)
 task Set (x, y, str, img, vptr, key, v) {
     set pub.obj = rect(x, y, (x + lbxgfx.get_w(img)) - 1, (y + lbxgfx.get_h(img)) - 1, T.SET, key, v) ++ [
-        str = str, lbxdata = img, indep = img@0x10 != 0,
+        str = str, lbxdata = img, indep = img[0x10] != 0,
         fontnum = lbxfont.get_current_fontnum(), fonta2 = lbxfont.get_current_fonta2(),
     ]
     set pub.obj.vptr = vptr
@@ -141,7 +141,7 @@ task Set (x, y, str, img, vptr, key, v) {
 ;; while *vptr is z18; a press that moves away from it sets *vptr to none
 task SetVal (x, y, str, img, vptr, z18, key, v) {
     set pub.obj = rect(x, y, (x + lbxgfx.get_w(img)) - 1, (y + lbxgfx.get_h(img)) - 1, T.SETVAL, key, v) ++ [
-        str = str, lbxdata = img, indep = img@0x10 != 0, z18 = ctypes.i16(z18),
+        str = str, lbxdata = img, indep = img[0x10] != 0, z18 = ctypes.i16(z18),
         fontnum = lbxfont.get_current_fontnum(), fonta2 = lbxfont.get_current_fonta2(),
     ]
     set pub.obj.vptr = vptr
@@ -176,7 +176,7 @@ task Scroll (x, y, w, h, xscale, yscale, xptr, yptr, zptr, zmax, v) {
             val z = bit.and(uiobj.rget(zptr), 0xff)
             val ok = if scroll < 0 => (z < zmax) => (z > 1)
             if ok {
-                set zptr.tbl@(zptr.key) = if scroll < 0 => (z + 1) => (z - 1)
+                set zptr.tbl[zptr.key] = if scroll < 0 => (z + 1) => (z - 1)
                 uiobj.rset(xptr, -1)
                 uiobj.rset(yptr, -1)
             }
@@ -229,7 +229,7 @@ task Slider (x0, y0, vmin, vmax, w, h, vptr, cb, ctx, slideri, v) {
 ;; uiobj_add_alt_str: a string typed with alt held, key by key; the input
 ;; moves pos along it
 task AltStr (str, v) {
-    val b = str@0
+    val b = str[0]
     set pub.obj = offscreen(T.ALTSTR, if (b >= 0x61) && (b <= 0x7a) => (b - 0x20) => b, v) ++ [
         str = str, pos = 0, len = math.min(#str, 0x1e),
     ]
@@ -341,19 +341,19 @@ func edit_key (t, keyp, is_first) {
                             set t.anim = 0
                         }
                         t.pos > 0 => {
-                            set t.buf = t.buf@(0, t.pos - 1) ++ t.buf@(t.pos, #)
+                            set t.buf = t.buf[0, t.pos - 1] ++ t.buf[t.pos, #]
                             set t.len = t.len - 1
                             set t.pos = t.pos - 1
                         }
                     }
-                    set t.buf = data.copy(t.buf@(0, t.len))
+                    set t.buf = data.copy(t.buf[0, t.len])
                 }
             }
             false
         }
         key == kbd.KEY_DELETE => {
             if (t.len > 0) && (t.pos < t.len) {
-                set t.buf = t.buf@(0, t.pos) ++ t.buf@(t.pos + 1, #)
+                set t.buf = t.buf[0, t.pos] ++ t.buf[t.pos + 1, #]
                 set t.len = t.len - 1
                 set t.anim = 0
             }
@@ -385,7 +385,7 @@ func edit_key (t, keyp, is_first) {
             if flag_ok {
                 if (t.len < t.max_chars) && (width_with(c) <= t.w) {
                     if t.pos < t.len {
-                        set t.buf = t.buf@(0, t.pos) ++ to.bytes([c]) ++ t.buf@(t.pos, #)
+                        set t.buf = t.buf[0, t.pos] ++ to.bytes([c]) ++ t.buf[t.pos, #]
                         set t.len = t.len + 1
                         set t.pos = t.pos + 1
                     } else {
@@ -439,11 +439,11 @@ task EditKeys (pools, p, t, ed) {
 task TextEdit (pools, p, w, buf, max_chars, allow_lcase, copy_truncated) {
     hw.textinput_start()
     ;; as strcpy: up to the zero
-    val s0 = data.copy(lib.cstr(buf)@(0, 63))
+    val s0 = data.copy(lib.cstr(buf)[0, 63])
     val s1 = if lbxfont.calc_str_width(s0) > w => data.copy("") => s0
     val t = [buf = s1, len = #s1, pos = math.min(#s1, max_chars), anim = 0, w = w, max_chars = max_chars, allow_lcase = allow_lcase]
     if copy_truncated {
-        uiobj.strset(buf, t.buf@(0, max_chars))
+        uiobj.strset(buf, t.buf[0, max_chars])
     }
     await TextFrame(pools, p, t.pos, t.anim, t.buf)
     ;; the phases of doc/textedit-labels.md: :return, :esc or :mouse
@@ -463,7 +463,7 @@ task TextEdit (pools, p, w, buf, max_chars, allow_lcase, copy_truncated) {
         }
     }
     hw.textinput_stop()
-    uiobj.strset(buf, t.buf@(0, max_chars))
+    uiobj.strset(buf, t.buf[0, max_chars])
     if (r != :return) && (mouse.m.buttons != 0) {
         await :mouse.up
     }
@@ -513,11 +513,11 @@ task ReadStr (x, y, w, buf, max_chars, rcolor, alignr, ctbl) {
 ;; one marked; the screen is copied to the front after the first frame
 
 func strtbl_len (strtbl) {
-    first(0, #strtbl, \{ strtbl@it == nil }) || #strtbl
+    first(0, #strtbl, \{ strtbl[it] == nil }) || #strtbl
 }
 
 func cond_ok (condtbl, i) {
-    (condtbl == nil) || condtbl@i
+    (condtbl == nil) || condtbl[i]
 }
 
 task SelectFromList3 (x, y, w, title, strtbl, selptr, condtbl, subtype, sp0v, update_at_cursor, add_switch, sx, sy) {
@@ -537,7 +537,7 @@ task SelectFromList3 (x, y, w, title, strtbl, selptr, condtbl, subtype, sp0v, up
             set di = itemi
         }
         set ty = ty + dy
-        spawn @objs TextLine(x, ty, w, strtbl@itemi, cond_ok(condtbl, itemi), selptr, itemi, subtype, sp0v, kbd.KEY_UNKNOWN, :item [i = itemi])
+        spawn @objs TextLine(x, ty, w, strtbl[itemi], cond_ok(condtbl, itemi), selptr, itemi, subtype, sp0v, kbd.KEY_UNKNOWN, :item [i = itemi])
     }
     lbxfont.select(lbxfont.get_current_fontnum(), lbxfont.get_current_fonta2(), lbxfont.get_current_fonta4(), 0)
     spawn @objs TextLine(x, y, w, title, false, uiobj.ref(vt, :v18), 1, 0, 0, kbd.KEY_UNKNOWN, :title)
@@ -553,7 +553,7 @@ task SelectFromList3 (x, y, w, title, strtbl, selptr, condtbl, subtype, sp0v, up
         uidelay.start()
         val inp = await Input([objs])
         val c = inp.v
-        val chosen = (c == :switch) || ((c != nil) && (c != :title) && !((c ?? :item) && (condtbl != nil) && !condtbl@(c.i)))
+        val chosen = (c == :switch) || ((c != nil) && (c != :title) && !((c ?? :item) && (condtbl != nil) && !condtbl[c.i]))
         if chosen {
             return c
         }
@@ -624,7 +624,7 @@ func sel4_page (p, objs, is_first) {
     val end_ = math.min(itemnum, itemoffs + linenum)
     loop k in end_ - itemoffs {
         val itemi = itemoffs + k
-        spawn @objs TextLine(p.x, p.y + ((k + 1) * p.dy), p.w, p.strtbl@itemi, cond_ok(condtbl, itemi), selptr, itemi, p.subtype, p.sp0v, kbd.KEY_UNKNOWN, :item [i = itemi])
+        spawn @objs TextLine(p.x, p.y + ((k + 1) * p.dy), p.w, p.strtbl[itemi], cond_ok(condtbl, itemi), selptr, itemi, p.subtype, p.sp0v, kbd.KEY_UNKNOWN, :item [i = itemi])
     }
     if is_first {
         val sel = uiobj.rget(selptr)
@@ -687,7 +687,7 @@ task Sel4Step (p, objs) {
             var i = p.offs + 1
             var j = p.offs + linenum
             loop {
-                while (j < itemnum) && (condtbl != nil) && !condtbl@j
+                while (j < itemnum) && (condtbl != nil) && !condtbl[j]
                 set j = j + 1
                 set i = i + 1
             }
@@ -703,7 +703,7 @@ task Sel4Step (p, objs) {
         st.kbd_movey == -1 => {
             var i = math.max(p.offs - 1, 0)
             loop {
-                while (i >= 0) && (condtbl != nil) && !condtbl@i
+                while (i >= 0) && (condtbl != nil) && !condtbl[i]
                 set i = i - 1
             }
             set p.offs = math.max(i, 0)
@@ -1097,14 +1097,14 @@ func kbd_dir_key_dy_list (pools, diry) {
     val v = [false]
     loop _, ts in pools {
         loop t in ts {
-            set v@(#v) = t
+            set v[#v] = t
         }
     }
     val n = #v
-    val is_textline = \(i) { v@i.obj.type == T.TEXTLINE }
-    val z12 = \(i) { v@i.obj.z12 }
+    val is_textline = \(i) { v[i].obj.type == T.TEXTLINE }
+    val z12 = \(i) { v[i].obj.z12 }
     val tc = at_cursor_t(pools)
-    var oi2 = first(1, n, \(i) { v@i == tc }) || 0
+    var oi2 = first(1, n, \(i) { v[i] == tc }) || 0
     var oi = oi2
     if oi != 0 {
         if diry == 1 {
@@ -1165,7 +1165,7 @@ func kbd_dir_key_dy_list (pools, diry) {
             }
         }
     } else {
-        val p = v@1.obj
+        val p = v[1].obj
         if p.vptr && (uiobj.rget(p.vptr) >= 0) {
             set oi2 = uiobj.rget(p.vptr) + 1
             if oi2 >= n {
@@ -1232,7 +1232,7 @@ func kbd_dir_key_dy_list (pools, diry) {
     if oi == 0 {
         return nil
     }
-    val q = v@oi.obj
+    val q = v[oi].obj
     set mouse.m.stored_x = uiobj.smidx(q)
     set mouse.m.stored_y = uiobj.smidy(q)
     if (mouse.m.x != mouse.m.stored_x) || (mouse.m.y != mouse.m.stored_y) {
@@ -1245,7 +1245,7 @@ func kbd_dir_key_dy_list (pools, diry) {
             uiobj.rset(q.vptr, q.z18)
         }
     }
-    v@oi
+    v[oi]
 }
 
 func first (from, to_, f) {
@@ -1325,7 +1325,7 @@ func handle_kbd (pools) {
                 set tret = nil
                 set key = kbd.KEY_UNKNOWN
             }
-            set p.key = p.str@(p.pos) || 0
+            set p.key = p.str[p.pos] || 0
         }
     } else {
         val km = kbd.GET_KEYMOD(key)
@@ -1348,7 +1348,7 @@ func handle_kbd (pools) {
             val p = o.obj
             if p.type == T.ALTSTR {
                 set p.pos = 0
-                set p.key = p.str@0
+                set p.key = p.str[0]
             }
         })
     }

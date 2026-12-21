@@ -48,9 +48,9 @@ func take (au) {
     set d.musi = au.musi
     val names = []
     loop i in #au.strtbl {
-        val s = au.strtbl@i
+        val s = au.strtbl[i]
         while s
-        set names@+ = data.copy(s)
+        set names[+] = data.copy(s)
     }
     set d.strtbl = names
     set d.condtbl = if au.condtbl => data.copy(au.condtbl) => nil
@@ -58,7 +58,7 @@ func take (au) {
 
 func item (i) {
     val img, offs = lbx.item_get(lbx.LBXFILE_EMBASSY, i)
-    [img = img, offs = offs, gfx = img@(offs, #)]
+    [img = img, offs = offs, gfx = img[offs, #]]
 }
 
 func release (it) {
@@ -69,7 +69,7 @@ func release (it) {
 
 func load_data () {
     val g = d.g
-    val ra = g.eto@(d.pa).race
+    val ra = g.eto[d.pa].race
     set d.gfx_border = item(0)
     val back = item(1)
     uidraw.erase_buf()
@@ -79,9 +79,9 @@ func load_data () {
     lbxgfx.draw_frame(0, 0, back.gfx)
     release(back)
     set d.gfx_race = item(0x2 + ra)
-    set d.gfx_emperor = item(0xc + g.eto@(d.ph).banner)
-    set d.music_0 = tbl_music@ra
-    set d.music_1 = tbl_music@ra + 1
+    set d.gfx_emperor = item(0xc + g.eto[d.ph].banner)
+    set d.music_0 = tbl_music[ra]
+    set d.music_1 = tbl_music[ra] + 1
 }
 
 func free_data () {

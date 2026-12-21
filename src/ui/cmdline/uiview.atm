@@ -38,7 +38,7 @@ pin ui_view_filter = [
 ]
 
 func add (range, dist, i, itype, num) {
-    set uidefs.data.view.item@num = bit.or(bit.or(bit.shl(dist, 24), bit.shl(itype, 22)), i)
+    set uidefs.data.view.item[num] = bit.or(bit.or(bit.shl(dist, 24), bit.shl(itype, 22)), i)
     num + 1
 }
 
@@ -57,14 +57,14 @@ func display (g, api, item, filter) {
 }
 
 func ui_cmd_view_do (g, api, filter, rangemax, distmax) {
-    val planet_i = g.planet_focus_i@api
-    val p0 = g.planet@planet_i
+    val planet_i = g.planet_focus_i[api]
+    val p0 = g.planet[planet_i]
     var num = 0
     val cx = p0.x
     val cy = p0.y
     if bit.and(filter, FILTER_PLANET) != 0 {
         loop i in g.galaxy_stars {
-            val p = g.planet@i
+            val p = g.planet[i]
             var ok = true
             if boolvec.IS0(p.explored, api) {
                 if bit.and(filter, FILTER_UNEX) == 0 {
@@ -77,8 +77,8 @@ func ui_cmd_view_do (g, api, filter, rangemax, distmax) {
             }
             if ok {
                 var owner = p.owner
-                if boolvec.IS0(p.within_srange, api) && ((owner == types.PLAYER_NONE) || boolvec.IS0(g.eto@api.contact, owner)) {
-                    set owner = g.seen@api@i.owner
+                if boolvec.IS0(p.within_srange, api) && ((owner == types.PLAYER_NONE) || boolvec.IS0(g.eto[api].contact, owner)) {
+                    set owner = g.seen[api][i].owner
                 }
                 if owner == types.PLAYER_NONE {
                     if bit.and(filter, FILTER_UNCOLON) == 0 {
@@ -101,7 +101,7 @@ func ui_cmd_view_do (g, api, filter, rangemax, distmax) {
                 }
             }
             if ok {
-                val dist = g.gaux.star_dist@planet_i@i
+                val dist = g.gaux.star_dist[planet_i][i]
                 if (distmax >= 0) && (dist > distmax) {
                     set ok = false
                 }
@@ -116,7 +116,7 @@ func ui_cmd_view_do (g, api, filter, rangemax, distmax) {
     }
     if bit.and(filter, FILTER_FLEET) != 0 {
         loop i in g.enroute_num {
-            val r = g.enroute@i
+            val r = g.enroute[i]
             if boolvec.IS1(r.visible, api) {
                 val mine = r.owner == api
                 if (mine && (bit.and(filter, FILTER_MY) != 0)) || ((!mine) && (bit.and(filter, FILTER_OPP) != 0)) {
@@ -130,11 +130,11 @@ func ui_cmd_view_do (g, api, filter, rangemax, distmax) {
     }
     if bit.and(filter, bit.or(FILTER_FLEET, FILTER_PLANET)) == FILTER_FLEET {
         loop i in g.galaxy_stars {
-            val dist = g.gaux.star_dist@planet_i@i
+            val dist = g.gaux.star_dist[planet_i][i]
             if (distmax < 0) || (dist <= distmax) {
                 var got_fleet = false
                 loop j in g.players {
-                    val r = g.eto@j.orbit@i
+                    val r = g.eto[j].orbit[i]
                     if boolvec.IS1(r.visible, api) {
                         if j == api {
                             if bit.and(filter, FILTER_MY) != 0 {
@@ -160,7 +160,7 @@ func ui_cmd_view_do (g, api, filter, rangemax, distmax) {
     }
     if bit.and(filter, FILTER_TRANS) != 0 {
         loop i in g.transport_num {
-            val r = g.transport@i
+            val r = g.transport[i]
             if boolvec.IS1(r.visible, api) {
                 val mine = r.owner == api
                 if (mine && (bit.and(filter, FILTER_MY) != 0)) || ((!mine) && (bit.and(filter, FILTER_OPP) != 0)) {
@@ -176,20 +176,20 @@ func ui_cmd_view_do (g, api, filter, rangemax, distmax) {
     ;; order that glibc gave is kept: #26, fixed in C too)
     pin items = []
     loop k in num {
-        set items@k = uidefs.data.view.item@k
+        set items[k] = uidefs.data.view.item[k]
     }
     loop a in num {
         loop b in num - 1 - a {
-            if items@b < items@(b + 1) {
-                val t = items@b
-                set items@b = items@(b + 1)
-                set items@(b + 1) = t
+            if items[b] < items[b + 1] {
+                val t = items[b]
+                set items[b] = items[b + 1]
+                set items[b + 1] = t
             }
         }
     }
     loop k in num {
-        set uidefs.data.view.item@k = items@k
-        display(g, api, items@k, filter)
+        set uidefs.data.view.item[k] = items[k]
+        display(g, api, items[k], filter)
     }
 }
 
@@ -201,17 +201,17 @@ func view (g, api, param, num_param, var_) {
     var dist = -1
     loop i in num_param {
         ifs {
-            param@i.type == uidefs.INPUT_TOKEN_NUMBER => { set range = param@i.data }
-            param@i.type == uidefs.INPUT_TOKEN_RELNUMBER => { set dist = param@i.data }
+            param[i].type == uidefs.INPUT_TOKEN_NUMBER => { set range = param[i].data }
+            param[i].type == uidefs.INPUT_TOKEN_RELNUMBER => { set dist = param[i].data }
             else => {
                 set filter = 0
-                val str = param@i.str
+                val str = param[i].str
                 loop k in #str {
-                    val c = uiinput.c_tolower(str@k)
+                    val c = uiinput.c_tolower(str[k])
                     var f = nil
                     loop j in #ui_view_filter {
-                        if ui_view_filter@j.c@0 == c {
-                            set f = ui_view_filter@j
+                        if ui_view_filter[j].c[0] == c {
+                            set f = ui_view_filter[j]
                             break
                         }
                     }

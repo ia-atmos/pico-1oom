@@ -1,7 +1,7 @@
 ;; Port of c/src/lbxgfx.c and lbxgfx.h: the images of the LBX files, drawn
 ;; into the screen (a buffer of video.W x video.H bytes), at scale 1.
 ;;
-;; An image is a slice of its LBX item (`img@0` is the first byte of the
+;; An image is a slice of its LBX item (`img[0]` is the first byte of the
 ;; header, as `data[0]` in C). The header holds the current frame, which
 ;; drawing advances, as in C: the item is written, and lbx restores it on
 ;; release. Each frame is a run of columns: a column is `0xff` (empty) or a
@@ -27,41 +27,41 @@ func get_frame (img) { bits.GET_LE_16(img, 0x04) }
 func set_frame (img, v) { bits.SET_LE_16(img, 0x04, v) }
 func get_frames (img) { bits.GET_LE_16(img, 0x06) }
 func get_frames2 (img) { bits.GET_LE_16(img, 0x08) }
-func get_epage (img) { img@0x0b }
-func set_epage (img, v) { set img@0x0b = v }
+func get_epage (img) { img[0x0b] }
+func set_epage (img, v) { set img[0x0b] = v }
 func get_paloffs (img) { bits.GET_LE_16(img, 0x0e) }
 func has_palette (img) { get_paloffs(img) != 0 }
-func get_format (img) { img@0x11 }
+func get_format (img) { img[0x11] }
 func get_frameoffs0 (img, frame) { bits.GET_LE_32(img, 0x12 + (4 * frame)) }
 
 ;; the pixel b put at q: in format 1 a colour over 0xe7 is a colour table
 func put (buf, q, b, fmt1) {
-    set buf@q = if fmt1 && (b >= 0xe8) => lbxpal.colortable@(b - 0xe8)@(buf@q) => b
+    set buf[q] = if fmt1 && (b >= 0xe8) => lbxpal.colortable[b - 0xe8][buf[q]] => b
 }
 
-;; lbxgfx_draw_pixels_fmt0 and _fmt1: w columns from buf@pos, data from
-;; img@i. In format 1 a run of one colour over 0xe7 applies its table to
+;; lbxgfx_draw_pixels_fmt0 and _fmt1: w columns from buf[pos], data from
+;; img[i]. In format 1 a run of one colour over 0xe7 applies its table to
 ;; each pixel; a single pixel is never over 0xdf.
 func draw_pixels (buf, pos, w, img, i0, pitch, fmt1) {
     var i = i0
     loop x in w {
         var q = pos + x
-        val mode = img@i
+        val mode = img[i]
         set i = i + 1
         if mode != 0xff {
-            var len_total = img@i
+            var len_total = img[i]
             set i = i + 1
             loop {
-                var len_run = img@i
-                set q = q + (pitch * img@(i + 1))
+                var len_run = img[i]
+                set q = q + (pitch * img[i + 1])
                 set i = i + 2
                 set len_total = u8(len_total - (len_run + 2))
                 loop {
-                    val b = img@i
+                    val b = img[i]
                     set i = i + 1
                     if (bit.and(mode, 0x80) != 0) && (b > 0xdf) {
                         set len_run = u8(len_run - 1)
-                        val c = img@i
+                        val c = img[i]
                         set i = i + 1
                         loop in b - 0xdf {
                             put(buf, q, c, fmt1)
@@ -88,18 +88,18 @@ func draw_pixels_offs (x0, y0, w, h, xskip, yskip, img, i0) {
     val pitch = video.W
     var i = i0
     loop in xskip {
-        val b = img@i
+        val b = img[i]
         set i = i + 1
         if b != 0xff {
-            set i = i + 1 + img@i
+            set i = i + 1 + img[i]
         }
     }
     loop x in w {
         var q = (y0 * pitch) + x0 + x
-        val mode = img@i
+        val mode = img[i]
         set i = i + 1
         if mode != 0xff {
-            var len_total = img@i
+            var len_total = img[i]
             set i = i + 1
             var ylen = yskip
             var len_run = 0
@@ -113,7 +113,7 @@ func draw_pixels_offs (x0, y0, w, h, xskip, yskip, img, i0) {
             do :col {
                 ::skip::
                 if ylen != 0 {
-                    set ylen = ylen - img@(i + 1)
+                    set ylen = ylen - img[i + 1]
                     ifs {
                         ylen <= 0 => {
                             set len_run = u8(- ylen)
@@ -121,7 +121,7 @@ func draw_pixels_offs (x0, y0, w, h, xskip, yskip, img, i0) {
                             goto ::skipped::
                         }
                         bit.and(mode, 0x80) == 0 => {
-                            set len_run = img@i
+                            set len_run = img[i]
                             set i = i + 1
                             set ylen = ylen - len_run
                             set len_total = u8(len_total - (len_run + 2))
@@ -139,11 +139,11 @@ func draw_pixels_offs (x0, y0, w, h, xskip, yskip, img, i0) {
                             goto ::pixels::
                         }
                         else => {
-                            set len_run = img@i
+                            set len_run = img[i]
                             set i = i + 2
                             set len_total = u8(len_total - (len_run + 2))
                             loop {
-                                set b = img@i
+                                set b = img[i]
                                 set i = i + 1
                                 if b <= 0xdf {
                                     set ylen = ylen - 1
@@ -155,7 +155,7 @@ func draw_pixels_offs (x0, y0, w, h, xskip, yskip, img, i0) {
                                     }
                                 } else {
                                     set ylen = ylen - (b - 0xdf)
-                                    set b = img@i
+                                    set b = img[i]
                                     set i = i + 1
                                     set len_run = u8(len_run - 1)
                                     if ylen < 0 {
@@ -178,11 +178,11 @@ func draw_pixels_offs (x0, y0, w, h, xskip, yskip, img, i0) {
                 }
                 set ylen = h
                 ::run::
-                set len_run = img@(i + 1)
+                set len_run = img[i + 1]
                 ::skipped::
                 set ylen = ylen - len_run
                 set q = q + (len_run * pitch)
-                set len_run = img@i
+                set len_run = img[i]
                 set i = i + 2
                 set len_total = u8(len_total - (len_run + 2))
                 set entry = :pix
@@ -194,7 +194,7 @@ func draw_pixels_offs (x0, y0, w, h, xskip, yskip, img, i0) {
                             set i = i + len_run
                             break
                         }
-                        set b = img@i
+                        set b = img[i]
                         set i = i + 1
                         ifs {
                             (bit.and(mode, 0x80) == 0) || (b <= 0xdf) => {
@@ -202,7 +202,7 @@ func draw_pixels_offs (x0, y0, w, h, xskip, yskip, img, i0) {
                             }
                             else => {
                                 set len_compr = u8(b - 0xdf)
-                                set b = img@i
+                                set b = img[i]
                                 set i = i + 1
                                 set len_run = u8(len_run - 1)
                                 set ylen = ylen + 1
@@ -211,7 +211,7 @@ func draw_pixels_offs (x0, y0, w, h, xskip, yskip, img, i0) {
                         }
                     }
                     if entry == :one {
-                        set buf@q = b
+                        set buf[q] = b
                         set q = q + pitch
                     } else {
                         val cut = loop {
@@ -220,7 +220,7 @@ func draw_pixels_offs (x0, y0, w, h, xskip, yskip, img, i0) {
                                 set len_run = u8(len_run - 1)
                                 break true
                             }
-                            set buf@q = b
+                            set buf[q] = b
                             set q = q + pitch
                             set len_compr = u8(len_compr - 1)
                             if len_compr == 0 {
@@ -260,7 +260,7 @@ func apply_palette (img) {
         val d = bits.GET_LE_16(img, po)
         val first = bits.GET_LE_16(img, po + 2)
         val num = bits.GET_LE_16(img, po + 4)
-        lbxpal.set_palette(img@(d, #), first, num)
+        lbxpal.set_palette(img[d, #], first, num)
     }
 }
 
@@ -320,11 +320,11 @@ func set_new_frame (img, newframe) {
 
 func apply_colortable (x0, y0, x1, y1, ctbli) {
     val buf = video.get_buf()
-    val tbl = lbxpal.colortable@ctbli
+    val tbl = lbxpal.colortable[ctbli]
     loop y in (y0, y1 + 1) {
         loop x in (x0, x1 + 1) {
             val q = (y * video.W) + x
-            set buf@q = tbl@(buf@q)
+            set buf[q] = tbl[buf[q]]
         }
     }
 }

@@ -33,17 +33,17 @@ val FLEET_LINES = 5
 
 ;; the fleet at position k of the list: [enroute, ei, pli]
 func fleet_at (d, k) {
-    d.value@(d.index@k)
+    d.value[d.index[k]]
 }
 
 func ships_of (d, fl) {
-    if fl.enroute => d.g.enroute@(fl.ei).ships => d.g.eto@(d.api).orbit@(fl.pli).ships
+    if fl.enroute => d.g.enroute[fl.ei].ships => d.g.eto[d.api].orbit[fl.pli].ships
 }
 
 func draw_cb (d) {
     val g = d.g
-    val e = g.eto@(d.api)
-    val sd = g.srd@(d.api).design
+    val e = g.eto[d.api]
+    val sd = g.srd[d.api].design
     val sm = ui_data.starmap
     val smg = ui_data.gfx.starmap
     uidraw.color_buf(0x3a)
@@ -60,16 +60,16 @@ func draw_cb (d) {
     val num = math.min(d.num - d.pos, FLEET_LINES)
     loop i in e.shipdesigns_num {
         lbxfont.select(2, 0xd, 0, 0)
-        lbxfont.print_str_center((44 * i) + 48 + 19, 6, sd@i.name)
+        lbxfont.print_str_center((44 * i) + 48 + 19, 6, sd[i].name)
     }
     loop i in num {
         val y = (33 * i) + 17
         val fl = fleet_at(d, i + d.pos)
-        val p = g.planet@(fl.pli)
+        val p = g.planet[fl.pli]
         if boolvec.IS1(p.explored, d.api) {
-            lbxgfx.draw_frame(6, y, ui_data.gfx.planets.planet@(p.infogfx))
-            val seenowner = g.seen@(d.api)@(fl.pli).owner
-            lbxfont.select(2, if seenowner != types.PLAYER_NONE => uidraw.tbl_banner_fontparam@(g.eto@seenowner.banner) => 4, 0, 0)
+            lbxgfx.draw_frame(6, y, ui_data.gfx.planets.planet[p.infogfx])
+            val seenowner = g.seen[d.api][fl.pli].owner
+            lbxfont.select(2, if seenowner != types.PLAYER_NONE => uidraw.tbl_banner_fontparam[g.eto[seenowner].banner] => 4, 0, 0)
             lbxfont.print_str_center(24, y + 12, if fl.enroute => strings.fl_moving => strings.fl_inorbit)
             lbxfont.print_str_center(24, y + 19, p.name)
         } else {
@@ -79,7 +79,7 @@ func draw_cb (d) {
         }
         val s = ships_of(d, fl)
         loop j in e.shipdesigns_num {
-            val ships = s@j
+            val ships = s[j]
             if ships != 0 {
                 val x = (44 * j) + 48
                 uidraw.filled_rect(x, y, x + 36, y + 25, 0)
@@ -94,7 +94,7 @@ func draw_cb (d) {
                     set sm.stars_xoff1 = xoff1
                     set sm.stars_xoff2 = xoff2
                 }
-                val img = ui_data.gfx.ships@(sd@j.look)
+                val img = ui_data.gfx.ships[sd[j].look]
                 lbxgfx.set_frame(img, 0)
                 if fl.enroute {
                     loop _ in sm.frame_ship + 1 {
@@ -120,18 +120,18 @@ func draw_cb (d) {
 
 ;; the fleets: those in orbit by star, then those moving
 func fleets (g, api) {
-    val e = g.eto@api
-    val any = \(s) { common.first(0, e.shipdesigns_num, \(j) { s@j != 0 }) != nil }
+    val e = g.eto[api]
+    val any = \(s) { common.first(0, e.shipdesigns_num, \(j) { s[j] != 0 }) != nil }
     val fl = []
     loop pli in g.galaxy_stars {
-        if any(e.orbit@pli.ships) {
-            set fl@+ = [enroute = false, ei = 0, pli = pli]
+        if any(e.orbit[pli].ships) {
+            set fl[+] = [enroute = false, ei = 0, pli = pli]
         }
     }
     loop ei in g.enroute_num {
-        val r = g.enroute@ei
+        val r = g.enroute[ei]
         if (r.owner == api) && any(r.ships) {
-            set fl@+ = [enroute = true, ei = ei, pli = r.dest]
+            set fl[+] = [enroute = true, ei = ei, pli = r.dest]
         }
     }
     fl
@@ -144,10 +144,10 @@ func fleets (g, api) {
 ;; for index and station, down for the designs
 func cmp_inc (d, si, i0, i1) {
     val g = d.g
-    val f0 = d.value@i0
-    val f1 = d.value@i1
-    val p0 = g.planet@(f0.pli)
-    val p1 = g.planet@(f1.pli)
+    val f0 = d.value[i0]
+    val f1 = d.value[i1]
+    val p0 = g.planet[f0.pli]
+    val p1 = g.planet[f1.pli]
     val api = g.active_player
     match si {
         0 => i0 - i1
@@ -162,13 +162,13 @@ func cmp_inc (d, si, i0, i1) {
             }
         }
         else => {
-            val n = g.eto@api.shipdesigns_num
+            val n = g.eto[api].shipdesigns_num
             val s0 = ships_of(d, f0)
             val s1 = ships_of(d, f1)
             val sj = si - 2
-            val j = common.first(0, n, \(k) { s0@((sj + k) % n) != s1@((sj + k) % n) })
+            val j = common.first(0, n, \(k) { s0[(sj + k) % n] != s1[(sj + k) % n] })
             ifs {
-                j != nil => s0@((sj + j) % n) - s1@((sj + j) % n)
+                j != nil => s0[(sj + j) % n] - s1[(sj + j) % n]
                 f0.pli != f1.pli => f0.pli - f1.pli
                 else => i0 - i1
             }
@@ -179,7 +179,7 @@ func cmp_inc (d, si, i0, i1) {
 ;; ui_fleet_sort (stable for the stations of the same name)
 func sort (d) {
     uisorted.sort(d.index, d.num, uisorted.comparator(d.order_i, 2, \(si, i0, i1) { cmp_inc(d, si, i0, i1) }))
-    set uisorted.fleet_order@(d.api) = d.order_i
+    set uisorted.fleet_order[d.api] = d.order_i
 }
 
 ;; the headers of the sorts (extras)
@@ -226,7 +226,7 @@ func handle (d, v, scroll) {
             if f.enroute {
                 set ui_data.starmap.fleet_selected = f.ei
             } else {
-                set d.g.planet_focus_i@(d.api) = f.pli
+                set d.g.planet_focus_i[d.api] = f.pli
             }
             return if f.enroute => :enroute_sel => :orbit_own_sel
         }
@@ -246,7 +246,7 @@ func handle (d, v, scroll) {
 ;; scrap: after the scrap button, the designs are the choices
 task Frame (d, scroll, scrap) {
     val g = d.g
-    val e = g.eto@(d.api)
+    val e = g.eto[d.api]
     pin objs = tasks()
     val smg = ui_data.gfx.starmap
     val fix = o.illogical_hotkey_fix
@@ -273,7 +273,7 @@ task Frame (d, scroll, scrap) {
         }
         o.extra_enabled => {
             loop i in 2 + e.shipdesigns_num {
-                spawn @objs uiwidget.Area(SORT_X0@i, 5, SORT_X1@i, 12, kbd.KEY_UNKNOWN, :sort [i = i])
+                spawn @objs uiwidget.Area(SORT_X0[i], 5, SORT_X1[i], 12, kbd.KEY_UNKNOWN, :sort [i = i])
             }
         }
     }
@@ -295,17 +295,17 @@ task Fleet (g, api) {
     defer {
         lbx.item_release(lbx.LBXFILE_BACKGRND, img, offs)
     }
-    val e = g.eto@api
+    val e = g.eto[api]
     misc.update_maint_costs(g)
     val fl = fleets(g, api)
-    val d = [g = g, api = api, pos = 0, num = #fl, lines = 0, order_i = 0, gfx = img@(offs, #), index = [], value = []]
+    val d = [g = g, api = api, pos = 0, num = #fl, lines = 0, order_i = 0, gfx = img[offs, #], index = [], value = []]
     loop k in d.num {
-        set d.index@+ = k
-        set d.value@+ = fl@k
+        set d.index[+] = k
+        set d.value[+] = fl[k]
     }
     set ui_data.starmap.frame_ship = 0
     if o.extra_enabled {
-        set d.order_i = uisorted.fleet_order@api
+        set d.order_i = uisorted.fleet_order[api]
         sort(d)
     }
     val scroll = [v = 0]

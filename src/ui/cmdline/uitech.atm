@@ -16,9 +16,9 @@ pin uitech = []
 val slchars = "cofprw"
 
 func slider_from_param (param) {
-    val c = param.str@0
+    val c = param.str[0]
     loop i in #slchars {
-        if slchars@i == c {
+        if slchars[i] == c {
             return i
         }
     }
@@ -32,11 +32,11 @@ val LIGHTBULB_CHARS = 8
 val lightbulb = " .,_oO?!"
 
 func look_sliders (g, api) {
-    val e = g.eto@api
+    val e = g.eto[api]
     val t = e.tech
     loop f in types.TECH_FIELD_NUM {
-        io.write(to.stringf("%c%c %12s: %3i ", if t.slider_lock@f != 0 => 42 => 32, slchars@f, strings.tbl_te_field@f, t.slider@f))
-        if (t.percent@f < 99) || (t.project@f != 0) {
+        io.write(to.stringf("%c%c %12s: %3i ", if t.slider_lock[f] != 0 => 42 => 32, slchars[f], strings.tbl_te_field[f], t.slider[f]))
+        if (t.percent[f] < 99) || (t.project[f] != 0) {
             var complpercent = techs.current_research_percent2(g, api, f)
             if complpercent > 0 {
                 if complpercent < 10 {
@@ -46,16 +46,16 @@ func look_sliders (g, api) {
             } else {
                 set complpercent = techs.current_research_percent1(g, api, f)
                 val pos = (complpercent * LIGHTBULB_CHARS) // 100
-                io.write(" " ++ lightbulb@(pos, pos + 1) ++ " ")
+                io.write(" " ++ lightbulb[pos, pos + 1] ++ " ")
             }
             io.write(" ")
             io.write(if techs.current_research_has_max_bonus(g, api, f) => "X" => " ")
         } else {
             io.write(strings.te_max)
         }
-        if t.project@f != 0 {
+        if t.project[f] != 0 {
             io.write("  ")
-            techs.get_name(g.gaux, f, t.project@f, uidefs.data.strbuf, ui.STRBUF_SIZE)
+            techs.get_name(g.gaux, f, t.project[f], uidefs.data.strbuf, ui.STRBUF_SIZE)
             io.write(lib.cstr(uidefs.data.strbuf))
         }
         io.write("\n")
@@ -63,31 +63,31 @@ func look_sliders (g, api) {
 }
 
 func look_field (g, api, f) {
-    val t = g.eto@api.tech
-    val q = g.srd@api.researchcompleted@f
+    val t = g.eto[api].tech
+    val q = g.srd[api].researchcompleted[f]
     pin completed = []
-    var num = t.completed@f
+    var num = t.completed[f]
     if f == types.TECH_FIELD_WEAPON {
-        set completed@(#completed) = -2
-        set completed@(#completed) = -1
+        set completed[#completed] = -2
+        set completed[#completed] = -1
     }
     loop i in num {
-        set completed@(#completed) = q@i
+        set completed[#completed] = q[i]
     }
     if f == types.TECH_FIELD_WEAPON {
         set num = num + 2
     }
-    if t.project@f != 0 {
-        set completed@(#completed) = t.project@f
+    if t.project[f] != 0 {
+        set completed[#completed] = t.project[f]
         set num = num + 1
     }
-    io.write(strings.tbl_te_field@f ++ "\n")
+    io.write(strings.tbl_te_field[f] ++ "\n")
     loop i in num {
-        techs.get_name(g.gaux, f, completed@i, uidefs.data.strbuf, ui.STRBUF_SIZE)
+        techs.get_name(g.gaux, f, completed[i], uidefs.data.strbuf, ui.STRBUF_SIZE)
         io.write("- ")
         io.write(lib.cstr(uidefs.data.strbuf))
         io.write(": ")
-        techs.get_descr(g.gaux, f, completed@i, uidefs.data.strbuf, ui.STRBUF_SIZE)
+        techs.get_descr(g.gaux, f, completed[i], uidefs.data.strbuf, ui.STRBUF_SIZE)
         io.write(lib.cstr(uidefs.data.strbuf) ++ "\n")
     }
 }
@@ -96,7 +96,7 @@ func look (g, api, param, num_param, var_) {
     if num_param == 0 {
         look_sliders(g, api)
     } else {
-        val f = slider_from_param(param@0)
+        val f = slider_from_param(param[0])
         if f == types.TECH_FIELD_NUM {
             return -1
         }
@@ -106,37 +106,37 @@ func look (g, api, param, num_param, var_) {
 }
 
 func slider (g, api, param, num_param, var_) {
-    val t = g.eto@api.tech
-    val f = slider_from_param(param@0)
+    val t = g.eto[api].tech
+    val f = slider_from_param(param[0])
     var v
     if f == types.TECH_FIELD_NUM {
         return -1
     }
     ifs {
-        param@1.type == uidefs.INPUT_TOKEN_NUMBER => { set v = param@1.data }
-        param@1.type == uidefs.INPUT_TOKEN_RELNUMBER => { set v = t.slider@f + param@1.data }
+        param[1].type == uidefs.INPUT_TOKEN_NUMBER => { set v = param[1].data }
+        param[1].type == uidefs.INPUT_TOKEN_RELNUMBER => { set v = t.slider[f] + param[1].data }
         else => { return -1 }
     }
     set v = cmp.SETRANGE(v, 0, 100)
-    if t.slider_lock@f == 0 {
-        set t.slider@f = v
-        techs.adjust_slider_group(t.slider, f, t.slider@f, types.TECH_FIELD_NUM, t.slider_lock)
+    if t.slider_lock[f] == 0 {
+        set t.slider[f] = v
+        techs.adjust_slider_group(t.slider, f, t.slider[f], types.TECH_FIELD_NUM, t.slider_lock)
     }
     0
 }
 
 func slider_lock (g, api, param, num_param, var_) {
-    val t = g.eto@api.tech
-    val f = slider_from_param(param@0)
+    val t = g.eto[api].tech
+    val f = slider_from_param(param[0])
     if f == types.TECH_FIELD_NUM {
         return -1
     }
-    set t.slider_lock@f = if t.slider_lock@f != 0 => 0 => 1
+    set t.slider_lock[f] = if t.slider_lock[f] != 0 => 0 => 1
     0
 }
 
 func equals (g, api, param, num_param, var_) {
-    val t = g.eto@api.tech
+    val t = g.eto[api].tech
     misc.equalize_slider_group(t.slider, types.TECH_FIELD_NUM, t.slider_lock)
     0
 }

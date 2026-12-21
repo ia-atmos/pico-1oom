@@ -38,12 +38,12 @@ pin look_i = &[
 
 func item (i) {
     val img, offs = lbx.item_get(lbx.LBXFILE_BACKGRND, i)
-    [img = img, offs = offs, gfx = img@(offs, #)]
+    [img = img, offs = offs, gfx = img[offs, #]]
 }
 
 func draw_cb (d) {
     lbxgfx.draw_frame(0, 0, d.gfx.gfx)
-    val ship = ui_data.gfx.ships@(look_i@(d.seed))
+    val ship = ui_data.gfx.ships[look_i[d.seed]]
     lbxgfx.set_frame(ship, 0)
     lbxgfx.draw_frame(208, 23, ship)
     lbxfont.select(5, 0, 0, 0)
@@ -69,16 +69,16 @@ task Attempt (g, d) {
         ;; as C: the seed is refused only once there is a name before
         val again = (#ids > 0) && ((id == d.seed) || is.in(id, ids))
         if !again {
-            set ids@+ = id
+            set ids[+] = id
         }
     }
-    set ids@(rnd.rnd_0_nm1(8, g)) = d.seed
+    set ids[rnd.rnd_0_nm1(8, g)] = d.seed
     uiobj.set_callback_and_delay(draw_cb, d, 1)
     ;; the names, :name [id]
     pin objs = tasks()
     loop si, id in ids {
         lbxfont.select(0, 0, 0, 0)
-        spawn @objs uiwidget.Button(((si // 4) * 0x48) + 0x75, ((si % 4) * 0x13) + 0x3e, strings.tbl_copyprotection_ship_names@id, d.gfx2.gfx, kbd.KEY_UNKNOWN, :name [id = id])
+        spawn @objs uiwidget.Button(((si // 4) * 0x48) + 0x75, ((si % 4) * 0x13) + 0x3e, strings.tbl_copyprotection_ship_names[id], d.gfx2.gfx, kbd.KEY_UNKNOWN, :name [id = id])
     }
     ;; as C, no new start of the delay in the loop
     loop {
@@ -157,17 +157,17 @@ set ui.copyprotection_lose = func (g, ge) {
     }
     val planet_num = [0, 0, 0, 0, 0, 0]
     loop si in g.galaxy_stars {
-        val owner = g.planet@si.owner
+        val owner = g.planet[si].owner
         if (owner != types.PLAYER_NONE) && !game.IS_HUMAN(g, owner) {
             ;; WASBUG MOO1 counts at si
-            set planet_num@owner = planet_num@owner + 1
+            set planet_num[owner] = planet_num[owner] + 1
         }
     }
     var best_ai = 0
     var best_planet_num = 0
     loop si in g.players {
-        if (si != api) && (planet_num@si > best_planet_num) {
-            set best_planet_num = planet_num@si
+        if (si != api) && (planet_num[si] > best_planet_num) {
+            set best_planet_num = planet_num[si]
             set best_ai = si
         }
     }
@@ -176,11 +176,11 @@ set ui.copyprotection_lose = func (g, ge) {
     set ns.type = news.GENOCIDE
     set ns.subtype = 3
     set ns.num1 = 0
-    set ns.race = g.eto@api.race
+    set ns.race = g.eto[api].race
     uinews.reset()
     ui.news(g, ns)
-    set ge.banner_dead = g.eto@api.banner
-    set ge.race = g.eto@best_ai.banner
+    set ge.banner_dead = g.eto[api].banner
+    set ge.race = g.eto[best_ai].banner
     set ge.type = types.GAME_END_LOST_FUNERAL
 }
 

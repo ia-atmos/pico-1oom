@@ -26,7 +26,7 @@ pin st = [
 func sum_bytes (p, n) {
     var sum = 0
     loop i in n {
-        set sum = bit.and((sum * 31) + p@i, 0xffffff)
+        set sum = bit.and((sum * 31) + p[i], 0xffffff)
     }
     sum
 }
@@ -64,20 +64,20 @@ func do_key (args) {
     if #ws == 0 {
         return nil
     }
-    val name = ws@0
+    val name = ws[0]
     var mod = 0
     loop i in (1, #ws) {
         ifs {
-            ws@i ?? ("shift") => set mod = bit.or(mod, kbd.MOD_SHIFT)  ;; idiom-ok tag-not-string: a word of the test script, read from stdin
-            ws@i ?? ("ctrl") => set mod = bit.or(mod, kbd.MOD_CTRL)  ;; idiom-ok tag-not-string: a word of the test script, read from stdin
-            ws@i ?? ("alt") => set mod = bit.or(mod, kbd.MOD_ALT)  ;; idiom-ok tag-not-string: a word of the test script, read from stdin
+            ws[i] ?? ("shift") => set mod = bit.or(mod, kbd.MOD_SHIFT)  ;; idiom-ok tag-not-string: a word of the test script, read from stdin
+            ws[i] ?? ("ctrl") => set mod = bit.or(mod, kbd.MOD_CTRL)  ;; idiom-ok tag-not-string: a word of the test script, read from stdin
+            ws[i] ?? ("alt") => set mod = bit.or(mod, kbd.MOD_ALT)  ;; idiom-ok tag-not-string: a word of the test script, read from stdin
         }
     }
     var key = kbd.KEY_UNKNOWN
     var c = 0
     ifs {
         #name == 1 => {
-            set c = name@0
+            set c = name[0]
             set key = c
             if (c >= 0x41) && (c <= 0x5a) {
                 set key = (c - 0x41) + 0x61
@@ -87,15 +87,15 @@ func do_key (args) {
                 set c = 0
             }
         }
-        (name@0 == 0x46) && (to.number(name@(1, #)) != nil) && (to.number(name@(1, #)) >= 1) && (to.number(name@(1, #)) <= 12) => {
-            set key = (kbd.KEY_F1 + to.number(name@(1, #))) - 1
+        (name[0] == 0x46) && (to.number(name[1, #]) != nil) && (to.number(name[1, #]) >= 1) && (to.number(name[1, #]) <= 12) => {
+            set key = (kbd.KEY_F1 + to.number(name[1, #])) - 1
         }
-        (#name == 3) && (name@(0, 2) ?? ("KP")) && (name@2 >= 0x30) && (name@2 <= 0x39) => {
-            set key = kbd.KEY_KP0 + (name@2 - 0x30)
-            set c = name@2
+        (#name == 3) && (name[0, 2] ?? ("KP")) && (name[2] >= 0x30) && (name[2] <= 0x39) => {
+            set key = kbd.KEY_KP0 + (name[2] - 0x30)
+            set c = name[2]
         }
         else => {
-            set key = key_names -> iter.v -> filter \{ it@0 ?? name } -> map \{ it@1 } -> iter.min -> run
+            set key = key_names -> iter.v -> filter \{ it[0] ?? name } -> map \{ it[1] } -> iter.min -> run
             if key == nil {
                 io.write(io.stderr, to.stringf("hwtest: unknown key '%s'\n", name))
                 unix.exit(2)
@@ -111,12 +111,12 @@ func do_key (args) {
 ;; the two numbers of "X Y ..."
 func xy (rest) {
     pin ws = (rest, " ") -> iter.slices -> filter \{ #it > 0 } -> to.vector
-    (to.number(ws@0), to.number(ws@1))
+    (to.number(ws[0]), to.number(ws[1]))
 }
 
 func next_text_char () {
-    press_char(st.text_rest@0)
-    set st.text_rest = data.copy(st.text_rest@(1, #))
+    press_char(st.text_rest[0])
+    set st.text_rest = data.copy(st.text_rest[1, #])
     if #st.text_rest == 0 {
         set st.text_rest = nil
     }
@@ -129,14 +129,14 @@ func next_event () {
         if line0 == nil {
             return false
         }
-        val line = if (#line0 > 0) && (line0@# == 0x0a) => line0@(0, #line0 - 1) => line0
+        val line = if (#line0 > 0) && (line0[#] == 0x0a) => line0[0, #line0 - 1] => line0
         pin ws = (line, " ") -> iter.slices -> filter \{ #it > 0 } -> to.vector
-        if (#ws == 0) || (ws@0@0 == 0x23) {
+        if (#ws == 0) || (ws[0][0] == 0x23) {
             skip
         }
-        val cmd = ws@0
+        val cmd = ws[0]
         ;; the rest of the line after the command and one blank (strtok)
-        val rest = line@(#cmd + 1, #)
+        val rest = line[#cmd + 1, #]
         say(if #rest > 0 => to.stringf("> %s %s\n", cmd, rest) => to.stringf("> %s\n", cmd))
         ifs {
             cmd ?? ("key") => do_key(rest)  ;; idiom-ok tag-not-string: a word of the test script, read from stdin
@@ -186,8 +186,8 @@ func shot () {
     val pal = video.palette
     val n = video.W * video.H
     val out = (n -> iter.range -> map \{
-        val i = last_shown@it * 3
-        to.bytes([c(pal@i), c(pal@(i + 1)), c(pal@(i + 2))])
+        val i = last_shown[it] * 3
+        to.bytes([c(pal[i]), c(pal[i + 1]), c(pal[i + 2])])
     } -> to.vector)
     pin fd = io.open(fname, "w")
     io.write(fd, to.stringf("P6\n%d %d\n255\n", video.W, video.H))

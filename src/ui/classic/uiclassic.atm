@@ -130,7 +130,7 @@ pin options = (
     ++ bool_opt("mwicounter", :mwi_counter, "Invert mouse wheel for counters", "Do not invert mouse wheel for counters")
     ++ [
         optionsdefs.OPT("-uismscroll", 1, func (argv, var_) {
-            val v = optionsdefs.atoi(argv@1)
+            val v = optionsdefs.atoi(argv[1])
             if check_ui_sm_scroll_speed(v) {
                 set o.sm_scroll_speed = v
                 0
@@ -147,7 +147,7 @@ pin options = (
 ;; the image i of the LBX file f
 func item (f, i) {
     val p, offs = lbx.item_get(f, i)
-    p@(offs, #)
+    p[offs, #]
 }
 
 func items (f, i0, n) {
@@ -166,7 +166,7 @@ func init_gfx () {
     pin jtbl12 = &[0, 1, 2, 4, 3, 5, 6, 7, 8, 10, 9, 11]
     set sm.stars = vector.repeat([nil], 12)
     loop i in 12 {
-        set sm.stars@(jtbl12@i) = item(S, 3 + i)
+        set sm.stars[jtbl12[i]] = item(S, 3 + i)
     }
     set sm.planbord = item(S, 0x19)
     set sm.yourplnt = item(S, 0x1a)
@@ -180,7 +180,7 @@ func init_gfx () {
     pin jtbl6 = &[0, 1, 2, 4, 3, 5]
     set sm.smstars = vector.repeat([nil], 6)
     loop i in 6 {
-        set sm.smstars@(jtbl6@i) = item(S, 0x21 + i)
+        set sm.smstars[jtbl6[i]] = item(S, 0x21 + i)
     }
     set sm.smalflag = items(S, 0x27, 6)
     set sm.stargate = item(S, 0x2d)
@@ -195,10 +195,10 @@ func init_gfx () {
     set sm.tinyship = []
     set sm.tinytran = []
     loop i in 6 {
-        set sm.smalship@+ = item(S, 0x43 + i)
-        set sm.smaltran@+ = item(S, 0x49 + i)
-        set sm.tinyship@+ = item(S, 0x4f + i)
-        set sm.tinytran@+ = item(S, 0x55 + i)
+        set sm.smalship[+] = item(S, 0x43 + i)
+        set sm.smaltran[+] = item(S, 0x49 + i)
+        set sm.tinyship[+] = item(S, 0x4f + i)
+        set sm.tinytran[+] = item(S, 0x55 + i)
     }
     pin names = &[
         :move_shi, :move_but_p, :move_but_m, :move_but_a, :move_but_n, :shipbord,
@@ -208,7 +208,7 @@ func init_gfx () {
         :scrapbut_yes,
     ]
     loop i, n in names {
-        set sm@n = item(S, 0x5b + i)
+        set sm[n] = item(S, 0x5b + i)
     }
     set sm.reprtbut_ok = item(S, 0x75)
     set sm.reprtbut_up = item(S, 0x76)
@@ -246,7 +246,7 @@ func init_gfx () {
         [:planet_off, 0x1f],
     ]
     loop _, s in space_items {
-        set g.space@(s@0) = item(SP, s@1)
+        set g.space[s[0]] = item(SP, s[1])
     }
     set g.space.explos = items(SP, 7, 10)
     pin space_items2 = &[
@@ -258,17 +258,17 @@ func init_gfx () {
         [:biologic, 0x31], [:circle, 0x35], [:sphere2, 0x36],
     ]
     loop _, s in space_items2 {
-        set g.space@(s@0) = item(SP, s@1)
+        set g.space[s[0]] = item(SP, s[1])
     }
     set g.space.asteroid = [item(SP, 0x28), item(SP, 0x29), item(SP, 0x37), item(SP, 0x38)]
     val M = lbx.LBXFILE_MISSILE
     set g.missile = [missiles = [], antimatr = [], hellfire = [], proton = [], plasmaqt = []]
     loop i in 8 {
-        set g.missile.missiles@+ = item(M, i)
-        set g.missile.antimatr@+ = item(M, 0x8 + i)
-        set g.missile.hellfire@+ = item(M, 0x10 + i)
-        set g.missile.proton@+ = item(M, 0x18 + i)
-        set g.missile.plasmaqt@+ = item(M, 0x20 + i)
+        set g.missile.missiles[+] = item(M, i)
+        set g.missile.antimatr[+] = item(M, 0x8 + i)
+        set g.missile.hellfire[+] = item(M, 0x10 + i)
+        set g.missile.proton[+] = item(M, 0x18 + i)
+        set g.missile.plasmaqt[+] = item(M, 0x20 + i)
     }
     set sm.stargate2 = item(lbx.LBXFILE_V11, 5)
     set g.colonies = [d = items(lbx.LBXFILE_COLONIES, 0, 0x1c), current = nil]
@@ -285,15 +285,15 @@ func init_gfx () {
 func init_lbx_ships () {
     val ships = vector.repeat([nil], (0x48 * 2) + 3)
     loop i in 0x48 {
-        set ships@i = ifs {
+        set ships[i] = ifs {
             i < 0x46 => item(lbx.LBXFILE_SHIPS2, i)
             i == 0x46 => item(lbx.LBXFILE_PLANETS, i - 0x17)
             else => item(lbx.LBXFILE_SCREENS, 7)
         }
-        set ships@(0x48 + i) = item(lbx.LBXFILE_SHIPS, i)
+        set ships[0x48 + i] = item(lbx.LBXFILE_SHIPS, i)
     }
     loop i in 3 {
-        set ships@((0x48 * 2) + i) = item(lbx.LBXFILE_SHIPS2, 0x48 + i)
+        set ships[(0x48 * 2) + i] = item(lbx.LBXFILE_SHIPS2, 0x48 + i)
     }
     set uidefs.ui_data.gfx.ships = ships
     gfxaux.setup_wh(uidefs.ui_data.aux.ship_p1, 34, 26)
@@ -302,14 +302,14 @@ func init_lbx_ships () {
 
 func set_ui_icon () {
     val a = uidefs.ui_data.aux.ship_p1
-    val img = uidefs.ui_data.gfx.ships@(st.ui_icon)
+    val img = uidefs.ui_data.gfx.ships[st.ui_icon]
     val p, offs = lbx.item_get(lbx.LBXFILE_FONTS, 2)
     loop i in 256 * 3 {
-        set lbxpal.palette@i = p@(offs + i)
+        set lbxpal.palette[i] = p[offs + i]
     }
     gfxaux.draw_frame_to(img, a)
     ;; as C: whether the icon was set is not checked
-    hw.icon_set(a.data, p@(offs, #), a.w, a.h)
+    hw.icon_set(a.data, p[offs, #], a.w, a.h)
     lbx.item_release(lbx.LBXFILE_FONTS, p, offs)
     0
 }
@@ -344,18 +344,18 @@ func late_init () {
             log.message("Preparing sounds in a thread\n")
         }
         val add = func (i) {
-            if !added@i {
-                set added@i = true
+            if !added[i] {
+                set added[i] = true
                 val p, offs, len = lbx.item_get_with_len(lbx.LBXFILE_SOUNDFX, i)
-                set sfx@i = p@(offs, #)
-                hw.audio_sfx_init(i, sfx@i, len)
+                set sfx[i] = p[offs, #]
+                hw.audio_sfx_init(i, sfx[i], len)
             }
         }
         loop _, i in sounds {
             add(i)
         }
         loop ti in shiptech.WEAPON_NUM {
-            add(shiptech.tbl_shiptech_weap@ti.sound)
+            add(shiptech.tbl_shiptech_weap[ti].sound)
         }
         val res2 = hw.audio_sfx_batch_end()
         if res2 < 0 {
@@ -385,7 +385,7 @@ func shutdown () {
         lbx.item_release(lbx.LBXFILE_MUSIC, d.mus, d.mus_offs)
     }
     loop i in uisound.NUM_SOUNDS {
-        if d.sfx@i {
+        if d.sfx[i] {
             hw.audio_sfx_release(i)
         }
     }
@@ -405,10 +405,10 @@ func shutdown () {
 }
 
 loop _, x in cfg_items {
-    set ui.cfg_items@+ = x
+    set ui.cfg_items[+] = x
 }
 loop _, x in options {
-    set ui.options@+ = x
+    set ui.options[+] = x
 }
 set ui.idstr_ui = "classic"
 set ui.use_audio = true
@@ -416,9 +416,9 @@ set ui.early_init = \{ 0 }
 set ui.init = \{ 0 }
 set ui.late_init = late_init
 ;; the pictures the logic keeps for the items of a battle
-set ui.gfx_get_ship = \(look) { uidefs.ui_data.gfx.ships@look }
-set ui.gfx_get_planet = \(look) { uidefs.ui_data.gfx.planets.planet@look }
-set ui.gfx_get_rock = \(look) { uidefs.ui_data.gfx.space.asteroid@look }
+set ui.gfx_get_ship = \(look) { uidefs.ui_data.gfx.ships[look] }
+set ui.gfx_get_planet = \(look) { uidefs.ui_data.gfx.planets.planet[look] }
+set ui.gfx_get_rock = \(look) { uidefs.ui_data.gfx.space.asteroid[look] }
 set ui.shutdown = shutdown
 set ui.early_show_message_box = \(msg) { log.message("%s\n", msg) }
 set uimainmenu.extra_toggle_preset = extra_toggle_preset

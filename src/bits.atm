@@ -5,19 +5,19 @@ import bit
 pin bits = []
 
 func SET_LE_16 (buf, pos, v) {
-    set buf@pos   = bit.and(v, 0xff)
-    set buf@(pos+1) = bit.and(bit.shr(v, 8), 0xff)
+    set buf[pos]   = bit.and(v, 0xff)
+    set buf[pos+1] = bit.and(bit.shr(v, 8), 0xff)
 }
 
 func GET_LE_16 (buf, pos) {
-    bit.or(buf@pos, bit.shl(buf@(pos+1), 8))
+    bit.or(buf[pos], bit.shl(buf[pos+1], 8))
 }
 
 func SET_LE_32 (buf, pos, v) {
-    set buf@pos   = bit.and(v, 0xff)
-    set buf@(pos+1) = bit.and(bit.shr(v, 8), 0xff)
-    set buf@(pos+2) = bit.and(bit.shr(v, 16), 0xff)
-    set buf@(pos+3) = bit.and(bit.shr(v, 24), 0xff)
+    set buf[pos]   = bit.and(v, 0xff)
+    set buf[pos+1] = bit.and(bit.shr(v, 8), 0xff)
+    set buf[pos+2] = bit.and(bit.shr(v, 16), 0xff)
+    set buf[pos+3] = bit.and(bit.shr(v, 24), 0xff)
 }
 
 func GET_LE_32 (buf, pos) {
@@ -25,7 +25,7 @@ func GET_LE_32 (buf, pos) {
 }
 
 func GET_LE_24 (buf, pos) {
-    bit.or(GET_LE_16(buf, pos), bit.shl(buf@(pos+2), 16))
+    bit.or(GET_LE_16(buf, pos), bit.shl(buf[pos+2], 16))
 }
 
 set bits ++= [

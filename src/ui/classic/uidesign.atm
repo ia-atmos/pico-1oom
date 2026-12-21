@@ -46,7 +46,7 @@ pin colortbls_sd = &[
 ]
 
 func colortbl (offs) {
-    colortbls_sd@(offs, offs + 0x10)
+    colortbls_sd[offs, offs + 0x10]
 }
 
 val CT_TEXTINPUT = colortbl(0x00)
@@ -88,10 +88,10 @@ func draw_cb (u) {
     label(pressed(:engine) || d.flag_disable_engine, 167, 34, strings.sd_engine)
     label(pressed(:man) || d.flag_disable_cspeed, 167, 46, strings.sd_man)
     loop i in SPECIAL_SLOT_NUM {
-        label(pressed_i(:spec, i) || d.flag_tbl_special@i, 17, 116 + (i * 10), strings.tbl_sd_spec@i)
+        label(pressed_i(:spec, i) || d.flag_tbl_special[i], 17, 116 + (i * 10), strings.tbl_sd_spec[i])
     }
     loop i in WEAPON_SLOT_NUM {
-        label(pressed_i(:weap, i) || d.flag_tbl_weapon@i, 17, 71 + (i * 10), strings.tbl_sd_weap@i)
+        label(pressed_i(:weap, i) || d.flag_tbl_weapon[i], 17, 71 + (i * 10), strings.tbl_sd_weap[i])
     }
     lbxfont.select(0, 6, 0, 3)
     lbxfont.set_colors(CT_BF)
@@ -107,21 +107,21 @@ func draw_cb (u) {
     lbxfont.print_num_right(270, 187, sd.space)
     loop i in SHIP_HULL_NUM {
         lbxfont.select(0, 0, 4, 7)
-        if d.flag_tbl_hull@i {
+        if d.flag_tbl_hull[i] {
             lbxfont.select_subcolors_13not2()
         } else {
             if i != sd.hull {
                 lbxfont.select_subcolors_13not1()
             }
         }
-        lbxfont.print_str_center(38, 163 + (i * 7), shiptech.tbl_shiptech_hull@i.nameptr())
+        lbxfont.print_str_center(38, 163 + (i * 7), shiptech.tbl_shiptech_hull[i].nameptr())
     }
     do {
         val lookbase = (shipdesign.SHIP_LOOK_PER_HULL * sd.hull) + gd.lookbase
         if (sd.look < lookbase) || (sd.look >= (lookbase + shipdesign.SHIP_LOOK_PER_HULL)) {
-            set sd.look = gd.tbl_shiplook_hull@(sd.hull)
+            set sd.look = gd.tbl_shiplook_hull[sd.hull]
         }
-        val img = ui_data.gfx.ships@(sd.look)
+        val img = ui_data.gfx.ships[sd.look]
         lbxgfx.set_frame(img, 0)
         lbxgfx.draw_frame(93, 165, img)
     }
@@ -129,42 +129,42 @@ func draw_cb (u) {
     lbxfont.select(2, 8, 0, 8)
     lbxfont.set_colors(CT_B6)
     loop i in WEAPON_SLOT_NUM {
-        val wi = sd.wpnt@i
+        val wi = sd.wpnt[i]
         if wi != st.WEAPON_NONE {
-            lbxfont.print_str_normal(88, 73 + (i * 10), st.tbl_shiptech_weap@wi.nameptr())
+            lbxfont.print_str_normal(88, 73 + (i * 10), st.tbl_shiptech_weap[wi].nameptr())
         }
     }
-    lbxfont.print_str_normal(200, 22, st.tbl_shiptech_armor@(sd.armor).nameptr())
-    lbxfont.print_str_normal(200, 34, st.tbl_shiptech_engine@(sd.engine).nameptr())
+    lbxfont.print_str_normal(200, 22, st.tbl_shiptech_armor[sd.armor].nameptr())
+    lbxfont.print_str_normal(200, 34, st.tbl_shiptech_engine[sd.engine].nameptr())
     var extraman = 0
     loop i in SPECIAL_SLOT_NUM {
-        set extraman = math.max(extraman, st.tbl_shiptech_special@(sd.special@i).extraman)
+        set extraman = math.max(extraman, st.tbl_shiptech_special[sd.special[i]].extraman)
     }
     lbxfont.print_num_right(220, 46, bit.and(extraman + sd.man + 1, 0xff))
     if sd.comp != 0 {
-        lbxfont.print_str_normal(60, 22, st.tbl_shiptech_comp@(sd.comp).nameptr())
+        lbxfont.print_str_normal(60, 22, st.tbl_shiptech_comp[sd.comp].nameptr())
     }
     if sd.shield != 0 {
-        lbxfont.print_str_normal(60, 34, st.tbl_shiptech_shield@(sd.shield).nameptr())
+        lbxfont.print_str_normal(60, 34, st.tbl_shiptech_shield[sd.shield].nameptr())
     }
     if sd.jammer != 0 {
-        lbxfont.print_str_normal(60, 46, st.tbl_shiptech_jammer@(sd.jammer).nameptr())
+        lbxfont.print_str_normal(60, 46, st.tbl_shiptech_jammer[sd.jammer].nameptr())
     }
     loop i in SPECIAL_SLOT_NUM {
-        val si = sd.special@i
+        val si = sd.special[i]
         if si != st.SHIP_SPECIAL_NONE {
-            lbxfont.print_str_normal(61, 116 + (i * 10), st.tbl_shiptech_special@si.nameptr())
+            lbxfont.print_str_normal(61, 116 + (i * 10), st.tbl_shiptech_special[si].nameptr())
         }
     }
     lbxfont.select(2, 8, 3, 2)
     lbxfont.set_colors(CT_BC)
     loop i in WEAPON_SLOT_NUM {
-        val wi = sd.wpnt@i
+        val wi = sd.wpnt[i]
         if wi != st.WEAPON_NONE {
             val y = 73 + (i * 10)
-            val w = st.tbl_shiptech_weap@wi
+            val w = st.tbl_shiptech_weap[wi]
             lbxfont.print_str_normal(215, y, w.extratextptr())
-            lbxfont.print_num_right(77, y, sd.wpnn@i)
+            lbxfont.print_num_right(77, y, sd.wpnn[i])
             lbxfont.print_num_right(207, y, w.range)
             if w.damagemin != w.damagemax {
                 lbxfont.print_range_right(188, y, w.damagemin, w.damagemax)
@@ -176,32 +176,32 @@ func draw_cb (u) {
     lbxfont.print_str_normal(250, 22, strings.sd_hp)
     lbxfont.print_num_right(302, 22, sd.hp)
     lbxfont.print_str_normal(250, 34, strings.sd_warp)
-    lbxfont.print_num_right(272, 34, st.tbl_shiptech_engine@(sd.engine).warp)
+    lbxfont.print_num_right(272, 34, st.tbl_shiptech_engine[sd.engine].warp)
     lbxfont.print_str_normal(280, 34, strings.sd_def)
     lbxfont.print_str_normal(250, 46, strings.sd_cspeed)
     ;; FIXME (C) these calculations should be a function somewhere else
-    val hull = st.tbl_shiptech_hull@(sd.hull)
+    val hull = st.tbl_shiptech_hull[sd.hull]
     lbxfont.print_num_right(302, 34, bit.and(extraman + sd.man + hull.defense + 1, 0xff))
     lbxfont.print_num_right(302, 46, bit.and((extraman // 2) + ((sd.man + 3) // 2), 0xff))
     if sd.shield != 0 {
-        val v = st.tbl_shiptech_shield@(sd.shield).absorb
+        val v = st.tbl_shiptech_shield[sd.shield].absorb
         lbxfont.print_str_normal(101, 34, to.stringf("%s %i %s", strings.sd_absorbs, v, if v == 1 => strings.sd_hit => strings.sd_hits))
     }
     lbxfont.print_str_normal(101, 46, strings.sd_misdef)
-    lbxfont.print_num_right(155, 46, bit.and(extraman + sd.man + st.tbl_shiptech_jammer@(sd.jammer).level + hull.defense + 1, 0xff))
+    lbxfont.print_num_right(155, 46, bit.and(extraman + sd.man + st.tbl_shiptech_jammer[sd.jammer].level + hull.defense + 1, 0xff))
     lbxfont.print_str_normal(101, 22, strings.sd_att)
     do {
         var mask = 0
         loop i in SPECIAL_SLOT_NUM {
-            set mask = bit.or(mask, st.tbl_shiptech_special@(sd.special@i).boolmask)
+            set mask = bit.or(mask, st.tbl_shiptech_special[sd.special[i]].boolmask)
         }
         val scanner = bit.and(mask, bit.shl(1, st.SHIP_SPECIAL_BOOL_SCANNER)) != 0
-        lbxfont.print_num_right(155, 22, st.tbl_shiptech_comp@(sd.comp).level + (if scanner => 1 => 0))
+        lbxfont.print_num_right(155, 22, st.tbl_shiptech_comp[sd.comp].level + (if scanner => 1 => 0))
     }
     loop i in SPECIAL_SLOT_NUM {
-        val si = sd.special@i
+        val si = sd.special[i]
         if si != st.SHIP_SPECIAL_NONE {
-            lbxfont.print_str_normal(172, 116 + (i * 10), st.tbl_shiptech_special@si.extratextptr())
+            lbxfont.print_str_normal(172, 116 + (i * 10), st.tbl_shiptech_special[si].extratextptr())
         }
     }
 }
@@ -289,14 +289,14 @@ func max_width (n, f) {
 task SelPart (d, key, tbl, tblnum, slot, fit, typestr, boxstr) {
     val gd = d.gd
     val sd = gd.sd
-    val act = sd@key
+    val act = sd[key]
     lbxfont.select(2, 0, 4, 0xe)
-    val xpos = max_width(tblnum, \(i) { tbl@i.nameptr() }) + 20
+    val xpos = max_width(tblnum, \(i) { tbl[i].nameptr() }) + 20
     val s1 = tab(xpos + 8)
     val s2 = tab(xpos + 33)
     val s3 = tab(xpos + 56)
     val s4 = tab(xpos + 85)
-    set sd@key = 0
+    set sd[key] = 0
     design.update_engines(sd)
     val space = design.calc_space(gd)
     val cost = design.calc_cost(gd)
@@ -307,32 +307,32 @@ task SelPart (d, key, tbl, tblnum, slot, fit, typestr, boxstr) {
     val parts = []
     val lines = []
     loop i in havelast + 1 {
-        if havebuf@i >= 0 {
-            set enable@+ = havebuf@i > 0
+        if havebuf[i] >= 0 {
+            set enable[+] = havebuf[i] > 0
             if i == act {
                 set sel.cur = #parts
             }
-            set parts@+ = i
-            set sd@key = i
+            set parts[+] = i
+            set sd[key] = i
             design.update_engines(sd)
             val space2 = space - design.calc_space(gd)
-            val power = tbl@i.power@(sd.hull)
+            val power = tbl[i].power[sd.hull]
             val cost2 = design.calc_cost(gd) - cost
             val sizei = design.calc_space_item(gd, slot, i)
-            set lines@+ = tbl@i.nameptr() ++ s1 ++ istr(cost2) ++ s2 ++ istr(sizei) ++ s3 ++ istr(power) ++ s4 ++ istr(space2)
+            set lines[+] = tbl[i].nameptr() ++ s1 ++ istr(cost2) ++ s2 ++ istr(sizei) ++ s3 ++ istr(power) ++ s4 ++ istr(space2)
         }
     }
     val title = typestr ++ s1 ++ strings.sd_cost ++ s2 ++ strings.sd_size ++ s3 ++ strings.sd_power ++ s4 ++ strings.sd_space
     val xy = draw_selbox(xpos, 130, 125, -30, #lines + 2, boxstr)
     val listi = await uiwidget.SelectFromList1(xy.x + 14, xy.y + 20, xpos + 103, title, lines, uiobj.ref(sel, :cur), enable, 1, 0x60, false)
-    set sd@key = if listi < 0 => act => parts@listi
+    set sd[key] = if listi < 0 => act => parts[listi]
     design.update_engines(sd)
 }
 
 func vector_n (n) {
     val v = []
     loop _ in n {
-        set v@+ = 0
+        set v[+] = 0
     }
     v
 }
@@ -343,7 +343,7 @@ task SelArmor (d) {
     val st = shiptech
     val act = sd.armor
     lbxfont.select(2, 0, 4, 0xe)
-    val xpos = max_width(st.SHIP_ARMOR_NUM, \(i) { st.tbl_shiptech_armor@i.nameptr() })
+    val xpos = max_width(st.SHIP_ARMOR_NUM, \(i) { st.tbl_shiptech_armor[i].nameptr() })
     val s1 = tab(xpos + 25)
     val s2 = tab(xpos + 50)
     val havebuf = vector_n(st.SHIP_ARMOR_NUM)
@@ -353,23 +353,23 @@ task SelArmor (d) {
     val parts = []
     val lines = []
     loop i in havelast + 1 {
-        if havebuf@i >= 0 {
-            set enable@+ = havebuf@i > 0
+        if havebuf[i] >= 0 {
+            set enable[+] = havebuf[i] > 0
             if i == act {
                 set sel.cur = #parts
             }
-            set parts@+ = i
+            set parts[+] = i
             set sd.armor = i
             design.update_engines(sd)
             val cost2 = design.calc_cost_item(gd, design.DESIGN_SLOT_ARMOR, i)
             val sizei = design.calc_space_item(gd, design.DESIGN_SLOT_ARMOR, i)
-            set lines@+ = st.tbl_shiptech_armor@i.nameptr() ++ s1 ++ istr(cost2) ++ s2 ++ istr(sizei)
+            set lines[+] = st.tbl_shiptech_armor[i].nameptr() ++ s1 ++ istr(cost2) ++ s2 ++ istr(sizei)
         }
     }
     val title = strings.sd_armortype ++ s1 ++ strings.sd_cost ++ s2 ++ strings.sd_size
     val xy = draw_selbox(xpos, 90, 85, -70, #lines + 2, strings.sd_armor2)
     val listi = await uiwidget.SelectFromList1(xy.x + 14, xy.y + 20, xpos + 62, title, lines, uiobj.ref(sel, :cur), enable, 1, 0x60, false)
-    set sd.armor = if listi < 0 => act => parts@listi
+    set sd.armor = if listi < 0 => act => parts[listi]
     design.update_engines(sd)
 }
 
@@ -379,7 +379,7 @@ task SelEngine (d) {
     val st = shiptech
     val act = sd.engine
     lbxfont.select(2, 0, 4, 0xe)
-    val xpos = max_width(st.SHIP_ENGINE_NUM, \(i) { st.tbl_shiptech_engine@i.nameptr() })
+    val xpos = max_width(st.SHIP_ENGINE_NUM, \(i) { st.tbl_shiptech_engine[i].nameptr() })
     val s1 = tab(xpos + 8)
     val s2 = tab(xpos + 33)
     val s3 = tab(xpos + 56)
@@ -393,25 +393,25 @@ task SelEngine (d) {
     val parts = []
     val lines = []
     loop i in havelast + 1 {
-        if havebuf@i >= 0 {
-            set enable@+ = havebuf@i > 0
+        if havebuf[i] >= 0 {
+            set enable[+] = havebuf[i] > 0
             if i == act {
                 set sel.cur = #parts
             }
-            set parts@+ = i
+            set parts[+] = i
             set sd.engine = i
             design.update_engines(sd)
             val ne = sd.engines
             val sizei = design.calc_space_item(gd, design.DESIGN_SLOT_ENGINE, i)
             val sizet = (sizei * ne) // 10
             val cost2 = design.calc_cost_item(gd, design.DESIGN_SLOT_ENGINE, i)
-            set lines@+ = st.tbl_shiptech_engine@i.nameptr() ++ s1 ++ istr(cost2) ++ s2 ++ istr(sizei) ++ s3 ++ to.stringf("%i.%i", ne // 10, ne % 10) ++ s4 ++ istr(sizet)
+            set lines[+] = st.tbl_shiptech_engine[i].nameptr() ++ s1 ++ istr(cost2) ++ s2 ++ istr(sizei) ++ s3 ++ to.stringf("%i.%i", ne // 10, ne % 10) ++ s4 ++ istr(sizet)
         }
     }
     val title = strings.sd_engtype ++ s1 ++ strings.sd_cost ++ s2 ++ strings.sd_size ++ s3 ++ strings.sd_numengs ++ s4 ++ strings.sd_space
     val xy = draw_selbox(xpos, 155, 145, -7, #lines + 2, strings.sd_engs)
     val listi = await uiwidget.SelectFromList1(xy.x + 14, xy.y + 20, xpos + 124, title, lines, uiobj.ref(sel, :cur), enable, 1, 0x60, false)
-    set sd.engine = if listi < 0 => act => parts@listi
+    set sd.engine = if listi < 0 => act => parts[listi]
     design.update_engines(sd)
 }
 
@@ -422,7 +422,7 @@ task SelMan (d) {
     val act = sd.man
     val havelast = sd.engine
     lbxfont.select(2, 0, 4, 0xe)
-    val cls = \(i) { strings.sd_class ++ " " ++ strings.tbl_roman@(i + 1) }
+    val cls = \(i) { strings.sd_class ++ " " ++ strings.tbl_roman[i + 1] }
     val xpos = max_width(havelast + 1, cls) + 5
     val s1 = tab(xpos + 9)
     val s2 = tab(xpos + 38)
@@ -431,8 +431,8 @@ task SelMan (d) {
     set sd.man = 0
     val sel = [cur = 0]
     design.update_engines(sd)
-    val hull = st.tbl_shiptech_hull@(sd.hull)
-    val eng = st.tbl_shiptech_engine@(sd.engine)
+    val hull = st.tbl_shiptech_hull[sd.hull]
+    val eng = st.tbl_shiptech_engine[sd.engine]
     do {
         val powperwarp = hull.power // eng.warp
         set sd.engines = sd.engines - ((powperwarp * 10) // eng.power)
@@ -446,13 +446,13 @@ task SelMan (d) {
         design.update_engines(sd)
         val spacet = design.calc_space(gd)
         val space2 = math.max(space - spacet, 1)
-        set enable@+ = spacet >= 0
+        set enable[+] = spacet >= 0
         if i == act {
             set sel.cur = i
         }
         val powperwarp = math.max((hull.power * (i + 1)) // eng.warp, 1)
         val cost2 = math.max(design.calc_cost(gd) - cost, 1)
-        set lines@+ = cls(i) ++ s1 ++ istr((i + 3) // 2) ++ s2 ++ istr(cost2) ++ s3 ++ istr(powperwarp) ++ s4 ++ istr(space2)
+        set lines[+] = cls(i) ++ s1 ++ istr((i + 3) // 2) ++ s2 ++ istr(cost2) ++ s3 ++ istr(powperwarp) ++ s4 ++ istr(space2)
     }
     val title = strings.sd_man1 ++ s1 ++ strings.sd_speed ++ s2 ++ strings.sd_cost ++ s3 ++ strings.sd_power ++ s4 ++ strings.sd_space
     val xy = draw_selbox(xpos, 150, 138, -15, #lines + 2, strings.sd_man2)
@@ -476,13 +476,13 @@ task SelWeapon (d, wslot) {
     val gd = d.gd
     val sd = gd.sd
     val st = shiptech
-    val actwpnt = sd.wpnt@wslot
-    val actwpnn = sd.wpnn@wslot
+    val actwpnt = sd.wpnt[wslot]
+    val actwpnn = sd.wpnn[wslot]
     val wtype = uisorted.weapon_type
     loop {
         lbxfont.select(2, 0, 4, 0xe)
-        var xpos = max_width(st.WEAPON_NUM, \(k) { st.tbl_shiptech_weap@k.nameptr() })
-        val xpos2 = max_width(st.WEAPON_NUM, \(k) { st.tbl_shiptech_weap@k.extratextptr() })
+        var xpos = max_width(st.WEAPON_NUM, \(k) { st.tbl_shiptech_weap[k].nameptr() })
+        val xpos2 = max_width(st.WEAPON_NUM, \(k) { st.tbl_shiptech_weap[k].extratextptr() })
         val s1 = tab(15)
         val s2 = tab(xpos + 19)
         set xpos = xpos + xpos2 + 14
@@ -491,8 +491,8 @@ task SelWeapon (d, wslot) {
         val s5 = tab(xpos + 65)
         val s6 = tab(xpos + 86)
         val s7 = tab(xpos + 95)
-        set sd.wpnt@wslot = 0
-        set sd.wpnn@wslot = 0
+        set sd.wpnt[wslot] = 0
+        set sd.wpnn[wslot] = 0
         design.update_engines(sd)
         val space = design.calc_space(gd)
         val cost = design.calc_cost(gd)
@@ -500,9 +500,9 @@ task SelWeapon (d, wslot) {
         var havelast = 0
         loop {
             while havelast == 0
-            set havelast = design.build_tbl_fit_weapon(d.g, gd, havebuf, wslot, wtype@(d.api))
+            set havelast = design.build_tbl_fit_weapon(d.g, gd, havebuf, wslot, wtype[d.api])
             if havelast == 0 {
-                set wtype@(d.api) = (wtype@(d.api) + 1) % design.WEAPON_GROUP_NUM
+                set wtype[d.api] = (wtype[d.api] + 1) % design.WEAPON_GROUP_NUM
             }
         }
         val sel = [cur = 0]
@@ -518,7 +518,7 @@ task SelWeapon (d, wslot) {
             loop {
                 while (j < max) && (i > 0)
                 set i = i - 1
-                if havebuf@i >= 0 {
+                if havebuf[i] >= 0 {
                     set j = j + 1
                 }
             }
@@ -531,25 +531,25 @@ task SelWeapon (d, wslot) {
         }
         loop {
             while i <= havelast
-            if havebuf@i >= 0 {
+            if havebuf[i] >= 0 {
                 set numlines = numlines + 1
-                set sd.wpnt@wslot = i
-                set sd.wpnn@wslot = 1
+                set sd.wpnt[wslot] = i
+                set sd.wpnn[wslot] = 1
                 design.update_engines(sd)
                 val space2 = space - design.calc_space(gd)
-                set enable@+ = havebuf@i > 0
+                set enable[+] = havebuf[i] > 0
                 if (i == actwpnt) && (actwpnn != 0) {
                     set sel.cur = #weaps
                 }
-                set weaps@+ = i
-                val w = st.tbl_shiptech_weap@i
+                set weaps[+] = i
+                val w = st.tbl_shiptech_weap[i]
                 val cost2 = design.calc_cost(gd) - cost
                 if i == 0 {
-                    set havebuf@i = 0
+                    set havebuf[i] = 0
                 }
                 val sizei = design.calc_space_item(gd, design.DESIGN_SLOT_WEAPON1, i)
                 val dmg = if w.damagemin != w.damagemax => to.stringf("%i-%i", w.damagemin, w.damagemax) => istr(w.damagemin)
-                set lines@+ = istr(havebuf@i) ++ s1 ++ w.nameptr() ++ s2 ++ w.extratextptr() ++ s3 ++ dmg ++ s4 ++ istr(cost2) ++ s5 ++ istr(sizei) ++ s6 ++ istr(w.power) ++ s7 ++ "      " ++ istr(space2)
+                set lines[+] = istr(havebuf[i]) ++ s1 ++ w.nameptr() ++ s2 ++ w.extratextptr() ++ s3 ++ dmg ++ s4 ++ istr(cost2) ++ s5 ++ istr(sizei) ++ s6 ++ istr(w.power) ++ s7 ++ "      " ++ istr(space2)
             }
             set i = i + 1
             if (firsti > 0) && (i == 1) {
@@ -558,18 +558,18 @@ task SelWeapon (d, wslot) {
         }
         val title = strings.sd_max ++ " " ++ strings.sd_weapname ++ s2 ++ strings.sd_descr ++ s3 ++ strings.sd_dmg ++ s4 ++ strings.sd_cost ++ s5 ++ strings.sd_size ++ s6 ++ strings.sd_power ++ s7 ++ "      " ++ strings.sd_space
         val n = math.min(#lines, 18)
-        val xy = draw_selbox(xpos, 160, 160, 0, n + 2, if o.extra_enabled => strings.sd_wgroup_names@(wtype@(d.api)) => strings.sd_weaps)
+        val xy = draw_selbox(xpos, 160, 160, 0, n + 2, if o.extra_enabled => strings.sd_wgroup_names[wtype[d.api]] => strings.sd_weaps)
         val listi = await SelList(xy.x + 14, xy.y + 20, xpos + 131, title, lines, sel, enable, numlines, o.extra_enabled, xy.x, xy.y)
         if listi == -2 {
-            set wtype@(d.api) = (wtype@(d.api) + 1) % design.WEAPON_GROUP_NUM
+            set wtype[d.api] = (wtype[d.api] + 1) % design.WEAPON_GROUP_NUM
         } else {
             if listi < 0 {
-                set sd.wpnt@wslot = actwpnt
-                set sd.wpnn@wslot = actwpnn
+                set sd.wpnt[wslot] = actwpnt
+                set sd.wpnn[wslot] = actwpnn
             } else {
-                val wi = weaps@listi
-                set sd.wpnt@wslot = wi
-                set sd.wpnn@wslot = math.max(math.min(havebuf@wi, actwpnn), 1)
+                val wi = weaps[listi]
+                set sd.wpnt[wslot] = wi
+                set sd.wpnn[wslot] = math.max(math.min(havebuf[wi], actwpnn), 1)
             }
             design.update_engines(sd)
             break
@@ -581,17 +581,17 @@ task SelSpecial (d, sslot) {
     val gd = d.gd
     val sd = gd.sd
     val st = shiptech
-    val act = sd.special@sslot
+    val act = sd.special[sslot]
     lbxfont.select(2, 0, 4, 0xe)
-    var xpos = max_width(st.SHIP_SPECIAL_NUM, \(i) { st.tbl_shiptech_special@i.nameptr() })
-    val xpos2 = max_width(st.SHIP_SPECIAL_NUM, \(i) { st.tbl_shiptech_special@i.extratextptr() })
+    var xpos = max_width(st.SHIP_SPECIAL_NUM, \(i) { st.tbl_shiptech_special[i].nameptr() })
+    val xpos2 = max_width(st.SHIP_SPECIAL_NUM, \(i) { st.tbl_shiptech_special[i].extratextptr() })
     val s1 = tab(xpos + 4)
     set xpos = xpos + xpos2 + 4
     val s2 = tab(xpos + 3)
     val s3 = tab(xpos + 22)
     val s4 = tab(xpos + 28)
     val s5 = tab(xpos + 30)
-    set sd.special@sslot = 0
+    set sd.special[sslot] = 0
     design.update_engines(sd)
     val space = design.calc_space(gd)
     val cost = design.calc_cost(gd)
@@ -602,26 +602,26 @@ task SelSpecial (d, sslot) {
     val specs = []
     val lines = []
     loop i in havelast + 1 {
-        if havebuf@i >= 0 {
-            set sd.special@sslot = i
+        if havebuf[i] >= 0 {
+            set sd.special[sslot] = i
             design.update_engines(sd)
             val space2 = space - design.calc_space(gd)
-            set enable@+ = havebuf@i > 0
+            set enable[+] = havebuf[i] > 0
             if i == act {
                 set sel.cur = #specs
             }
-            set specs@+ = i
-            val sp = st.tbl_shiptech_special@i
+            set specs[+] = i
+            val sp = st.tbl_shiptech_special[i]
             val cost2 = design.calc_cost(gd) - cost
             val sizei = design.calc_space_item(gd, design.DESIGN_SLOT_SPECIAL1, i)
-            set lines@+ = sp.nameptr() ++ s1 ++ sp.extratextptr() ++ s2 ++ istr(cost2) ++ s3 ++ istr(sizei) ++ s4 ++ "    " ++ istr(sp.power@(sd.hull)) ++ s5 ++ "           " ++ istr(space2)
+            set lines[+] = sp.nameptr() ++ s1 ++ sp.extratextptr() ++ s2 ++ istr(cost2) ++ s3 ++ istr(sizei) ++ s4 ++ "    " ++ istr(sp.power[sd.hull]) ++ s5 ++ "           " ++ istr(space2)
         }
     }
     val title = strings.sd_specname ++ s1 ++ strings.sd_descr ++ s2 ++ strings.sd_cost ++ s3 ++ strings.sd_size ++ s4 ++ "    " ++ strings.sd_power ++ s5 ++ "           " ++ strings.sd_space
     val n = math.min(#lines, 18)
     val xy = draw_selbox(xpos, 150, 152, -54, n + 2, strings.sd_specs)
     val listi = await SelList(xy.x + 14, xy.y + 20, xpos + 81, title, lines, sel, enable, #lines, false, 0, 0)
-    set sd.special@sslot = if listi < 0 => act => specs@listi
+    set sd.special[sslot] = if listi < 0 => act => specs[listi]
     design.update_engines(sd)
 }
 
@@ -658,8 +658,8 @@ task Sub (u, objs, sel) {
 func try_inc_weap_count (d, i, inc0) {
     val gd = d.gd
     val sd = gd.sd
-    val inc = if (sd.wpnn@i + inc0) > 99 => (99 - sd.wpnn@i) => inc0
-    set sd.wpnn@i = sd.wpnn@i + inc
+    val inc = if (sd.wpnn[i] + inc0) > 99 => (99 - sd.wpnn[i]) => inc0
+    set sd.wpnn[i] = sd.wpnn[i] + inc
     design.update_engines(sd)
     val space = design.calc_space(gd)
     if space >= 0 {
@@ -667,7 +667,7 @@ func try_inc_weap_count (d, i, inc0) {
         design.update_haveflags(d)
         true
     } else {
-        set sd.wpnn@i = sd.wpnn@i - inc
+        set sd.wpnn[i] = sd.wpnn[i] - inc
         design.update_engines(sd)
         false
     }
@@ -696,12 +696,12 @@ task Step (u, objs, dsg) {
         uisound.play_sfx_24()
         lib.strcpy(sd.name, util.trim(u.name), shipdesign.SHIP_NAME_LEN)
         if #lib.cstr(sd.name) == 0 {
-            lib.strcpy(sd.name, gd.names@(sd.hull), shipdesign.SHIP_NAME_LEN)
+            lib.strcpy(sd.name, gd.names[sd.hull], shipdesign.SHIP_NAME_LEN)
         }
     }
     ;; the name of the hull, until one is typed (from this input on)
     if !named && (v != :name) {
-        lib.strcpy(sd.name, gd.names@(sd.hull), shipdesign.SHIP_NAME_LEN)
+        lib.strcpy(sd.name, gd.names[sd.hull], shipdesign.SHIP_NAME_LEN)
     }
     uiobj.strset(u.name, lib.cstr(sd.name))
     ifs {
@@ -717,17 +717,17 @@ task Step (u, objs, dsg) {
             design.update_haveflags(d)
         }
     }
-    if (v ?? :hull) && !d.flag_tbl_hull@(v.i) {
+    if (v ?? :hull) && !d.flag_tbl_hull[v.i] {
         uisound.play_sfx_24()
         set sd.hull = v.i
-        set sd.look = gd.tbl_shiplook_hull@(v.i)
+        set sd.look = gd.tbl_shiplook_hull[v.i]
         design.update_haveflags(d)
     }
     if (v ?? :weap_up) || (v ?? :weap_dn) || (v ?? :weap_scroll) || (v ?? :weap) {
         val i = v.i
         val mwi = o.mwi_counter
         ifs {
-            (sd.wpnn@i < 99) && ((v ?? :weap_up) || ((v ?? :weap_scroll) && ((u.scroll > 0) != mwi))) => {
+            (sd.wpnn[i] < 99) && ((v ?? :weap_up) || ((v ?? :weap_scroll) && ((u.scroll > 0) != mwi))) => {
                 uisound.play_sfx_24()
                 ifs {
                     alt => {
@@ -750,15 +750,15 @@ task Step (u, objs, dsg) {
                     else => try_inc_weap_count(d, i, 1)
                 }
             }
-            (sd.wpnn@i > 0) && ((v ?? :weap_dn) || ((v ?? :weap_scroll) && ((u.scroll < 0) != mwi))) => {
+            (sd.wpnn[i] > 0) && ((v ?? :weap_dn) || ((v ?? :weap_scroll) && ((u.scroll < 0) != mwi))) => {
                 uisound.play_sfx_24()
-                set sd.wpnn@i = ifs {
-                    ctrl => if sd.wpnn@i < 10 => 0 => (sd.wpnn@i - 10)
+                set sd.wpnn[i] = ifs {
+                    ctrl => if sd.wpnn[i] < 10 => 0 => (sd.wpnn[i] - 10)
                     alt => 0
-                    else => sd.wpnn@i - 1
+                    else => sd.wpnn[i] - 1
                 }
                 design.update_haveflags(d)
-                set d.flag_tbl_weap_dn@i = if sd.wpnn@i == 0 => 1 => 0
+                set d.flag_tbl_weap_dn[i] = if sd.wpnn[i] == 0 => 1 => 0
             }
             v ?? :weap => {
                 uisound.play_sfx_24()
@@ -831,7 +831,7 @@ task Design (g, gd, api) {
     ;; the name as a string of bytes for its object of text input, kept as
     ;; sd.name (not pinned: the object keeps it)
     val u = [d = d, scroll = 0, name = data.copy(lib.cstr(sd.name))]
-    set sd.look = gd.tbl_shiplook_hull@(sd.hull)
+    set sd.look = gd.tbl_shiplook_hull[sd.hull]
     uiobj.set_xyoff(0, 0)
     ;; before the objects: references into d pin it to them (#91)
     uiobj.set_callback_and_delay(draw_cb, u, 1)
