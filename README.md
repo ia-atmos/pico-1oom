@@ -60,14 +60,14 @@ Building the oracle (the textual interface, with no screen):
     ./src/1oom_cmdline -data PATH_TO_LBX -new 300:0:0:12345
 
 Running the port (needs the compiler of Atmos, `ia-atmos/lang` at
-branch `index` `81a8ec0d` (texts compare by content with `??`; `await ... until c`), and
+main `0b21c713` (texts compare by content with `??`; `await ... until c`; `t[i]`), and
 `ia-atmos/env-posix` at `a2a579b` or later, cloned beside this
 repository, as `../env-posix`; the port uses no environment of Atmos):
 
     atmos src/main -data PATH_TO_LBX -new 300:0:0:12345
 
 The interface of 1993 over pico (step g3) needs, besides, `ia-atmos/env-pico`
-at branch `index` `974fffcf` cloned beside this repository (`../env-pico`), and
+at main `de2c6d7` cloned beside this repository (`../env-pico`), and
 the SDL2 development files it names (SDL2, ttf, image, mixer, gfx):
 
     atmos --emit=exe:1oom src/1oom_pico.atm
