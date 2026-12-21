@@ -376,10 +376,11 @@ set kbd ++= [
     clear = clear,
     get_keypress = get_keypress,
     have_keypress = have_keypress,
-    ;; the modifiers held now (of the last key pressed or released)
-    get_mod = \{ st.mod },
     is_modifier = \(mod) { bit.and(st.mod, mod) != 0 },
     is_pressed = is_pressed,
     set_pressed = set_pressed,
+    ;; the state other modules read: `st.mod` is the modifiers held now
+    ;; (of the last key pressed or released)
+    st = st,
 ]
 kbd

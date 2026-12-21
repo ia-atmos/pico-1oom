@@ -125,3 +125,35 @@ conservative side. What, the options, the choice, why.
 - Choice: leave them. They are converters run once (their outputs were
   edited by hand since, migrations included), and no check runs them; the
   docs are history.
+
+## 10. Getters of module vars (atmos-review, author's decision 2026-12-21)
+
+- What: state that other code reads goes in a shared table, not in a
+  `var` that a lambda (`get_x = \{ x }`) exposes. Reviewed the ~30 hits
+  listed by atmos-review.
+- Changed:
+  - `lbxfont.get_current_{fontnum,fonta2,fonta2b,fonta4}` (4): plain vars
+    set by `select`. Now `pin current = [fontnum, fonta2, fonta2b, fonta4]`,
+    exported as `lbxfont.current`; readers read `lbxfont.current.fontnum`.
+  - `kbd.get_mod` (1): read `st.mod` of the pinned `st`. Now `st` is
+    exported and the reader reads `kbd.st.mod`.
+- Kept:
+  - `video.get_buf`, `video.get_buf_front`: they compute (pick a buffer
+    by `bufi`, the front one by `bit.xor`); `draw_buf` swaps them.
+  - `lbxfont.get_gap_w`, `get_gap_h`, `get_height`, `get_char_w`: they
+    read or compute from the loaded font data `fd`, swapped per font.
+  - `hw.*` stubs (`\{ nil }`, `\{ true }`, `\{ 0 }`) and
+    `set hw.get_time_us = ...` in `tst/hwtest.atm`: hooks the hardware or
+    a test replaces.
+  - `video.show`, `refresh_palette`, `uicursor.init`,
+    `uimainmenu.extra_toggle_preset`, `hw_opt_menu_make_page_video`:
+    hooks (stubs) set elsewhere.
+  - `uiintro` `sound = \{ nil }`, `delay = \{ 3 }`: per-step callbacks of
+    a table of steps, constants for these steps.
+  - `cfg` `cond = \{ ui.use_audio }`: a condition evaluated when the menu
+    is shown (C passes a function); it already reads a table field.
+  - `game_shiptech` `nameptr`/`extratextptr`: they stand for C's
+    `char const * const *`, read later, when the strings are loaded; they
+    already read fields of the `strings` table.
+- Choice: change only the plain getters of vars; the rest computes or is
+  a hook.

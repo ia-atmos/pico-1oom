@@ -1641,7 +1641,7 @@ func meaning (r) {
 task Input (pools) {
     set st.input_key_mod = nil
     val r = await InputOi(pools)
-    [v = meaning(r), mod = st.input_key_mod || kbd.get_mod(), at = meaning(at_cursor_t(pools))]
+    [v = meaning(r), mod = st.input_key_mod || kbd.st.mod, at = meaning(at_cursor_t(pools))]
 }
 
 ;; the meaning of the object chosen by the input of the frame (or nil): what
