@@ -1270,7 +1270,7 @@ func game_new (g, gaux, opt) {
             util.trim_whitespace(b, game.EMPEROR_NAME_LEN)
         }
         val str = opt.pdata@i.homename
-        if str !? ("") {
+        if #str > 0 {
             val b = g.planet@(g.planet_focus_i@i).name
             lib.strcpy(b, str, planets.PLANET_NAME_LEN)
             util.trim_whitespace(b, planets.PLANET_NAME_LEN)
