@@ -123,8 +123,8 @@ task Help (help_index0) {
     val ptr, offs = lbx.item_get(lbx.LBXFILE_HELP, 0)
     var help_index = help_index0
     loop {
-        val old_fontnum = lbxfont.get_current_fontnum()
-        val old_fonta2 = lbxfont.get_current_fonta2()
+        val old_fontnum = lbxfont.current.fontnum
+        val old_fonta2 = lbxfont.current.fonta2
         lbxfont.select(0, 0, 0, 0)
         lbxfont.set_gap_h(3)
         lbxfont.set_14_24(c1, c0)

@@ -36,10 +36,8 @@ var fd_offs = 0
 var temp_color = 0
 var temp_x = 0
 var temp_y = 0
-var current_fontnum = 0
-var current_fonta2 = 0
-var current_fonta2b = 0
-var current_fonta4 = 0
+;; the font selected now: other modules read its fields
+pin current = [fontnum = 0, fonta2 = 0, fonta2b = 0, fonta4 = 0]
 
 ;; the byte i of a text, 0 past its end
 func at (str, i) {
@@ -486,10 +484,10 @@ func select (b0, b1, b2, b3) {
     val a1 = if bit.and(b1, 0xff) >= 0x10 => 0 => bit.and(b1, 0xff)
     val a2 = if bit.and(b2, 0xff) >= 0x10 => 0 => bit.and(b2, 0xff)
     val a3 = if bit.and(b3, 0xff) >= 0x10 => 0 => bit.and(b3, 0xff)
-    set current_fontnum = a0
-    set current_fonta2 = a1
-    set current_fonta2b = a2
-    set current_fonta4 = a3
+    set current.fontnum = a0
+    set current.fonta2 = a1
+    set current.fonta2b = a2
+    set current.fonta4 = a3
     val fc = lbxpal.fontcolors
     copy(0x00, fc[bit.shl(a1, 4), #], 0x10)
     copy(0x14, fc[bit.shl(a1, 4), #], 0x10)
@@ -536,11 +534,8 @@ func shutdown () {
 set lbxfont ++= [
     calc_split_str_h = calc_split_str_h,
     calc_str_width = calc_str_width,
+    current = current,
     get_char_w = \(c) { if (c >= 0x20) && (c <= 0x7e) => fd[(0x4a + c) - 0x20] => fd[0x48] },
-    get_current_fonta2 = \{ current_fonta2 },
-    get_current_fonta2b = \{ current_fonta2b },
-    get_current_fonta4 = \{ current_fonta4 },
-    get_current_fontnum = \{ current_fontnum },
     get_gap_h = \{ fd[0x44] - bits.GET_LE_16(fd, 0x10) },
     get_gap_w = \{ fd[0x48] },
     get_height = \{ bits.GET_LE_16(fd, 0x10) },

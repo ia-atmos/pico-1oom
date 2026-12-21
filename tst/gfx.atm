@@ -204,7 +204,7 @@ func fonts () {
                 say(to.stringf("font %d %d text %d h %d gap %d/%d w %d cw %d %d cur %d %d %d %d\n", fnt, c, ti,
                     lbxfont.get_height(), lbxfont.get_gap_h(), lbxfont.get_gap_w(), lbxfont.calc_str_width(t),
                     lbxfont.get_char_w(("W")[0]), lbxfont.get_char_w(7),
-                    lbxfont.get_current_fontnum(), lbxfont.get_current_fonta2(), lbxfont.get_current_fonta2b(), lbxfont.get_current_fonta4()))
+                    lbxfont.current.fontnum, lbxfont.current.fonta2, lbxfont.current.fonta2b, lbxfont.current.fonta4))
                 var r = lbxfont.print_str_normal(x, y, t)
                 say(to.stringf("  normal %d %d\n", r, sum_rect(0, 0, ALL, BOT)))
                 set r = lbxfont.print_str_center(160, y + 12, t)

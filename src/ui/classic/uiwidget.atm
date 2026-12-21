@@ -76,7 +76,7 @@ task Key (key, v) {
 task Button (x, y, str, img, key, v) {
     set pub.obj = rect(x, y, (x + lbxgfx.get_w(img)) - 1, (y + lbxgfx.get_h(img)) - 1, T.BUTTON, key, v) ++ [
         str = str, lbxdata = img, indep = img[0x10] != 0,
-        fontnum = lbxfont.get_current_fontnum(), fonta2 = lbxfont.get_current_fonta2(),
+        fontnum = lbxfont.current.fontnum, fonta2 = lbxfont.current.fonta2,
     ]
     par {
         loop on :obj.draw {
@@ -94,7 +94,7 @@ task Button (x, y, str, img, key, v) {
 task Toggle (x, y, str, img, vptr, key, v) {
     set pub.obj = rect(x, y, (x + lbxgfx.get_w(img)) - 1, (y + lbxgfx.get_h(img)) - 1, T.TOGGLE, key, v) ++ [
         str = str, lbxdata = img, indep = img[0x10] != 0,
-        fontnum = lbxfont.get_current_fontnum(), fonta2 = lbxfont.get_current_fonta2(),
+        fontnum = lbxfont.current.fontnum, fonta2 = lbxfont.current.fonta2,
     ]
     set pub.obj.vptr = vptr
     par {
@@ -117,7 +117,7 @@ task Toggle (x, y, str, img, vptr, key, v) {
 task Set (x, y, str, img, vptr, key, v) {
     set pub.obj = rect(x, y, (x + lbxgfx.get_w(img)) - 1, (y + lbxgfx.get_h(img)) - 1, T.SET, key, v) ++ [
         str = str, lbxdata = img, indep = img[0x10] != 0,
-        fontnum = lbxfont.get_current_fontnum(), fonta2 = lbxfont.get_current_fonta2(),
+        fontnum = lbxfont.current.fontnum, fonta2 = lbxfont.current.fonta2,
     ]
     set pub.obj.vptr = vptr
     par {
@@ -142,7 +142,7 @@ task Set (x, y, str, img, vptr, key, v) {
 task SetVal (x, y, str, img, vptr, z18, key, v) {
     set pub.obj = rect(x, y, (x + lbxgfx.get_w(img)) - 1, (y + lbxgfx.get_h(img)) - 1, T.SETVAL, key, v) ++ [
         str = str, lbxdata = img, indep = img[0x10] != 0, z18 = ctypes.i16(z18),
-        fontnum = lbxfont.get_current_fontnum(), fonta2 = lbxfont.get_current_fonta2(),
+        fontnum = lbxfont.current.fontnum, fonta2 = lbxfont.current.fonta2,
     ]
     set pub.obj.vptr = vptr
     par {
@@ -240,8 +240,8 @@ task AltStr (str, v) {
 ;; whether it can be chosen
 task TextLine (x, y, w, str, z12, vptr, z18, subtype, sp0v, key, v) {
     set pub.obj = rect(x, y - 1, x + w, y + lbxfont.get_height() + 1, T.TEXTLINE, key, v) ++ [
-        fontnum = lbxfont.get_current_fontnum(), fonta2 = lbxfont.get_current_fonta2(),
-        fonta2b = lbxfont.get_current_fonta2b(), z18 = ctypes.i16(z18), z12 = z12, str = str,
+        fontnum = lbxfont.current.fontnum, fonta2 = lbxfont.current.fonta2,
+        fonta2b = lbxfont.current.fonta2b, z18 = ctypes.i16(z18), z12 = z12, str = str,
         subtype = subtype, sp0v = sp0v,
     ]
     set pub.obj.vptr = vptr
@@ -308,8 +308,8 @@ task TextFrame (pools, p, len, a4, str) {
 
 task TextField (x, y, w, buf, max_chars, rcolor, alignr, allow_lcase, colortbl, copy_truncated) {
     set pub.obj = rect(x, y, x + w, y + lbxfont.get_height(), T.TEXTINPUT, kbd.KEY_UNKNOWN, :text) ++ [
-        fontnum = lbxfont.get_current_fontnum(), fonta2 = lbxfont.get_current_fonta2(),
-        fonta4 = lbxfont.get_current_fonta2b(), max_chars = max_chars, buf = buf,
+        fontnum = lbxfont.current.fontnum, fonta2 = lbxfont.current.fonta2,
+        fonta4 = lbxfont.current.fonta2b, max_chars = max_chars, buf = buf,
         rectcolor = rcolor, align_right = alignr, colortbl = colortbl,
     ]
     await TextEdit([], pub.obj, w, buf, max_chars, allow_lcase, copy_truncated)
@@ -477,8 +477,8 @@ task TextEdit (pools, p, w, buf, max_chars, allow_lcase, copy_truncated) {
 ;; drawn unless in focus; a click on it edits it (click_obj, TextEdit)
 task TextInput (x, y, w, buf, max_chars, rcolor, alignr, allow_lcase, colortbl, key, v) {
     set pub.obj = rect(x, y, x + w, y + lbxfont.get_height(), T.TEXTINPUT, key, v) ++ [
-        fontnum = lbxfont.get_current_fontnum(), fonta2 = lbxfont.get_current_fonta2(),
-        fonta4 = lbxfont.get_current_fonta2b(), max_chars = max_chars, buf = buf,
+        fontnum = lbxfont.current.fontnum, fonta2 = lbxfont.current.fonta2,
+        fonta4 = lbxfont.current.fonta2b, max_chars = max_chars, buf = buf,
         rectcolor = rcolor, align_right = alignr, allow_lcase = allow_lcase, colortbl = colortbl,
     ]
     loop on :obj.draw {
@@ -539,7 +539,7 @@ task SelectFromList3 (x, y, w, title, strtbl, selptr, condtbl, subtype, sp0v, up
         set ty = ty + dy
         spawn @objs TextLine(x, ty, w, strtbl[itemi], cond_ok(condtbl, itemi), selptr, itemi, subtype, sp0v, kbd.KEY_UNKNOWN, :item [i = itemi])
     }
-    lbxfont.select(lbxfont.get_current_fontnum(), lbxfont.get_current_fonta2(), lbxfont.get_current_fonta4(), 0)
+    lbxfont.select(lbxfont.current.fontnum, lbxfont.current.fonta2, lbxfont.current.fonta4, 0)
     spawn @objs TextLine(x, y, w, title, false, uiobj.ref(vt, :v18), 1, 0, 0, kbd.KEY_UNKNOWN, :title)
     if add_switch {
         spawn @objs Area(120, sy + 3, 200, sy + 11, kbd.KEY_UNKNOWN, :switch)
@@ -597,7 +597,7 @@ func sel4_page (p, objs, is_first) {
     val linenum = p.linenum
     val itemoffs = p.offs
     if !is_first {
-        lbxfont.select(lbxfont.get_current_fontnum(), lbxfont.get_current_fonta2(), p.fonta2b, 0)
+        lbxfont.select(lbxfont.current.fontnum, lbxfont.current.fonta2, p.fonta2b, 0)
         uiobj.rset(selptr, -1)
         val last = (itemoffs + linenum) - 1
         if st.kbd_movey == 1 {
@@ -633,7 +633,7 @@ func sel4_page (p, objs, is_first) {
         }
     }
     val vt = p.vt
-    lbxfont.select(lbxfont.get_current_fontnum(), lbxfont.get_current_fonta2(), p.fonta4, 0)
+    lbxfont.select(lbxfont.current.fontnum, lbxfont.current.fonta2, p.fonta4, 0)
     spawn @objs TextLine(p.x, p.y, p.w, p.title, false, uiobj.ref(vt, :v18), 1, 0, 0, kbd.KEY_UNKNOWN, :title)
     set vt.upvar = if itemoffs == 0 => 1 => 0
     set vt.dnvar = if end_ >= itemnum => 1 => 0
@@ -740,8 +740,8 @@ task SelectFromList4 (x, y, w, title, strtbl, selptr, condtbl, linenum, upx, upy
     set st.flag_select_list_active = true
     set st.flag_select_list_multipage = true
     set st.kbd_movey = 0
-    val fonta4 = lbxfont.get_current_fonta4()
-    val fonta2b = lbxfont.get_current_fonta2b()
+    val fonta4 = lbxfont.current.fonta4
+    val fonta2b = lbxfont.current.fonta2b
     uiobj.set_downcount(1)
     val dy = lbxfont.get_gap_h() + lbxfont.get_height()
     val itemnum = strtbl_len(strtbl)
