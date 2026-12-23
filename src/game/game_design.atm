@@ -948,6 +948,7 @@ set design ++= [
     WEAPON_GROUP_BEAMS = WEAPON_GROUP_BEAMS,
     WEAPON_GROUP_BOMBS = WEAPON_GROUP_BOMBS,
     WEAPON_GROUP_MISSILES = WEAPON_GROUP_MISSILES,
+    WEAPON_GROUP_NUM = WEAPON_GROUP_NUM,
     add = add,
     build_tbl_fit_armor = build_tbl_fit_armor,
     build_tbl_fit_comp = build_tbl_fit_comp,

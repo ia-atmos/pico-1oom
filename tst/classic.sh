@@ -7,7 +7,8 @@
 # events of the script and the end must be the same.
 #   tst/classic.sh DATADIR [CASE...]   (ATMOS: the compiler, default `atmos`)
 # The C must be built with the classic interface in c/build-classic (see
-# README.md).
+# README.md). A file NAME.pbxin next to the case NAME.txt is made into a
+# patch file (by 1oom_pbxmake of c/build-native) and given to both (-file).
 set -e
 ATMOS=${ATMOS:-atmos}
 DIR=$(cd "$(dirname "$0")" && pwd)
@@ -42,6 +43,10 @@ for case in "$@"; do
     if [ -e "$cfg" ]; then
         cp "$cfg" "$TMP/u_c/1oom_config_game_classic_test.txt"
         python3 -I "$DIR/cfg2atm.py" "$cfg" > "$TMP/u_atm/1oom_config_game_classic_test.atm"
+    fi
+    if [ -e "${case%.txt}.pbxin" ]; then
+        "$DIR/../c/build-native/src/1oom_pbxmake" "${case%.txt}.pbxin" "$TMP/patch.pbx" > /dev/null
+        opts="$opts -file $TMP/patch.pbx"
     fi
     for side in c atm; do
         tail -n +2 "$case" | "$TMP/$side" -data "$DATA" -user "$TMP/u_$side" $opts > "$TMP/$side.out" 2>&1 || true

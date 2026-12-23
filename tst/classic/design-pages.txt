@@ -1,0 +1,58 @@
+-nolog -skipintro -uiextra
+# a list of parts by pages (design-pages.pbxin: every weapon known): the
+# pages by keys, arrows and the wheel; the group of weapons (its title,
+# -uiextra) changed; the list left with Escape, then with a choice
+wait 4
+key g
+key n
+wait 6
+key Space
+wait 8
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 4
+key Return
+wait 20
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 6
+key Space
+wait 20
+key d
+wait 10
+click 120 103
+wait 10
+key PageDown
+wait 10
+click 314 185
+wait 10
+click 314 22
+wait 10
+scroll 1
+wait 10
+scroll -1
+wait 10
+click 160 16
+wait 10
+key PageDown
+wait 10
+key Escape
+wait 10
+click 120 103
+wait 10
+key PageDown
+wait 10
+key PageUp
+wait 10
+click 60 39
+wait 10
+click 120 103
+wait 10

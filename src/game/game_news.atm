@@ -158,6 +158,7 @@ set news ++= [
     ENVIRO = ENVIRO,
     GENOCIDE = GENOCIDE,
     GUARDIAN = GUARDIAN,
+    NONE = NONE,
     NOVA = NOVA,
     ORION = ORION,
     PIRATES = PIRATES,
