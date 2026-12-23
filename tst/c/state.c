@@ -416,6 +416,21 @@ static void do_op(const char *op)
     OP(cheat_traits) { game_cheat_traits(&g, arg(op, 0)); }
     OP(save) { char fn[1024]; snprintf(fn, sizeof(fn), "%s.bin", dump_path); game_save_do_save_fname(fn, "state", &g, 0); }
     OP(reload) { char fn[1024]; snprintf(fn, sizeof(fn), "%s.r.bin", dump_path); if ((game_save_do_save_fname(fn, "state", &g, 0) != 0) || (game_save_do_load_fname(fn, NULL, &g) != 0)) { exit(1); } }
+    /* a save with a difficulty out of range, refused; then a good one */
+    OP(reload_bad) {
+        char fn[1024], fb[1024];
+        uint8_t v = g.difficulty;
+        snprintf(fn, sizeof(fn), "%s.r.bin", dump_path);
+        snprintf(fb, sizeof(fb), "%s.b.bin", dump_path);
+        if (game_save_do_save_fname(fn, "state", &g, 0) != 0) { exit(1); }
+        g.difficulty = DIFFICULTY_NUM;
+        if (game_save_do_save_fname(fb, "state", &g, 0) != 0) { exit(1); }
+        g.difficulty = v;
+        printf("reload_bad %d\n", game_save_do_load_fname(fb, NULL, &g));
+        if (game_save_do_load_fname(fn, NULL, &g) != 0) { exit(1); }
+    }
+    /* a nebula of no known type: its type is -1, 255 once loaded */
+    OP(nebula_bad) { if (g.nebula_num > 0) { ++g.nebula_x[0]; } printf("nebula_bad %d\n", g.nebula_num); }
     OP(turn) { struct game_end_s ge = game_turn_process(&g); printf("turn_end %d\n", ge.type); }
     OP(ai_diplo_p1) { game_ai->turn_diplo_p1(&g); }
     OP(ai_diplo_p2) { game_ai->turn_diplo_p2(&g); }

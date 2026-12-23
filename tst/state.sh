@@ -52,12 +52,16 @@ OPS24="start tech_util production within_range visibility planet_texts turn plan
 L="reload production tech_util within_range visibility have_reserve_fuel"
 OPS25="start tech_util production within_range visibility turn $L turn turn $L turn $L turn turn turn $L turn"
 OPS26="start tech_util production send_near:0:0 send_near:1:0 set_trans:0:0:2:300 send_transport $L move_ships battles transport ground $L turn $L turn turn $L turn"
+# a save refused (its name in the error, one of each format, is made equal),
+# and one with a nebula of no known type
+OPS27="start tech_util reload_bad production nebula_bad reload"
 n=0; bad=0
 for f in "$@"; do
-    for ops in "$OPS1" "$OPS2" "$OPS3" "$OPS4" "$OPS5" "$OPS6" "$OPS7" "$OPS8" "$OPS9" "$OPS10" "$OPS11" "$OPS12" "$OPS13" "$OPS14" "$OPS15" "$OPS16" "$OPS17" "$OPS18" "$OPS19" "$OPS20" "$OPS21" "$OPS22" "$OPS23" "$OPS24" "$OPS25" "$OPS26"; do
+    for ops in "$OPS1" "$OPS2" "$OPS3" "$OPS4" "$OPS5" "$OPS6" "$OPS7" "$OPS8" "$OPS9" "$OPS10" "$OPS11" "$OPS12" "$OPS13" "$OPS14" "$OPS15" "$OPS16" "$OPS17" "$OPS18" "$OPS19" "$OPS20" "$OPS21" "$OPS22" "$OPS23" "$OPS24" "$OPS25" "$OPS26" "$OPS27"; do
         n=$((n+1))
         "$TMP/c" "$DATA" "$TMP/c.txt" load "$f" $ops > "$TMP/c.out"
         "$TMP/atm" "$DATA" "$TMP/a.txt" load "$f" $ops | grep -v '^Save: ' > "$TMP/a.out" || true
+        sed -i 's/[ac]\.txt\.b\.\(bin\|atm\)/BAD/' "$TMP/c.out" "$TMP/a.out"
         if ! cmp -s "$TMP/c.txt" "$TMP/a.txt" || ! cmp -s "$TMP/c.out" "$TMP/a.out"; then
             bad=$((bad+1)); echo "FAIL: $f: $ops"
         fi

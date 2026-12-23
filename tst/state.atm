@@ -542,6 +542,31 @@ func do_op (op) {
                 os.exit(1)
             }
         }
+        :reload_bad => {
+            ;; a save with a difficulty out of range, refused; then a good one
+            val fname = args[1] ++ ".r.atm"
+            val fbad = args[1] ++ ".b.atm"
+            val v = g.difficulty
+            if gsave.do_save_fname(fname, "state", g) != 0 {
+                os.exit(1)
+            }
+            set g.difficulty = types.DIFFICULTY_NUM
+            if gsave.do_save_fname(fbad, "state", g) != 0 {
+                os.exit(1)
+            }
+            set g.difficulty = v
+            out("reload_bad %d\n", gsave.do_load_fname(fbad, g))
+            if gsave.do_load_fname(fname, g) != 0 {
+                os.exit(1)
+            }
+        }
+        :nebula_bad => {
+            ;; a nebula of no known type: its type is -1, 255 once loaded
+            if g.nebula_num > 0 {
+                set g.nebula_x[0] = g.nebula_x[0] + 1
+            }
+            out("nebula_bad %d\n", g.nebula_num)
+        }
         :turn => {
             val ge = turn.process(g)
             out("turn_end %d\n", ge.type)
