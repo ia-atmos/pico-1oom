@@ -157,3 +157,13 @@ conservative side. What, the options, the choice, why.
     already read fields of the `strings` table.
 - Choice: change only the plain getters of vars; the rest computes or is
   a hook.
+
+## 11. The exit code of a fatal error (author's decision 2026-12-23)
+
+- What: `log_fatal_and_die` of the C prints the message, then
+  `raise(SIGINT)`: the program ends with 130 for the shell (seen with
+  `-load no-such-save`). `log.fatal_and_die` of the port prints the same
+  message and ends with 1.
+- Options: keep 1; end with 130.
+- Choice: keep 1, the plain code of a failure (`EXIT_FAILURE`, which the C
+  gives too when the signal is ignored). No test compares it.

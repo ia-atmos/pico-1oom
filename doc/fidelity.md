@@ -16,13 +16,13 @@ copy, never in the repository.
 | `game_new` | new games from many options and seeds, each saved | 336 games, 0 failed |
 | `game_aux` | the tables of the LBX files of the logic, the distances of the stars of the saves | 7088 lines identical |
 | `save` | each save of the C written back byte by byte, and read field by field | 109 saves, 0 failed |
-| `state` | operations of the logic on each save (the turn among them), the whole state after each group | 2834 runs, 0 failed |
+| `state` | operations of the logic on each save (the turn among them), the whole state after each group | 2943 runs, 0 failed |
 | `moo13` | each save made a save of MOO1 v1.3 by the C, loaded by both, the state compared | 110 saves, 0 failed |
 | `cmdline` | the text interface: sessions of scripted input | 31 sessions, 0 failed |
-| `classic` | the interface of 1993 on a test hardware: each frame shown (a sum of its pixels and of its palette), sessions of scripted input | 45 sessions, 0 failed |
+| `classic` | the interface of 1993 on a test hardware: each frame shown (a sum of its pixels and of its palette), sessions of scripted input | 46 sessions, 0 failed |
 | `pico` | the interface of 1993 over pico on Xvfb: no error, the screen changes | passed |
 
-The last full run (all of them, plain and under ASAN) was on `35133a4` (2026-12-17, lang `d31aed06`);
+The last full run (all of them, plain and under ASAN) was on `c4260c2` (2026-12-23, lang `f21b38c7`);
 the `classic` check runs after each commit of the interface. The saves
 are 109 written by the C (4 new games, a save a year, `-yearsave`).
 
@@ -38,6 +38,8 @@ different:
   scenario of the game that reaches them): the ground combat, the
   bombing, the endings, the sabotage and the stolen tech, the fleet of
   an enemy in orbit, a battle between two humans of one computer, the
-  pages of the lists of the design;
+  pages of the lists of the design (but the weapons', `design-pages`);
+- the exit code of a fatal error: 130 in C (`raise(SIGINT)`), 1 in the
+  port, the same message (`doc/doubts.md`, 11);
 - the defects of C that the port fixes (#26 of the TODO): reads out of
   bounds and undefined behaviour, never a rule of the game.
