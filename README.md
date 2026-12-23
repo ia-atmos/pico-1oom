@@ -60,7 +60,7 @@ Building the oracle (the textual interface, with no screen):
     ./src/1oom_cmdline -data PATH_TO_LBX -new 300:0:0:12345
 
 Running the port (needs the compiler of Atmos, `ia-atmos/lang` at
-main `362e041a` (texts compare by content with `??`; `await ... until c`; `t[i]`; pool order), and
+main `f21b38c7` (texts compare by content with `??`; `await ... until c`; `t[i]`; pool order), and
 `ia-atmos/env-posix` at `a2a579b` or later, cloned beside this
 repository, as `../env-posix`; the port uses no environment of Atmos):
 
